@@ -1,5 +1,9 @@
 # Release Notes
 
+## Unreleased
+
+- **Jellyfin favourites from a film or show page now save on the server:** the star on a Jellyfin film's or show's page kept the favourite on this device only, so the source's Favourites list (which Jellyfin keeps on its server) never showed it, and other devices did not see it. The star now adds and removes the favourite on the Jellyfin server, and the page shows what the server has. TV and phone.
+
 ## Version: 0.9.20261128174135
 
 - **AV1 first on Sony Bravia TVs:** a Bravia with an AV1 decoder now plays the AV1 version of a stream that comes in AV1 and HEVC, as other TVs do. AV1 gives the same picture with less data. TV.
