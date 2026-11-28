@@ -59,7 +59,9 @@ timings taken on an emulator are only meaningful on such a build. Release builds
 ```
 
 Signed with the release key when one is configured (see Releasing below), otherwise unsigned
-(`*-release-unsigned.apk`; sign them, e.g. with `apksigner`, before installing). Minification is off.
+(`*-release-unsigned.apk`; sign them, e.g. with `apksigner`, before installing). R8 shrinks and
+optimises the code and keeps the class names (`-dontobfuscate`); the rules are in each app's
+`proguard-rules.pro` (the same file in `tv/` and `mobile/`).
 
 ---
 
@@ -159,8 +161,8 @@ incrementally and installs it as an update (`install -r`):
 | `scripts/deploy-tv-ip.sh [--release] <ip>[:port] …` | Network TVs | Port 5555 by default; wakes a TV whose network sleeps in standby (a Bravia with Remote start on) with Wake-on-LAN first, screen off, using its MAC from `scripts/wake-macs.local` (`<ip> <mac>` per line, not in git), else from the ARP cache; skips devices still unreachable and any that don't report `tv` in `ro.build.characteristics`; asks before interrupting playback; builds once, then backs up each device's user data with `backup-app-data.sh` into `backups/*.tar.gz` (kept 7 days) and installs in parallel |
 | `scripts/deploy-mobile-usb.sh [--debug] [serial]` | USB phone | Installs `localRelease` by default (`--debug` for the debug build). Uses the only USB device when no serial is given; backs up the phone's user data first while the installed build is debuggable, like `deploy-tv-ip.sh` (no playback check). A `localRelease` install cannot be backed up: the script warns and installs (accepted, 2026-10-21) |
 
-**`--release`** builds and installs `localRelease` instead of `debug`: the release code (no R8, as
-the release build), **not debuggable**, signed with the debug key so it installs over a debug build
+**`--release`** builds and installs `localRelease` instead of `debug`: the release code (shrunk by
+R8, as the release build), **not debuggable**, signed with the debug key so it installs over a debug build
 and keeps the app's data, and profileable from the shell (Perfetto). It is for measuring start-up,
 memory and frames on our own devices; it is never published. A non-debuggable install can't be read
 with `run-as`, so: the deploy scripts back up a debug install before replacing it, but they can't
@@ -176,7 +178,11 @@ running at the same time, such as an editor's Kotlin extension importing it, can
 folder while this build dexes it; the dex output then lacks classes, the build cache keeps it, and
 the app crashes at start with `NoClassDefFoundError` (2026-11-11: localRelease lost core:player's
 `AppScopes`). When the check fails, stop the other build, then run
-`./gradlew clean && ./gradlew --no-build-cache <task>` and deploy again.
+`./gradlew clean && ./gradlew --no-build-cache <task>` and deploy again. A shrunk APK (release,
+`localRelease`) lacks thousands of classes on purpose, so for it the check is different: its dex
+files must all come from the R8 run whose `mapping.txt` is in the build (the same `pg-map-id`), and
+every class that the manifest and layouts name must be in them. A class that other code refers to
+and that a second build took away stops R8 itself ("Missing class").
 
 A real-device script doesn't install on a device that has the app but whose backup failed. Other
 scripts: `scripts/uninstall-app.sh [serial]` is the only sanctioned uninstall (it asks you to type
@@ -308,7 +314,10 @@ Downloadable APKs are published on the repository's GitHub Releases page by
 that doesn't match `versionName`. It builds `assembleRelease` signed with the
 release key (release plan D7: one key for both apps), and publishes `fijerena-tv-<version>.apk`,
 `fijerena-phone-<version>.apk` and `SHA256SUMS`, with `docs/RELEASE_NOTES.md`'s first section as
-the notes. Release builds are not minified yet (release plan R2).
+the notes. R8 shrinks the release build (see Release Builds above). Android Build builds only the
+debug variants, so an R8 error would show first in the Release workflow, after the tag: run
+`./gradlew assembleRelease` once before a release whose change touches `proguard-rules.pro`, a
+library, or code that a library finds by name (reflection, serialization).
 
 **One-time setup: the release key.** Every release must be signed with the same key, or it won't
 install over the last one. Lose it and users must uninstall (losing their data) to update, so keep

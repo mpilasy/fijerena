@@ -97,7 +97,9 @@ android {
         release {
             manifestPlaceholders["fijerenaBuildType"] = "release"
             signingConfig = signingConfigs.findByName("release")
-            isMinifyEnabled = false
+            // R8 shrinks and optimises the code, names kept (proguard-rules.pro). localRelease
+            // inherits it (initWith).
+            isMinifyEnabled = true
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro",
