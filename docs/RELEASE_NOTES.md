@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Smaller and lighter app:** the release apps now leave out the code they never use. The TV app download goes from about 96 MB to about 23 MB (the phone app is about 26 MB), and the app uses about 20% less memory while it runs (measured on the TV emulator), which helps most on boxes with 1.5 or 2 GB of memory. Nothing else changes. TV and phone.
+
 - **Jellyfin favourites from a film or show page now save on the server:** the star on a Jellyfin film's or show's page kept the favourite on this device only, so the source's Favourites list (which Jellyfin keeps on its server) never showed it, and other devices did not see it. The star now adds and removes the favourite on the Jellyfin server, and the page shows what the server has. TV and phone.
 
 ## Version: 0.9.20261128174135
