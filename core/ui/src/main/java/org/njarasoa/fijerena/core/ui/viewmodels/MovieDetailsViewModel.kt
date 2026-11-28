@@ -196,7 +196,8 @@ class MovieDetailsViewModel(
                 onSuccess = { detail ->
                     val resume = resolveResumeState(repo, shown.id)
 
-                    val isFav = repo.isFavorite(shown.id, "MOVIES")
+                    // From the server where the source keeps favourites there (Jellyfin).
+                    val isFav = repo.isFavoriteSuspend(shown.id, "MOVIES")
 
                     val categoryName =
                         repo
@@ -370,9 +371,16 @@ class MovieDetailsViewModel(
             val currentState = _uiState.value as? UiState.Success ?: return@launch
             val repo = mediaRepository ?: return@launch
 
-            // Written over the state as it is now, and only while the same film is on screen.
-            val favorite = !currentState.isFavorite
-            if (favorite) repo.addFavorite(movieId, movieName, categoryId, "MOVIES") else repo.removeFavorite(movieId, "MOVIES")
+            // Written over the state as it is now, and only while the same film is on screen. The
+            // suspend calls write to the server where the source keeps favourites there (Jellyfin);
+            // the state shown is read back, so a failed server call doesn't show as done.
+            val id = movieId
+            if (currentState.isFavorite) {
+                repo.removeFavoriteSuspend(id, "MOVIES")
+            } else {
+                repo.addFavoriteSuspend(id, movieName, categoryId, "MOVIES")
+            }
+            val favorite = repo.isFavoriteSuspend(id, "MOVIES")
             _uiState.update { it.sameFilm(currentState)?.copy(isFavorite = favorite) ?: it }
         }
     }

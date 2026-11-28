@@ -120,7 +120,7 @@ class LoadRaceTest {
     fun `a film's favourite that ends after a switch leaves the new copy alone`() {
         val inWrite = CountDownLatch(1)
         val release = CountDownLatch(1)
-        every { repository.addFavorite("m1", any(), any(), any()) } answers {
+        coEvery { repository.addFavoriteSuspend("m1", any(), any(), any()) } coAnswers {
             inWrite.countDown()
             release.await(TIMEOUT_MS, TimeUnit.MILLISECONDS)
         }

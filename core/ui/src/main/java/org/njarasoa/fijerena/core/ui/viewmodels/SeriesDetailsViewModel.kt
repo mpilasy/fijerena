@@ -234,7 +234,7 @@ class SeriesDetailsViewModel(
                 val state =
                     UiState.Success(
                         seriesDetail = withTmdbTrailer(cached),
-                        isFavorite = repo.isFavorite(shown.seriesId, "TV_SHOWS"),
+                        isFavorite = repo.isFavoriteSuspend(shown.seriesId, "TV_SHOWS"),
                         categoryName = categoryNameOrNull(repo, shown.categoryId),
                         categoryId = shown.categoryId,
                         streamName = shown.seriesName,
@@ -260,7 +260,7 @@ class SeriesDetailsViewModel(
                     val state =
                         UiState.Success(
                             seriesDetail = withTmdbTrailer(detail),
-                            isFavorite = repo.isFavorite(shown.seriesId, "TV_SHOWS"),
+                            isFavorite = repo.isFavoriteSuspend(shown.seriesId, "TV_SHOWS"),
                             categoryName = categoryNameOrNull(repo, shown.categoryId),
                             categoryId = shown.categoryId,
                             streamName = shown.seriesName,
@@ -462,9 +462,15 @@ class SeriesDetailsViewModel(
             val catId = categoryId
             val repo = ensureRepo()
 
-            // Written over the state as it is now, and only while the same show is on screen.
-            val favorite = !currentState.isFavorite
-            if (favorite) repo.addFavorite(id, seriesName, catId, "TV_SHOWS") else repo.removeFavorite(id, "TV_SHOWS")
+            // Written over the state as it is now, and only while the same show is on screen. The
+            // suspend calls write to the server where the source keeps favourites there (Jellyfin);
+            // the state shown is read back, so a failed server call doesn't show as done.
+            if (currentState.isFavorite) {
+                repo.removeFavoriteSuspend(id, "TV_SHOWS")
+            } else {
+                repo.addFavoriteSuspend(id, seriesName, catId, "TV_SHOWS")
+            }
+            val favorite = repo.isFavoriteSuspend(id, "TV_SHOWS")
             _uiState.update {
                 if (it is UiState.Success && it.seriesDetail.id == currentState.seriesDetail.id) it.copy(isFavorite = favorite) else it
             }
