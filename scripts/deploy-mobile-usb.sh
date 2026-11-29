@@ -63,3 +63,4 @@ fi
 adb -s "$SERIAL" install -r "mobile/build/outputs/apk/$VARIANT/mobile-$VARIANT.apk"
 
 echo "Installed on $SERIAL"
+scripts/compile-baseline-profile.sh "$SERIAL" org.njarasoa.fijerena.mobile "$VARIANT"

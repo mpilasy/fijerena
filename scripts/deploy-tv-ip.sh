@@ -168,6 +168,7 @@ for TARGET in "${REACHABLE[@]}"; do
         fi
         adb -s "$TARGET" install -r "tv/build/outputs/apk/$VARIANT/tv-$VARIANT.apk"
         echo "Installed on $TARGET"
+        "$ROOT_DIR/scripts/compile-baseline-profile.sh" "$TARGET" org.njarasoa.fijerena "$VARIANT"
     ) &
     PIDS+=("$!")
 done

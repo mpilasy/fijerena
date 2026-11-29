@@ -1,6 +1,6 @@
 # Baseline profile plan
 
-**Status:** Planned 2026-11-29. Phase 1 done 2026-11-29 (code only: the journeys have not run on the emulators yet); Phase 2 next.
+**Status:** Done 2026-11-29 (Phases 1 to 3). On darcy (release build, fresh install, compiled at deploy) the worst Home frame is 0.35–0.7 s, from 1.9–2.8 s.
 
 ## Goal
 
@@ -86,10 +86,38 @@ darcy (debug build) keeps the freeze. Moving darcy to `localRelease` is a separa
    measure (gfxinfo only); then darcy back on the debug build. Docs: RUN_GUIDE (generate step),
    DEVELOPING (modules), RELEASE_NOTES.
 
+   **Phase 2, done 2026-11-29.** Generated on the TV emulator (API 36) and the phone emulator
+   (API 37). TV: 44,275 rules (12,281 of the app's own, 603 of `ContentTypeSelectionScreen`),
+   41,025 start-up rules; phone: 42,780 and 38,540. Two fixes came from the first runs:
+   - The app went into safe mode: the rule stops the app after each run, and 3 launches in a row
+     that end within 30 s start safe mode. Each run now keeps the app open 31 s.
+   - On a section screen UI Automator read the rail's focus late, and the TV journey went past
+     the item. It now counts the steps: Up to the top of the rail (Profile), then Down to the item.
+
+   **Phase 3, done 2026-11-29.** An APK installed with `adb install` is only verified
+   (`status=verify`): Android compiles with the profile in idle maintenance, after the app has
+   written it at its first launch. A `.dm` file next to the APK fails (the APK's profile is in the
+   format ProfileInstaller converts at run time). So the deploy scripts now call
+   `scripts/compile-baseline-profile.sh` after each install of a release or localRelease build:
+   ProfileInstaller's `INSTALL_PROFILE` broadcast, then `cmd package compile -f -m speed-profile`
+   (5 s on darcy). An APK installed by hand from GitHub gets the profile compiled in idle
+   maintenance, as before.
+
+   darcy, localRelease with the profile, compiled as the deploy scripts do it, 10 s from OK on
+   "Who's Watching?" (three runs, gfxinfo):
+
+   | darcy, release build | Worst frame | 95th percentile |
+   |---|---|---|
+   | Fresh install, no profile | 1.9–2.8 s | 400–1,100 ms |
+   | After `cmd package compile -m speed-profile` (the overnight compile) | 0.65–0.7 s | 113–250 ms |
+   | Fresh install with the profile, compiled at deploy | 0.35–0.7 s | 105–250 ms |
+
+   darcy is back on the debug build, which Android does not compile with a profile.
+
 ## Progress
 
 | Phase | Status | Commit |
 |---|---|---|
-| 1. Producer modules and journeys | Done 2026-11-29 (code only; first run in Phase 2) | branch `baseline-profile` |
-| 2. Generate and commit | | |
-| 3. Measure | | |
+| 1. Producer modules and journeys | Done 2026-11-29 | branch `baseline-profile` |
+| 2. Generate and commit | Done 2026-11-29 | branch `baseline-profile` |
+| 3. Measure | Done 2026-11-29 | branch `baseline-profile` |

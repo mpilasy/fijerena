@@ -212,6 +212,7 @@ for i in "${!SERIALS[@]}"; do
             fi
         fi
         adb -s "$serial" install -r "$module/build/outputs/apk/$variant/$module-$variant.apk" </dev/null
+        "$ROOT_DIR/scripts/compile-baseline-profile.sh" "$serial" "$pkg" "$variant"
     ) >"$LOG_DIR/$i.log" 2>&1 &
     PIDS+=("$!")
 done

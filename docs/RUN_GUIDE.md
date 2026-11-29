@@ -346,8 +346,12 @@ Without the key (no `FIJERENA_*` environment variables, no `keystore.properties`
 still builds, unsigned (`*-release-unsigned.apk`).
 
 **Baseline profiles.** Each app ships a baseline profile
-(`<app>/src/main/generated/baselineProfiles/`, committed): Android compiles the start-up, Home and
-first-screen code at install, so the first launch after an update does not freeze. The profiles
+(`<app>/src/main/generated/baselineProfiles/`, committed) of its start-up, Home and first-screen
+code. An APK installed outside the Play Store is not compiled at install: the app writes the profile
+at its first launch, and Android compiles with it in idle maintenance (usually at night). The deploy
+scripts do not wait for that: after they install a release or localRelease build,
+`scripts/compile-baseline-profile.sh` writes the profile and compiles with it (5 s on a Shield), so
+the first launch after an update does not freeze. The profiles
 come from journeys in `:tv:baselineprofile` and `:mobile:baselineprofile`, which run only on the
 emulators, never on a Shield or a phone. No build needs a device: a build uses the committed files.
 

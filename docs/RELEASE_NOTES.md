@@ -1,5 +1,9 @@
 # Release Notes
 
+## Unreleased
+
+- **Start-up and Home code ready to compile:** both apps now carry a list of the code that runs at start-up and on Home. The app gives this list to Android at its first start, and Android compiles that code the next time the device is idle, together with what it learned from your use. Before, Android knew only the code you had already used. On a Shield where the app was compiled this way, the longest pause after you pick a profile is under 0.7 seconds, against 2–3 seconds before any compile. TV and phone.
+
 ## Version: 0.9.20261129163816
 
 - **Home loads Upcoming Games with less work:** the app now keeps your teams' games in memory once it has read them, and stores them ready to show, so it does not read and decode each team's full schedule again at each launch. This work also uses at most 2 of the device's processor cores, so Home stays more responsive while it loads. The same games show, and they are refreshed as often as before. TV and phone.
