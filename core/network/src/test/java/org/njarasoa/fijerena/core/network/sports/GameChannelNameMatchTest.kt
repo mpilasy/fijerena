@@ -5,6 +5,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.junit.runner.RunWith
 import org.njarasoa.fijerena.core.network.sports.GameChannelFixtures.FakeGuide
 import org.njarasoa.fijerena.core.network.sports.GameChannelFixtures.broadcaster
 import org.njarasoa.fijerena.core.network.sports.GameChannelFixtures.channel
@@ -12,12 +13,16 @@ import org.njarasoa.fijerena.core.network.sports.GameChannelFixtures.epoch
 import org.njarasoa.fijerena.core.network.sports.GameChannelFixtures.game
 import org.njarasoa.fijerena.core.network.sports.GameChannelFixtures.programme
 import org.njarasoa.fijerena.core.network.sports.GameChannelFixtures.team
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 
 /**
  * PPV and event channels found by the team names in their own names (step 3 of the matcher), and
  * the dates and times in those names ([ChannelNameDates]). The channel names are of the forms IPTV
  * lists use; the teams are named as ESPN names them.
  */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [35])
 class GameChannelNameMatchTest {
     private val bayern = team("Bayern Munich", "FCB", shortName = "Bayern")
     private val ajax = team("AFC Ajax", "AJA", shortName = "Ajax")
@@ -33,7 +38,7 @@ class GameChannelNameMatchTest {
         game: SportsGame,
         channels: List<LiveChannel>,
         vararg programmes: GuideProgramme,
-    ) = GameChannelMatcher(FakeGuide(programmes.toList())).match(game, channels)
+    ) = DbChannelParity.matchBothWays(FakeGuide(programmes.toList()), game, channels)
 
     private fun channels(vararg names: String) = names.mapIndexed { i, name -> channel(i + 1, name) }
 
