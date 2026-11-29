@@ -108,7 +108,8 @@ Send to TV and backups.
 - With less than 2 GB of memory the app works, but a large guide loads more slowly, and Android
   closes the app in the background sooner. A large guide or catalogue is smoother with 3 GB or
   more.
-- The app is about 100 MB. Your catalogue and guide need from a few hundred MB to more than 1 GB.
+- The app is about 25 MB to download. Your catalogue and guide need from a few hundred MB to more
+  than 1 GB.
 
 ## Privacy
 
