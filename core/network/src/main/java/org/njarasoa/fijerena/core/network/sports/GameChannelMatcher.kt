@@ -2,6 +2,7 @@ package org.njarasoa.fijerena.core.network.sports
 
 import kotlinx.serialization.Serializable
 import org.njarasoa.fijerena.core.network.xmltv.EpgChannelMatcher
+import org.njarasoa.fijerena.core.network.xtream.db.LiveChannelRow
 import org.njarasoa.fijerena.core.network.xtream.db.XtreamStreamEntity
 
 /**
@@ -20,19 +21,17 @@ data class LiveChannel(
     val hidden: Boolean = false,
 ) {
     companion object {
-        /** A live stream row of `xtream_streams`; [hidden] as the guide search decides it. Without its logo when not [withIcon]. */
+        /** A live channel row of `xtream_streams`, without its logo; [hidden] as the guide search decides it. */
         fun of(
-            stream: XtreamStreamEntity,
-            hidden: Boolean = stream.excluded,
-            withIcon: Boolean = true,
+            row: LiveChannelRow,
+            hidden: Boolean,
         ): LiveChannel =
             LiveChannel(
-                providerId = stream.providerId,
-                streamId = stream.streamId,
-                name = stream.name,
-                epgChannelId = stream.epgChannelId,
-                categoryId = stream.categoryId,
-                iconUrl = stream.streamIcon.takeIf { withIcon },
+                providerId = row.providerId,
+                streamId = row.streamId,
+                name = row.name,
+                epgChannelId = row.epgChannelId,
+                categoryId = row.categoryId,
                 hidden = hidden,
             )
     }
