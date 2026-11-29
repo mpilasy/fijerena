@@ -24,6 +24,9 @@ dependencyResolutionManagement {
 rootProject.name = "fijerena"
 include(":mobile")
 include(":tv")
+// Baseline profile producers (Macrobenchmark journeys), one for each app.
+include(":tv:baselineprofile")
+include(":mobile:baselineprofile")
 include(":core:player")
 include(":core:navigation")
 include(":core:network")

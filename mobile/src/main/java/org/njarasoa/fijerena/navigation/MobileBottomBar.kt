@@ -22,8 +22,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.navigation.NavController
 import androidx.navigation.NavDestination
@@ -182,6 +185,8 @@ fun MobileBottomBar(
         modifier =
             modifier
                 .fillMaxWidth()
+                // The baseline profile journeys find the tabs by their tags (tab_<tab>).
+                .semantics { testTagsAsResourceId = true }
                 .navigationBarsPadding()
                 .padding(
                     start = MobileDockStyle.sideMargin,
@@ -210,6 +215,7 @@ fun MobileBottomBar(
                     modifier =
                         Modifier
                             .weight(1f)
+                            .testTag("tab_${tab.name}")
                             .dockTab(isSelected)
                             // look-ok: a tab of the dock, the dock is the component
                             .selectable(selected = isSelected, role = Role.Tab, onClick = { onSelect(tab) })

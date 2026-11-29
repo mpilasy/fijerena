@@ -7,6 +7,7 @@ plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.aboutlibraries)
+    alias(libs.plugins.baselineprofile)
 }
 
 android {
@@ -164,6 +165,9 @@ dependencies {
     implementation(project(":core:navigation"))
     implementation(project(":core:network"))
 
+    // Installs the baseline profile on a side-loaded APK too (docs/plans/20261129_baseline-profile-plan.md).
+    implementation(libs.androidx.profileinstaller)
+
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.core.splashscreen)
     implementation(libs.androidx.appcompat)
@@ -228,6 +232,25 @@ dependencies {
     debugImplementation(libs.androidx.compose.ui.test.manifest)
     androidTestImplementation(libs.androidx.junit)
     androidTestImplementation(libs.androidx.espresso.core)
+}
+
+// The baseline profile comes from the emulators, by hand (scripts/generate-baseline-profiles.sh), and
+// is committed in src/main/generated/baselineProfiles, which release and localRelease both use: a
+// build never needs a device. Only localRelease generates it: that build installs over a debug
+// build and keeps the app's data (the journeys need a source and a profile). The release build has
+// the release key, which cannot install over a debug build.
+baselineProfile {
+    automaticGenerationDuringBuild = false
+    mergeIntoMain = true
+    variants {
+        create("localRelease") {
+            from(project(":mobile:baselineprofile"))
+        }
+    }
+    warnings {
+        // The release variant has no producer on purpose (see above).
+        variantHasNoBaselineProfileDependency = false
+    }
 }
 
 // Settings → About → Open-source licences: every library this app ships, from its dependencies at

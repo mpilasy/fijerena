@@ -24,9 +24,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -86,10 +88,12 @@ fun ProfilePickerScreen(onProfileChosen: () -> Unit) {
                 .fillMaxSize()
                 // Only top and bottom margins: the row runs the full width, its own padding keeping the cards in the
                 // safe area, so a scrolled row is not cut off mid-screen.
-                .padding(vertical = Spacing.tvSafeMarginVertical),
+                .padding(vertical = Spacing.tvSafeMarginVertical)
+                // The baseline profile journeys find the picker by its tag.
+                .semantics { testTagsAsResourceId = true },
         contentAlignment = Alignment.Center,
     ) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.testTag("profile_picker")) {
             CinemaText(
                 stringResource(R.string.profile_picker_title),
                 role = TextRole.Display,

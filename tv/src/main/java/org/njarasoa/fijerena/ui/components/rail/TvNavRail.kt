@@ -54,9 +54,11 @@ import androidx.compose.ui.input.key.type
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.lerp
 import androidx.core.content.edit
@@ -218,7 +220,8 @@ private fun RailOverlay(
     val frame = LocalUiStyle.current.frame
     val frameBar = CinemaTheme.colors.highlight
     val frameEnd = CinemaTheme.colors.accent
-    Box(modifier = modifier.fillMaxSize()) {
+    // The baseline profile journeys find the items by their tags (rail_<item>, RailEntry).
+    Box(modifier = modifier.fillMaxSize().semantics { testTagsAsResourceId = true }) {
         Box(modifier = Modifier.fillMaxSize().drawBehind { drawRect(scrim, alpha = scrimProgress.value) })
         Column(
             modifier =
@@ -368,7 +371,7 @@ private fun RailEntry(
         isCurrent = isCurrent,
         openProgress = openProgress,
         onClick = onClick,
-        modifier = modifier,
+        modifier = modifier.testTag("rail_${item.name}"),
     ) {
         if (item == RailItem.PROFILE) {
             ProfileAvatar(

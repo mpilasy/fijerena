@@ -345,15 +345,35 @@ keyPassword=…
 Without the key (no `FIJERENA_*` environment variables, no `keystore.properties`), `assembleRelease`
 still builds, unsigned (`*-release-unsigned.apk`).
 
+**Baseline profiles.** Each app ships a baseline profile
+(`<app>/src/main/generated/baselineProfiles/`, committed): Android compiles the start-up, Home and
+first-screen code at install, so the first launch after an update does not freeze. The profiles
+come from journeys in `:tv:baselineprofile` and `:mobile:baselineprofile`, which run only on the
+emulators, never on a Shield or a phone. No build needs a device: a build uses the committed files.
+
+```bash
+# Both apps (or: tv, mobile). The TV emulator and the phone emulator must run, API 34 or higher,
+# each with the app installed and a source added (a debug or localRelease build).
+scripts/generate-baseline-profiles.sh
+git diff --stat -- '*/src/main/generated/baselineProfiles'
+```
+
+The script runs `:tv:generateBaselineProfile` and `:mobile:generateBaselineProfile`, each on its
+own emulator (`ANDROID_SERIAL`). They install the `nonMinifiedLocalRelease` build over the app
+(debug key: the app's data stays) and leave it installed. A profile that is a little old still
+helps; generate it again when start-up, Home or navigation changes much, and at least once a month.
+
 **A release.**
 
-1. Raise `fijerena.versionCode` by one (every release, or the APK won't install over the last one)
+1. If start-up, Home or navigation changed much since the last baseline profiles, or they are
+   older than a month, generate them again and commit them (Baseline profiles above).
+2. Raise `fijerena.versionCode` by one (every release, or the APK won't install over the last one)
    and set `fijerena.versionName` in `gradle.properties` to `0.<minor>.<UTC time>`: the minor
    version, then the release's time in UTC as `YYYYMMDDHHMMSS`
    (`echo 0.9.$(date -u +%Y%m%d%H%M%S)`), for example `0.9.20261111170052`. The time only grows,
    so each release sorts after the last; raise the minor version for a larger change.
-2. Retitle `docs/RELEASE_NOTES.md`'s `## Unreleased` heading to `## Version: <version>`.
-3. Commit with the message `chore(release): <version>`, push `main`, then tag and push the tag:
+3. Retitle `docs/RELEASE_NOTES.md`'s `## Unreleased` heading to `## Version: <version>`.
+4. Commit with the message `chore(release): <version>`, push `main`, then tag and push the tag:
    `git tag v<version> && git push origin v<version>`. Tag only code that Android Build has passed
    on: the Release workflow does not run the unit tests again.
 

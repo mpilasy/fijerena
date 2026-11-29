@@ -108,7 +108,9 @@ domain models, one `MediaRepository` per source, manual DI through `AppContainer
 ```
 fijerena/
 ├── mobile/                    # Phone app (touch UI)
+│   └── baselineprofile/      # The phone app's baseline profile journeys (Macrobenchmark, emulator only)
 ├── tv/                        # Android TV app (10-foot UI)
+│   └── baselineprofile/      # The TV app's baseline profile journeys (Macrobenchmark, emulator only)
 ├── core/
 │   ├── player/               # Media3 player, playback service, domain models, diagnostics (CrashLog, SafeMode, AppScopes)
 │   ├── network/              # Source implementations, API clients, Room databases, EPG pipeline, live sync client
