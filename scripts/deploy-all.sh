@@ -147,6 +147,13 @@ for i in "${!SERIALS[@]}"; do
     if adb -s "$serial" shell pidof "$pkg" </dev/null >/dev/null 2>&1 &&
         adb -s "$serial" shell "dumpsys media_session | grep -A 8 'package=$pkg'" </dev/null 2>/dev/null | grep -q "state=PlaybackState {state=3"; then
         echo "⚠️  Fijerena is playing on $serial."
+        # With nobody to ask (a script runs this), that device is left out and the others get
+        # the build; deploy to it later with its single-device script.
+        if [ ! -t 0 ]; then
+            echo "No terminal to ask: $serial is skipped."
+            unset 'SERIALS[i]' 'APPS[i]' 'VARIANTS[i]'
+            continue
+        fi
         read -rp "Interrupt playback there and deploy? [y/N]: " CONFIRM || CONFIRM=""
         if [[ ! "$CONFIRM" =~ ^[Yy]$ ]]; then
             echo "Deployment aborted by user."
@@ -154,6 +161,10 @@ for i in "${!SERIALS[@]}"; do
         fi
     fi
 done
+if [ ${#SERIALS[@]} -eq 0 ]; then
+    echo "Every device is playing: nothing to deploy."
+    exit 0
+fi
 
 # --- 2. One build for every APK needed ---
 
