@@ -1422,15 +1422,38 @@ class CategoryViewModel(
     /** The item played last across the list's sources, read again ([lastPlayed]). */
     private suspend fun readLastPlayed(): Pair<Long, String>? = awaitMerged().lastPlayed(contentType).also { lastPlayed = it }
 
+    /** Whether the list's screen was resumed once already: see [onScreenResumed]. */
+    private var resumedBefore = false
+
+    /**
+     * Call on every RESUMED of the list's screen. The first is its first composition, which just
+     * loaded everything; a later one is a return from another screen (details, the player, search),
+     * which re-reads the last played row and the rows' marks. Kept here, not in the screen: the
+     * screen's content leaves composition while another screen is on top, so a flag held there
+     * starts again on the way back and every return looked like the first.
+     */
+    fun onScreenResumed() {
+        if (!resumedBefore) {
+            resumedBefore = true
+            return
+        }
+        refreshLastPlayedItem()
+        refreshWatchStateOnResume()
+    }
+
     /**
      * Re-reads favourites, watch progress and watched checks for the rows on screen. Call on resume
      * with [refreshLastPlayedItem]: a mark made on another screen (details, episodes, search) goes
      * straight to the repository, so [watchedIds], [favoriteIds] and [watchProgress] stay stale
-     * without this re-read.
+     * without this re-read. On the Favourites list, a film unfavourited there (its details page)
+     * also leaves the list, in place, as a removal made here does.
      */
     fun refreshWatchStateOnResume() {
         // refreshPerItemData no-ops on its own until repository is initialized.
-        viewModelScope.launchGuarded("CategoryViewModel.refreshPerItemData") { refreshPerItemData() }
+        viewModelScope.launchGuarded("CategoryViewModel.refreshPerItemData") {
+            refreshPerItemData()
+            refreshFavoriteTagsLocal()
+        }
     }
 
     /** The sources the list holds, in the profile's order; this list's own alone before they are known. */

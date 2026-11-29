@@ -355,17 +355,10 @@ fun MobileCategoryListScreen(
 
     val lifecycleOwner = LocalLifecycleOwner.current
     LaunchedEffect(lifecycleOwner) {
-        // The first RESUMED is this screen's initial composition, which just ran the full load.
-        // Only a later RESUMED is a return from elsewhere, which is what this refresh is for.
-        var isFirstResume = true
+        // A watched or favourite mark made on another screen (details, episodes, search) cannot
+        // reach this instance's cache otherwise. The ViewModel skips the first RESUMED.
         lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
-            if (!isFirstResume) {
-                viewModel.refreshLastPlayedItem()
-                // A watched or favourite mark made on another screen (details, episodes, search)
-                // cannot reach this instance's cache otherwise.
-                viewModel.refreshWatchStateOnResume()
-            }
-            isFirstResume = false
+            viewModel.onScreenResumed()
         }
     }
 

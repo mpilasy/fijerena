@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Lists catch up when you come back to them:** after you change something on a film's page (for example remove it from favourites, or mark it watched) and go back, the list now shows the change: the film leaves the Favourites list and its marks are up to date. Before, the list showed the old state until you changed tabs. TV and phone.
+
 - **Jellyfin favourites in lists and search:** a Jellyfin film's or show's star in a list and in search results now shows what the Jellyfin server has, and adding or removing it changes the favourite on the server, as the film and show pages already do. Before, the star there only changed this device's list, so the source's Favourites list never showed the change. TV and phone.
 
 ## Version: 0.9.20261128224030
