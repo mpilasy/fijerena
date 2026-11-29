@@ -743,10 +743,11 @@ class SearchViewModel(
     ) {
         viewModelScope.launch(Dispatchers.IO) {
             val repo = repoFor(providerId)
+            // The suspend calls write to the server where the source keeps favourites there (Jellyfin).
             if (isFavorite) {
-                repo.removeFavorite(itemId, contentType)
+                repo.removeFavoriteSuspend(itemId, contentType)
             } else {
-                repo.addFavorite(itemId, itemName, categoryId, contentType)
+                repo.addFavoriteSuspend(itemId, itemName, categoryId, contentType)
             }
         }
     }
@@ -807,7 +808,7 @@ class SearchViewModel(
             itemName = result.streamName,
             categoryId = result.categoryId,
             contentType = result.contentType,
-            isFavorite = isFavorite(result.providerId, result.itemId, result.contentType),
+            isFavorite = repositories[result.providerId]?.isFavoriteSuspend(result.itemId, result.contentType) ?: false,
             isWatched = isWatched,
             isShowWatched = isShowWatched,
         )

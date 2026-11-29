@@ -457,6 +457,21 @@ class MediaRepository(
     val supportsFavoriteTags: Boolean
         get() = !usesServerUserData
 
+    /**
+     * Whether the source keeps favourites on its server (Jellyfin): a change goes through
+     * [addFavoriteSuspend] / [removeFavoriteSuspend], never [addFavorite] / [removeFavorite], which
+     * write this device's list only.
+     */
+    val keepsFavoritesOnServer: Boolean
+        get() = usesServerUserData
+
+    /**
+     * The server's favourite ids by content type, where the source keeps favourites there, as last
+     * read ([loadServerFavorites], [getFavoritesForContentTypeSuspend]) and changed since: what
+     * [isFavorite] and [getFavoriteItemIds] answer from, as they can't ask the server.
+     */
+    private val serverFavoriteIds = ConcurrentHashMap<String, Set<String>>()
+
     /** Whether this provider's episodes may roll on to the next one — see ProviderCapabilities. */
     val supportsAutoplayNextEpisode: Boolean
         get() = provider?.capabilities?.supportsAutoplayNextEpisode == true
@@ -1402,17 +1417,20 @@ class MediaRepository(
     fun isFavorite(
         itemId: String,
         contentType: String,
-    ): Boolean =
-        synchronized(favoriteLock) {
+    ): Boolean {
+        if (usesServerUserData) return itemId in serverFavoriteIds[contentType].orEmpty()
+        return synchronized(favoriteLock) {
             val set =
                 favoriteIdSet ?: getFavoriteItems()
                     .mapTo(HashSet()) { it.itemId to it.contentType }
                     .also { favoriteIdSet = it }
-            return (itemId to contentType) in set
+            (itemId to contentType) in set
         }
+    }
 
-    fun getFavoriteItemIds(contentType: String): Set<String> =
-        synchronized(favoriteLock) {
+    fun getFavoriteItemIds(contentType: String): Set<String> {
+        if (usesServerUserData) return serverFavoriteIds[contentType].orEmpty()
+        return synchronized(favoriteLock) {
             val set =
                 favoriteIdSet ?: getFavoriteItems()
                     .mapTo(HashSet()) { it.itemId to it.contentType }
@@ -1425,6 +1443,7 @@ class MediaRepository(
             }
             matching
         }
+    }
 
     /** The tags of a stream favourite of this provider; empty when it has none or is not a favourite. */
     fun getFavoriteTags(
@@ -2050,13 +2069,25 @@ class MediaRepository(
 
     // --- Server-aware suspend methods (branch on supportsServerUserData) ---
 
+    /**
+     * Reads the server's favourites of [contentType] once, where the source keeps them there, so
+     * [isFavorite] and [getFavoriteItemIds] can answer; nothing for any other source, or when they
+     * were read already.
+     */
+    suspend fun loadServerFavorites(contentType: String) {
+        if (usesServerUserData && !serverFavoriteIds.containsKey(contentType)) getFavoritesForContentTypeSuspend(contentType)
+    }
+
     suspend fun isFavoriteSuspend(
         itemId: String,
         contentType: String,
     ): Boolean {
         val result =
             if (usesServerUserData) {
-                provider?.isFavorite(itemId) ?: false
+                (provider?.isFavorite(itemId) ?: false).also { favorite ->
+                    // Only once the list was read: a partial copy would read as the whole list.
+                    serverFavoriteIds.computeIfPresent(contentType) { _, ids -> if (favorite) ids + itemId else ids - itemId }
+                }
             } else {
                 isFavorite(itemId, contentType)
             }
@@ -2071,7 +2102,8 @@ class MediaRepository(
     ): Boolean {
         val result =
             if (usesServerUserData) {
-                provider?.setFavorite(itemId, true)?.isSuccess ?: false
+                (provider?.setFavorite(itemId, true)?.isSuccess ?: false)
+                    .also { if (it) serverFavoriteIds.computeIfPresent(contentType) { _, ids -> ids + itemId } }
             } else {
                 addFavorite(itemId, itemName, categoryId, contentType)
             }
@@ -2084,7 +2116,8 @@ class MediaRepository(
     ): Boolean {
         val result =
             if (usesServerUserData) {
-                provider?.setFavorite(itemId, false)?.isSuccess ?: false
+                (provider?.setFavorite(itemId, false)?.isSuccess ?: false)
+                    .also { if (it) serverFavoriteIds.computeIfPresent(contentType) { _, ids -> ids - itemId } }
             } else {
                 removeFavorite(itemId, contentType)
             }
@@ -2094,7 +2127,11 @@ class MediaRepository(
     suspend fun getFavoritesForContentTypeSuspend(contentType: String): List<MediaItem> {
         val result =
             if (usesServerUserData) {
-                provider?.getFavoriteItems(contentType)?.getOrNull() ?: emptyList()
+                provider
+                    ?.getFavoriteItems(contentType)
+                    ?.getOrNull()
+                    ?.also { items -> serverFavoriteIds[contentType] = items.mapTo(HashSet()) { it.id } }
+                    .orEmpty()
             } else {
                 // Sorted again below, as the server's list needs it too.
                 rehydrateRatings(

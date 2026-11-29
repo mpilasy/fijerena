@@ -214,8 +214,8 @@ class SearchViewModelMultiSourceTest {
         val viewModel = viewModel()
         viewModel.toggleFavorite(B, "1", "Matrix", "c", ContentType.MOVIES, isFavorite = false)
 
-        coVerify(timeout = TIMEOUT_MS) { beta.addFavorite("1", "Matrix", "c", ContentType.MOVIES) }
-        coVerify(exactly = 0) { alpha.addFavorite(any(), any(), any(), any()) }
+        coVerify(timeout = TIMEOUT_MS) { beta.addFavoriteSuspend("1", "Matrix", "c", ContentType.MOVIES) }
+        coVerify(exactly = 0) { alpha.addFavoriteSuspend(any(), any(), any(), any()) }
     }
 
     @Test
