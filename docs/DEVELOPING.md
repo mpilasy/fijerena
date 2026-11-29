@@ -143,6 +143,15 @@ Issues that are known and left alone on purpose. Each says how to see it and why
   thread are released. Not proven. The cost is a few objects for each leaked player and the
   warnings; nothing shows on screen, and an app restart clears it. Look again if the count
   grows fast or memory suffers, or after a Media3 update.
+- **Home freezes for up to 2.3 s on darcy (seen 2026-11-29, being fixed).** Home's first load after
+  the profile pick freezes frames on a 4-core Shield. The causes and fixes are in the
+  [Home load plan](plans/20261129_home-load-plan.md).
+- **A game's channel count on Home can differ from Sports by one (seen 2026-11-29, not fixed).**
+  After a catalogue sync renames the event channels, Home can show one channel more or less than
+  the Sports page for the same game. Home keeps its row for 15 minutes, and Sports matches again.
+- **An NFL game on FOX lists about 130 channels (seen 2026-11-29, not fixed).** The game matches
+  every local FOX station of the source, by the matcher's rules. Capping or grouping them waits for
+  a decision.
 
 ## Contributing
 
