@@ -1404,7 +1404,14 @@ class CategoryViewModel(
     }
 
     fun retry() {
+        allowConnectRetries()
         loadCategories()
+    }
+
+    /** A Retry or Refresh the user asks for tries every source again at once, whatever its wait. */
+    private fun allowConnectRetries() {
+        repositoryOrNull?.allowConnectRetry()
+        mergedSnapshot?.sources?.forEach { it.repo.allowConnectRetry() }
     }
 
     /**
@@ -1593,6 +1600,7 @@ class CategoryViewModel(
     }
 
     fun refreshCategories() {
+        allowConnectRetries()
         // Immediately rebuild virtual categories from local data so UI updates instantly
         refreshCategoriesLocal()
 

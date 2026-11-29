@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Less waiting on a source that is down:** when a source's server does not answer, the app now waits longer and longer before it tries again (15 seconds, then 30, up to 5 minutes), where it tried about every 45 seconds. Retry and Refresh still try at once. This saves network use and battery while a source is down. TV and phone.
+
 - **Smoother start with large sources:** to find the channels that show your teams' games, the app now reads only the channel names and guide ids, not every detail of every channel. With a source of about 54,000 channels this read takes less than half the time and memory, so Home stutters less while it loads. Nothing else changes. TV and phone.
 
 ## Version: 0.9.20261129014231

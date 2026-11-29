@@ -8,6 +8,12 @@ interface MediaProvider {
 
     suspend fun connect(): Result<Unit>
 
+    /**
+     * Lets the next [connect] try at once, for a Retry or Refresh the user asks for, where the
+     * provider waits after failed connects (Xtream). Nothing elsewhere.
+     */
+    fun allowConnectRetry() {}
+
     suspend fun disconnect()
 
     fun isConnected(): Boolean

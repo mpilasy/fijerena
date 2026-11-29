@@ -79,6 +79,9 @@ class XtreamRepository(
 
     suspend fun restoreSession(): Result<XtreamAuthResponse> = sessionManager.restoreSession()
 
+    /** See [XtreamSessionManager.allowRetryNow]. */
+    fun allowConnectRetry() = sessionManager.allowRetryNow()
+
     suspend fun updateProviderUrl(newUrl: String): Result<XtreamAuthResponse> = sessionManager.updateProviderUrl(newUrl)
 
     suspend fun reinitialize(

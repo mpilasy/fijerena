@@ -91,6 +91,8 @@ class XtreamMediaProvider(
             searchesLocally = true,
         )
 
+    override fun allowConnectRetry() = repository.allowConnectRetry()
+
     override suspend fun connect(): kotlin.Result<Unit> =
         when (val result = repository.restoreSession()) {
             is Result.Success -> {

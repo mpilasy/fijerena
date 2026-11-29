@@ -606,6 +606,11 @@ class MediaRepository(
         provider?.disconnect()
     }
 
+    /** See [MediaProvider.allowConnectRetry]. */
+    fun allowConnectRetry() {
+        provider?.allowConnectRetry()
+    }
+
     fun isConnected(): Boolean = provider?.isConnected() == true
 
     suspend fun getCategories(contentType: String): kotlin.Result<List<MediaCategory>> =
