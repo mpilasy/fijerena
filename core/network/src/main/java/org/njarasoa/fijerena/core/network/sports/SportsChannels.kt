@@ -2,10 +2,9 @@ package org.njarasoa.fijerena.core.network.sports
 
 import android.content.Context
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
-import org.njarasoa.fijerena.core.network.AppSettings
+import org.njarasoa.fijerena.core.network.channelindex.ChannelIndex
+import org.njarasoa.fijerena.core.network.provider.ProviderEntity
 import org.njarasoa.fijerena.core.network.provider.ProviderRepository
 import org.njarasoa.fijerena.core.network.xmltv.GuideScope
 import org.njarasoa.fijerena.core.network.xtream.db.XtreamCategoryEntity
@@ -13,63 +12,48 @@ import org.njarasoa.fijerena.core.network.xtream.db.XtreamDatabase
 import org.njarasoa.fijerena.core.network.xtream.db.XtreamStreamEntity
 
 /**
- * The live channels a game is matched to, kept for the whole process: one list per profile and
- * catalogue. The list is read again only when its [Key] changes (another profile, a source added,
- * removed or synced, a live category hidden or shown, a channel excluded). The same list object is
- * returned while the key holds, so [GameChannelMatcher] keeps what it built from it (folded names,
- * a word index) across the sports screens, Home and the reminders. The channels are kept without
+ * The live channels a game is matched to: the channels of the profile in use, of every source that
+ * can have channels, hidden as the guide search hides them (an excluded channel, or one in a hidden
+ * live category). [source] answers the matcher's lookups from the channel index (see the channel
+ * index plan): nothing is built from, or kept of, every channel. The channels are read without
  * their logos, which only the few channels of a game need ([withIcons]).
  */
 object SportsChannels {
-    /** What the list depends on: cheap to read, unlike the list itself. */
-    internal data class Key(
-        val profileId: String,
-        val sources: List<String>,
-    )
-
-    private class Kept(
-        val key: Key,
-        val channels: List<LiveChannel>,
-    )
-
-    @Volatile private var kept: Kept? = null
-    private val lock = Mutex()
-
-    /**
-     * The live channels of the profile in use, of every source that can have channels, hidden as
-     * the guide search hides them (an excluded channel, or one in an excluded live category).
-     */
-    suspend fun get(context: Context): List<LiveChannel> =
+    /** The profile's channels for [GameChannelMatcher], with the channel index brought up to date first. */
+    suspend fun source(context: Context): LiveChannelSource =
         withContext(Dispatchers.IO) {
             val app = context.applicationContext
-            val profileId = AppSettings(app).activeProfileId
+            val repository = ProviderRepository(app)
+            val providers = GuideScope.searchedProviders(repository.profileSourcesList())
+            ChannelIndex.ensureFresh(app, providers)
+            ChannelIndex.prune(app, repository.getAllProvidersList().map { it.id })
+            val db = XtreamDatabase.getInstance(app)
+            DbChannelSource(ChannelIndex.database(app), db.streamDao(), providers.map { it.id }, hiddenCategories(db, providers))
+        }
+
+    /**
+     * Every live channel of the profile, read at once (the old way, kept for the parity check of
+     * the channel index plan): what [source] gives must match what this list gives.
+     */
+    suspend fun readAll(context: Context): List<LiveChannel> =
+        withContext(Dispatchers.IO) {
+            val app = context.applicationContext
             val providers = GuideScope.searchedProviders(ProviderRepository(app).profileSourcesList())
             val db = XtreamDatabase.getInstance(app)
-            val hidden =
-                providers.associate { provider ->
-                    provider.id to
-                        db
-                            .categoryDao()
-                            .getAllCategoriesIncludingExcluded(provider.id, XtreamCategoryEntity.TYPE_LIVE)
-                            .filter { it.excluded }
-                            .mapTo(HashSet()) { it.categoryId }
-                }
-            val key =
-                Key(
-                    profileId,
-                    providers.map { provider ->
-                        val counts = db.streamDao().streamAndExcludedCounts(provider.id, XtreamStreamEntity.TYPE_LIVE)
-                        "${provider.id}:${provider.lastSyncedAtMs}:$counts:${hidden[provider.id].orEmpty().sorted().hashCode()}"
-                    },
-                )
-            kept?.takeIf { it.key == key }?.channels ?: lock.withLock {
-                kept?.takeIf { it.key == key }?.channels ?: read(db, providers.map { it.id }, hidden).also {
-                    // What the matcher built from the old list goes too: two lists of every channel
-                    // would be kept until the next match.
-                    GameChannelMatcher.drop()
-                    kept = Kept(key, it)
-                }
-            }
+            read(db, providers.map { it.id }, hiddenCategories(db, providers))
+        }
+
+    private fun hiddenCategories(
+        db: XtreamDatabase,
+        providers: List<ProviderEntity>,
+    ): Map<Long, Set<String>> =
+        providers.associate { provider ->
+            provider.id to
+                db
+                    .categoryDao()
+                    .getAllCategoriesIncludingExcluded(provider.id, XtreamCategoryEntity.TYPE_LIVE)
+                    .filter { it.excluded }
+                    .mapTo(HashSet()) { it.categoryId }
         }
 
     /** [channels] with the logos of their streams, read for these channels only. */
@@ -92,11 +76,10 @@ object SportsChannels {
     }
 
     /**
-     * Drops the list (and what the matcher built from it): 40-70 MB for a large source. The next
-     * match reads it again. Called when the app goes to the background and when a film starts.
+     * Drops what an in-memory channel list built ([ListChannelSource], the parity check only).
+     * Called when the app goes to the background and when a film starts.
      */
     fun drop() {
-        kept = null
         GameChannelMatcher.drop()
     }
 

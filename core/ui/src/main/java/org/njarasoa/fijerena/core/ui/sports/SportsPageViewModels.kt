@@ -607,8 +607,6 @@ class AppSportsPageData(
         withContext(Dispatchers.IO) {
             val channels = ReminderChannelFinder.liveChannels(context)
             val matcher = GameChannelMatcher(EpgGuideLookup.load(context))
-            // The index of the channels too, here: in the first game's match it used that game's limit.
-            matcher.prepare(channels)
             GameMatcher { game -> SportsChannels.withIcons(context, matcher.match(game, channels)) }
         }
 }

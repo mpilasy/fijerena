@@ -24,10 +24,8 @@ object ReminderChannelFinder {
         if (AppSettings(context).activeProfileId != profileId) return null
         return try {
             withTimeoutOrNull(TIMEOUT_MS) {
-                val channels = liveChannels(context)
-                if (channels.isEmpty()) return@withTimeoutOrNull null
                 GameChannelMatcher(EpgGuideLookup.load(context))
-                    .match(game, channels)
+                    .match(game, liveChannels(context))
                     .firstOrNull()
                     ?.stream
                     ?.let { ReminderChannel(it.providerId, it.streamId, it.categoryId, it.name) }
@@ -41,9 +39,9 @@ object ReminderChannelFinder {
     }
 
     /**
-     * The live channels of the profile in use ([SportsChannels]: one list per profile and
-     * catalogue, kept for the process). The one loader of the channels a game is matched to: the
-     * sports pages, the Sports section and Home's Upcoming Games read it too.
+     * The live channels of the profile in use ([SportsChannels.source]: lookups on the channel
+     * index). The one source of the channels a game is matched to: the sports pages, the Sports
+     * section and Home's Upcoming Games use it too.
      */
-    suspend fun liveChannels(context: Context): List<LiveChannel> = SportsChannels.get(context)
+    suspend fun liveChannels(context: Context): LiveChannelSource = SportsChannels.source(context)
 }

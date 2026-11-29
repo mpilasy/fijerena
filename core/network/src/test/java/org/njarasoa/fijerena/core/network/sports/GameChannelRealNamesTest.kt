@@ -5,17 +5,22 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.junit.runner.RunWith
 import org.njarasoa.fijerena.core.network.sports.GameChannelFixtures.FakeGuide
 import org.njarasoa.fijerena.core.network.sports.GameChannelFixtures.broadcaster
 import org.njarasoa.fijerena.core.network.sports.GameChannelFixtures.channel
 import org.njarasoa.fijerena.core.network.sports.GameChannelFixtures.epoch
 import org.njarasoa.fijerena.core.network.sports.GameChannelFixtures.game
 import org.njarasoa.fijerena.core.network.sports.GameChannelFixtures.team
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 
 /**
  * Channel names copied from a real Xtream source (about 50 channels that carried one game each, on
  * 2026-10-31), matched by name (step 3 of the matcher). The teams are named as ESPN names them.
  */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [35])
 class GameChannelRealNamesTest {
     private val liverpool = team("Liverpool", "LIV")
     private val arsenal = team("Arsenal", "ARS")
@@ -48,8 +53,9 @@ class GameChannelRealNamesTest {
         game: SportsGame,
         names: List<String>,
     ): List<String> =
-        GameChannelMatcher(FakeGuide(emptyList()))
-            .match(
+        DbChannelParity
+            .matchBothWays(
+                FakeGuide(emptyList()),
                 game,
                 names.mapIndexed {
                     i,
@@ -146,7 +152,8 @@ class GameChannelRealNamesTest {
         runTest {
             val name = liverpoolNames[1]
             val result =
-                GameChannelMatcher(FakeGuide(emptyList())).match(
+                DbChannelParity.matchBothWays(
+                    FakeGuide(emptyList()),
                     liverpoolArsenal,
                     listOf(channel(1983, name), channel(1086, name, providerId = 2L), channel(5, liverpoolNames[0])),
                 )

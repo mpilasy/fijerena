@@ -7,6 +7,7 @@ import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.first
 import org.njarasoa.fijerena.core.network.AppSettings
 import org.njarasoa.fijerena.core.network.R
+import org.njarasoa.fijerena.core.network.channelindex.ChannelIndex
 import org.njarasoa.fijerena.core.network.friendlyErrorMessage
 import org.njarasoa.fijerena.core.network.provider.ProviderRepository
 import org.njarasoa.fijerena.core.network.xmltv.EpgSyncWorker
@@ -212,6 +213,7 @@ class ProviderSyncManager private constructor(
                     updated = delta?.updated,
                     deleted = delta?.deleted,
                 )
+                if (outcome is ProviderSyncRunner.Outcome.Success) ChannelIndex.refreshAfterSync(context, providerId)
                 if (outcome is ProviderSyncRunner.Outcome.Success) {
                     SyncResult.Success
                 } else {

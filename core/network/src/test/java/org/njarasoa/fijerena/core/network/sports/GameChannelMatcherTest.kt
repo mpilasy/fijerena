@@ -4,6 +4,7 @@ import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.junit.runner.RunWith
 import org.njarasoa.fijerena.core.network.sports.GameChannelFixtures.FakeGuide
 import org.njarasoa.fijerena.core.network.sports.GameChannelFixtures.broadcaster
 import org.njarasoa.fijerena.core.network.sports.GameChannelFixtures.channel
@@ -11,8 +12,12 @@ import org.njarasoa.fijerena.core.network.sports.GameChannelFixtures.game
 import org.njarasoa.fijerena.core.network.sports.GameChannelFixtures.programme
 import org.njarasoa.fijerena.core.network.sports.GameChannelFixtures.team
 import org.njarasoa.fijerena.core.network.sports.GameChannelHow.BROADCASTER_CHANNEL
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 
 /** The game matcher on guide samples (see [GameChannelFixtures]). */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [35])
 class GameChannelMatcherTest {
     private val arsenal = team("Arsenal", "ARS")
     private val chelsea = team("Chelsea", "CHE")
@@ -24,7 +29,7 @@ class GameChannelMatcherTest {
         game: SportsGame,
         channels: List<LiveChannel>,
         vararg programmes: GuideProgramme,
-    ) = GameChannelMatcher(FakeGuide(programmes.toList())).match(game, channels)
+    ) = DbChannelParity.matchBothWays(FakeGuide(programmes.toList()), game, channels)
 
     @Test
     fun `Sky's Live PL that starts 90 minutes before kick-off is the game on the broadcaster's channels`() =

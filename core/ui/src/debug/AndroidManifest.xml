@@ -11,5 +11,14 @@
                 <action android:name="org.njarasoa.fijerena.DEBUG_SYNC" />
             </intent-filter>
         </receiver>
+        <!-- Debug builds only: the channel index parity check (see ChannelIndexParityReceiver). -->
+        <receiver
+            android:name="org.njarasoa.fijerena.core.ui.sports.ChannelIndexParityReceiver"
+            android:exported="true"
+            android:permission="android.permission.DUMP">
+            <intent-filter>
+                <action android:name="org.njarasoa.fijerena.DEBUG_CHANNEL_INDEX" />
+            </intent-filter>
+        </receiver>
     </application>
 </manifest>

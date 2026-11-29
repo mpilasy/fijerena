@@ -131,17 +131,9 @@ class GameChannelMatcher(
             p.startSec in (startSec - BEFORE_SEC)..(startSec + AFTER_SEC) ||
                 (p.startSec in (startSec - ON_AIR_BEFORE_SEC)..startSec && p.endSec > startSec)
 
-        // The last channel list prepared, for every matcher of the process.
-        @Volatile private var prepared: Prepared? = null
-
-        private fun preparedFor(channels: List<LiveChannel>): Prepared =
-            prepared?.takeIf { it.channels === channels } ?: synchronized(this) {
-                prepared?.takeIf { it.channels === channels } ?: Prepared(channels).also { prepared = it }
-            }
-
-        /** Drops what was built from the last channel list; see [SportsChannels.drop]. */
+        /** Drops what was built from the last channel list ([ListChannelSource]). */
         internal fun drop() {
-            prepared = null
+            ListChannelSource.drop()
         }
 
         /** The same channel name in two categories or sources: one key. */
@@ -150,85 +142,35 @@ class GameChannelMatcher(
         private val SPACES = Regex("\\s+")
     }
 
-    /**
-     * What is built from one channel list: the visible channels, their names as broadcaster words
-     * and as folded text, and indexes from a word to the channels that have it.
-     */
-    private class Prepared(
-        val channels: List<LiveChannel>,
-    ) {
-        val visible: List<LiveChannel> = channels.filter { !it.hidden && !it.name.trimStart().startsWith("#") }
-        val parsed: Array<BroadcasterChannels.ParsedChannel> = Array(visible.size) { BroadcasterChannels.parse(visible[it].name) }
-        val padded: Array<String> = Array(visible.size) { SportsText.padded(visible[it].name) }
-
-        // Broadcaster words: the first word of a channel, and all its words joined.
-        val byFirstWord: Map<String, IntArray> = index { i -> listOfNotNull(parsed[i].words.firstOrNull()) }
-        val byJoined: Map<String, IntArray> = index { i -> listOf(parsed[i].joined) }
-
-        // Every word of a channel's folded name.
-        val byWord: Map<String, IntArray> = index { i -> padded[i].split(' ').filter { it.isNotEmpty() }.distinct() }
-
-        val resolver by lazy { GuideChannelResolver(channels) }
-
-        private fun index(words: (Int) -> List<String>): Map<String, IntArray> {
-            val lists = HashMap<String, IntList>()
-            for (i in visible.indices) for (w in words(i)) lists.getOrPut(w) { IntList() }.add(i)
-            return lists.mapValues { it.value.toArray() }
-        }
-
-        /** The channels with any of [words], in list order. */
-        fun withAnyWord(words: Collection<String>): IntArray {
-            val hits = words.mapNotNull { byWord[it] }
-            if (hits.size == 1) return hits[0]
-            return hits
-                .flatMap { it.asIterable() }
-                .toSortedSet()
-                .toIntArray()
-        }
-    }
-
-    /** A growing list of ints, for the indexes. */
-    private class IntList {
-        private var items = IntArray(4)
-        private var size = 0
-
-        fun add(value: Int) {
-            if (size == items.size) items = items.copyOf(size * 2)
-            items[size++] = value
-        }
-
-        fun toArray(): IntArray = items.copyOf(size)
-    }
-
-    /** Builds now what [match] builds from [channels] on its first call (folded names, a word index). */
-    fun prepare(channels: List<LiveChannel>) {
-        preparedFor(channels)
-    }
-
     /** The ways to watch [game] on [channels] (the profile's live channels), best first. Pass the same list for each game. */
     suspend fun match(
         game: SportsGame,
         channels: List<LiveChannel>,
+    ): List<GameChannel> = match(game, ListChannelSource.of(channels))
+
+    /** The ways to watch [game] on the channels of [source], best first. */
+    suspend fun match(
+        game: SportsGame,
+        source: LiveChannelSource,
     ): List<GameChannel> {
         val fromSec = game.startEpochSec - ON_AIR_BEFORE_SEC
         val toSec = game.startEpochSec + AFTER_SEC
         val text = GameText(game)
 
-        val prepared = preparedFor(channels)
-        val visible = prepared.visible
         val broadcasters = game.broadcasters.distinctBy { it.name.lowercase() to it.country }
-        val channelsOf: List<Pair<Broadcaster, List<Int>>> =
+        // Each broadcaster's channels with their broadcaster words; the words are worked out again
+        // only for these few channels.
+        val channelsOf: List<Pair<Broadcaster, List<Pair<LiveChannel, BroadcasterChannels.ParsedChannel>>>> =
             broadcasters.map { b ->
                 val tokens = BroadcasterChannels.broadcasterTokens(b.name)
                 val candidates =
-                    listOfNotNull(prepared.byFirstWord[tokens.firstOrNull()], prepared.byJoined[tokens.joinToString("")])
-                        .flatMap { it.asIterable() }
-                        .distinct()
-                        .sorted()
-                b to candidates.filter { BroadcasterChannels.matches(b, tokens, prepared.parsed[it]) }
+                    source
+                        .broadcasterCandidates(tokens.firstOrNull(), tokens.joinToString(""))
+                        .map { it to BroadcasterChannels.parse(it.name) }
+                b to candidates.filter { (_, parsed) -> BroadcasterChannels.matches(b, tokens, parsed) }
             }
         val broadcasterOf = HashMap<LiveChannel, Broadcaster>()
-        channelsOf.forEach { (b, list) -> list.forEach { broadcasterOf.putIfAbsent(visible[it], b) } }
+        channelsOf.forEach { (b, list) -> list.forEach { (channel, _) -> broadcasterOf.putIfAbsent(channel, b) } }
 
         val result = ArrayList<GameChannel>()
         val used = HashSet<Pair<Long, Int>>()
@@ -277,7 +219,7 @@ class GameChannelMatcher(
                             .thenBy { it.channelId },
                     )
             for (programme in found) {
-                val channel = prepared.resolver.resolve(programme) ?: continue
+                val channel = source.resolve(programme) ?: continue
                 add(channel, programme, GameChannelHow.GUIDE)
             }
         }
@@ -285,11 +227,9 @@ class GameChannelMatcher(
         // 3. The channels whose names name both teams: first the channels with a word of each team (the index), then the full check.
         val awayWords = text.awayFirstWords
         if (awayWords != null) {
-            val withAway = prepared.withAnyWord(awayWords).toHashSet()
-            prepared
-                .withAnyWord(text.homeFirstWords)
-                .filter { it in withAway }
-                .map { visible[it] to prepared.padded[it] }
+            source
+                .withWordsOfBoth(text.homeFirstWords, awayWords)
+                .map { it to SportsText.padded(it.name) }
                 .filter { (channel, padded) ->
                     text.namesGame(channel.name, padded) && ChannelNameDates.agrees(channel.name, game.startEpochSec, text.nameWords)
                 }.sortedBy { it.first.name }
@@ -298,42 +238,11 @@ class GameChannelMatcher(
 
         // 4. The broadcasters' channels without a programme.
         for ((b, list) in channelsOf) {
-            val listed = list.map { visible[it] }
-            BroadcasterChannels.likelyChannels(b, listed, listed.indices.associate { listed[it] to prepared.parsed[list[it]] }).forEach {
+            val listed = list.map { it.first }
+            BroadcasterChannels.likelyChannels(b, listed, list.toMap()).forEach {
                 add(it, null, GameChannelHow.BROADCASTER_CHANNEL)
             }
         }
         return result
     }
-}
-
-/**
- * Matches a guide channel to a live stream of the programme's own source as the guide search does
- * ([EpgChannelMatcher]: guide id, then name). A hidden stream matches but is not returned.
- */
-private class GuideChannelResolver(
-    channels: List<LiveChannel>,
-) {
-    private val byKey = channels.associateBy { it.providerId to it.streamId }
-    private val matchers =
-        channels.groupBy { it.providerId }.mapValues { (providerId, list) ->
-            EpgChannelMatcher(list.map { it.toStreamEntity() }, providerId)
-        }
-
-    fun resolve(programme: GuideProgramme): LiveChannel? {
-        val matched = matchers[programme.providerId]?.match(programme.channelId, programme.channelName) ?: return null
-        return byKey[matched.providerId to matched.streamId]?.takeUnless { it.hidden }
-    }
-
-    private fun LiveChannel.toStreamEntity() =
-        XtreamStreamEntity(
-            streamId = streamId,
-            providerId = providerId,
-            type = XtreamStreamEntity.TYPE_LIVE,
-            num = 0,
-            name = name,
-            streamType = "live",
-            epgChannelId = epgChannelId,
-            categoryId = categoryId,
-        )
 }

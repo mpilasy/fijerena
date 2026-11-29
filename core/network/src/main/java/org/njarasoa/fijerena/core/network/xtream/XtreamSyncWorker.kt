@@ -10,6 +10,7 @@ import androidx.work.CoroutineWorker
 import androidx.work.ForegroundInfo
 import androidx.work.WorkerParameters
 import org.njarasoa.fijerena.core.network.R
+import org.njarasoa.fijerena.core.network.channelindex.ChannelIndex
 import org.njarasoa.fijerena.core.network.provider.ProviderRepository
 import org.njarasoa.fijerena.core.network.trySetForeground
 
@@ -79,6 +80,7 @@ class XtreamSyncWorker(
                     updated = delta?.updated,
                     deleted = delta?.deleted,
                 )
+                if (outcome is ProviderSyncRunner.Outcome.Success) ChannelIndex.refreshAfterSync(applicationContext, provider.id)
             }
         }
 
