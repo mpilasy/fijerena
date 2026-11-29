@@ -308,6 +308,25 @@ class CategoryViewModelMultiSourceTest {
         assertEquals(listOf("Alpha", "Beta"), favorites.map { names[it.providerId] })
     }
 
+    @Test
+    fun `back on Favourites, a film unfavourited on its details page leaves the list`() {
+        coEvery { repoA.getFavoritesForContentTypeSuspend(ContentType.MOVIES) } returns
+            listOf(movie("1").copy(providerId = A), movie("2").copy(providerId = A))
+        coEvery { repoB.getFavoritesForContentTypeSuspend(ContentType.MOVIES) } returns emptyList()
+        val vm = section()
+        // The section opens on Recent first; Favourites is chosen once that load is done.
+        vm.success { it.selectedCategoryId == CategoryViewModel.RECENT_CATEGORY_ID && !it.streamsLoading }
+        vm.loadStreams(CategoryViewModel.FAVORITES_CATEGORY_ID)
+        vm.success { it.selectedCategoryId == CategoryViewModel.FAVORITES_CATEGORY_ID && it.streams.orEmpty().size == 2 }
+
+        // Unfavourited on its details page, which writes straight to the repository.
+        coEvery { repoA.getFavoritesForContentTypeSuspend(ContentType.MOVIES) } returns listOf(movie("2").copy(providerId = A))
+        vm.refreshWatchStateOnResume()
+
+        val left = vm.success { it.selectedCategoryId == CategoryViewModel.FAVORITES_CATEGORY_ID && it.streams.orEmpty().size == 1 }
+        assertEquals(listOf("2"), left.streams.orEmpty().map { it.id })
+    }
+
     private companion object {
         const val A = 1L
         const val B = 2L

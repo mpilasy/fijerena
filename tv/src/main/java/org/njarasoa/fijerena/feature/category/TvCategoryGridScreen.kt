@@ -133,17 +133,10 @@ fun TvCategoryGridScreen(
     // changes do not recompose the whole screen.
     val lifecycleOwner = LocalLifecycleOwner.current
     LaunchedEffect(lifecycleOwner) {
-        // The first RESUMED is the screen's first composition, which just loaded everything; only a later
-        // RESUMED is a return from elsewhere, which this refresh is for.
-        var isFirstResume = true
+        // A watched/favourite mark made on a screen this ViewModel does not own (movie details, an episode
+        // list, search) reaches this instance's cache only here. The ViewModel skips the first RESUMED.
         lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
-            if (!isFirstResume) {
-                viewModel.refreshLastPlayedItem()
-                // A watched/favourite mark made on a screen this ViewModel does not own (movie details, an episode
-                // list, search) reaches this instance's cache only here.
-                viewModel.refreshWatchStateOnResume()
-            }
-            isFirstResume = false
+            viewModel.onScreenResumed()
         }
     }
 
