@@ -1,6 +1,6 @@
 # Channel index plan
 
-**Status:** Phases 1 to 4 done 2026-11-29 on branch `channel-index` (not on main yet); Phase 5 walkthrough done 2026-11-29 (both emulators, darcy, the Xperia); merge and release wait for the user. Design change in Phase 1: a separate key database, not the catalogue's full-text table (see Design change).
+**Status:** Done 2026-11-29: Phases 1 to 5 merged to main and released in 0.9.20261129060056. Design change in Phase 1: a separate key database, not the catalogue's full-text table (see Design change).
 
 ## Goal
 

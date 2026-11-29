@@ -1,0 +1,63 @@
+# Home load plan
+
+**Status:** Planned 2026-11-29; Phases 1 to 3 in progress on their own branches.
+
+## Goal
+
+Home's first load after the profile pick freezes fewer frames on a 4-core box (darcy), and costs
+less CPU at each launch on every device. What Home shows does not change.
+
+## Why
+
+Measured on darcy (Shield, debug build) on 2026-11-29, 10 s from OK on "Who's Watching?":
+
+- Without a profiler, the worst frame takes 0.9 s to 2.3 s, depending on the launch (two runs:
+  19 frames, 63% late, 95th percentile 900 ms; 47 frames, 68% late, 95th percentile 2,200 ms).
+- With simpleperf (`--app`, 1,000 Hz, call graphs), the main thread composes every Home row at
+  once in one frame of 2.45 s, while about 2 of the 4 cores do background work for the whole 10 s:
+
+| Background work | CPU | What it does |
+|---|---|---|
+| Followed-team games (Upcoming Games) | 2.9 s | `SportsCache.get` reads each request's file, decodes the JSON wrapper around the raw answer (1.5 s), parses the raw ESPN answer again (1.2 s), and writes the file again when it is out of date (0.65 s). It runs on `Dispatchers.IO` with no limit, so it can take every core. |
+| Guide match maps (now playing on the live row) | 1.2 s | `XmltvEpgService.buildChannelMatchMaps` loads every guide channel of the source's guide sources and normalises each name. The maps are dropped when the app goes to the background and when a film starts, so the build runs again after each. |
+| Images | 0.95 s | Coil fetch and decode; normal. |
+| TMDB chart pages | 0.3 s | Small. |
+
+Not in this plan:
+
+- **The debug build:** the debug build's `ContentTypeSelectionScreen` is 17,978 dex code units, above
+  ART's limit of 16,383, so it always runs in the interpreter. The R8 release build's is 8,413 and
+  is compiled. darcy is the only device on the debug build.
+- **Accessibility:** darcy runs an accessibility service (flar2.homebutton), so Compose does
+  accessibility work on the main thread (about 5%).
+- **System-wide tracing:** Perfetto with atrace categories made darcy's system server abort on
+  2026-11-29. Use simpleperf `--app` and `dumpsys gfxinfo` on darcy.
+
+## Phases
+
+1. **Sports answers (A).** `SportsCache`:
+   - keep each parsed answer in memory, with its fetch time, so a second read in the same process
+     reads no file;
+   - store the raw answer without a JSON wrapper;
+   - keep a parsed copy of the games, valid only for the app version that wrote it, so a launch
+     does not parse the raw answer again (a parser change comes with a new app version);
+   - parse on at most 2 threads, so sports work cannot take every core.
+
+   Same games and the same freshness rules as now.
+2. **Guide channel matching (B).** Store each guide channel's normalised name when the guide is
+   indexed. Match the few items asked for with database lookups, as the channel index does. Do not
+   build the maps of every guide channel in memory. Same matches as now (a parity test against the
+   old maps).
+3. **Home waits for its first frame (C).** Home's background loads (followed games, chart rows,
+   now playing and the like) start after Home has drawn its first frame. TV, and the phone where it
+   has the same pattern.
+
+After each phase merges: the debug build on darcy, the same 10 s measure (gfxinfo, then simpleperf).
+
+## Progress
+
+| Phase | Status | Commit |
+|---|---|---|
+| 1. Sports answers | In progress | |
+| 2. Guide channel matching | In progress | |
+| 3. Home waits for its first frame | In progress | |
