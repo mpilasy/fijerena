@@ -1,6 +1,6 @@
 # Release Notes
 
-## Unreleased
+## Version: 0.9.20261129060056
 
 - **Upcoming Games and Search the guide find channels much faster:** to find the channels that show a game, the app built an index of every channel of your sources in memory, each time Home loaded and again after a film. It now keeps a small index of channel names on the device, built after each catalogue sync, and looks up only the channels it needs. On a Shield with about 49,000 channels, matching two games took 2.9 seconds instead of 26, with the same channels found. Home stutters less while it loads. The first time after this update, the index is built in the background. TV and phone.
 
