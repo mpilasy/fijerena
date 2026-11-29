@@ -1,6 +1,6 @@
 # Release Notes
 
-## Unreleased
+## Version: 0.9.20261129200408
 
 - **Start-up and Home code ready to compile:** both apps now carry a list of the code that runs at start-up and on Home. The app gives this list to Android at its first start, and Android compiles that code the next time the device is idle, together with what it learned from your use. Before, Android knew only the code you had already used. On a Shield where the app was compiled this way, the longest pause after you pick a profile is under 0.7 seconds, against 2–3 seconds before any compile. TV and phone.
 
