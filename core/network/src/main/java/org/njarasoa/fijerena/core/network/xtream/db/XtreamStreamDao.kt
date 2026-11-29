@@ -60,6 +60,34 @@ interface XtreamStreamDao {
     )
     fun getLiveChannelRows(providerId: Long): List<LiveChannelRow>
 
+    /**
+     * One page of [providerId]'s live channels in list order, for the channel index (see
+     * ChannelIndex): only the columns its keys are built from.
+     */
+    @Query(
+        "SELECT streamId, name, epgChannelId FROM xtream_streams WHERE providerId = :providerId AND type = 'LIVE' " +
+            "ORDER BY num ASC, streamId ASC LIMIT :limit OFFSET :offset",
+    )
+    fun getLiveChannelKeyRows(
+        providerId: Long,
+        limit: Int,
+        offset: Int,
+    ): List<LiveChannelKeyRow>
+
+    /** The live channels [streamIds] of [providerId], as [getLiveChannelRows] gives them, in no order. */
+    @Query(
+        "SELECT providerId, streamId, name, epgChannelId, categoryId, excluded FROM xtream_streams " +
+            "WHERE providerId = :providerId AND type = 'LIVE' AND streamId IN (:streamIds)",
+    )
+    fun getLiveChannelRowsByIds(
+        providerId: Long,
+        streamIds: List<Int>,
+    ): List<LiveChannelRow>
+
+    /** How many live channels [providerId] has, excluded ones too: part of the channel index's signature. */
+    @Query("SELECT COUNT(*) FROM xtream_streams WHERE providerId = :providerId AND type = 'LIVE'")
+    fun liveChannelCount(providerId: Long): Int
+
     @Query("SELECT * FROM xtream_streams WHERE providerId = :providerId AND streamId = :streamId LIMIT 1")
     fun getStreamById(
         providerId: Long,
