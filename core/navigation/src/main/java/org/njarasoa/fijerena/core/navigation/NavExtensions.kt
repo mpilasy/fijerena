@@ -32,10 +32,23 @@ fun NavController.navigateToSearch(route: Screen.Search) {
     }
 }
 
-/** Drops every Search on the back stack and the screens above it. */
+/**
+ * Drops every Search on the back stack and the screens above it. Pops only while a Search is
+ * there: a pop that finds none logs "Ignoring popBackStack" and, before it, a resource lookup
+ * error for the route's id, at every rail pick.
+ */
 fun NavController.dropSearches() {
-    while (popBackStack<Screen.Search>(inclusive = true)) Unit
+    while (hasSearchOnBackStack() && popBackStack<Screen.Search>(inclusive = true)) Unit
 }
+
+/** Whether a Search is on the back stack: `getBackStackEntry` throws when none is. */
+private fun NavController.hasSearchOnBackStack(): Boolean =
+    try {
+        getBackStackEntry<Screen.Search>()
+        true
+    } catch (_: IllegalArgumentException) {
+        false
+    }
 
 /** As [navigateOnce], for a call site that also needs a [NavOptionsBuilder] (e.g. `popUpTo`, `launchSingleTop`). */
 fun NavController.navigateOnce(
