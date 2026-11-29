@@ -434,7 +434,7 @@ adb -s <device-id> shell run-as <pkg> rm files/safemode/launches
 
 ### Debug Broadcasts
 
-Four receivers exist in debug builds only (`src/debug` source sets) and require
+Five receivers exist in debug builds only (`src/debug` source sets) and require
 `android.permission.DUMP`, which the adb shell holds and other apps don't — so `adb shell am
 broadcast …` works, and nothing else on the device can link the sync account or force refreshes.
 
@@ -455,6 +455,11 @@ adb -s <device-id> shell am broadcast --include-stopped-packages -a org.njarasoa
 # only: a new process reads the real value. Logcat tag FreeSpaceDebug.
 adb -s <device-id> shell am broadcast -a org.njarasoa.fijerena.DEBUG_FREE_SPACE -p <pkg> --el mb 100
 adb -s <device-id> shell am broadcast -a org.njarasoa.fijerena.DEBUG_FREE_SPACE -p <pkg>
+
+# ChannelIndexParityReceiver (core:ui): matches each game of Home's saved Upcoming Games row on the
+# channel index and on every channel read at once (the old way), and logs every difference and the
+# time each way took. The app must be running (start it first). Logcat tags ChannelIndexParity, ChannelIndex.
+adb -s <device-id> shell am broadcast -a org.njarasoa.fijerena.DEBUG_CHANNEL_INDEX -p <pkg>
 ```
 
 `DEBUG_SYNC` commands (`--es cmd …`): `setup --es url <server> [--es secret <setup secret>] [--es name

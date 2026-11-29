@@ -48,6 +48,7 @@ core:player, core:navigation  → no project dependencies
 | `MediaProviderFactory` | core:network | Builds and caches one `MediaProvider` per source id |
 | `ProviderSyncManager`, `XtreamSyncWorker` (`xtream/`) | core:network | Xtream catalogue sync into `xtream_v2.db` |
 | `EpgFileManager`, `EpgIndexer`, `XmltvSearchService`, `XmltvEpgService` (`xmltv/`) | core:network | Guide download, index, search, TV Guide pages |
+| `ChannelIndex`, `ChannelIndexDatabase` (`channelindex/`); `DbChannelSource` (`sports/`) | core:network | The lookup keys of every live channel in `channel_index.db`, built after a catalogue sync; the game matcher and Search the guide find their channels by key instead of an in-memory index of every channel (the channel index plan) |
 | `SyncEngine` (`sync/`) and `SyncManager` (core:ui `sync/`) | core:network, core:ui | Live sync: records, crypto, transport; app wiring, now-playing, Remote Stop |
 | `SettingsExportManager` | core:network | Settings export / import |
 | `AppSettings` | core:network | `app_settings` preferences (device, per-profile and synced keys) |
