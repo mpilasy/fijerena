@@ -44,6 +44,31 @@ Not in this plan:
    - parse on at most 2 threads, so sports work cannot take every core.
 
    Same games and the same freshness rules as now.
+
+   **Done 2026-11-29** (branch `home-load-sports`). `SportsCache` now keeps:
+   - in memory, the parsed answers of the last 64 requests with their fetch times: a second read
+     in the same process reads no file and parses nothing; `expireAll` and `clear` apply to it;
+   - `<key>.raw`: the fetch time on the first line, then the raw answer (no JSON wrapper);
+   - `<key>.parsed`: the parsed games as JSON, for the team schedules, scoreboards, results and
+     the NHL's and MLB's schedules. The first line is the app build (version code and install
+     time) and the fetch time; another build parses the raw answer once and writes its own copy.
+     The league and team lists have no parsed copy (7 days fresh, not on Home's path).
+
+   A file of the old format (`<key>.json`) is read once and written again in the new format, so a
+   failed call after the update still falls back to it. Parse and JSON work runs on
+   `Dispatchers.Default.limitedParallelism(2)`, file work on `Dispatchers.IO`.
+
+   Tests: `SportsCacheTest` (memory hit with no file, out of date → called again, failure → stored
+   answer, `expireAll`, `clear`, old-format file read once and as the fallback, parsed copy used by
+   the same build and ignored by another, an unreadable parsed copy, the same games after a
+   round trip of 7 saved real answers); `:core:network:testDebugUnitTest` 1,456 tests, 0
+   failures; `:tv` and `:mobile` compile; the static check scripts pass.
+
+   JVM cost of one read of the saved real answers (the fixtures are cut down, so a device's real
+   answers cost more), before (decode the wrapper, then parse) → after (decode the parsed copy):
+   ESPN soccer schedule 189 → 39 µs, NHL schedule 297 → 41 µs, NBA schedule 121 → 6 µs, NHL
+   scoreboard 134 → 14 µs, NHL club schedule 97 → 27 µs. A second read in the same process costs
+   nothing. Device measure: after the merge (see below).
 2. **Guide channel matching (B).** Store each guide channel's normalised name when the guide is
    indexed. Match the few items asked for with database lookups, as the channel index does. Do not
    build the maps of every guide channel in memory. Same matches as now (a parity test against the
@@ -58,6 +83,6 @@ After each phase merges: the debug build on darcy, the same 10 s measure (gfxinf
 
 | Phase | Status | Commit |
 |---|---|---|
-| 1. Sports answers | In progress | |
+| 1. Sports answers | Done 2026-11-29 (device measure after the merge) | branch `home-load-sports` |
 | 2. Guide channel matching | In progress | |
 | 3. Home waits for its first frame | In progress | |

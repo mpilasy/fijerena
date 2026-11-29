@@ -1,11 +1,13 @@
 package org.njarasoa.fijerena.core.network.sports
 
 import android.content.Context
+import android.content.pm.PackageManager
 import android.util.Log
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
+import kotlinx.serialization.builtins.ListSerializer
 import org.njarasoa.fijerena.core.network.AppSettings
 import java.io.File
 import java.time.Instant
@@ -237,6 +239,7 @@ class SportsData(
             key,
             { EspnParser.schedule(it, EspnParser.SOCCER, league) },
             { minOf(SportsCache.scheduleMaxAgeMs(it, now()), SportsCache.SCHEDULE_SOON_MAX_AGE_MS) },
+            GAMES,
             fetch,
         )
 
@@ -321,7 +324,7 @@ class SportsData(
         key: String,
         parse: (String) -> List<SportsGame>,
         fetch: suspend () -> String,
-    ): List<SportsGame> = cache.get(key, parse, { SportsCache.scheduleMaxAgeMs(it, now()) }, fetch)
+    ): List<SportsGame> = cache.get(key, parse, { SportsCache.scheduleMaxAgeMs(it, now()) }, GAMES, fetch)
 
     /** The games that have not ended (one that started up to 3 hours ago may still be on), soonest first. */
     private fun coming(games: List<SportsGame>): List<SportsGame> {
@@ -357,6 +360,9 @@ class SportsData(
         private const val DAY_SEC = 24 * 60 * 60L
         private const val LIVE_SEC = 3 * 60 * 60L
         private val US_EASTERN: ZoneId = ZoneId.of("America/New_York")
+
+        // The parsed copy of a schedule, a scoreboard or a results list ([SportsCache]).
+        private val GAMES = ListSerializer(SportsGame.serializer())
 
         /**
          * Short league queries and the full name searched with them: ESPN finds the European
@@ -408,11 +414,20 @@ class SportsData(
                     val settings = AppSettings(app)
                     SportsData(
                         SportsApi(),
-                        SportsCache(File(app.cacheDir, "sports")),
+                        SportsCache(File(app.cacheDir, "sports"), appBuild = { appBuild(app) }),
                         enabled = { settings.showSports },
                         onGames = { GameReminders.getInstance(app).onGamesRead(it) },
                     )
                 }.also { instance = it }
+            }
+
+        /** The app build: its version code and install time, so each install parses the stored answers once. */
+        private fun appBuild(context: Context): String =
+            try {
+                val info = context.packageManager.getPackageInfo(context.packageName, 0)
+                "${info.longVersionCode}-${info.lastUpdateTime}"
+            } catch (e: PackageManager.NameNotFoundException) {
+                "0"
             }
     }
 }
