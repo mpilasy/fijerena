@@ -13,6 +13,12 @@ android {
     namespace = "org.njarasoa.fijerena"
     compileSdk = 37
 
+    // Only the app's languages (English, French, Malagasy): the libraries bring their own texts in
+    // about 100 languages, which the app never shows.
+    androidResources {
+        localeFilters += listOf("en", "fr", "mg")
+    }
+
     defaultConfig {
         // Its own id, so the phone APK never replaces the TV app on a device (public release plan, D2).
         applicationId = "org.njarasoa.fijerena.mobile"
