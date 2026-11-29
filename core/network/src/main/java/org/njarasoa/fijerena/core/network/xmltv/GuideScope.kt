@@ -62,7 +62,7 @@ data class GuideScope(
  */
 class GuideAiringMatcher(
     private val providerIdsBySourceId: Map<Long, List<Long>>,
-    private val matchers: Map<Long, EpgChannelMatcher>,
+    private val matchers: Map<Long, GuideStreamMatcher>,
     private val hiddenCategoryIds: Map<Long, Set<String>>,
 ) {
     /** The searched sources that read the guide source [sourceId], in the profile's order; empty when it isn't searched. */

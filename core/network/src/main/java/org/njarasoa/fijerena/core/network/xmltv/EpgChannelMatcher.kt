@@ -4,6 +4,17 @@ import org.njarasoa.fijerena.core.network.xtream.db.XtreamStreamEntity
 import java.util.concurrent.ConcurrentHashMap
 
 /**
+ * Finds the stream of one source for a guide channel (its id and display name). It blocks on a
+ * database read in the channel index implementation: call it off the main thread.
+ */
+fun interface GuideStreamMatcher {
+    fun match(
+        channelId: String,
+        channelName: String,
+    ): EpgBrowserMatchedStream?
+}
+
+/**
  * Reverse-direction matcher: given all Xtream LIVE streams of one source ([providerId]), builds
  * lookup maps once, then answers match(channelId, channelName) -> EpgBrowserMatchedStream? queries
  * using a 5-level fallback.
@@ -11,7 +22,7 @@ import java.util.concurrent.ConcurrentHashMap
 class EpgChannelMatcher(
     streams: List<XtreamStreamEntity>,
     private val providerId: Long = 0L,
-) {
+) : GuideStreamMatcher {
     companion object {
         // One matcher per source: Search the guide matches each airing on its own source's
         // channels, so the profile's sources are all in use at once (multi-source plan, Phase 7).
@@ -97,7 +108,7 @@ class EpgChannelMatcher(
         normalizedStreams = streamsList.toTypedArray()
     }
 
-    fun match(
+    override fun match(
         channelId: String,
         channelName: String,
     ): EpgBrowserMatchedStream? {

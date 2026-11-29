@@ -33,6 +33,8 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.njarasoa.fijerena.core.network.AppSettings
 import org.njarasoa.fijerena.core.network.MediaProviderFactory
+import org.njarasoa.fijerena.core.network.channelindex.ChannelIndex
+import org.njarasoa.fijerena.core.network.channelindex.IndexedGuideStreamMatcher
 import org.njarasoa.fijerena.core.network.friendlyErrorMessage
 import org.njarasoa.fijerena.core.network.provider.ProviderRepository
 import org.njarasoa.fijerena.core.network.provider.SettingsDatabase
@@ -41,7 +43,6 @@ import org.njarasoa.fijerena.core.network.xmltv.EpgBrowserAiring
 import org.njarasoa.fijerena.core.network.xmltv.EpgBrowserDateGroup
 import org.njarasoa.fijerena.core.network.xmltv.EpgBrowserMatchedStream
 import org.njarasoa.fijerena.core.network.xmltv.EpgBrowserProgram
-import org.njarasoa.fijerena.core.network.xmltv.EpgChannelMatcher
 import org.njarasoa.fijerena.core.network.xmltv.EpgFileManager
 import org.njarasoa.fijerena.core.network.xmltv.EpgIndexBusyException
 import org.njarasoa.fijerena.core.network.xmltv.EpgRefreshSchedule
@@ -49,6 +50,7 @@ import org.njarasoa.fijerena.core.network.xmltv.EpgSearchPath
 import org.njarasoa.fijerena.core.network.xmltv.GuideAiringMatcher
 import org.njarasoa.fijerena.core.network.xmltv.GuideChannels
 import org.njarasoa.fijerena.core.network.xmltv.GuideScope
+import org.njarasoa.fijerena.core.network.xmltv.GuideStreamMatcher
 import org.njarasoa.fijerena.core.network.xmltv.XmltvSearchService
 import org.njarasoa.fijerena.core.network.xmltv.epgindex.EpgIndexDatabase
 import org.njarasoa.fijerena.core.network.xmltv.epgindex.EpgIndexState
@@ -421,16 +423,18 @@ class EpgBrowserViewModel(
     private suspend fun loadScope(): GuideScope = withContext(Dispatchers.IO) { GuideScope.load(context) }
 
     /**
-     * Loads (or refreshes) [airingMatcher] for the sources of [scope]: one [EpgChannelMatcher] per
-     * source (its global cache avoids redundant DB queries) and each source's hidden live
-     * categories.
+     * Loads (or refreshes) [airingMatcher] for the sources of [scope]: one [IndexedGuideStreamMatcher]
+     * per source (lookups on the channel index, see the channel index plan) and each source's hidden
+     * live categories.
      */
     private suspend fun ensureChannelMatcherCurrent(scope: GuideScope) {
         withContext(Dispatchers.IO) {
             try {
                 val xtreamDb = XtreamDatabase.getInstance(context)
                 val hidden = HashMap<Long, Set<String>>()
-                val matchers = HashMap<Long, EpgChannelMatcher>()
+                val matchers = HashMap<Long, GuideStreamMatcher>()
+                // Each source's channels through the channel index: nothing built from all of them.
+                ChannelIndex.ensureFresh(context, scope.providers)
                 for (provider in scope.providers) {
                     hidden[provider.id] =
                         xtreamDb
@@ -438,17 +442,7 @@ class EpgBrowserViewModel(
                             .getAllCategoriesIncludingExcluded(provider.id, XtreamCategoryEntity.TYPE_LIVE)
                             .filter { it.excluded }
                             .mapTo(HashSet()) { it.categoryId }
-                    matchers[provider.id] =
-                        EpgChannelMatcher.getOrCreate(provider.id) {
-                            val t0 = System.currentTimeMillis()
-                            val streams =
-                                xtreamDb
-                                    .streamDao()
-                                    .getAllStreamsIncludingExcluded(provider.id, XtreamStreamEntity.TYPE_LIVE)
-                            val t1 = System.currentTimeMillis()
-                            android.util.Log.d("EpgBrowserViewModel", "Fetched ${streams.size} streams in ${t1 - t0}ms for new matcher")
-                            streams
-                        }
+                    matchers[provider.id] = IndexedGuideStreamMatcher.of(context, provider.id)
                 }
                 airingMatcher = GuideAiringMatcher(scope.providerIdsBySourceId, matchers, hidden)
             } catch (e: CancellationException) {
@@ -518,34 +512,41 @@ class EpgBrowserViewModel(
                     val matcher = airingMatcher
                     // One airing per source that has the channel: a guide source read by several
                     // sources is matched on each source's own channels. With no match, one airing
-                    // on the guide source's first source.
-                    val allAirings =
-                        result.programmes.flatMap { prog ->
-                            val channel = result.channels[prog.channelId]
-                            val channelName = channel?.displayName ?: prog.channelId
-                            val airing =
-                                EpgBrowserAiring(
-                                    channelId = prog.channelId,
-                                    channelName = channelName,
-                                    channelIconUrl = channel?.iconUrl,
-                                    startEpoch = prog.startEpoch,
-                                    endEpoch = prog.endEpoch,
-                                    sourceId = prog.sourceId,
-                                )
-                            val matches = matcher?.matchAll(prog.sourceId, prog.channelId, channelName).orEmpty()
-                            val airings =
-                                if (matches.isEmpty()) {
-                                    val providerId = scope.providerIdsOf(prog.sourceId).firstOrNull() ?: 0L
-                                    listOf(airing.copy(providerId = providerId, sourceName = sourceNames[providerId]))
-                                } else {
-                                    matches.map {
-                                        airing.copy(matchedStream = it, providerId = it.providerId, sourceName = sourceNames[it.providerId])
-                                    }
+                    // on the guide source's first source. Off the main thread: a match reads the
+                    // channel index.
+                    val (allAirings, dateGroups) =
+                        withContext(Dispatchers.Default) {
+                            val airingsOfProgrammes =
+                                result.programmes.flatMap { prog ->
+                                    val channel = result.channels[prog.channelId]
+                                    val channelName = channel?.displayName ?: prog.channelId
+                                    val airing =
+                                        EpgBrowserAiring(
+                                            channelId = prog.channelId,
+                                            channelName = channelName,
+                                            channelIconUrl = channel?.iconUrl,
+                                            startEpoch = prog.startEpoch,
+                                            endEpoch = prog.endEpoch,
+                                            sourceId = prog.sourceId,
+                                        )
+                                    val matches = matcher?.matchAll(prog.sourceId, prog.channelId, channelName).orEmpty()
+                                    val airings =
+                                        if (matches.isEmpty()) {
+                                            val providerId = scope.providerIdsOf(prog.sourceId).firstOrNull() ?: 0L
+                                            listOf(airing.copy(providerId = providerId, sourceName = sourceNames[providerId]))
+                                        } else {
+                                            matches.map {
+                                                airing.copy(
+                                                    matchedStream = it,
+                                                    providerId = it.providerId,
+                                                    sourceName = sourceNames[it.providerId],
+                                                )
+                                            }
+                                        }
+                                    airings.map { AiringWithProgramme(prog.title, prog.description, prog.category, it) }
                                 }
-                            airings.map { AiringWithProgramme(prog.title, prog.description, prog.category, it) }
+                            airingsOfProgrammes to applyChannelMatching(groupByDate(airingsOfProgrammes))
                         }
-
-                    val dateGroups = applyChannelMatching(groupByDate(allAirings))
                     val totalAirings = allAirings.size
                     val totalPrograms = dateGroups.sumOf { it.programs.size }
 
@@ -648,7 +649,10 @@ class EpgBrowserViewModel(
                     }.flow
                         .map { pagingData ->
                             pagingData.filter { row ->
-                                matcher?.isShown(row.sourceId, row.channelId, row.channelDisplayName) != false
+                                // A match reads the channel index: off the main thread.
+                                withContext(
+                                    Dispatchers.IO,
+                                ) { matcher?.isShown(row.sourceId, row.channelId, row.channelDisplayName) != false }
                             }
                         }.cachedIn(viewModelScope)
             }
