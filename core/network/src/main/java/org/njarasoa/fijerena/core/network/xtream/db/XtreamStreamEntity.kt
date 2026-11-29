@@ -136,6 +136,13 @@ data class LiveChannelRow(
     val excluded: Boolean,
 )
 
+/** The columns of a live channel that the channel index builds its keys from (see [XtreamStreamDao.getLiveChannelKeyRows]). */
+data class LiveChannelKeyRow(
+    val streamId: Int,
+    val name: String,
+    val epgChannelId: String?,
+)
+
 /** The columns a detail-screen fetch fills in (see [XtreamStreamDao.updateDetailCache]). */
 data class XtreamStreamDetailCache(
     val streamId: Int,
