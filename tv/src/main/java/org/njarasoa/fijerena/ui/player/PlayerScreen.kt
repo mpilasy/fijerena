@@ -165,6 +165,9 @@ fun PlayerScreen(
         // is the playback time left, so it stops with the video. With no answer, the next episode plays
         // when this one ends, at most UP_NEXT_MAX_UNANSWERED times in a row (see upNextOnEnd).
         val autoplayNext = remember { AppSettings(context.applicationContext).autoplayNextEpisode }
+        // Every key is logged only for a Nerd, as in MainActivity: a log line per press adds work on
+        // the key path.
+        val logKeys = remember { AppSettings(context.applicationContext).isNerdMode }
         val lifecycle = LocalLifecycleOwner.current.lifecycle
         val upNextDismissed = upNextState.dismissedFor != null && upNextState.dismissedFor == currentStreamId
         val upNext =
@@ -252,7 +255,7 @@ fun PlayerScreen(
                 withFrameMillis {}
                 upNextFocus.requestFocus()
             } else if (noOverlays) {
-                android.util.Log.i("PlayerScreen", "Requesting focus for main Box")
+                android.util.Log.d("PlayerScreen", "Requesting focus for main Box")
                 state.focusRequester.requestFocus()
             }
         }
@@ -288,10 +291,12 @@ fun PlayerScreen(
                     // this press's KeyUp, the button clicked on KeyUp first and suppressNextCenterKeyUp did not run, so
                     // one press opened the OSD and toggled play/pause.
                     .onPreviewKeyEvent { keyEvent ->
-                        android.util.Log.i(
-                            "PlayerScreen",
-                            "onPreviewKeyEvent: action=${keyEvent.nativeKeyEvent.action}, code=${keyEvent.nativeKeyEvent.keyCode}",
-                        )
+                        if (logKeys) {
+                            android.util.Log.i(
+                                "PlayerScreen",
+                                "onPreviewKeyEvent: action=${keyEvent.nativeKeyEvent.action}, code=${keyEvent.nativeKeyEvent.keyCode}",
+                            )
+                        }
                         // Any key: someone is watching, so the next episodes may start on their own again.
                         if (keyEvent.type == KeyEventType.KeyDown) upNextState.unansweredInARow = 0
                         // Any key while the OSD is up restarts its auto-hide (LT4).

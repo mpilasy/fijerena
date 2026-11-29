@@ -26,7 +26,7 @@ import org.njarasoa.fijerena.ui.theme.autoUiScale
 
 class MainActivity : ComponentActivity() {
     /** Read once: a SharedPreferences read per key event would cost too much. */
-    private val logKeyEvents by lazy { AppSettings(applicationContext).isAdmin }
+    private val logKeyEvents by lazy { AppSettings(applicationContext).isNerdMode }
 
     override fun attachBaseContext(newBase: android.content.Context) {
         super.attachBaseContext(LocaleManager.wrap(newBase))
@@ -137,7 +137,7 @@ class MainActivity : ComponentActivity() {
     }
 
     /**
-     * Key events are logged only for an Admin ([logKeyEvents]): logging every D-pad press (and a held
+     * Key events are logged only for a Nerd ([logKeyEvents]): logging every D-pad press (and a held
      * key's repeats) adds latency on this path. The timestamps showed that the "cursor dead then
      * replays" stall was a rendering backlog, not lost input.
      */
