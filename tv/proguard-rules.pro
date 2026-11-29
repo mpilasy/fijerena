@@ -26,3 +26,10 @@
 -dontwarn org.ietf.jgss.GSSManager
 -dontwarn org.ietf.jgss.GSSName
 -dontwarn org.ietf.jgss.Oid
+
+# Release builds leave out debug and verbose log lines (state changes, focus moves): they cost a
+# little on busy paths and fill the device log. Info, warning and error lines stay.
+-assumenosideeffects class android.util.Log {
+    public static int d(...);
+    public static int v(...);
+}
