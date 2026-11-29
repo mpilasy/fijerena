@@ -1,5 +1,9 @@
 # Release Notes
 
+## Unreleased
+
+- **Smoother start with large sources:** to find the channels that show your teams' games, the app now reads only the channel names and guide ids, not every detail of every channel. With a source of about 54,000 channels this read takes less than half the time and memory, so Home stutters less while it loads. Nothing else changes. TV and phone.
+
 ## Version: 0.9.20261129014231
 
 - **Lists catch up when you come back to them:** after you change something on a film's page (for example remove it from favourites, or mark it watched) and go back, the list now shows the change: the film leaves the Favourites list and its marks are up to date. Before, the list showed the old state until you changed tabs. TV and phone.

@@ -107,8 +107,8 @@ object SportsChannels {
     ): List<LiveChannel> =
         providerIds.flatMap { providerId ->
             val hiddenCategories = hidden[providerId].orEmpty()
-            db.streamDao().getAllStreamsIncludingExcluded(providerId, XtreamStreamEntity.TYPE_LIVE).map {
-                LiveChannel.of(it, hidden = it.excluded || it.categoryId in hiddenCategories, withIcon = false)
+            db.streamDao().getLiveChannelRows(providerId).map {
+                LiveChannel.of(it, hidden = it.excluded || it.categoryId in hiddenCategories)
             }
         }
 }

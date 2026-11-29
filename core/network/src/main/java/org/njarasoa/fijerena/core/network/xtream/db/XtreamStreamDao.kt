@@ -49,6 +49,17 @@ interface XtreamStreamDao {
         type: String,
     ): List<XtreamStreamEntity>
 
+    /**
+     * Every live channel of [providerId] in list order, with only the columns the sports matcher
+     * reads (see SportsChannels). `SELECT *` of 54k channels filled about 30 cursor windows of 2 MB
+     * at the start of Home and made the TV stutter.
+     */
+    @Query(
+        "SELECT providerId, streamId, name, epgChannelId, categoryId, excluded FROM xtream_streams " +
+            "WHERE providerId = :providerId AND type = 'LIVE' ORDER BY num ASC",
+    )
+    fun getLiveChannelRows(providerId: Long): List<LiveChannelRow>
+
     @Query("SELECT * FROM xtream_streams WHERE providerId = :providerId AND streamId = :streamId LIMIT 1")
     fun getStreamById(
         providerId: Long,

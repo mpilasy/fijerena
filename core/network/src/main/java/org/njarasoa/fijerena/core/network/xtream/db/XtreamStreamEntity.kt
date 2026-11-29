@@ -126,6 +126,16 @@ data class XtreamStreamSyncState(
     val contentHash: Int,
 )
 
+/** The columns of a live channel that the sports matcher reads (see [XtreamStreamDao.getLiveChannelRows]). */
+data class LiveChannelRow(
+    val providerId: Long,
+    val streamId: Int,
+    val name: String,
+    val epgChannelId: String?,
+    val categoryId: String,
+    val excluded: Boolean,
+)
+
 /** The columns a detail-screen fetch fills in (see [XtreamStreamDao.updateDetailCache]). */
 data class XtreamStreamDetailCache(
     val streamId: Int,
