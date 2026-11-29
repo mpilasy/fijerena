@@ -11,7 +11,7 @@ import java.util.concurrent.ConcurrentHashMap
 /**
  * A [GuideStreamMatcher] on the channel index: [guideChannel] finds the stream, and only that
  * stream is read from the catalogue. Nothing is built from all of the source's channels. Each
- * guide channel is looked up once. The keys must be fresh (ChannelIndex.ensureFresh).
+ * guide channel is looked up once. The keys must be usable (ChannelIndex.usable).
  */
 class IndexedGuideStreamMatcher internal constructor(
     private val index: ChannelIndexDatabase,
@@ -46,7 +46,7 @@ class IndexedGuideStreamMatcher internal constructor(
             }.stream
 
     companion object {
-        /** The matcher of [providerId]'s channels; see [ChannelIndex.ensureFresh] first. */
+        /** The matcher of [providerId]'s channels; see [ChannelIndex.usable] first. */
         fun of(
             context: Context,
             providerId: Long,

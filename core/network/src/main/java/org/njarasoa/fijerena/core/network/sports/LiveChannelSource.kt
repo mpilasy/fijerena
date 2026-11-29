@@ -136,7 +136,7 @@ class ListChannelSource private constructor(
 /**
  * A [LiveChannelSource] over the channel index ([ChannelIndexDatabase]): each lookup is a query
  * by key, and only the channels it finds are read from the catalogue. Nothing is built from all
- * the channels. The keys must be fresh for [providerIds] (ChannelIndex.ensureFresh).
+ * the channels. The keys must be usable for [providerIds] (ChannelIndex.usable).
  *
  * @param providerIds the searched sources, in the profile's order.
  * @param hidden each source's hidden live categories, as the guide search hides them.

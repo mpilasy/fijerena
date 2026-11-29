@@ -19,16 +19,25 @@ import org.njarasoa.fijerena.core.network.xtream.db.XtreamStreamEntity
  * their logos, which only the few channels of a game need ([withIcons]).
  */
 object SportsChannels {
-    /** The profile's channels for [GameChannelMatcher], with the channel index brought up to date first. */
+    /**
+     * The profile's channels for [GameChannelMatcher]: lookups on the channel index. While a source's
+     * keys are first built (after this update, or for a new source), every channel read at once
+     * instead, the old way, for this call only.
+     */
     suspend fun source(context: Context): LiveChannelSource =
         withContext(Dispatchers.IO) {
             val app = context.applicationContext
             val repository = ProviderRepository(app)
             val providers = GuideScope.searchedProviders(repository.profileSourcesList())
-            ChannelIndex.ensureFresh(app, providers)
             ChannelIndex.prune(app, repository.getAllProvidersList().map { it.id })
+            val usable = ChannelIndex.usable(app, providers)
             val db = XtreamDatabase.getInstance(app)
-            DbChannelSource(ChannelIndex.database(app), db.streamDao(), providers.map { it.id }, hiddenCategories(db, providers))
+            val hidden = hiddenCategories(db, providers)
+            if (usable.size == providers.size) {
+                DbChannelSource(ChannelIndex.database(app), db.streamDao(), providers.map { it.id }, hidden)
+            } else {
+                ListChannelSource.of(read(db, providers.map { it.id }, hidden))
+            }
         }
 
     /**
