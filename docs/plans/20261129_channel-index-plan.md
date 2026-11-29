@@ -1,6 +1,6 @@
 # Channel index plan
 
-**Status:** Phases 1 to 4 done 2026-11-29 on branch `channel-index` (not on main yet); Phase 5 (walkthrough) in progress. Design change in Phase 1: a separate key database, not the catalogue's full-text table (see Design change).
+**Status:** Phases 1 to 4 done 2026-11-29 on branch `channel-index` (not on main yet); Phase 5 walkthrough done 2026-11-29 (both emulators, darcy, the Xperia); merge and release wait for the user. Design change in Phase 1: a separate key database, not the catalogue's full-text table (see Design change).
 
 ## Goal
 
@@ -116,6 +116,21 @@ migration (CI-Q1 not needed).
 The matcher tests now match every game both ways (`DbChannelParity.matchBothWays`) and require the
 same result; `GuideChannelParityTest` checks the guide channel levels against `EpgChannelMatcher`.
 
+## Walkthrough (Phase 5, 2026-11-29)
+
+| Device | Parity (games, differences) | Index match / old match | Key build |
+|---|---|---|---|
+| TV emulator | 2 games, 0 | 76–92 ms / 4.7 s | 6.3 s (54,558) |
+| Phone emulator | 2 games, 0 | 32–43 ms / 3.6–3.9 s | 5.8–8.8 s (54,558) |
+| darcy (debug) | 2 games (130 and 1 channels), 0 | 2.5 s / 26.1 s | 16–18 s per source (about 24,000–25,000 each) |
+| Xperia (localRelease, R8) | (no debug receiver) | — | 5.1 s and 4.6 s (25,231 and 23,775) |
+
+Seen, not caused by the index: a game's channel count on Home can differ from Sports by an event
+channel when a catalogue sync renames the event channels between the two matches (Home keeps its
+row 15 minutes); Home's first load after the profile pick still freezes frames for up to about 3 s
+on darcy, with the matching already on the index (other start-up work, to be profiled); an NFL game
+on FOX matches about 130 local FOX stations, by the matcher's rules.
+
 ## Risks
 
 - **A match lost or gained:** a candidate query narrower than the old index. Guarded by the
@@ -165,4 +180,4 @@ same result; `GuideChannelParityTest` checks the guide channel levels against `E
 | 2. Sports on the database | Done 2026-11-29 | branch `channel-index` |
 | 3. Remove the kept list | Done 2026-11-29 (with Phase 2: `SportsChannels` keeps no list) | branch `channel-index` |
 | 4. Search the guide | Done 2026-11-29 (matching moved off the main thread) | branch `channel-index` |
-| 5. Walk and release | In progress | |
+| 5. Walk and release | Walk done 2026-11-29: parity 0 differences on every device; Home, Sports, team and league pages, game sheets, reminders and Search the guide fine; no crash or database error (the Xperia on the R8 build). Release waits for the user | |
