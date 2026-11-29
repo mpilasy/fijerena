@@ -30,8 +30,8 @@ Not in this plan:
   is compiled. darcy is the only device on the debug build.
 - **Accessibility:** darcy runs an accessibility service (flar2.homebutton), so Compose does
   accessibility work on the main thread (about 5%).
-- **System-wide tracing:** Perfetto with atrace categories made darcy's system server abort on
-  2026-11-29. Use simpleperf `--app` and `dumpsys gfxinfo` on darcy.
+- **Profilers on darcy:** Perfetto with atrace, and later simpleperf alone, each made darcy's system server abort on
+  2026-11-29 (Android soft-restarted, no data lost). Use only `dumpsys gfxinfo` and logcat on darcy.
 
 ## Phases
 
