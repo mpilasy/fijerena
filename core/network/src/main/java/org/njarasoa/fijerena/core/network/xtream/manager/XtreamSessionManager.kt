@@ -33,11 +33,6 @@ class XtreamSessionManager(
     private companion object {
         const val TAG = "XtreamSession"
         const val LIVE_CHECK_TIMEOUT_MS = 10_000L
-
-        // A restore that failed this recently is not tried again: the callers queued on the lock
-        // behind it get its failure instead of a fresh wait of their own (a server that doesn't
-        // answer costs each try OkHttp's 30 s connect timeout).
-        const val RESTORE_RETRY_AFTER_MS = 15_000L
     }
 
     // The login answer of the session in use, for a caller that finds it already restored.
@@ -45,6 +40,9 @@ class XtreamSessionManager(
 
     // The last failed restore: when, and why.
     private var lastRestoreFailure: Pair<Long, Exception>? = null
+
+    // Restores that failed in a row since the last success: the wait before the next one doubles.
+    private var restoreFailuresInARow = 0
 
     var apiService: XtreamApiService? = null
         private set
@@ -114,7 +112,7 @@ class XtreamSessionManager(
                     val restored = sessionAuth
                     if (apiService != null && restored != null) return@suspendResultOf restored
                     lastRestoreFailure?.let { (at, failure) ->
-                        if (SystemClock.elapsedRealtime() - at < RESTORE_RETRY_AFTER_MS) throw failure
+                        if (SystemClock.elapsedRealtime() - at < restoreRetryAfterMs(restoreFailuresInARow)) throw failure
                     }
 
                     val credentials =
@@ -140,6 +138,7 @@ class XtreamSessionManager(
                             } catch (e: Exception) {
                                 Log.e(TAG, Redact.text("Authentication failed for ${credentials.url}\n${Log.getStackTraceString(e)}"))
                                 lastRestoreFailure = SystemClock.elapsedRealtime() to e
+                                restoreFailuresInARow++
                                 throw e
                             }
 
@@ -367,7 +366,18 @@ class XtreamSessionManager(
         panelClock = XtreamPanelClock.from(authResponse?.serverInfo)
         apiService = newService
         sessionAuth = authResponse.takeIf { newService != null }
-        if (newService != null) lastRestoreFailure = null
+        if (newService != null) {
+            lastRestoreFailure = null
+            restoreFailuresInARow = 0
+        }
+    }
+
+    /**
+     * Lets the next restore try at once, whatever the wait: for a Retry or Refresh the user asks
+     * for. A failure after it still counts, so the waits go on growing for a source that stays down.
+     */
+    fun allowRetryNow() {
+        lastRestoreFailure = null
     }
 
     fun getCurrentUrl(): String? = accountManager.getCredentials()?.url
@@ -375,4 +385,21 @@ class XtreamSessionManager(
     fun getCurrentUsername(): String? = accountManager.getCredentials()?.username
 
     fun getCurrentPassword(): String? = accountManager.getCredentials()?.password
+}
+
+// A restore that failed this recently is not tried again: the callers queued on the lock behind it
+// get its failure instead of a fresh wait of their own (a server that doesn't answer costs each try
+// OkHttp's 30 s connect timeout). The wait doubles with each failure in a row, up to
+// RESTORE_RETRY_MAX_MS: a source that stays down was tried about every 45 s for as long as the app
+// ran (each screen that opens it asks again).
+private const val RESTORE_RETRY_AFTER_MS = 15_000L
+private const val RESTORE_RETRY_MAX_MS = 5 * 60_000L
+
+/**
+ * The wait after [failuresInARow] failed restores before the next one: [RESTORE_RETRY_AFTER_MS]
+ * after the first, then twice as long after each further one, at most [RESTORE_RETRY_MAX_MS].
+ */
+internal fun restoreRetryAfterMs(failuresInARow: Int): Long {
+    val doublings = (failuresInARow - 1).coerceIn(0, 10)
+    return (RESTORE_RETRY_AFTER_MS shl doublings).coerceAtMost(RESTORE_RETRY_MAX_MS)
 }
