@@ -1,6 +1,6 @@
 # Release Notes
 
-## Unreleased
+## Version: 0.9.20261129042145
 
 - **Less waiting on a source that is down:** when a source's server does not answer, the app now waits longer and longer before it tries again (15 seconds, then 30, up to 5 minutes), where it tried about every 45 seconds. Retry and Refresh still try at once. This saves network use and battery while a source is down. TV and phone.
 
