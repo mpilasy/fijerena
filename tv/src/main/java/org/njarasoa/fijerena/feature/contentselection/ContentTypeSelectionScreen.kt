@@ -142,7 +142,9 @@ import org.njarasoa.fijerena.core.ui.di.AppContainer
 import org.njarasoa.fijerena.core.ui.history.MergedLists
 import org.njarasoa.fijerena.core.ui.home.BrowseSource
 import org.njarasoa.fijerena.core.ui.home.ChartRows
+import org.njarasoa.fijerena.core.ui.home.FirstFrameGate
 import org.njarasoa.fijerena.core.ui.home.LiveRowEntry
+import org.njarasoa.fijerena.core.ui.home.OpenAfterFirstFrame
 import org.njarasoa.fijerena.core.ui.home.ProfileSections
 import org.njarasoa.fijerena.core.ui.home.favoriteChannelsRow
 import org.njarasoa.fijerena.core.ui.home.mergeLiveRow
@@ -435,9 +437,14 @@ fun ContentTypeSelectionScreen(
         favoriteShows = loadFavorites(merged, ContentType.TV_SHOWS, supportedContentTypes)
         liveRowLoaded = true
     }
+    // Opens when Home has drawn its rows the first time (OpenAfterFirstFrame, below). The loads that
+    // this frame does not need wait for it: the sports reads, the charts under other rows, the Now
+    // lines and the reloads on return took 2 of 4 cores while the frame composed every row.
+    val homeDrawn = remember { FirstFrameGate() }
     // First the row saved on the device (no call), so it is there when the rows show. Then the
     // read, after the other rows, so the sports calls never hold those up; again when the Admin
-    // switch changes. Kept in memory (UpcomingGames): a return to Home costs nothing.
+    // switch changes. Kept in memory (UpcomingGames): a return to Home costs nothing. With a saved
+    // row, the read also waits for Home's first frame; without one, the rows wait for the read.
     LaunchedEffect(mergedLists, showSports) {
         if (mergedLists == null) return@LaunchedEffect
         if (!upcomingLoaded) {
@@ -447,17 +454,26 @@ fun ContentTypeSelectionScreen(
             }
         }
         snapshotFlow { liveRowLoaded }.first { it }
+        if (upcomingLoaded) homeDrawn.await()
         upcomingGames = loadUpcomingGames(context.applicationContext, child)
         upcomingLoaded = true
     }
     // The chart rows after the other rows, so their TMDB calls never hold those up. Read again when the
     // Admin switch changes, a Trending row's switch flips, or Admin → Refresh Charts runs. All six at
     // once: a later second update recomposed the rows under the card focus had just come back to, and
-    // focus jumped to a first card.
+    // focus jumped to a first card. With a row above them, the chart rows are under the first
+    // screen and the first show does not wait for them: then they wait for Home's first frame.
     val chartRefreshes by ChartRows.refreshes.collectAsStateWithLifecycle()
+    val rowAboveCharts = {
+        continueWatchingItems.isNotEmpty() ||
+            liveRowEntries.isNotEmpty() ||
+            upcomingGames.isNotEmpty() ||
+            favoriteChannelEntries.isNotEmpty()
+    }
     LaunchedEffect(mergedLists, supportedContentTypes, showCharts, chartsShowMissing, chartRefreshes) {
         val merged = mergedLists ?: return@LaunchedEffect
-        snapshotFlow { liveRowLoaded }.first { it }
+        snapshotFlow { liveRowLoaded && continueWatchingLoaded }.first { it }
+        if (rowAboveCharts()) homeDrawn.await()
         val loaded =
             listOf(ContentType.MOVIES, ContentType.TV_SHOWS)
                 .filter { showCharts && it in supportedContentTypes }
@@ -471,6 +487,7 @@ fun ContentTypeSelectionScreen(
         val merged = mergedLists ?: return@LaunchedEffect
         val items = (liveRowEntries + favoriteChannelEntries).map { it.item }.distinctBy { it.sourceKey }
         if (items.isEmpty()) return@LaunchedEffect
+        homeDrawn.await()
         while (true) {
             // Each channel from its own source's guide.
             val now = HashMap<String, EpgProgram>()
@@ -486,26 +503,36 @@ fun ContentTypeSelectionScreen(
         val observer =
             LifecycleEventObserver { _, event ->
                 // A source synced meanwhile (Live TV shows once one has channels): the sections are
-                // read again. A change to the profile's sources is followed above.
+                // read again. A change to the profile's sources is followed above. Each read waits for
+                // Home's first frame: on the first show, the effects above read the same rows then.
                 if (event == Lifecycle.Event.ON_RESUME && sections != null) {
-                    coroutineScope.launch { sections = ProfileSections.load(context.applicationContext) }
+                    coroutineScope.launch {
+                        homeDrawn.await()
+                        sections = ProfileSections.load(context.applicationContext)
+                    }
                 }
                 if (event == Lifecycle.Event.ON_RESUME && merged != null) {
                     coroutineScope.launch {
+                        homeDrawn.await()
                         continueWatchingItems = merged.continueWatching()
                     }
                     if (ContentType.LIVE_TV in supportedContentTypes) {
                         coroutineScope.launch {
+                            homeDrawn.await()
                             if (!child) liveRowEntries = loadLiveRow(merged)
                             favoriteChannelEntries = loadFavoriteChannels(merged)
                         }
                     }
                     coroutineScope.launch {
+                        homeDrawn.await()
                         favoriteMovies = loadFavorites(merged, ContentType.MOVIES, supportedContentTypes)
                         favoriteShows = loadFavorites(merged, ContentType.TV_SHOWS, supportedContentTypes)
                     }
                     // Read again at most every 15 minutes, or at once after a follow changed.
-                    coroutineScope.launch { upcomingGames = loadUpcomingGames(context.applicationContext, child) }
+                    coroutineScope.launch {
+                        homeDrawn.await()
+                        upcomingGames = loadUpcomingGames(context.applicationContext, child)
+                    }
                 }
             }
         lifecycleOwner.lifecycle.addObserver(observer)
@@ -613,17 +640,13 @@ fun ContentTypeSelectionScreen(
             snapshotFlow {
                 // The chart rows end the TV Shows and Films groups, below the first screen when a row
                 // is above them: then they come in later and move nothing in view.
-                val rowAboveCharts =
-                    continueWatchingItems.isNotEmpty() ||
-                        liveRowEntries.isNotEmpty() ||
-                        upcomingGames.isNotEmpty() ||
-                        favoriteChannelEntries.isNotEmpty()
                 sections?.merged?.isEmpty() == true ||
-                    (continueWatchingLoaded && liveRowLoaded && upcomingLoaded && (chartsLoaded || rowAboveCharts))
+                    (continueWatchingLoaded && liveRowLoaded && upcomingLoaded && (chartsLoaded || rowAboveCharts()))
             }.first { it }
         }
         rowsShown = true
     }
+    OpenAfterFirstFrame(homeDrawn, rowsShown)
     LaunchedEffect(Unit) {
         // Back hands focus to the control that was left (NavReturnFocusEffect below).
         if (returnFocus.isReturn) return@LaunchedEffect

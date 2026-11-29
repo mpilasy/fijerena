@@ -31,6 +31,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -49,6 +50,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.njarasoa.fijerena.core.navigation.Screen
@@ -80,7 +82,9 @@ import org.njarasoa.fijerena.core.ui.components.TextTone
 import org.njarasoa.fijerena.core.ui.components.ThumbnailContentType
 import org.njarasoa.fijerena.core.ui.history.MergedLists
 import org.njarasoa.fijerena.core.ui.home.ChartRows
+import org.njarasoa.fijerena.core.ui.home.FirstFrameGate
 import org.njarasoa.fijerena.core.ui.home.LiveRowEntry
+import org.njarasoa.fijerena.core.ui.home.OpenAfterFirstFrame
 import org.njarasoa.fijerena.core.ui.home.favoriteChannelsRow
 import org.njarasoa.fijerena.core.ui.home.mergeLiveRow
 import org.njarasoa.fijerena.core.ui.model.FavoriteTagTarget
@@ -284,6 +288,18 @@ fun MobileHomeScreen(
         .collectAsStateWithLifecycle(initialValue = homeSettings.chartsShowMissing(homeSettings.activeProfileId))
     var charts by remember { mutableStateOf<List<ChartRows.Row>>(emptyList()) }
     var chartsLoaded by remember { mutableStateOf(false) }
+    var upcoming by remember { mutableStateOf<List<UpcomingGame>>(emptyList()) }
+    var upcomingLoaded by remember { mutableStateOf(false) }
+    // The chart rows end the TV Shows and Films groups, below the first screen when a row is above
+    // them: then they come in later and move nothing in view.
+    val rowAboveCharts = {
+        rows?.let { it.continueWatching.isNotEmpty() || it.channels.isNotEmpty() || it.favoriteChannels.isNotEmpty() } == true ||
+            upcoming.isNotEmpty()
+    }
+    // Opens when Home has drawn its rows the first time (OpenAfterFirstFrame, below). The loads that
+    // this frame does not need wait for it: the sports reads, the charts under other rows and the
+    // Now lines.
+    val homeDrawn = remember { FirstFrameGate() }
     // Admin → Refresh Charts: read again.
     val chartRefreshes by ChartRows.refreshes.collectAsStateWithLifecycle()
     LaunchedEffect(merged, supportedTypes, showCharts, chartsShowMissing, chartRefreshes) {
@@ -293,6 +309,9 @@ fun MobileHomeScreen(
             chartsLoaded = true
             return@LaunchedEffect
         }
+        // Under a row, the first show does not wait for the charts: then they wait for Home's first frame.
+        snapshotFlow { rows != null }.first { it }
+        if (rowAboveCharts()) homeDrawn.await()
         charts =
             withContext(Dispatchers.IO) {
                 listOf(ContentType.MOVIES, ContentType.TV_SHOWS)
@@ -306,8 +325,6 @@ fun MobileHomeScreen(
     // (UpcomingGames). Absent for a child or while Admin's Sports switch is off.
     val showSports by remember { homeSettings.observeShowSports() }
         .collectAsStateWithLifecycle(initialValue = homeSettings.showSports)
-    var upcoming by remember { mutableStateOf<List<UpcomingGame>>(emptyList()) }
-    var upcomingLoaded by remember { mutableStateOf(false) }
     LaunchedEffect(reloads, showSports) {
         if (!showSports || !UpcomingGames.enabled(context.applicationContext)) {
             upcoming = emptyList()
@@ -321,16 +338,15 @@ fun MobileHomeScreen(
                 upcomingLoaded = true
             }
         }
+        // With the saved row on screen, the read waits for Home's first frame; without one, the
+        // rows wait for the read.
+        if (upcomingLoaded) homeDrawn.await()
         upcoming = withContext(Dispatchers.IO) { UpcomingGames.load(context.applicationContext) }
         upcomingLoaded = true
     }
-    // The rows come in together on the first show: placeholder rows until all are read. The chart
-    // rows end the TV Shows and Films groups, below the first screen when a row is above them: then
-    // they come in later and move nothing in view.
-    val rowAboveCharts =
-        rows?.let { it.continueWatching.isNotEmpty() || it.channels.isNotEmpty() || it.favoriteChannels.isNotEmpty() } == true ||
-            upcoming.isNotEmpty()
-    val rowsShown = rememberHomeRowsShown(noSources || (rows != null && upcomingLoaded && (chartsLoaded || rowAboveCharts)))
+    // The rows come in together on the first show: placeholder rows until all are read.
+    val rowsShown = rememberHomeRowsShown(noSources || (rows != null && upcomingLoaded && (chartsLoaded || rowAboveCharts())))
+    OpenAfterFirstFrame(homeDrawn, rowsShown)
     // The game whose sheet is open; saved, so Back from its channel finds it open again.
     var openGame by rememberSaveable { mutableStateOf<String?>(null) }
     val bells = rememberGameBells()
@@ -341,6 +357,7 @@ fun MobileHomeScreen(
         val loaded = rows ?: return@LaunchedEffect
         val items = (loaded.channels + loaded.favoriteChannels).map { it.item }.distinctBy { it.sourceKey }
         if (items.isEmpty()) return@LaunchedEffect
+        homeDrawn.await()
         while (true) {
             val now = HashMap<String, EpgProgram>()
             for ((source, channels) in items.groupBy { it.providerId }) now += lists.repoFor(source).getNowPlayingFromIndex(channels)

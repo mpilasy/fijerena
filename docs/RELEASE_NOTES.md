@@ -4,6 +4,7 @@
 
 - **Home loads Upcoming Games with less work:** the app now keeps your teams' games in memory once it has read them, and stores them ready to show, so it does not read and decode each team's full schedule again at each launch. This work also uses at most 2 of the device's processor cores, so Home stays more responsive while it loads. The same games show, and they are refreshed as often as before. TV and phone.
 - **Less work when Home opens with a guide:** to show what is on now on the live channels, the app read every channel of your guides and changed each name into a form it can compare, at each start and again after a film. It now keeps that form with the guide and looks up only the channels on the screen, with the same matches. On a Shield the old way took about 1.2 seconds of work at each start. The first start after this update prepares the guide that is already on the device, so nothing downloads again. TV and phone.
+- **Home shows its rows sooner after you pick a profile:** Home now waits until its rows are on screen before it asks the sports sources for new games, reads the chart rows under your other rows and reads what is on now on your channels. Before, this work took half of the processor of a 4-core box while Home put its rows on screen. These rows can fill a moment later; what Home shows does not change. TV and phone.
 
 ## Version: 0.9.20261129060056
 

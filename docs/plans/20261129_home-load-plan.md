@@ -90,6 +90,35 @@ Not in this plan:
    now playing and the like) start after Home has drawn its first frame. TV, and the phone where it
    has the same pattern.
 
+   **Done 2026-11-29** (branch `home-load-first-frame`). One gate in core/ui
+   (`home/FirstFrameGate.kt`): `FirstFrameGate` opens once and does not close; `OpenAfterFirstFrame`
+   opens it one frame after the frame that composes the rows (the placeholder rows go when the
+   rows are read, or at the 3 s cap; at once on a return to Home). The effect starts when that
+   frame's composition is applied, so the next frame starts only after that frame was laid out and
+   drawn. No extra delay. The loads that wait call `await()` at their call sites.
+
+   | Load at Home's start | TV | Phone |
+   |---|---|---|
+   | Sections and merged lists (`ProfileSections`, `MergedLists.forSections`) | At once | At once |
+   | Continue Watching, Channels, Favourite Channels, favourite films and shows | At once | At once |
+   | Backdrop poster (`getRecentlyPlayed`, one database read) | At once | (none) |
+   | Saved Upcoming Games row (`UpcomingGames.saved`, no call) | At once | At once |
+   | Upcoming Games read (`UpcomingGames.load`: sports sources, `SportsCache`, channel match) | Waits when the saved row shows; without one, the rows wait for the read (as before) | Same |
+   | Chart rows (`ChartRows.load`, TMDB) | Waits when a row is above them; else at once, as the first show waits for them | Same; the phone now starts them after its rows are read, not at the same time |
+   | Now lines (`getNowPlayingFromIndex` → `XmltvEpgService.getNowPlayingForItems`) | Waits | Waits |
+   | ON_RESUME reloads (sections, Continue Watching, channels, favourites, Upcoming Games) | Wait: on the first show they read the same rows again | The rows' reload is the rows' own load (at once); the sports read waits as above |
+   | Held state (profiles, sync states, first syncs, guide index state, Wanted, New Episodes, game bells, switches) | At once: a small Room flow or a value held in memory; Wanted and New Episodes are worked out at the profile switch (`AppContainer`), not by Home | Same |
+
+   Not changed: `CategoryViewModel.loadCharts` (the Films and TV Shows section lists, not Home);
+   the game sheet's `matchAgain` (it runs when the user opens a sheet).
+
+   Tests: `HomeFirstFrameTest` (mobile, Robolectric; the phone's `rememberHomeRowsShown` with the
+   gate): no start while the placeholder rows show, a start in the frame after the frame that
+   shows the rows (when the rows are read and at the 3 s cap; without the frame wait, the test
+   fails), an open gate holds nothing. `:core:ui`, `:tv` and `:mobile` unit tests: 667, 290 and
+   153 tests, 0 failures; ktlint, both apps compile, the static check scripts pass. Device
+   measure: after the merge (see below).
+
 After each phase merges: the debug build on darcy, the same 10 s measure (gfxinfo, then simpleperf).
 
 ## Progress
@@ -98,4 +127,4 @@ After each phase merges: the debug build on darcy, the same 10 s measure (gfxinf
 |---|---|---|
 | 1. Sports answers | Done 2026-11-29 (device measure after the merge) | branch `home-load-sports` |
 | 2. Guide channel matching | Done 2026-11-29 | branch `home-load-guide` |
-| 3. Home waits for its first frame | In progress | |
+| 3. Home waits for its first frame | Done 2026-11-29 (device measure after the merge) | branch `home-load-first-frame` |
