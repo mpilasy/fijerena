@@ -97,7 +97,7 @@ Send to TV and backups.
 | | Minimum | Recommended |
 |---|---|---|
 | **Android** | 11 (TV and phone) | |
-| **Memory** | 1.5 GB | 3 GB or more |
+| **Memory** | 1.5 GB | 2 GB; 3 GB or more for a large guide or catalogue |
 | **Free storage** | 1.5 GB | 3 GB or more |
 | **Network** | Wi-Fi 5 for HD | Ethernet or Wi-Fi 6 for 4K |
 
@@ -105,8 +105,9 @@ Send to TV and backups.
   and Sony Bravia Android TVs.
 - **Will not install on:** many low-cost TV boxes that still run Android 9 or 10, Amazon Fire TV
   devices on Fire OS 7 or older, and Fire TV devices on Vega OS (they are not Android).
-- With less than 3 GB of memory the app works, but a large guide loads more slowly, and Android
-  closes the app in the background sooner.
+- With less than 2 GB of memory the app works, but a large guide loads more slowly, and Android
+  closes the app in the background sooner. A large guide or catalogue is smoother with 3 GB or
+  more.
 - The app is about 100 MB. Your catalogue and guide need from a few hundred MB to more than 1 GB.
 
 ## Privacy
