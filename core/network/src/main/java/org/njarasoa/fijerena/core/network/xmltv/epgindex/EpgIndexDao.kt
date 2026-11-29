@@ -56,8 +56,9 @@ interface EpgIndexDao {
     // Scoped to :sourceIds: staging can hold the partial rows of a source that failed in this sync,
     // which must not reach primary beside its good rows there.
     @Query(
-        "INSERT INTO epg_channel (xmltv_id, display_name, icon_url, source_id) " +
-            "SELECT xmltv_id, display_name, icon_url, source_id FROM epg_channel_staging WHERE source_id IN (:sourceIds)",
+        "INSERT INTO epg_channel (xmltv_id, display_name, icon_url, source_id, xmltv_id_lower, name_normalized) " +
+            "SELECT xmltv_id, display_name, icon_url, source_id, xmltv_id_lower, name_normalized " +
+            "FROM epg_channel_staging WHERE source_id IN (:sourceIds)",
     )
     suspend fun transferChannelsFromStaging(sourceIds: List<Long>)
 
@@ -211,8 +212,74 @@ interface EpgIndexDao {
         windowEnd: Long,
     ): PagingSource<Int, EpgSearchResultRow>
 
-    @Query("SELECT * FROM epg_channel WHERE source_id IN (:sourceIds)")
-    suspend fun getChannelsForSources(sourceIds: List<Long>): List<EpgChannelEntity>
+    // --------------- Guide channel match (GuideChannelLookup) ---------------
+    // Rows come in the order (source_id, rowid): when several guide channels have the same key,
+    // GuideChannelLookup picks one by this order.
+
+    /** The guide ids among [ids] that [sourceIds] have, as written (level 1). */
+    @Query("SELECT DISTINCT xmltv_id FROM epg_channel WHERE xmltv_id IN (:ids) AND source_id IN (:sourceIds)")
+    suspend fun findGuideIds(
+        ids: List<String>,
+        sourceIds: List<Long>,
+    ): List<String>
+
+    /** The guide channels of [sourceIds] whose lower-case id is in [keys] (level 2). */
+    @Query(
+        "SELECT xmltv_id_lower AS matchKey, xmltv_id AS xmltvId FROM epg_channel " +
+            "WHERE xmltv_id_lower IN (:keys) AND source_id IN (:sourceIds) ORDER BY source_id, rowid",
+    )
+    suspend fun findByIdLower(
+        keys: List<String>,
+        sourceIds: List<Long>,
+    ): List<GuideChannelKeyRow>
+
+    /**
+     * The guide channels of [sourceIds] whose display name is in [names] (level 3). [normalized]
+     * holds the normalised form of each name: with it, the query uses `idx_channel_name_norm`.
+     */
+    @Query(
+        "SELECT display_name AS matchKey, xmltv_id AS xmltvId FROM epg_channel " +
+            "WHERE name_normalized IN (:normalized) AND display_name IN (:names) AND source_id IN (:sourceIds) " +
+            "ORDER BY source_id, rowid",
+    )
+    suspend fun findByDisplayName(
+        names: List<String>,
+        normalized: List<String>,
+        sourceIds: List<Long>,
+    ): List<GuideChannelKeyRow>
+
+    /** The guide channels of [sourceIds] whose normalised name is in [keys] (levels 4 and 5). */
+    @Query(
+        "SELECT name_normalized AS matchKey, xmltv_id AS xmltvId FROM epg_channel " +
+            "WHERE name_normalized IN (:keys) AND source_id IN (:sourceIds) ORDER BY source_id, rowid",
+    )
+    suspend fun findByNormalizedName(
+        keys: List<String>,
+        sourceIds: List<Long>,
+    ): List<GuideChannelKeyRow>
+
+    /**
+     * The first guide channel of [sourceIds] whose normalised name (4 characters or more) holds
+     * [normalized] or is held in it (level 6). A scan of the name index, which is narrower than
+     * the table; the source is read only for the names that match.
+     */
+    @Query(
+        "SELECT xmltv_id FROM epg_channel INDEXED BY idx_channel_name_norm " +
+            "WHERE length(name_normalized) >= 4 " +
+            "AND (instr(:normalized, name_normalized) > 0 OR instr(name_normalized, :normalized) > 0) " +
+            "AND source_id IN (:sourceIds) ORDER BY source_id, rowid LIMIT 1",
+    )
+    suspend fun findFirstContaining(
+        normalized: String,
+        sourceIds: List<Long>,
+    ): String?
+
+    /** Every normalised name of 4 characters or more of [sourceIds]: level 6 for many items at once. */
+    @Query(
+        "SELECT name_normalized AS matchKey, xmltv_id AS xmltvId FROM epg_channel " +
+            "WHERE source_id IN (:sourceIds) AND length(name_normalized) >= 4 ORDER BY source_id, rowid",
+    )
+    suspend fun getContainsCandidates(sourceIds: List<Long>): List<GuideChannelKeyRow>
 
     @Query(
         """
@@ -381,6 +448,12 @@ interface EpgIndexDao {
     @Query("SELECT MAX(end_epoch) FROM epg_programme WHERE source_id = :sourceId")
     suspend fun getLatestProgrammeEndTimeForSource(sourceId: Long): Long?
 }
+
+/** A guide channel found by one match key: the key and the channel's guide id. */
+data class GuideChannelKeyRow(
+    val matchKey: String,
+    val xmltvId: String,
+)
 
 /** One programme of [EpgIndexDao.getProgrammesInWindow]: what a guide cell draws. */
 data class EpgWindowRow(

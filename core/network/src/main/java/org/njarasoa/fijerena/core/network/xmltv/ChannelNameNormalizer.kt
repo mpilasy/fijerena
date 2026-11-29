@@ -3,6 +3,9 @@ package org.njarasoa.fijerena.core.network.xmltv
 /**
  * Channel name normalisation: strips language prefixes, quality suffixes, country codes, Unicode
  * superscripts and characters that are not letters or digits, for a comparable key.
+ *
+ * `epg_index.db` stores this key for each guide channel (`epg_channel.name_normalized`). A change
+ * to the rules here needs a migration of that database that writes the key again.
  */
 object ChannelNameNormalizer {
     private val LANGUAGE_PREFIX_REGEX = Regex("^[A-Za-z]{2,3}:\\s*")

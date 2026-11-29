@@ -3,6 +3,7 @@ package org.njarasoa.fijerena.core.network.xmltv.epgindex
 import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.Index
+import org.njarasoa.fijerena.core.network.xmltv.ChannelNameNormalizer
 
 @Entity(
     tableName = "epg_channel_staging",
@@ -22,6 +23,11 @@ data class EpgChannelStagingEntity(
     val iconUrl: String? = null,
     @ColumnInfo(name = "source_id")
     val sourceId: Long = 0,
+    // The match keys of EpgChannelEntity; the swap copies them to epg_channel.
+    @ColumnInfo(name = "xmltv_id_lower", defaultValue = "")
+    val xmltvIdLower: String = xmltvId.lowercase(),
+    @ColumnInfo(name = "name_normalized", defaultValue = "")
+    val nameNormalized: String = ChannelNameNormalizer.normalize(displayName),
 )
 
 fun EpgChannelStagingEntity.toPrimary() =
@@ -30,6 +36,8 @@ fun EpgChannelStagingEntity.toPrimary() =
         displayName = displayName,
         iconUrl = iconUrl,
         sourceId = sourceId,
+        xmltvIdLower = xmltvIdLower,
+        nameNormalized = nameNormalized,
     )
 
 fun EpgChannelEntity.toStaging() =
@@ -38,4 +46,6 @@ fun EpgChannelEntity.toStaging() =
         displayName = displayName,
         iconUrl = iconUrl,
         sourceId = sourceId,
+        xmltvIdLower = xmltvIdLower,
+        nameNormalized = nameNormalized,
     )

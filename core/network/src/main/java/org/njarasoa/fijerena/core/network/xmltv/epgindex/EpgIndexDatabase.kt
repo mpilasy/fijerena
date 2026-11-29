@@ -19,7 +19,7 @@ import io.requery.android.database.sqlite.RequerySQLiteOpenHelperFactory
         EpgProgrammeFts::class,
         EpgIndexMetadata::class,
     ],
-    version = 18,
+    version = 19,
     exportSchema = false,
 )
 abstract class EpgIndexDatabase : RoomDatabase() {
@@ -91,6 +91,58 @@ abstract class EpgIndexDatabase : RoomDatabase() {
                 }
             }
 
+        /**
+         * Adds the match keys of each guide channel (its id in lower case and its normalised
+         * name, see [EpgChannelEntity]) and their indexes, and keeps the guide: the keys of the
+         * rows already there are calculated here, so no source downloads again. The staging
+         * table gets the columns too, for a staged refresh that stopped before its swap.
+         */
+        internal val MIGRATION_18_19 =
+            object : Migration(18, 19) {
+                override fun migrate(db: SupportSQLiteDatabase) {
+                    for (table in listOf("epg_channel", "epg_channel_staging")) {
+                        db.execSQL("ALTER TABLE `$table` ADD COLUMN `xmltv_id_lower` TEXT NOT NULL DEFAULT ''")
+                        db.execSQL("ALTER TABLE `$table` ADD COLUMN `name_normalized` TEXT NOT NULL DEFAULT ''")
+                        fillMatchKeys(db, table)
+                    }
+                    db.execSQL("CREATE INDEX IF NOT EXISTS `idx_channel_id_lower` ON `epg_channel` (`xmltv_id_lower`)")
+                    db.execSQL(
+                        "CREATE INDEX IF NOT EXISTS `idx_channel_name_norm` ON `epg_channel` (`name_normalized`, `display_name`)",
+                    )
+                }
+            }
+
+        private const val FILL_PAGE_ROWS = 5_000
+
+        /** Writes the match keys of every row of [table], one page of rows (in rowid order) at a time. */
+        private fun fillMatchKeys(
+            db: SupportSQLiteDatabase,
+            table: String,
+        ) {
+            val update = db.compileStatement("UPDATE `$table` SET `xmltv_id_lower` = ?, `name_normalized` = ? WHERE rowid = ?")
+            var lastRowId = Long.MIN_VALUE
+            while (true) {
+                val page = ArrayList<Triple<Long, String, String>>(FILL_PAGE_ROWS)
+                db
+                    .query(
+                        "SELECT rowid, `xmltv_id`, `display_name` FROM `$table` WHERE rowid > ? ORDER BY rowid LIMIT $FILL_PAGE_ROWS",
+                        arrayOf<Any>(lastRowId),
+                    ).use { c ->
+                        while (c.moveToNext()) page.add(Triple(c.getLong(0), c.getString(1), c.getString(2)))
+                    }
+                if (page.isEmpty()) return
+                for ((rowId, xmltvId, displayName) in page) {
+                    val keys = EpgChannelEntity(xmltvId, displayName)
+                    update.bindString(1, keys.xmltvIdLower)
+                    update.bindString(2, keys.nameNormalized)
+                    update.bindLong(3, rowId)
+                    update.executeUpdateDelete()
+                    update.clearBindings()
+                }
+                lastRowId = page.last().first
+            }
+        }
+
         private fun buildDatabase(context: Context): EpgIndexDatabase =
             Room
                 .databaseBuilder(
@@ -99,7 +151,7 @@ abstract class EpgIndexDatabase : RoomDatabase() {
                     DB_NAME,
                 ).openHelperFactory(CreationPragmaFactory(RequerySQLiteOpenHelperFactory()))
                 .setJournalMode(RoomDatabase.JournalMode.WRITE_AHEAD_LOGGING)
-                .addMigrations(MIGRATION_17_18)
+                .addMigrations(MIGRATION_17_18, MIGRATION_18_19)
                 .fallbackToDestructiveMigration(true)
                 .addCallback(
                     object : RoomDatabase.Callback() {

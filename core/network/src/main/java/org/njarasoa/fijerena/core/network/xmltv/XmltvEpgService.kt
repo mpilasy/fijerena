@@ -28,7 +28,9 @@ class XmltvEpgService(
         // Channels whose parsed listings stay in memory. The player asks for one channel at a
         // time, so this covers a long zapping session; the index answers anything older quickly.
         private const val PARSED_CACHE_MAX_CHANNELS = 32
-        private const val MISS_CACHE_MS = 60_000L
+
+        // Item keys whose guide channel stays in memory: a TV Guide day or two of channel lists.
+        private const val MATCH_MEMO_MAX = 1_000
 
         // One per provider for the process, not per instance: EpgFileManager clears it after a
         // sync through an instance of its own, not the one MediaRepository holds.
@@ -56,114 +58,70 @@ class XmltvEpgService(
     // Guarded by itself: several IO threads read and write it at once.
     private val parsedEpgCache = parsedCaches.computeIfAbsent(providerId) { newParsedCache() }
 
-    // Cached channel match maps: no full DB scan and 5 map builds on each getNowPlayingForItems call.
-    @Volatile private var cachedChannelMaps: ChannelMatchMaps? = null
+    // The guide channel of each item key (name and guide id) found for [memoScope], a miss too
+    // (null): the guide grid and the channel list ask for the same channels again and again.
+    // Access-ordered and bounded, so it stays small.
+    private val matchMemo =
+        object : LinkedHashMap<String, String?>(16, 0.75f, true) {
+            override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, String?>?): Boolean = size > MATCH_MEMO_MAX
+        }
 
-    // A miss is cached too, briefly: with empty maps every call would redo the query, and
-    // getNowPlayingForItems runs on each channel-list render and channel switch. Not permanent:
-    // the index can finish after a miss, and clearCache() runs on another XmltvEpgService instance
-    // than MediaRepository's.
-    private var missCachedUntilMs = 0L
+    // The guide sources and the index build the entries of [matchMemo] belong to. Guarded by matchMemo.
+    private var memoScope: Pair<List<Long>, Long>? = null
 
-    private data class ChannelMatchMaps(
-        val byId: Map<String, String>,
-        val byIdLower: Map<String, String>,
-        val byName: Map<String, String>,
-        val byNormalized: Map<String, String>,
-        // Parallel arrays, not List<Pair<String, String>>: no boxing or iterator allocation in hot loops.
-        val normalizedNames: Array<String>,
-        val normalizedIds: Array<String>,
-        // Programme lookups keyed on xmltv id alone would also match another provider's source
-        // holding the same id, so every query below is restricted to these sources too.
-        val sourceIds: List<Long>,
-    )
-
-    private suspend fun buildChannelMatchMaps(): ChannelMatchMaps? {
-        cachedChannelMaps?.let { return it }
-        if (System.currentTimeMillis() < missCachedUntilMs) return null
-
+    /**
+     * The enabled guide sources of this provider. Each match and programme lookup uses only these:
+     * a lookup by xmltv id alone also finds another provider's guide source with the same id.
+     */
+    private suspend fun guideSourceIds(): List<Long> {
         // EPG is provider-scoped: without a real provider there is nothing to match against.
-        if (providerId <= 0L) return cacheMiss()
+        if (providerId <= 0L) return emptyList()
+        return SettingsDatabase
+            .getInstance(context)
+            .epgSourceDao()
+            .getEnabledSourcesForProvider(providerId)
+            .map { it.id }
+    }
 
-        val settingsDb = SettingsDatabase.getInstance(context)
-        val sourceDao = settingsDb.epgSourceDao()
-        val validSources = sourceDao.getEnabledSourcesForProvider(providerId)
-        val sourceIds = validSources.map { it.id }
-        if (sourceIds.isEmpty()) return cacheMiss()
+    private fun memoKey(item: MediaItem) = item.name + '\u0000' + item.providerData["epgChannelId"].orEmpty()
 
-        val db = EpgIndexDatabase.getInstance(context)
-        // Scoped in SQL rather than loading every indexed channel and filtering in memory: the
-        // table holds every channel of every source, and this runs per channel-list render.
-        val allXmltvChannels = db.epgIndexDao().getChannelsForSources(sourceIds)
-        if (allXmltvChannels.isEmpty()) return cacheMiss()
-
-        val byId = mutableMapOf<String, String>()
-        val byIdLower = mutableMapOf<String, String>()
-        val byName = mutableMapOf<String, String>()
-        val byNormalized = mutableMapOf<String, String>()
-
-        val normalizedNamesList = ArrayList<String>(allXmltvChannels.size)
-        val normalizedIdsList = ArrayList<String>(allXmltvChannels.size)
-
-        for (ch in allXmltvChannels) {
-            // A guide channel with no id can't be matched by id: under "" it caught every stream
-            // whose own guide id is empty (most of an Xtream panel's), before their names were
-            // tried — CY: ANT1 got that empty channel's (no) programmes instead of GR: ANT1's.
-            if (ch.xmltvId.isNotBlank()) {
-                byId[ch.xmltvId] = ch.xmltvId
-                byIdLower[ch.xmltvId.lowercase()] = ch.xmltvId
+    /**
+     * Item id → the guide channel (xmltv id) of each of [items] that matches one in [sourceIds]
+     * ([GuideChannelLookup]: database lookups for these items only). Results are kept in
+     * [matchMemo] while the index build stays the same.
+     */
+    private suspend fun matchItems(
+        items: List<MediaItem>,
+        sourceIds: List<Long>,
+    ): Map<String, String> {
+        val generation = (EpgIndexer.getInstance(context).state.value as? EpgIndexState.Indexed)?.indexedAtMs
+        val scope = generation?.let { sourceIds to it }
+        val known = HashMap<String, String?>()
+        synchronized(matchMemo) {
+            if (scope != memoScope) {
+                matchMemo.clear()
+                memoScope = scope
             }
-            byName[ch.displayName] = ch.xmltvId
-            val norm = normalizeName(ch.displayName)
-            if (norm.isNotEmpty()) {
-                byNormalized[norm] = ch.xmltvId
-                // Filter out entries < 4 length here to avoid checking during the loop
-                if (norm.length >= 4) {
-                    normalizedNamesList.add(norm)
-                    normalizedIdsList.add(ch.xmltvId)
+            if (scope != null) {
+                for (item in items) {
+                    val key = memoKey(item)
+                    if (matchMemo.containsKey(key)) known[key] = matchMemo[key]
                 }
             }
         }
-
-        return ChannelMatchMaps(
-            byId = byId,
-            byIdLower = byIdLower,
-            byName = byName,
-            byNormalized = byNormalized,
-            normalizedNames = normalizedNamesList.toTypedArray(),
-            normalizedIds = normalizedIdsList.toTypedArray(),
-            sourceIds = sourceIds,
-        ).also {
-            cachedChannelMaps = it
-            missCachedUntilMs = 0L
+        val asked = items.filter { !known.containsKey(memoKey(it)) }
+        val found = GuideChannelLookup.match(EpgIndexDatabase.getInstance(context).epgIndexDao(), sourceIds, asked)
+        for (i in asked.indices) known[memoKey(asked[i])] = found[i]
+        if (scope != null) {
+            synchronized(matchMemo) {
+                if (memoScope == scope) for (i in asked.indices) matchMemo[memoKey(asked[i])] = found[i]
+            }
         }
-    }
 
-    /** Suppress the lookup above for [MISS_CACHE_MS] before it is retried. Always returns null. */
-    private fun cacheMiss(): ChannelMatchMaps? {
-        missCachedUntilMs = System.currentTimeMillis() + MISS_CACHE_MS
-        return null
-    }
-
-    private fun matchItems(
-        items: List<MediaItem>,
-        maps: ChannelMatchMaps,
-    ): Map<String, String> {
+        // In the order of [items]: of two items with the same id, the later match is kept.
         val matchedIds = mutableMapOf<String, String>()
         for (item in items) {
-            val matched =
-                matchChannel(
-                    item,
-                    maps.byId,
-                    maps.byIdLower,
-                    maps.byName,
-                    maps.byNormalized,
-                    maps.normalizedNames,
-                    maps.normalizedIds,
-                )
-            if (matched != null) {
-                matchedIds[item.id] = matched
-            }
+            known[memoKey(item)]?.let { matchedIds[item.id] = it }
         }
         return matchedIds
     }
@@ -180,8 +138,9 @@ class XmltvEpgService(
             getCachedEpg(indexState.indexedAtMs, channels.map { it.id })?.let { return@withContext it }
 
             try {
-                val maps = buildChannelMatchMaps() ?: return@withContext emptyMap()
-                val matchedIds = matchItems(channels, maps)
+                val sourceIds = guideSourceIds()
+                if (sourceIds.isEmpty()) return@withContext emptyMap()
+                val matchedIds = matchItems(channels, sourceIds)
 
                 if (matchedIds.isEmpty()) {
                     return@withContext emptyMap()
@@ -201,7 +160,7 @@ class XmltvEpgService(
                 // built from channel id + start epoch and must stay unique.
                 val programmesByChannel = mutableMapOf<String, LinkedHashMap<Long, EpgSearchResultRow>>()
                 for (chunk in uniqueXmltvIds.chunked(500)) {
-                    val rows = dao.getProgrammesForChannels(chunk, maps.sourceIds, windowStart, windowEnd)
+                    val rows = dao.getProgrammesForChannels(chunk, sourceIds, windowStart, windowEnd)
                     for (row in rows) {
                         val byStart = programmesByChannel.getOrPut(row.channelId) { LinkedHashMap() }
                         byStart.putIfAbsent(row.startEpoch, row)
@@ -255,8 +214,9 @@ class XmltvEpgService(
     ): IndexWindow? =
         withContext(Dispatchers.IO) {
             if (EpgIndexer.getInstance(context).state.value !is EpgIndexState.Indexed) return@withContext null
-            val maps = buildChannelMatchMaps() ?: return@withContext null
-            val matchedIds = matchItems(channels, maps)
+            val sourceIds = guideSourceIds()
+            if (sourceIds.isEmpty()) return@withContext null
+            val matchedIds = matchItems(channels, sourceIds)
             if (matchedIds.isEmpty()) return@withContext null
 
             val dao = EpgIndexDatabase.getInstance(context).epgIndexDao()
@@ -265,7 +225,7 @@ class XmltvEpgService(
             // same programme once per source, and listing ids (channel + start) must stay unique.
             val byChannel = HashMap<String, LinkedHashMap<Long, EpgWindowRow>>()
             for (chunk in uniqueXmltvIds.chunked(500)) {
-                for (row in dao.getProgrammesInWindow(chunk, maps.sourceIds, windowStartSec, windowEndSec)) {
+                for (row in dao.getProgrammesInWindow(chunk, sourceIds, windowStartSec, windowEndSec)) {
                     byChannel.getOrPut(row.channelId) { LinkedHashMap() }.putIfAbsent(row.startEpoch, row)
                 }
             }
@@ -296,7 +256,7 @@ class XmltvEpgService(
                 // Nothing in the window: does the index hold these channels at all? Only then is it
                 // the guide's answer ("stops before this day"); otherwise the source's EPG is asked.
                 for (chunk in uniqueXmltvIds.chunked(500)) {
-                    val last = dao.getLatestEndForChannels(chunk, maps.sourceIds) ?: continue
+                    val last = dao.getLatestEndForChannels(chunk, sourceIds) ?: continue
                     if (latestEnd == null || last > latestEnd) latestEnd = last
                 }
                 if (latestEnd == null) return@withContext null
@@ -316,8 +276,9 @@ class XmltvEpgService(
      */
     suspend fun matchGuideChannels(items: List<MediaItem>): Map<String, String> =
         withContext(Dispatchers.IO) {
-            val maps = buildChannelMatchMaps() ?: return@withContext emptyMap()
-            matchItems(items, maps)
+            val sourceIds = guideSourceIds()
+            if (sourceIds.isEmpty()) return@withContext emptyMap()
+            matchItems(items, sourceIds)
         }
 
     /** Light now-playing query: only the programme on air per item, with the same 6-level channel matching. */
@@ -329,8 +290,9 @@ class XmltvEpgService(
             }
 
             try {
-                val maps = buildChannelMatchMaps() ?: return@withContext emptyMap()
-                val matchedIds = matchItems(items, maps)
+                val sourceIds = guideSourceIds()
+                if (sourceIds.isEmpty()) return@withContext emptyMap()
+                val matchedIds = matchItems(items, sourceIds)
 
                 if (matchedIds.isEmpty()) return@withContext emptyMap()
 
@@ -343,7 +305,7 @@ class XmltvEpgService(
                 // intermediate list and Map.Entry allocations.
                 val nowPlayingByChannel = mutableMapOf<String, EpgSearchResultRow>()
                 for (chunk in uniqueXmltvIds.chunked(500)) {
-                    val rows = dao.getNowPlayingForChannels(chunk, maps.sourceIds, nowEpoch)
+                    val rows = dao.getNowPlayingForChannels(chunk, sourceIds, nowEpoch)
                     for (row in rows) {
                         nowPlayingByChannel[row.channelId] = row
                     }
@@ -374,17 +336,16 @@ class XmltvEpgService(
         }
 
     /**
-     * Drops the channel match maps (8-25 MB for a large guide), and nothing else: the next lookup
-     * builds them again. Called when the app goes to the background and when a film starts.
+     * Drops the kept guide channel matches, and nothing else: the next lookup asks the index
+     * again. Called when the app goes to the background and when a film starts.
      */
     fun dropChannelMaps() {
-        cachedChannelMaps = null
+        synchronized(matchMemo) { matchMemo.clear() }
     }
 
     fun clearCache() {
         synchronized(parsedEpgCache) { parsedEpgCache.clear() }
-        cachedChannelMaps = null
-        missCachedUntilMs = 0L
+        dropChannelMaps()
     }
 
     /**
@@ -427,67 +388,4 @@ class XmltvEpgService(
                 .onFailure { Log.w(TAG, "Couldn't delete the old XMLTV cache file", it) }
         }
     }
-
-    /**
-     * 6-level fallback channel matching:
-     * 1. Exact epgChannelId match
-     * 2. Case-insensitive epgChannelId match
-     * 3. Exact display name match
-     * 4. Normalized name equality (strips language prefix, quality suffix, country code, etc.)
-     * 5. Normalized epgChannelId match against normalized display names
-     * 6. Contains match (shorter normalized name contained in longer one, min 4 chars)
-     */
-    private fun matchChannel(
-        item: MediaItem,
-        byId: Map<String, String>,
-        byIdLower: Map<String, String>,
-        byName: Map<String, String>,
-        byNormalized: Map<String, String>,
-        normalizedNames: Array<String>,
-        normalizedIds: Array<String>,
-    ): String? {
-        val epgChannelId = item.providerData["epgChannelId"]?.takeIf { it.isNotBlank() }
-
-        if (epgChannelId != null) {
-            byId[epgChannelId]?.let { return it }
-        }
-
-        if (epgChannelId != null) {
-            byIdLower[epgChannelId.lowercase()]?.let { return it }
-        }
-
-        byName[item.name]?.let { return it }
-
-        val normalizedItemName = normalizeName(item.name)
-        if (normalizedItemName.isEmpty()) return null
-
-        byNormalized[normalizedItemName]?.let { return it }
-
-        if (epgChannelId != null) {
-            val normalizedEpgId = normalizeName(epgChannelId)
-            if (normalizedEpgId.isNotEmpty()) {
-                byNormalized[normalizedEpgId]?.let { return it }
-            }
-        }
-
-        // 6. Contains match (min 4 chars to avoid false positives, pre-filter by length)
-        if (normalizedItemName.length >= 4) {
-            val itemLen = normalizedItemName.length
-            for (i in normalizedNames.indices) {
-                val norm = normalizedNames[i]
-                val normLen = norm.length
-
-                // Only check contains when needle ≤ haystack length
-                if (itemLen >= normLen) {
-                    if (normalizedItemName.contains(norm)) return normalizedIds[i]
-                } else {
-                    if (norm.contains(normalizedItemName)) return normalizedIds[i]
-                }
-            }
-        }
-
-        return null
-    }
-
-    private fun normalizeName(name: String): String = ChannelNameNormalizer.normalize(name)
 }

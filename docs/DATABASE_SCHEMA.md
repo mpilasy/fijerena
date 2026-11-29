@@ -220,9 +220,9 @@ ignored.
 ---
 
 ## 2. EPG Index Database (`epg_index.db`)
-**Version:** 18
+**Version:** 19
 
-Indexed Electronic Program Guide data from XMLTV sources. Utilizes FTS4 for fast schedule searching. This database is considered transient and may be cleared during schema updates: `fallbackToDestructiveMigration(true)` rebuilds it empty for any version jump without a migration, and it re-syncs from the configured XMLTV sources on the next run (unlike `xtream_v2.db`, it holds no durable user data). The one registered migration, 17 → 18, drops four `epg_programme` indexes that no query used and keeps the guide. v17 added `source_id` indices to both staging tables. Each rebuild of the search index first deletes the programmes that ended more than 8 days ago (`EpgIndexer.KEEP_ENDED_SECONDS`), then merges the FTS index into one segment (`optimize`).
+Indexed Electronic Program Guide data from XMLTV sources. Utilizes FTS4 for fast schedule searching. This database is considered transient and may be cleared during schema updates: `fallbackToDestructiveMigration(true)` rebuilds it empty for any version jump without a migration, and it re-syncs from the configured XMLTV sources on the next run (unlike `xtream_v2.db`, it holds no durable user data). Two migrations are registered, and both keep the guide: 17 → 18 drops four `epg_programme` indexes that no query used; 18 → 19 adds the match keys of each guide channel (`xmltv_id_lower`, `name_normalized`) to `epg_channel` and `epg_channel_staging`, calculates them for the rows already there, and adds their two indexes to `epg_channel`. v17 added `source_id` indices to both staging tables. Each rebuild of the search index first deletes the programmes that ended more than 8 days ago (`EpgIndexer.KEEP_ENDED_SECONDS`), then merges the FTS index into one segment (`optimize`).
 
 Opened through Requery's SQLite, in WAL mode. Its PRAGMAs, page size and space reclaim are in
 `docs/EPG_INDEX_STORAGE.md`; how the staging tables and the swap are used is in `docs/EPG_GUIDE.md` →
@@ -235,11 +235,13 @@ Opened through Requery's SQLite, in WAL mode. Its PRAGMAs, page size and space r
 | `source_id` | INTEGER (PK) | Originating source ID (composite PK with `xmltv_id`) |
 | `display_name` | TEXT | Channel name |
 | `icon_url` | TEXT | URL to channel logo |
+| `xmltv_id_lower` | TEXT | `xmltv_id` in lower case (Kotlin `lowercase()`, so letters such as Ä too, which SQLite's `lower()` and `NOCASE` leave). Written when the guide is indexed (added v19) |
+| `name_normalized` | TEXT | `display_name` through `ChannelNameNormalizer` (no language prefix, quality word, country code or superscript; `a-z0-9` only; can be empty). Written when the guide is indexed (added v19). A change to the normaliser needs a migration that writes it again |
 
-**Index:** `idx_channel_source` on `(source_id)`
+**Indices:** `idx_channel_source` on `(source_id)`; `idx_channel_id_lower` on `(xmltv_id_lower)` and `idx_channel_name_norm` on `(name_normalized, display_name)` (added v19). The last two serve the guide channel match (`GuideChannelLookup`: the TV Guide, now playing, Search the guide): each level is one lookup for the channels asked for, not a read of every guide channel. When several guide channels have the same key, the order `(source_id, rowid)` decides, as the in-memory maps before v19 did. The contains level scans `idx_channel_name_norm` (narrower than the table).
 
 ### Table: `epg_channel_staging`
-Mirrors `epg_channel` exactly (same columns). Used as a write target during ingestion when staging is enabled, so the live `epg_channel` table stays queryable until the atomic swap (`swapAndRebuildFts()`, which rebuilds FTS in the same transaction) promotes staged rows.
+Mirrors `epg_channel` (same columns, `xmltv_id_lower` and `name_normalized` too since v19; the swap copies them; no match key index). Used as a write target during ingestion when staging is enabled, so the live `epg_channel` table stays queryable until the atomic swap (`swapAndRebuildFts()`, which rebuilds FTS in the same transaction) promotes staged rows.
 
 **Index (added v17):** `idx_channel_staging_source` on `(source_id)` — backs `EpgIndexDao`'s per-source staging queries (`clearStagingChannelsForSources`, `transferChannelsFromStaging`); `source_id` is the second column of the primary key, not the leading one, so those queries had no usable index before this.
 

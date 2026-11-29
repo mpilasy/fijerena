@@ -218,7 +218,7 @@ A one-day channel schedule for one list of live channels: a category, or Recent 
 
 **Outside the grid:** `MediaRepository.getGuideForItems` / `getEpgBulkForItems` (the player) read the index for now − 24 h to now + 24 h through the parsed-EPG cache (see [Caching Strategy](#caching-strategy)), then fall back to the native EPG; `getNowPlayingFromIndex` answers the Live TV list's "what's on now".
 
-**Channel matching** (`matchChannel`, 6-tier fallback): exact `epgChannelId` -> case-insensitive `epgChannelId` -> exact display name -> normalized name -> normalized `epgChannelId` against normalized names -> contains match (min 4 chars). `matchGuideChannels` exposes the result (item id → xmltv id) for "Search the guide".
+**Channel matching** (`GuideChannelLookup`, 6-tier fallback): exact `epgChannelId` -> case-insensitive `epgChannelId` -> exact display name -> normalized name -> normalized `epgChannelId` against normalized names -> contains match (min 4 chars). Each tier is one `epg_index.db` lookup for the channels asked for (the match keys `xmltv_id_lower` and `name_normalized` are written when the guide is indexed, see `docs/DATABASE_SCHEMA.md` §2); nothing reads or normalises every guide channel. The contains tier is one scan of the name index for each channel, or one read of the names for more than 8 channels at once. `XmltvEpgService` keeps up to 1,000 results (misses too) for the current index build and guide sources; `dropChannelMaps` (background, film start) and `clearCache` clear them. `matchGuideChannels` exposes the result (item id → xmltv id) for "Search the guide".
 
 ### EpgViewModel
 
@@ -389,7 +389,7 @@ A disk-backed tier for `EpgChannelMatcher` (a `providers.db` table so a cold sta
 | File | Type | Description |
 |------|------|-------------|
 | `EpgIndexer.kt` | Singleton | Index builder (streaming, batched, staging swap, FTS rebuild, vacuum); `execPragma` |
-| `EpgIndexDatabase.kt` | Room DB | Database singleton (v18, WAL, page-size seeding, incremental auto-vacuum, destroy/recreate) |
+| `EpgIndexDatabase.kt` | Room DB | Database singleton (v19, WAL, page-size seeding, incremental auto-vacuum, destroy/recreate) |
 | `EpgIndexDao.kt` | DAO | Staging swap, FTS MATCH, LIKE, paged and window queries; `EpgWindowRow` |
 | `EpgProgrammeEntity.kt` | Entity | Programme table + FTS4 virtual table |
 | `EpgChannelEntity.kt` | Entity | Channel table |

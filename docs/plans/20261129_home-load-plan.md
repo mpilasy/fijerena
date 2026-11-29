@@ -73,6 +73,19 @@ Not in this plan:
    indexed. Match the few items asked for with database lookups, as the channel index does. Do not
    build the maps of every guide channel in memory. Same matches as now (a parity test against the
    old maps).
+
+   **Done 2026-11-29:** `epg_index.db` 18 → 19 (`MIGRATION_18_19`) adds `xmltv_id_lower` and
+   `name_normalized` to both channel tables, calculates them for the rows already there (no new
+   download) and indexes them. Indexing writes them for each new channel. `GuideChannelLookup`
+   matches the items asked for with one query per level (id, id in lower case, name, normalised
+   name and normalised id); the contains level scans the name index for each item, or reads the
+   names once for more than 8 items. Several channels with one key: the order (source id, row id)
+   decides, as the maps did. `XmltvEpgService` keeps up to 1,000 results for the index build and
+   guide sources in use; `dropChannelMaps` and `clearCache` clear them. Parity test
+   (`GuideChannelLookupParityTest`, the old maps code in the test, a fixture and random guides,
+   both contains paths): no difference. JVM, 100,000 guide channels, 20 items of which 5 match no
+   channel: the old read and normalise took about 340 ms before the maps were built; the lookups
+   take about 75 ms (the 5 contains scans are most of it), then the kept results answer.
 3. **Home waits for its first frame (C).** Home's background loads (followed games, chart rows,
    now playing and the like) start after Home has drawn its first frame. TV, and the phone where it
    has the same pattern.
@@ -84,5 +97,5 @@ After each phase merges: the debug build on darcy, the same 10 s measure (gfxinf
 | Phase | Status | Commit |
 |---|---|---|
 | 1. Sports answers | Done 2026-11-29 (device measure after the merge) | branch `home-load-sports` |
-| 2. Guide channel matching | In progress | |
+| 2. Guide channel matching | Done 2026-11-29 | branch `home-load-guide` |
 | 3. Home waits for its first frame | In progress | |
