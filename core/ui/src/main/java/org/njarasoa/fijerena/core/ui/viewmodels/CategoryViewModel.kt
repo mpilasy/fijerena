@@ -1081,7 +1081,9 @@ class CategoryViewModel(
             for ((source, rows) in streams.groupBy { it.sourceOr(ownSource) }) {
                 val repo = merged.repoFor(source)
                 // Build favorite IDs set using single-lock batch lookups. A Favorite Categories row
-                // is starred by its category, not by its own id.
+                // is starred by its category, not by its own id. A source that keeps favourites on
+                // its server (Jellyfin) reads them once first.
+                repo.loadServerFavorites(ct)
                 val favItemIds = repo.getFavoriteItemIds(ct)
                 val favCatIds = repo.getFavoriteCategoryIds(ct)
                 rows
@@ -1167,6 +1169,23 @@ class CategoryViewModel(
             // A Favorite or Recent Categories row: its star is its category's, on the row's source,
             // never a stream favourite.
             toggleFavoriteCategory(categoryRef.categoryId, itemName, contentType, rowSource)
+        } else if (repo != null && repo.keepsFavoritesOnServer) {
+            // Jellyfin keeps favourites on its server: the change goes there, then the list follows.
+            viewModelScope.launchGuarded("CategoryViewModel.toggleServerFavorite") {
+                val removing = repo.isFavorite(itemId, contentType)
+                val changed =
+                    if (removing) {
+                        repo.removeFavoriteSuspend(itemId, contentType)
+                    } else {
+                        repo.addFavoriteSuspend(itemId, itemName, categoryId, contentType)
+                    }
+                if (changed && removing && currentCategoryId == FAVORITES_CATEGORY_ID) {
+                    val source = repo.getProviderId()
+                    currentStreams = currentStreams.filterNot { it.id == itemId && it.sourceOr(sourceId) == source }
+                }
+                _favoritesVersion.value++
+                refreshPerItemData()
+            }
         } else if (repo != null) {
             if (repo.isFavorite(itemId, contentType)) {
                 repo.removeFavorite(itemId, contentType)

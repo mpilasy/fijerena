@@ -1,5 +1,9 @@
 # Release Notes
 
+## Unreleased
+
+- **Jellyfin favourites in lists and search:** a Jellyfin film's or show's star in a list and in search results now shows what the Jellyfin server has, and adding or removing it changes the favourite on the server, as the film and show pages already do. Before, the star there only changed this device's list, so the source's Favourites list never showed the change. TV and phone.
+
 ## Version: 0.9.20261128224030
 
 - **Smaller and lighter app:** the release apps now leave out the code they never use. The TV app download goes from about 96 MB to about 23 MB (the phone app is about 26 MB), and the app uses about 20% less memory while it runs (measured on the TV emulator), which helps most on boxes with 1.5 or 2 GB of memory. Nothing else changes. TV and phone.
