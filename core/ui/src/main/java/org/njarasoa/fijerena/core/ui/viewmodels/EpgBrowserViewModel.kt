@@ -43,6 +43,7 @@ import org.njarasoa.fijerena.core.network.xmltv.EpgBrowserAiring
 import org.njarasoa.fijerena.core.network.xmltv.EpgBrowserDateGroup
 import org.njarasoa.fijerena.core.network.xmltv.EpgBrowserMatchedStream
 import org.njarasoa.fijerena.core.network.xmltv.EpgBrowserProgram
+import org.njarasoa.fijerena.core.network.xmltv.EpgChannelMatcher
 import org.njarasoa.fijerena.core.network.xmltv.EpgFileManager
 import org.njarasoa.fijerena.core.network.xmltv.EpgIndexBusyException
 import org.njarasoa.fijerena.core.network.xmltv.EpgRefreshSchedule
@@ -434,7 +435,8 @@ class EpgBrowserViewModel(
                 val hidden = HashMap<Long, Set<String>>()
                 val matchers = HashMap<Long, GuideStreamMatcher>()
                 // Each source's channels through the channel index: nothing built from all of them.
-                ChannelIndex.ensureFresh(context, scope.providers)
+                // A source whose keys are first being built is matched the old way meanwhile.
+                val usable = ChannelIndex.usable(context, scope.providers)
                 for (provider in scope.providers) {
                     hidden[provider.id] =
                         xtreamDb
@@ -442,7 +444,14 @@ class EpgBrowserViewModel(
                             .getAllCategoriesIncludingExcluded(provider.id, XtreamCategoryEntity.TYPE_LIVE)
                             .filter { it.excluded }
                             .mapTo(HashSet()) { it.categoryId }
-                    matchers[provider.id] = IndexedGuideStreamMatcher.of(context, provider.id)
+                    matchers[provider.id] =
+                        if (provider.id in usable) {
+                            IndexedGuideStreamMatcher.of(context, provider.id)
+                        } else {
+                            EpgChannelMatcher.getOrCreate(provider.id) {
+                                xtreamDb.streamDao().getAllStreamsIncludingExcluded(provider.id, XtreamStreamEntity.TYPE_LIVE)
+                            }
+                        }
                 }
                 airingMatcher = GuideAiringMatcher(scope.providerIdsBySourceId, matchers, hidden)
             } catch (e: CancellationException) {
