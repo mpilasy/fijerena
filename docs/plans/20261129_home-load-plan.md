@@ -1,6 +1,6 @@
 # Home load plan
 
-**Status:** Planned 2026-11-29; Phases 1 to 3 in progress on their own branches.
+**Status:** Phases 1 to 3 done 2026-11-29 and merged; they cut background CPU but do not remove the freeze. The freeze comes from code that Android has not compiled yet: the fix is a baseline profile (the baseline profile plan).
 
 ## Goal
 
@@ -119,7 +119,27 @@ Not in this plan:
    153 tests, 0 failures; ktlint, both apps compile, the static check scripts pass. Device
    measure: after the merge (see below).
 
-After each phase merges: the debug build on darcy, the same 10 s measure (gfxinfo, then simpleperf).
+After each phase merges: the debug build on darcy, the same 10 s measure (gfxinfo only; see the
+profiler note above).
+
+## Results (darcy, 2026-11-29)
+
+10 s from OK on "Who's Watching?", `dumpsys gfxinfo` and logcat `Davey!`:
+
+| Build | Worst frame | 95th percentile |
+|---|---|---|
+| Debug, before Phase 1 | 0.9–2.3 s | 900–2,200 ms |
+| Debug, Phase 1 merged | 2.7–3.2 s | 450–600 ms |
+| Release (localRelease), fresh install, Phase 1 merged | 1.9–2.8 s | 400–1,100 ms |
+| The same release build after `cmd package compile -m speed-profile` | 0.65–0.7 s | 113–250 ms |
+
+- After Phase 1 the sports work dropped as planned, but the main thread is still 70–100% busy for
+  about 6 s after OK: it is slow by itself, not waiting for cores. So Phases 1 to 3 cut CPU at
+  each launch but do not remove the freeze.
+- The freeze is the cost of code that is not compiled yet. After an install or an update Android
+  runs the app in the interpreter and the JIT until idle maintenance compiles it (usually at
+  night). Each release starts this again on every device, and the debug build (darcy) never leaves
+  it. A baseline profile in the APK makes Android compile the start-up and Home code at install.
 
 ## Progress
 
