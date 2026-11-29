@@ -1,6 +1,6 @@
 # Channel index plan
 
-**Status:** Decided 2026-11-29 (CI-Q1 to CI-Q3: the proposals taken), not started.
+**Status:** Phases 1 to 4 done 2026-11-29 on branch `channel-index` (not on main yet); Phase 5 (walkthrough) in progress. Design change in Phase 1: a separate key database, not the catalogue's full-text table (see Design change).
 
 ## Goal
 
@@ -86,6 +86,36 @@ Expected effect: no 400–500 MB build at each Home load, nothing of 40–70 MB 
 after a film or a return to the app. Each game costs a handful of indexed queries returning tens of
 rows. To be measured: Home with 10–20 upcoming games must not take longer than now on darcy.
 
+## Design change (Phase 1, 2026-11-29)
+
+The full-text table cannot give a superset of the old candidates: the matcher's words rewrite names
+in ways the `unicode61` tokenizer does not ("sports" is "sport", "st" is "saint", "+" is "plus",
+"espn2" is "espn" and "2", quality words go), and no full-text query can undo them. So the index
+keeps the matcher's own keys instead, built by the same functions (`channelKeys`: the broadcaster
+words, the folded name words, the guide id as written and in lower case, the name, the normalized
+name), in a database of its own: `channel_index.db` (`ChannelIndexDatabase`), derived data like
+`epg_index.db`. A lookup by key finds exactly the channels the old index found. No catalogue
+migration (CI-Q1 not needed).
+
+- **Keys fresh:** a source's keys are built after its catalogue sync, and again when its signature
+  (key rules, app version, last sync, live channel count) changes. Keys of the same key rules stay
+  in use while new ones are built in the background; a source with no keys yet is matched the old
+  way for that call while its keys are built. No screen waits for a build.
+- **Build:** a page of 5,000 channels at a time, keys worked out on every core, written in one
+  transaction.
+
+## Measurements (2026-11-29)
+
+| | Old way (every channel in memory) | Channel index |
+|---|---|---|
+| TV emulator, 54,570 channels, 2 games: matching | 4.6–4.8 s | 0.10–0.16 s |
+| darcy (Shield), 49,165 channels, 2 games: matching | 25.6–27.5 s | 2.9 s |
+| Differences found by the parity check | | 0 on both |
+| Key build, once per sync (background) | | emulator 6.1 s for 54,558 channels; darcy 17.6 s and 16.3 s for 25,231 and 23,934 |
+
+The matcher tests now match every game both ways (`DbChannelParity.matchBothWays`) and require the
+same result; `GuideChannelParityTest` checks the guide channel levels against `EpgChannelMatcher`.
+
 ## Risks
 
 - **A match lost or gained:** a candidate query narrower than the old index. Guarded by the
@@ -131,8 +161,8 @@ rows. To be measured: Home with 10–20 upcoming games must not take longer than
 
 | Phase | Status | Commit |
 |---|---|---|
-| 1. Measure and parity tool | Not started | |
-| 2. Sports on the database | Not started | |
-| 3. Remove the kept list | Not started | |
-| 4. Search the guide | Not started | |
-| 5. Walk and release | Not started | |
+| 1. Measure and parity tool | Done 2026-11-29 (parity receiver, measurements above) | branch `channel-index` |
+| 2. Sports on the database | Done 2026-11-29 | branch `channel-index` |
+| 3. Remove the kept list | Done 2026-11-29 (with Phase 2: `SportsChannels` keeps no list) | branch `channel-index` |
+| 4. Search the guide | Done 2026-11-29 (matching moved off the main thread) | branch `channel-index` |
+| 5. Walk and release | In progress | |

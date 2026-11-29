@@ -835,3 +835,38 @@ The application uses several specialized SharedPreferences files for internal st
 | `xtream_secure_credentials_{providerId}` | `url`, `username`, `password`, `auth_response`, `remember_me` | (Encrypted) Xtream login credentials and cached auth response, held by `AccountManager`, one file per provider. `xtream_secure_credentials` (no id) is the legacy pre-multi-provider file. |
 | `tmdb_secure_key` | `api_key`, `rejected_key` | (Encrypted) The user's TMDB key (`TmdbKeyStore`), app-wide; an empty `api_key` means removed. `rejected_key` is the key TMDB last answered 401 to: while it equals `api_key`, TMDB is off. Synced as the setting `tmdb_api_key` (sealed like every record); never exported. |
 | `credential_store_health` | one key per encrypted file name | Plain flags, never secrets: an encrypted file that could not be decrypted (lost Keystore key) was reset, so a failing login can say why. Cleared when a login is saved again. |
+
+## 7. Channel Index Database (`channel_index.db`)
+**Version:** 1
+
+The lookup keys of every live channel of every source, so the sports game matcher and Search the
+guide find a channel by key instead of building an in-memory index of every channel
+(`ChannelIndexDatabase`, `ChannelIndex`, `core:network` `channelindex` package; the channel index
+plan). Derived data, like `epg_index.db`: a plain `SQLiteOpenHelper` database (not Room) in WAL
+mode, built again from `xtream_v2.db`; a new version drops its tables and starts empty. No user
+data, no migration.
+
+### Table: `channel_key` (WITHOUT ROWID)
+| Column | Type | Description |
+|---|---|---|
+| `kind` | INTEGER | The kind of key (`ChannelKeyKind`): 1 first broadcaster word, 2 broadcaster words joined, 3 a folded name word, 4 guide id, 5 guide id in lower case, 6 name, 7 normalized name |
+| `key` | TEXT | The key text, as `channelKeys` builds it from the channel's name and guide id |
+| `provider_id` | INTEGER | The source |
+| `ord` | INTEGER | The channel's place in its source's list (`xtream_streams` by `num`, then `streamId`) |
+| `stream_id` | INTEGER | The channel's `streamId` in `xtream_streams` |
+
+**Primary key:** (`kind`, `key`, `provider_id`, `ord`, `stream_id`), the only index. A separator
+row ("#### SPORTS ####") has only its guide id keys. Hidden channels have keys too: the hidden flags
+depend on the profile and are read from `xtream_streams` and `xtream_categories` when a channel is found.
+
+### Table: `channel_index_state`
+| Column | Type | Description |
+|---|---|---|
+| `provider_id` | INTEGER PRIMARY KEY | The source |
+| `signature` | TEXT | What the keys were built for: `<key rules>:<app version code>:<last catalogue sync>:<live channel count>` |
+
+A source's keys are built again after its catalogue sync (`ChannelIndex.refreshAfterSync`) and when
+its signature changes; keys of the same key rules stay in use meanwhile. A source with no keys is
+matched the old way until its keys are built in the background. The keys of a deleted source go on
+the next match (`ChannelIndex.prune`).
+
