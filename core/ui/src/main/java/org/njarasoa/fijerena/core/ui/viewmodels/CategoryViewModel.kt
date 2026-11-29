@@ -554,6 +554,9 @@ class CategoryViewModel(
     // repositoryDeferred stays pending until it succeeds, so nothing awaiting it sees a failure.
     private var repositoryJob: Job? = null
 
+    /** Whether the list's screen was resumed once already: see [onScreenResumed]. */
+    private var resumedBefore = false
+
     init {
         repositoryJob = startRepository()
         viewModelScope.launchGuarded("CategoryViewModel.followProfileSources") { followProfileSources() }
@@ -1421,9 +1424,6 @@ class CategoryViewModel(
 
     /** The item played last across the list's sources, read again ([lastPlayed]). */
     private suspend fun readLastPlayed(): Pair<Long, String>? = awaitMerged().lastPlayed(contentType).also { lastPlayed = it }
-
-    /** Whether the list's screen was resumed once already: see [onScreenResumed]. */
-    private var resumedBefore = false
 
     /**
      * Call on every RESUMED of the list's screen. The first is its first composition, which just
