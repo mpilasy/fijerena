@@ -53,7 +53,9 @@ class EpgIndexerBrokenXmlTest {
                     programme(10, "Before") +
                     programme(11, "Sport & News") +
                     programme(12, "Caf&eacute; Live&nbsp;Now") +
-                    """<programme start="20990101130000 +0000" stop="20990101140000 +0000" channel="a.uk"><title>Broken</desc></programme>""" +
+                    // An end tag that does not match its start tag.
+                    """<programme start="20990101130000 +0000" stop="20990101140000 +0000" channel="a.uk">""" +
+                    "<title>Broken</desc></programme>" +
                     programme(14, "After") +
                     "</tv>"
 
