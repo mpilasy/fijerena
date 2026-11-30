@@ -508,8 +508,10 @@ private fun DevicesList(
         Column(Modifier.padding(CinemaSpacing.md), verticalArrangement = Arrangement.spacedBy(CinemaSpacing.sm)) {
             CinemaText(stringResource(R.string.live_sync_devices_title), role = TextRole.Heading, tone = TextTone.Primary)
             active.forEach { device ->
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f)) {
+                // The actions go on their own line under the text, so each text line has the
+                // panel's full width on a phone.
+                Column(Modifier.fillMaxWidth()) {
+                    Column(Modifier.fillMaxWidth()) {
                         CinemaText(device.name, role = TextRole.Heading)
                         // A playing device's status line says it is there; last seen only when idle.
                         if (device.current) {
@@ -549,36 +551,42 @@ private fun DevicesList(
                             )
                         }
                     }
-                    // Remote Stop — phone app only (never on TV): another device's current
-                    // playback, once it says which session it is. Hidden while a Stop is on its way.
-                    val canStop = !device.current && nowPlaying[device.id]?.sessionId != null
-                    if (canStop && stopStates[device.id] != SyncSettingsViewModel.StopState.STOPPING) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.End,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        // Remote Stop — phone app only (never on TV): another device's current
+                        // playback, once it says which session it is. Hidden while a Stop is on its way.
+                        val canStop = !device.current && nowPlaying[device.id]?.sessionId != null
+                        if (canStop && stopStates[device.id] != SyncSettingsViewModel.StopState.STOPPING) {
+                            IconAction(
+                                onClick = { onStop(device) },
+                                icon = Icons.Filled.Stop,
+                                label = stringResource(R.string.live_sync_stop),
+                                tone = TextTone.Danger,
+                            )
+                        }
                         IconAction(
-                            onClick = { onStop(device) },
-                            icon = Icons.Filled.Stop,
-                            label = stringResource(R.string.live_sync_stop),
-                            tone = TextTone.Danger,
+                            onClick = { onRename(device) },
+                            icon = CinemaIcons.Edit,
+                            label = stringResource(R.string.live_sync_device_rename),
                         )
-                    }
-                    IconAction(
-                        onClick = { onRename(device) },
-                        icon = CinemaIcons.Edit,
-                        label = stringResource(R.string.live_sync_device_rename),
-                    )
-                    if (reports != null && !device.current) {
-                        IconAction(
-                            onClick = { onLogs(device) },
-                            icon = CinemaIcons.Logs,
-                            label = stringResource(R.string.settings_diagnostics_title),
-                        )
-                    }
-                    if (!device.current) {
-                        IconAction(
-                            onClick = { onRemove(device) },
-                            icon = CinemaIcons.Delete,
-                            label = stringResource(R.string.live_sync_device_remove),
-                            tone = TextTone.Danger,
-                        )
+                        if (reports != null && !device.current) {
+                            IconAction(
+                                onClick = { onLogs(device) },
+                                icon = CinemaIcons.Logs,
+                                label = stringResource(R.string.settings_diagnostics_title),
+                            )
+                        }
+                        if (!device.current) {
+                            IconAction(
+                                onClick = { onRemove(device) },
+                                icon = CinemaIcons.Delete,
+                                label = stringResource(R.string.live_sync_device_remove),
+                                tone = TextTone.Danger,
+                            )
+                        }
                     }
                 }
             }

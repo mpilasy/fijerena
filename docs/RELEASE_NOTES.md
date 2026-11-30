@@ -1,5 +1,9 @@
 # Release Notes
 
+## Unreleased
+
+- **Live Sync device list uses the full width:** on the phone, each device's name, status and what it plays now go across the whole panel, and the device's buttons are on their own line under them. Before, the buttons took half the width and the lines wrapped. Phone.
+
 ## Version: 0.9.20261129200408
 
 - **Start-up and Home code ready to compile:** both apps now carry a list of the code that runs at start-up and on Home. The app gives this list to Android at its first start, and Android compiles that code the next time the device is idle, together with what it learned from your use. Before, Android knew only the code you had already used. On a Shield where the app was compiled this way, the longest pause after you pick a profile is under 0.7 seconds, against 2–3 seconds before any compile. TV and phone.
