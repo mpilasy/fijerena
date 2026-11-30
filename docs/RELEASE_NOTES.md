@@ -1,6 +1,6 @@
 # Release Notes
 
-## Unreleased
+## Version: 0.9.20261130005010
 
 - **Live Sync device list uses the full width:** on the phone, each device's name, status and what it plays now go across the whole panel, and the device's buttons are on their own line under them. Before, the buttons took half the width and the lines wrapped. Phone.
 
