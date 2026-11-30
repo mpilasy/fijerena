@@ -24,7 +24,6 @@ problem, see [SECURITY.md](../.github/SECURITY.md). Everyone who takes part foll
 | [DATABASE_SCHEMA.md](DATABASE_SCHEMA.md) | All Room databases and SharedPreferences. **Update it in the same commit as any migration** (CONTRIBUTING.md → Schema Changes) |
 | [EPG_GUIDE.md](EPG_GUIDE.md) | EPG pipeline: ingestion, indexer, workers, TV Guide grid, Search the guide, settings, file inventory |
 | [EPG_INDEX_STORAGE.md](EPG_INDEX_STORAGE.md) | Why the EPG index grew to 87% dead space, the PRAGMA/Requery traps behind it, and how to read DB state from a file header |
-| [COMPARISON_Product X.md](COMPARISON_Product X.md) | In-depth feature and architecture comparison between Fijerena and Product X |
 | [plans/](plans/README.md) | Open plans for multi-phase work (CONTRIBUTING.md → Plans) |
 | [benchmarks/](benchmarks/20261130_darcy-debug-vs-release/README.md) | Measured device benchmarks: debug vs release build on darcy (2026-11-30), with the scripts to repeat them |
 | [server/README.md](../server/README.md) | Live sync server: develop, deploy, self-host, API |
