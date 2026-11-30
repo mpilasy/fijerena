@@ -1,0 +1,14 @@
+cold_start_ms 854
+0_picker 23 91.30 150 400 550 550 1274
+1_home 70 37.14 200 400 650 650 3332
+2_films_section 41 48.78 73 85 150 150 677
+3_film_details_1 42 64.29 26 46 105 105 190
+4_film_details_2 41 24.39 28 53 61 61 171
+5_search_show 92 27.17 20 30 81 81 146
+6_show_details 20 55.00 150 150 150 150 649
+7_seasons_10 214 9.35 15 40 48 48 0
+8_sports_section 79 24.05 29 73 77 77 300
+9_game_channels 32 3.12 6 14 25 25 0
+10_team_search 212 6.13 11 19 40 46 0
+11_team_page 29 31.03 93 93 150 150 450
+12_team_game_channels 33 9.09 10 24 44 44 0
