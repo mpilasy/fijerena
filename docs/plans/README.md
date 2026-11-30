@@ -19,6 +19,7 @@ is active, partly done or deliberately deferred. When it is finished or dropped 
 
 | Date | Plan | Goal | Left |
 |---|---|---|---|
+| 2026-11-30 | [Guide data](./20261130_guide-data-plan.md) | The guide uses less storage and finds the right channel for each programme, without a game losing a channel: full FTS merge, skip bad guide entries, catch-up fallback, stricter name matching guarded by a snapshot; no channel pruning | Phases 0–2 done 2026-11-30 (darcy 1,834 → 246 MB, released); Phase 3 planned |
 | 2026-11-29 | [Baseline profile](./20261129_baseline-profile-plan.md) | The first launch after an install or an update is as smooth as after Android's overnight compile: both apps ship a baseline profile made on the emulators | Done 2026-11-29 (Phases 1 to 3): darcy's worst Home frame 0.35–0.7 s after a deploy, from 1.9–2.8 s |
 | 2026-11-29 | [Home load](./20261129_home-load-plan.md) | Home's first load freezes fewer frames on a 4-core box and costs less CPU at each launch: sports answers read once, guide channels matched in the database, background loads after the first frame | Planned 2026-11-29; Phases 1 to 3 in progress |
 | 2026-11-29 | [Channel index](./20261129_channel-index-plan.md) | Match games and guide channels by asking the catalogue database for the few channels that can match, not by building an in-memory index of every live channel at each Home load (400–500 MB of churn, frame freezes on darcy); results unchanged | Done; released in 0.9.20261129060056 |

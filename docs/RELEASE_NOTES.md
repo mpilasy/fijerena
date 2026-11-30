@@ -1,5 +1,10 @@
 # Release Notes
 
+## Unreleased
+
+- **One broken entry no longer loses a whole guide:** some guide files have small XML errors, such as a bare "&" in a title. Before, the first one stopped the guide of that source. Now the app reads past them, and an entry it still cannot read is skipped. TV and phone.
+- **Catch-up works on more providers:** when a provider refuses a catch-up programme, the app now tries it once in a second address form that some providers use, before it says the programme is not available. TV and phone.
+
 ## Version: 0.9.20261130213802
 
 - **Stats for Nerds shows the decoders:** under each codec, the decoder that plays it and whether it is hardware or software, such as "c2.android.aac.decoder · software". A software video decoder on a small box explains dropped frames. TV and phone.
