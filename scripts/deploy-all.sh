@@ -214,7 +214,8 @@ for i in "${!SERIALS[@]}"; do
         adb -s "$serial" install -r "$module/build/outputs/apk/$variant/$module-$variant.apk" </dev/null
         "$ROOT_DIR/scripts/compile-baseline-profile.sh" "$serial" "$pkg" "$variant"
     ) >"$LOG_DIR/$i.log" 2>&1 &
-    PIDS+=("$!")
+    # Keyed by the device's index: a skipped (playing) device leaves a gap in SERIALS.
+    PIDS[i]=$!
 done
 
 FAILED=0
