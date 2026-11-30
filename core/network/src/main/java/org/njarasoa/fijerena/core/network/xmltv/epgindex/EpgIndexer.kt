@@ -31,6 +31,7 @@ import org.njarasoa.fijerena.core.network.xmltv.XmltvParser
 import org.njarasoa.fijerena.core.player.diagnostics.CrashLog
 import org.njarasoa.fijerena.core.player.model.EpgResponse
 import org.xmlpull.v1.XmlPullParser
+import org.xmlpull.v1.XmlPullParserException
 import org.xmlpull.v1.XmlPullParserFactory
 import java.io.InputStream
 import java.util.concurrent.atomic.AtomicBoolean
@@ -88,6 +89,9 @@ class EpgIndexer private constructor(
          * (MAX_PAST_DAY_TABS), and one day more covers a programme that started the day before.
          */
         const val KEEP_ENDED_SECONDS = 8L * 24 * 60 * 60
+
+        /** Unreadable guide entries skipped in one file before the file counts as broken and fails. */
+        private const val MAX_SKIPPED_ENTRIES = 1000
 
         /** Free pages moved per `incremental_vacuum` batch — about 2 MB at this DB's page size. */
         private const val VACUUM_CHUNK_PAGES = 2000
@@ -307,19 +311,44 @@ class EpgIndexer private constructor(
                 val factory = XmlPullParserFactory.newInstance()
                 factory.isNamespaceAware = false
                 val parser = factory.newPullParser()
+                XmltvParser.setRelaxed(parser)
                 parser.setInput(inputStream, null)
 
                 var eventType = parser.eventType
+                var skippedEntries = 0
 
                 while (eventType != XmlPullParser.END_DOCUMENT) {
-                    if (eventType == XmlPullParser.START_TAG) {
-                        when (parser.name) {
-                            "channel" -> {
-                                XmltvParser.parseChannelForIndex(parser, sourceId)?.let {
-                                    if (useStaging) channelStagingBatch.add(it.toStaging()) else channelBatch.add(it)
-                                    channelCount++
+                    // One entry the parser cannot read is skipped, not the whole source with every
+                    // other entry in it; past MAX_SKIPPED_ENTRIES the file is too broken to trust.
+                    try {
+                        if (eventType == XmlPullParser.START_TAG) {
+                            when (parser.name) {
+                                "channel" -> {
+                                    XmltvParser.parseChannelForIndex(parser, sourceId)?.let {
+                                        if (useStaging) channelStagingBatch.add(it.toStaging()) else channelBatch.add(it)
+                                        channelCount++
 
-                                    if (channelBatch.size >= batchSize || channelStagingBatch.size >= batchSize) {
+                                        if (channelBatch.size >= batchSize || channelStagingBatch.size >= batchSize) {
+                                            writeBatch(db) {
+                                                if (useStaging) {
+                                                    dao.insertChannelsStagingIgnore(
+                                                        channelStagingBatch,
+                                                    )
+                                                } else {
+                                                    dao.insertChannelsIgnore(channelBatch)
+                                                }
+                                            }
+                                            channelBatch.clear()
+                                            channelStagingBatch.clear()
+                                            // Yield CPU briefly only when video is actively decoding
+                                            if (isPlaybackActive()) delay(5)
+                                        }
+                                    }
+                                }
+
+                                "programme" -> {
+                                    // Flush any remaining channels before starting programmes
+                                    if (channelBatch.isNotEmpty() || channelStagingBatch.isNotEmpty()) {
                                         writeBatch(db) {
                                             if (useStaging) {
                                                 dao.insertChannelsStagingIgnore(
@@ -331,73 +360,66 @@ class EpgIndexer private constructor(
                                         }
                                         channelBatch.clear()
                                         channelStagingBatch.clear()
-                                        // Yield CPU briefly only when video is actively decoding
-                                        if (isPlaybackActive()) delay(5)
                                     }
-                                }
-                            }
 
-                            "programme" -> {
-                                // Flush any remaining channels before starting programmes
-                                if (channelBatch.isNotEmpty() || channelStagingBatch.isNotEmpty()) {
-                                    writeBatch(db) {
-                                        if (useStaging) {
-                                            dao.insertChannelsStagingIgnore(
-                                                channelStagingBatch,
-                                            )
-                                        } else {
-                                            dao.insertChannelsIgnore(channelBatch)
+                                    val zone =
+                                        parser
+                                            .getAttributeValue(null, "start")
+                                            ?.let { XmltvParser.splitTimestamp(it)?.second }
+                                    if (zone != null && !mixedZones) {
+                                        if (fileZone == null) {
+                                            fileZone = zone
+                                        } else if (zone != fileZone) {
+                                            mixedZones = true
                                         }
                                     }
-                                    channelBatch.clear()
-                                    channelStagingBatch.clear()
-                                }
+                                    XmltvParser.parseProgrammeForIndex(parser, sourceId, timezoneOverrideHours)?.let {
+                                        if (useStaging) programmeStagingBatch.add(it.toStaging()) else programmeBatch.add(it)
+                                        programmeCount++
+                                        itemsSinceLastProgressUpdate++
 
-                                val zone =
-                                    parser
-                                        .getAttributeValue(null, "start")
-                                        ?.let { XmltvParser.splitTimestamp(it)?.second }
-                                if (zone != null && !mixedZones) {
-                                    if (fileZone == null) {
-                                        fileZone = zone
-                                    } else if (zone != fileZone) {
-                                        mixedZones = true
-                                    }
-                                }
-                                XmltvParser.parseProgrammeForIndex(parser, sourceId, timezoneOverrideHours)?.let {
-                                    if (useStaging) programmeStagingBatch.add(it.toStaging()) else programmeBatch.add(it)
-                                    programmeCount++
-                                    itemsSinceLastProgressUpdate++
-
-                                    if (programmeBatch.size >= batchSize || programmeStagingBatch.size >= batchSize) {
-                                        writeBatch(db) {
-                                            if (useStaging) {
-                                                dao.insertProgrammesStaging(
-                                                    programmeStagingBatch,
-                                                )
-                                            } else {
-                                                dao.insertProgrammes(programmeBatch)
+                                        if (programmeBatch.size >= batchSize || programmeStagingBatch.size >= batchSize) {
+                                            writeBatch(db) {
+                                                if (useStaging) {
+                                                    dao.insertProgrammesStaging(
+                                                        programmeStagingBatch,
+                                                    )
+                                                } else {
+                                                    dao.insertProgrammes(programmeBatch)
+                                                }
                                             }
-                                        }
-                                        programmeBatch.clear()
-                                        programmeStagingBatch.clear()
+                                            programmeBatch.clear()
+                                            programmeStagingBatch.clear()
 
-                                        // Throttled UI updates, less main thread work during playback.
-                                        if (itemsSinceLastProgressUpdate >= 50000) {
-                                            onProgress?.invoke(channelCount, programmeCount)
-                                            itemsSinceLastProgressUpdate = 0
-                                        }
+                                            // Throttled UI updates, less main thread work during playback.
+                                            if (itemsSinceLastProgressUpdate >= 50000) {
+                                                onProgress?.invoke(channelCount, programmeCount)
+                                                itemsSinceLastProgressUpdate = 0
+                                            }
 
-                                        // Yield only while video plays: 100 ms sleeps over millions of
-                                        // rows made an idle ingestion take hours.
-                                        if (isPlaybackActive()) delay(100)
+                                            // Yield only while video plays: 100 ms sleeps over millions of
+                                            // rows made an idle ingestion take hours.
+                                            if (isPlaybackActive()) delay(100)
+                                        }
                                     }
                                 }
                             }
                         }
+                        eventType = parser.next()
+                    } catch (e: XmlPullParserException) {
+                        skippedEntries++
+                        if (skippedEntries > MAX_SKIPPED_ENTRIES) throw e
+                        Log.w(TAG, "Skipped a guide entry the parser cannot read (${e.message})")
+                        // The next read can fail too: the loop then reads again and counts it.
+                        eventType =
+                            try {
+                                parser.next()
+                            } catch (again: XmlPullParserException) {
+                                XmlPullParser.START_DOCUMENT
+                            }
                     }
-                    eventType = parser.next()
                 }
+                if (skippedEntries > 0) Log.w(TAG, "Source $sourceId: skipped $skippedEntries guide entries the parser cannot read")
 
                 if (channelBatch.isNotEmpty() || channelStagingBatch.isNotEmpty()) {
                     writeBatch(db) {

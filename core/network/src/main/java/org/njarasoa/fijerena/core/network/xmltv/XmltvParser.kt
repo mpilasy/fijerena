@@ -4,6 +4,7 @@ import android.util.Log
 import org.njarasoa.fijerena.core.network.xmltv.epgindex.EpgChannelEntity
 import org.njarasoa.fijerena.core.network.xmltv.epgindex.EpgProgrammeEntity
 import org.xmlpull.v1.XmlPullParser
+import org.xmlpull.v1.XmlPullParserException
 import org.xmlpull.v1.XmlPullParserFactory
 import java.io.InputStream
 import java.text.SimpleDateFormat
@@ -42,6 +43,7 @@ object XmltvParser {
         val factory = XmlPullParserFactory.newInstance()
         factory.isNamespaceAware = false
         val parser = factory.newPullParser()
+        setRelaxed(parser)
         parser.setInput(inputStream, null)
 
         var skippedChannels = 0
@@ -108,6 +110,21 @@ object XmltvParser {
 
         return XmltvData(channels = channels, programmes = programmes)
     }
+
+    /**
+     * Relaxed mode, where the parser supports it (Android's KXml does): a bare "&" in a title, an
+     * entity the feed does not define ("&nbsp;") or an end tag that does not match no longer stops
+     * the whole guide. Feeds have all three. A parser without the feature parses as before.
+     */
+    fun setRelaxed(parser: XmlPullParser) {
+        try {
+            parser.setFeature(RELAXED_FEATURE, true)
+        } catch (e: XmlPullParserException) {
+            Log.d(TAG, "The XML parser has no relaxed mode: ${e.message}")
+        }
+    }
+
+    private const val RELAXED_FEATURE = "http://xmlpull.org/v1/doc/features.html#relaxed"
 
     /** Skip the current element and all its children without allocating strings. */
     private fun skipElement(parser: XmlPullParser) {
