@@ -914,7 +914,9 @@ class StreamingPlaybackService : MediaSessionService() {
         lastHealthCheckPosition = -1L
         _streamRetryCount.value = 0
         _rebufferCount.value = 0
-        resetNetworkWatch()
+        // The same stream again (a retry or a recovery restart) keeps the slow-connection state: the
+        // connection has not changed, and clearing it flipped the banner and "Keeping up" back to Yes.
+        resetNetworkWatch(keepSlowConnection = XtreamStreamUrl.sameStream(metadata.streamUrl, _currentMetadata.value.streamUrl))
         _totalRebufferTimeMs.value = 0L
         _bandwidthEstimate.value = 0L
         _qualitySwitchCount.value = 0
@@ -1342,6 +1344,9 @@ class StreamingPlaybackService : MediaSessionService() {
         handleFinalError(getString(R.string.player_error_connection_lost))
     }
 
+    /** Bits per second received over the last 10 s (0: nothing arrived): Stats for Nerds' Speed. Any thread. */
+    fun receivingBps(): Long = throughputMeter.bitsPerSecond(SystemClock.elapsedRealtime())
+
     /**
      * The wait in progress, for the Nerd's lines under "Buffering…"; null with no player.
      * Main thread (it reads the player).
@@ -1459,13 +1464,15 @@ class StreamingPlaybackService : MediaSessionService() {
     private fun formatPosition(positionMs: Long): String =
         "%d:%02d".format(java.util.Locale.ROOT, positionMs / 60_000, positionMs / 1000 % 60)
 
-    private fun resetNetworkWatch() {
+    private fun resetNetworkWatch(keepSlowConnection: Boolean = false) {
         recoveryCause = null
         bufferingTracker.onNewStream()
         stallWatchdog.reset()
         throughputMeter.reset()
-        slowConnectionDetector.reset()
-        _slowConnection.value = null
+        if (!keepSlowConnection) {
+            slowConnectionDetector.reset()
+            _slowConnection.value = null
+        }
     }
 
     /**

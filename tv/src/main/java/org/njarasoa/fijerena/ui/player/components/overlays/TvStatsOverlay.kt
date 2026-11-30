@@ -302,21 +302,11 @@ fun TvStatsOverlay(
                         naText
                     }
 
-                val bw = service.bandwidthEstimate.value
-                if (currentVideoBitrate <= 0 && bw > 0) {
-                    val estimatedBitrate = (bw * 0.9).toInt()
-                    curVideoBitrate = "~" + formatBitrate(estimatedBitrate)
-                }
-
-                curNetworkSpeed =
-                    if (bw > 0) {
-                        formatBitrate(bw.toInt())
-                    } else {
-                        val totalBitrate =
-                            (if (currentVideoBitrate > 0) currentVideoBitrate else 0) +
-                                (if (currentAudioBitrate > 0) currentAudioBitrate else 0)
-                        if (totalBitrate > 0) formatBitrate(totalBitrate) else naText
-                    }
+                // What arrives now (the last 10 s), as under "Buffering…". Not Media3's bandwidth estimate
+                // (the Bandwidth row): it only updates when a transfer ends, so it stayed above the stream
+                // while the stream starved. No bitrate is guessed from it either.
+                val receiving = service.receivingBps()
+                curNetworkSpeed = if (receiving > 0) formatBitrate(receiving.toInt()) else naText
             }
 
             val curHeap = AppPerformanceMonitor.heapSnapshot()

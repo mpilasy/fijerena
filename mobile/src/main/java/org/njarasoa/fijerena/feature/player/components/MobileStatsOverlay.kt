@@ -279,24 +279,11 @@ fun MobileStatsOverlay(
                     }
                 if (newFrameRate != videoFrameRate) videoFrameRate = newFrameRate
 
-                // Video bitrate still unknown but a bandwidth estimate exists: use part of it as a
-                // guess (VOD / IPTV).
-                val bw = service.bandwidthEstimate.value
-                if (currentVideoBitrate <= 0 && bw > 0) {
-                    val estimatedBitrate = (bw * 0.9).toInt()
-                    val newVideoBitrate = "~" + formatBitrate(estimatedBitrate)
-                    if (newVideoBitrate != videoBitrate) videoBitrate = newVideoBitrate
-                }
-
-                val newNetworkSpeed =
-                    if (bw > 0) {
-                        formatBitrate(bw.toInt())
-                    } else {
-                        val totalBitrate =
-                            (if (currentVideoBitrate > 0) currentVideoBitrate else 0) +
-                                (if (currentAudioBitrate > 0) currentAudioBitrate else 0)
-                        if (totalBitrate > 0) formatBitrate(totalBitrate) else naText
-                    }
+                // What arrives now (the last 10 s), as under "Buffering…". Not Media3's bandwidth estimate
+                // (the Bandwidth row): it only updates when a transfer ends, so it stayed above the stream
+                // while the stream starved. No bitrate is guessed from it either.
+                val receiving = service.receivingBps()
+                val newNetworkSpeed = if (receiving > 0) formatBitrate(receiving.toInt()) else naText
                 if (newNetworkSpeed != networkSpeed) networkSpeed = newNetworkSpeed
             }
 
