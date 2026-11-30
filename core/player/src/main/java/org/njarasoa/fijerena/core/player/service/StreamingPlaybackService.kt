@@ -711,6 +711,7 @@ class StreamingPlaybackService : MediaSessionService() {
                 onError = ::recordStreamError,
                 onBehindLiveWindow = ::rejoinLiveEdge,
                 onLiveHlsRefused = ::fallBackToTs,
+                onCatchupRefused = ::fallBackToTimeshiftPhp,
             )
         player.addListener(playerListener!!)
 
@@ -1477,6 +1478,24 @@ class StreamingPlaybackService : MediaSessionService() {
         return true
     }
 
+    /**
+     * The catch-up stream in use, refused before its first frame in its path form, in the query
+     * form `…/streaming/timeshift.php?…` that some panels serve instead (the guide data plan,
+     * Phase 2). False when it is not catch-up or is the query form already, so it is tried once.
+     */
+    internal fun fallBackToTimeshiftPhp(): Boolean {
+        val current = _currentMetadata.value
+        if (current.catchupLabel == null) return false
+        val phpUrl = XtreamStreamUrl.timeshiftPhpFor(current.streamUrl) ?: return false
+        Log.w(TAG, "Catch-up refused: trying the panel's timeshift.php form.")
+        recordStream("Catch-up fallback on ${streamHost()}", "Catch-up path refused before the first picture; trying timeshift.php")
+        val switched = current.copy(streamUrl = phpUrl)
+        _currentMetadata.value = switched
+        _playbackState.value = PlaybackState.Buffering
+        reprepare(switched, 0L)
+        return true
+    }
+
     /** A Diagnostics entry for a player error, with its causes; the wait that follows names it. */
     private fun recordStreamError(error: PlaybackException) {
         recoveryCause = "Error: ${error.errorCodeName}"
@@ -2025,6 +2044,8 @@ class StreamingPlaybackService : MediaSessionService() {
         private val onBehindLiveWindow: () -> Unit = {},
         /** A live HLS stream the server can't serve: true when a fallback to MPEG-TS started. */
         private val onLiveHlsRefused: () -> Boolean = { false },
+        /** Catch-up the server refused in its path form: true when the query form started. */
+        private val onCatchupRefused: () -> Boolean = { false },
     ) : Player.Listener {
         private var isInErrorState = false
         private var errorHeldUntilReady = false
@@ -2143,6 +2164,11 @@ class StreamingPlaybackService : MediaSessionService() {
             // Catch-up the panel can't serve (outside the archive, a channel without one): no retry
             // will change that. See the catchup plan → "Facts measured".
             if (isCatchup() && !renderedFirstFrame && isNotServed(error.errorCode, httpStatus)) {
+                // Some panels serve catch-up only in the query form: tried once before giving up.
+                if (onCatchupRefused()) {
+                    resetErrorState()
+                    return
+                }
                 Log.w(TAG, "Catch-up unavailable (${error.errorCodeName}, HTTP $httpStatus) — not retrying.")
                 onFinalError(context.getString(R.string.player_error_catchup_unavailable), error)
                 return

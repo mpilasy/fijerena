@@ -48,4 +48,23 @@ class XtreamStreamUrlTest {
         assertTrue(XtreamStreamUrl.sameStream("http://h/live/main/pw/12.m3u8", "http://h/live/two/pw2/12.ts"))
         assertFalse(XtreamStreamUrl.sameStream("http://h/live/u/p/12.m3u8", "http://h/live/u/p/13.ts"))
     }
+
+    @Test
+    fun `a catch-up path becomes the timeshift_php query form`() {
+        assertEquals(
+            "http://h:8080/streaming/timeshift.php?username=u&password=p&stream=1562986&start=2026-11-30:20-00&duration=120",
+            XtreamStreamUrl.timeshiftPhpFor("http://h:8080/timeshift/u/p/120/2026-11-30:20-00/1562986.m3u8"),
+        )
+        // A "+" or "&" in the login stays itself in the query: decoded from the path, encoded again.
+        assertEquals(
+            "http://h/streaming/timeshift.php?username=a%2Bb&password=x%26y&stream=7&start=2026-11-30:20-00&duration=30",
+            XtreamStreamUrl.timeshiftPhpFor("http://h/timeshift/a+b/x%26y/30/2026-11-30:20-00/7.ts"),
+        )
+    }
+
+    @Test
+    fun `only a catch-up path has a timeshift_php form`() {
+        assertNull(XtreamStreamUrl.timeshiftPhpFor("http://h/live/u/p/12.m3u8"))
+        assertNull(XtreamStreamUrl.timeshiftPhpFor("http://h/streaming/timeshift.php?username=u&password=p&stream=7&start=x&duration=30"))
+    }
 }

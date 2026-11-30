@@ -12,6 +12,34 @@ import java.net.URLEncoder
 object XtreamStreamUrl {
     private val loginPath = Regex("""(/(?:live|movie|series|timeshift)/)([^/?#]+)/([^/?#]+)/""", RegexOption.IGNORE_CASE)
 
+    private val timeshiftPath =
+        Regex("""^(.+)/timeshift/([^/?#]+)/([^/?#]+)/(\d+)/([^/?#]+)/(\d+)\.(?:m3u8|ts)$""", RegexOption.IGNORE_CASE)
+
+    /**
+     * The catch-up URL [url] (`…/timeshift/<user>/<pass>/<minutes>/<start>/<id>.m3u8`) in the query
+     * form that some panels serve instead, `…/streaming/timeshift.php?username=…&password=…&stream=…
+     * &start=…&duration=…`; null when [url] is not a catch-up path. From Product X's
+     * `CatchupUrl.timeshiftPhpAlternate` (GPL-3.0); the player tries it once when the panel refuses
+     * the path form (the guide data plan, Phase 2).
+     */
+    fun timeshiftPhpFor(url: String): String? {
+        val g = timeshiftPath.find(url)?.groupValues ?: return null
+        return "${g[1]}/streaming/timeshift.php?username=${queryValue(g[2])}&password=${queryValue(g[3])}" +
+            "&stream=${g[6]}&start=${g[5]}&duration=${g[4]}"
+    }
+
+    // A path segment as a query value: "+" and "&" are literal in a path but not in a query, so the
+    // segment is decoded (keeping "+" a plus) and encoded again.
+    private fun queryValue(pathSegment: String): String {
+        val decoded =
+            try {
+                URLDecoder.decode(pathSegment.replace("+", "%2B"), "UTF-8")
+            } catch (e: IllegalArgumentException) {
+                pathSegment
+            }
+        return URLEncoder.encode(decoded, "UTF-8")
+    }
+
     /** The username in [url], decoded, or null when [url] isn't an Xtream stream URL. */
     fun username(url: String): String? =
         loginPath
