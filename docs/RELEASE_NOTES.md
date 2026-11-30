@@ -1,6 +1,6 @@
 # Release Notes
 
-## Unreleased
+## Version: 0.9.20261130193853
 
 - **Stats for Nerds no longer contradicts itself on a slow stream:** Speed now shows what arrives now, the same figure as under "Buffering…". Before, Speed and Bandwidth both showed the player's estimate, which only changes when a transfer ends, so they stayed above what the stream needs while it starved. The video bitrate is no longer guessed from that estimate; it shows "Unknown" when the stream does not say. A restart of the same stream (a retry or a recovery) now keeps "Keeping up: No" and the slow-connection banner, instead of clearing them. TV and phone.
 
