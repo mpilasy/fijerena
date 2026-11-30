@@ -1,6 +1,6 @@
 # Release Notes
 
-## Unreleased
+## Version: 0.9.20261130213802
 
 - **Stats for Nerds shows the decoders:** under each codec, the decoder that plays it and whether it is hardware or software, such as "c2.android.aac.decoder · software". A software video decoder on a small box explains dropped frames. TV and phone.
 
