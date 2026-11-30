@@ -33,10 +33,13 @@ import org.njarasoa.fijerena.core.ui.components.TextRole
 import org.njarasoa.fijerena.core.ui.components.TextTone
 import org.njarasoa.fijerena.core.ui.deviceinfo.DeviceInfoAction
 import org.njarasoa.fijerena.core.ui.deviceinfo.DeviceInfoSection
+import org.njarasoa.fijerena.core.ui.speedtest.rememberSpeedTestController
+import org.njarasoa.fijerena.core.ui.speedtest.speedTestDialogSpec
 import org.njarasoa.fijerena.core.ui.theme.CinemaIcons
 import org.njarasoa.fijerena.core.ui.utils.AppNotices
 import org.njarasoa.fijerena.core.ui.viewmodels.DeviceInfoViewModel
 import org.njarasoa.fijerena.feature.provider.components.ConfirmActionDialog
+import org.njarasoa.fijerena.ui.components.CinemaAlertDialog
 import org.njarasoa.fijerena.ui.components.TvScreenHeader
 import org.njarasoa.fijerena.ui.components.buttons.TvIconAction
 import org.njarasoa.fijerena.ui.components.cards.TvCard
@@ -62,15 +65,17 @@ fun DeviceInfoScreen() {
     val failed by viewModel.failed.collectAsStateWithLifecycle()
     val clearedText = stringResource(R.string.device_info_image_cache_cleared)
     val clearFailedText = stringResource(R.string.device_info_image_cache_clear_failed)
-    val actionFocus = remember { FocusRequester() }
+    val actionFocus = remember { DeviceInfoAction.entries.associateWith { FocusRequester() } }
     var confirming by remember { mutableStateOf<DeviceInfoAction?>(null) }
-    var backToAction by remember { mutableStateOf(false) }
+    var speedTesting by remember { mutableStateOf(false) }
+    var backToAction by remember { mutableStateOf<DeviceInfoAction?>(null) }
 
-    // Once the confirmation closes, focus goes back to the action that opened it.
-    LaunchedEffect(confirming) {
-        if (confirming == null && backToAction) {
-            actionFocus.requestFocusWithRetry()
-            backToAction = false
+    // Once the confirmation or the speed test closes, focus goes back to the action that opened it.
+    LaunchedEffect(confirming, speedTesting) {
+        val back = backToAction
+        if (confirming == null && !speedTesting && back != null) {
+            actionFocus.getValue(back).requestFocusWithRetry()
+            backToAction = null
         }
     }
 
@@ -78,9 +83,23 @@ fun DeviceInfoScreen() {
         sections = sections,
         failed = failed,
         onRefresh = viewModel::reload,
-        onAction = { confirming = it },
+        onAction = { action ->
+            when (action) {
+                DeviceInfoAction.CLEAR_IMAGE_CACHE -> confirming = action
+                DeviceInfoAction.SPEED_TEST -> speedTesting = true
+            }
+        },
         actionFocus = actionFocus,
     )
+
+    if (speedTesting) {
+        TvSpeedTestDialog(
+            onDismiss = {
+                backToAction = DeviceInfoAction.SPEED_TEST
+                speedTesting = false
+            },
+        )
+    }
 
     if (confirming != null) {
         ConfirmActionDialog(
@@ -89,12 +108,12 @@ fun DeviceInfoScreen() {
             confirmText = stringResource(R.string.provider_clear_button),
             onConfirm = {
                 confirming = null
-                backToAction = true
+                backToAction = DeviceInfoAction.CLEAR_IMAGE_CACHE
                 viewModel.clearImageCache { cleared -> AppNotices.show(if (cleared) clearedText else clearFailedText) }
             },
             onDismiss = {
                 confirming = null
-                backToAction = true
+                backToAction = DeviceInfoAction.CLEAR_IMAGE_CACHE
             },
         )
     }
@@ -111,7 +130,7 @@ internal fun DeviceInfoContent(
     failed: Boolean,
     onRefresh: () -> Unit,
     onAction: (DeviceInfoAction) -> Unit,
-    actionFocus: FocusRequester,
+    actionFocus: Map<DeviceInfoAction, FocusRequester>,
 ) {
     val scale = LocalUiScale.current
 
@@ -210,13 +229,13 @@ internal fun DeviceInfoContent(
                                     Box(Modifier.matchParentSize(), contentAlignment = Alignment.CenterEnd) {
                                         TvIconAction(
                                             onClick = { onAction(rowAction) },
-                                            icon = CinemaIcons.ClearData,
+                                            icon = actionIcon(rowAction),
                                             label = stringResource(actionLabel(rowAction)),
                                             modifier =
                                                 Modifier
                                                     .wrapContentSize(Alignment.CenterEnd, unbounded = true)
                                                     .then(firstFocus)
-                                                    .focusRequester(actionFocus)
+                                                    .focusRequester(actionFocus.getValue(rowAction))
                                                     .leftToRail(),
                                         )
                                     }
@@ -233,7 +252,36 @@ internal fun DeviceInfoContent(
 private fun actionLabel(action: DeviceInfoAction): Int =
     when (action) {
         DeviceInfoAction.CLEAR_IMAGE_CACHE -> R.string.device_info_clear_image_cache
+        DeviceInfoAction.SPEED_TEST -> R.string.device_info_speed_test
     }
+
+@Composable
+private fun actionIcon(action: DeviceInfoAction) =
+    when (action) {
+        DeviceInfoAction.CLEAR_IMAGE_CACHE -> CinemaIcons.ClearData
+        DeviceInfoAction.SPEED_TEST -> CinemaIcons.Speed
+    }
+
+/** The internet speed test (Device Info's connection row): it starts at once; closing it stops it. */
+@Composable
+private fun TvSpeedTestDialog(onDismiss: () -> Unit) {
+    val controller = rememberSpeedTestController()
+    val spec = speedTestDialogSpec(controller, onDismiss)
+    CinemaAlertDialog(
+        onDismissRequest = {
+            controller.stop()
+            onDismiss()
+        },
+        title = spec.title,
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
+                spec.lines.forEach { CinemaText(it, role = TextRole.Body, tone = TextTone.Primary) }
+                spec.details.forEach { CinemaText(it, role = TextRole.Caption, tone = TextTone.Secondary) }
+            }
+        },
+        cancel = spec.button,
+    )
+}
 
 private const val LABEL_WEIGHT = 0.4f
 private const val VALUE_WEIGHT = 0.6f

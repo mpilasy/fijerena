@@ -1890,4 +1890,17 @@
     <string name="m3c_bottom_sheet_drag_handle_description" tools:ignore="ExtraTranslation,PrivateResource">Sintony</string>
     <string name="m3c_bottom_sheet_collapse_description" tools:ignore="ExtraTranslation,PrivateResource">Akatony ny tambatra</string>
     <string name="m3c_bottom_sheet_expand_description" tools:ignore="ExtraTranslation,PrivateResource">Sokafy ny tambatra</string>
+
+    <!-- Internet speed test (Device Info) and Stats for Nerds' "Keeping up" line -->
+    <string name="device_info_speed_test">Andramo ny hafainganan\'ny Internet</string>
+    <string name="speed_test_title">Fanandramana ny hafainganan\'ny Internet</string>
+    <string name="speed_test_running_format">Maka avy amin\'ny Cloudflare… %1$s</string>
+    <string name="speed_test_result_format">Fakana: %1$s, ampy ho an\'ny %2$s.</string>
+    <string name="speed_test_details_format">Segondra miadana indrindra %1$s · haingana indrindra %2$s · byte voalohany taorian\'ny %3$d ms · %4$d MB tao anatin\'ny %5$s s</string>
+    <string name="speed_test_failed">Tsy nety nifandray tamin\'ny Cloudflare ny fanandramana.</string>
+    <string name="speed_test_stop">Ajanony</string>
+    <string name="player_stats_keeping_up">Mahatohy</string>
+    <string name="speed_enough_4k">4K</string>
+    <string name="speed_enough_hd">HD</string>
+    <string name="speed_enough_sd">SD ihany</string>
 </resources>

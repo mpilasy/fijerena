@@ -1,0 +1,243 @@
+package org.njarasoa.fijerena.core.ui.speedtest
+
+import android.content.Context
+import android.net.ConnectivityManager
+import android.os.SystemClock
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Stable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import okhttp3.Request
+import org.njarasoa.fijerena.core.player.model.formatBitrate
+import org.njarasoa.fijerena.core.player.network.NetworkModule
+import org.njarasoa.fijerena.core.ui.R
+import org.njarasoa.fijerena.core.ui.components.DialogAction
+import org.njarasoa.fijerena.core.ui.history.LocalNerd
+import java.util.Locale
+
+/**
+ * Device Info's internet speed test: downloads from Cloudflare's speed test server for
+ * [MAX_DURATION_MS] at most, throws the bytes away, and reports the rates. Only when the user
+ * starts it; Cloudflare sees the device's address, as any website does (PRIVACY.md).
+ */
+object InternetSpeedTest {
+    const val MAX_DURATION_MS = 10_000L
+    const val MAX_BYTES = 200L * 1024 * 1024
+    const val MAX_BYTES_METERED = 50L * 1024 * 1024
+
+    private const val URL = "https://speed.cloudflare.com/__down?bytes="
+    private const val SAMPLE_MS = 250L
+    private const val BUFFER_BYTES = 64 * 1024
+    private const val PIECE_BYTES = 50L * 1000 * 1000
+
+    data class Result(
+        val rates: ThroughputSampler.Rates,
+        val bytes: Long,
+        val durationMs: Long,
+        val firstByteMs: Long,
+    )
+
+    /** Downloads until the time or byte cap, calling [onProgress] with the last second's rate. */
+    suspend fun measure(
+        context: Context,
+        onProgress: (bps: Long) -> Unit,
+    ): kotlin.Result<Result> =
+        withContext(Dispatchers.IO) {
+            val maxBytes = if (isMetered(context)) MAX_BYTES_METERED else MAX_BYTES
+            val buffer = ByteArray(BUFFER_BYTES)
+            val sampler = ThroughputSampler()
+            var firstByteMs = -1L
+            var t0 = 0L
+            var total = 0L
+            var nextSample = SAMPLE_MS
+            try {
+                // Cloudflare refuses one download above about 50 MB (HTTP 403): pieces, one after the other.
+                piece@ while (true) {
+                    val size = minOf(PIECE_BYTES, maxBytes - total)
+                    val call = NetworkModule.okHttpClient.newCall(Request.Builder().url(URL + size).build())
+                    val started = SystemClock.elapsedRealtime()
+                    try {
+                        call.execute().use { response ->
+                            val body = response.body
+                            if (!response.isSuccessful ||
+                                body == null
+                            ) {
+                                return@withContext kotlin.Result.failure(Exception("HTTP ${response.code}"))
+                            }
+                            if (firstByteMs < 0) {
+                                firstByteMs = SystemClock.elapsedRealtime() - started
+                                t0 = SystemClock.elapsedRealtime()
+                                sampler.add(0, 0)
+                            }
+                            val source = body.byteStream()
+                            while (true) {
+                                ensureActive()
+                                val n = source.read(buffer)
+                                val now = SystemClock.elapsedRealtime() - t0
+                                if (n > 0) total += n
+                                if (now >= nextSample) {
+                                    sampler.add(now, total)
+                                    onProgress(sampler.currentBps())
+                                    nextSample = now + SAMPLE_MS
+                                }
+                                if (now >= MAX_DURATION_MS || total >= maxBytes) {
+                                    sampler.add(now, total)
+                                    break@piece
+                                }
+                                if (n < 0) break
+                            }
+                        }
+                    } catch (e: CancellationException) {
+                        call.cancel()
+                        throw e
+                    }
+                }
+                kotlin.Result.success(Result(sampler.result(), total, sampler.durationMs, firstByteMs))
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                kotlin.Result.failure(e)
+            }
+        }
+
+    private fun isMetered(context: Context): Boolean =
+        try {
+            context.getSystemService(ConnectivityManager::class.java)?.isActiveNetworkMetered == true
+        } catch (e: SecurityException) {
+            false
+        }
+}
+
+/** Where the speed test dialog is. */
+sealed interface SpeedTestState {
+    data class Running(
+        val bps: Long,
+    ) : SpeedTestState
+
+    data class Done(
+        val result: InternetSpeedTest.Result,
+    ) : SpeedTestState
+
+    data class Failed(
+        val detail: String,
+    ) : SpeedTestState
+}
+
+/** Runs the test for the dialog; leaving the dialog cancels it (its scope ends). */
+@Stable
+class SpeedTestController(
+    private val context: Context,
+    scope: CoroutineScope,
+) {
+    var state by mutableStateOf<SpeedTestState>(SpeedTestState.Running(0))
+        private set
+
+    private val job =
+        scope.launch {
+            state =
+                InternetSpeedTest
+                    .measure(context) { state = SpeedTestState.Running(it) }
+                    .fold(
+                        onSuccess = { SpeedTestState.Done(it) },
+                        onFailure = { SpeedTestState.Failed(it.message ?: it.javaClass.simpleName) },
+                    )
+        }
+
+    fun stop() = job.cancel()
+}
+
+/** A controller whose test starts at once. */
+@Composable
+fun rememberSpeedTestController(): SpeedTestController {
+    val context = LocalContext.current.applicationContext
+    val scope = rememberCoroutineScope()
+    return remember { SpeedTestController(context, scope) }
+}
+
+/** What each app's dialog shows: its title, its lines (details for a Nerd), its one button. */
+class SpeedTestDialogSpec(
+    val title: String,
+    val lines: List<String>,
+    val details: List<String>,
+    val button: DialogAction,
+)
+
+/** The dialog for [controller]'s state; [onClose] closes it. Each app draws it with its own dialog. */
+@Composable
+fun speedTestDialogSpec(
+    controller: SpeedTestController,
+    onClose: () -> Unit,
+): SpeedTestDialogSpec {
+    val nerd = LocalNerd.current
+    val title = stringResource(R.string.speed_test_title)
+    return when (val state = controller.state) {
+        is SpeedTestState.Running -> {
+            SpeedTestDialogSpec(
+                title,
+                listOf(stringResource(R.string.speed_test_running_format, mbps(state.bps))),
+                emptyList(),
+                DialogAction(stringResource(R.string.speed_test_stop)) {
+                    controller.stop()
+                    onClose()
+                },
+            )
+        }
+
+        is SpeedTestState.Done -> {
+            val r = state.result
+            val line =
+                stringResource(
+                    R.string.speed_test_result_format,
+                    mbps(r.rates.averageBps),
+                    stringResource(enoughFor(r.rates.slowestBps)),
+                )
+            val details =
+                if (!nerd) {
+                    emptyList()
+                } else {
+                    listOf(
+                        stringResource(
+                            R.string.speed_test_details_format,
+                            mbps(r.rates.slowestBps),
+                            mbps(r.rates.fastestBps),
+                            r.firstByteMs.toInt(),
+                            (r.bytes / (1024 * 1024)).toInt(),
+                            String.format(Locale.US, "%.1f", r.durationMs / 1000f),
+                        ),
+                    )
+                }
+            SpeedTestDialogSpec(title, listOf(line), details, DialogAction(stringResource(R.string.common_close), onClick = onClose))
+        }
+
+        is SpeedTestState.Failed -> {
+            SpeedTestDialogSpec(
+                title,
+                listOf(stringResource(R.string.speed_test_failed)),
+                listOfNotNull(state.detail.takeIf { nerd }),
+                DialogAction(stringResource(R.string.common_close), onClick = onClose),
+            )
+        }
+    }
+}
+
+/** "4K", "HD" or "SD only": what [bps] is enough for (see [SpeedVerdict]). */
+private fun enoughFor(bps: Long): Int =
+    when (SpeedVerdict.of(bps)) {
+        SpeedVerdict.GOOD_FOR_4K -> R.string.speed_enough_4k
+        SpeedVerdict.HD_ONLY -> R.string.speed_enough_hd
+        SpeedVerdict.TOO_SLOW_FOR_HD -> R.string.speed_enough_sd
+    }
+
+// "…" before the first sample: formatBitrate says "Unknown" (not translated) for 0.
+private fun mbps(bps: Long): String = if (bps <= 0) "…" else formatBitrate(bps.coerceAtMost(Int.MAX_VALUE.toLong()).toInt())

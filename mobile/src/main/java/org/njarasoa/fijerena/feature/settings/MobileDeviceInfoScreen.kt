@@ -38,6 +38,8 @@ import org.njarasoa.fijerena.core.ui.components.TextRole
 import org.njarasoa.fijerena.core.ui.components.TextTone
 import org.njarasoa.fijerena.core.ui.deviceinfo.DeviceInfoAction
 import org.njarasoa.fijerena.core.ui.deviceinfo.DeviceInfoRow
+import org.njarasoa.fijerena.core.ui.speedtest.rememberSpeedTestController
+import org.njarasoa.fijerena.core.ui.speedtest.speedTestDialogSpec
 import org.njarasoa.fijerena.core.ui.theme.CinemaIcons
 import org.njarasoa.fijerena.core.ui.theme.CinemaSpacing
 import org.njarasoa.fijerena.core.ui.utils.AppNotices
@@ -65,6 +67,13 @@ fun MobileDeviceInfoScreen(onBack: () -> Unit) {
     val clearedText = stringResource(R.string.device_info_image_cache_cleared)
     val clearFailedText = stringResource(R.string.device_info_image_cache_clear_failed)
     var confirming by remember { mutableStateOf<DeviceInfoAction?>(null) }
+    var speedTesting by remember { mutableStateOf(false) }
+    val onAction: (DeviceInfoAction) -> Unit = { action ->
+        when (action) {
+            DeviceInfoAction.CLEAR_IMAGE_CACHE -> confirming = action
+            DeviceInfoAction.SPEED_TEST -> speedTesting = true
+        }
+    }
 
     Scaffold(
         topBar = {
@@ -119,11 +128,13 @@ fun MobileDeviceInfoScreen(onBack: () -> Unit) {
                     modifier = Modifier.padding(horizontal = CinemaSpacing.md),
                     verticalArrangement = Arrangement.spacedBy(CinemaSpacing.xs),
                 ) {
-                    section.rows.forEach { row -> DeviceInfoRowLine(row, onAction = { confirming = it }) }
+                    section.rows.forEach { row -> DeviceInfoRowLine(row, onAction = onAction) }
                 }
             }
         }
     }
+
+    if (speedTesting) MobileSpeedTestDialog(onDismiss = { speedTesting = false })
 
     if (confirming != null) {
         CinemaAlertDialog(
@@ -175,7 +186,7 @@ internal fun DeviceInfoRowLine(
             Box(Modifier.align(Alignment.CenterEnd)) {
                 IconAction(
                     onClick = { onAction(action) },
-                    icon = CinemaIcons.ClearData,
+                    icon = actionIcon(action),
                     label = stringResource(actionLabel(action)),
                 )
             }
@@ -186,7 +197,36 @@ internal fun DeviceInfoRowLine(
 private fun actionLabel(action: DeviceInfoAction): Int =
     when (action) {
         DeviceInfoAction.CLEAR_IMAGE_CACHE -> R.string.device_info_clear_image_cache
+        DeviceInfoAction.SPEED_TEST -> R.string.device_info_speed_test
     }
+
+@Composable
+private fun actionIcon(action: DeviceInfoAction) =
+    when (action) {
+        DeviceInfoAction.CLEAR_IMAGE_CACHE -> CinemaIcons.ClearData
+        DeviceInfoAction.SPEED_TEST -> CinemaIcons.Speed
+    }
+
+/** The internet speed test (Device Info's connection row): it starts at once; closing it stops it. */
+@Composable
+private fun MobileSpeedTestDialog(onDismiss: () -> Unit) {
+    val controller = rememberSpeedTestController()
+    val spec = speedTestDialogSpec(controller, onDismiss)
+    CinemaAlertDialog(
+        onDismissRequest = {
+            controller.stop()
+            onDismiss()
+        },
+        title = spec.title,
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(CinemaSpacing.xs)) {
+                spec.lines.forEach { CinemaText(it, role = TextRole.Body) }
+                spec.details.forEach { CinemaText(it, role = TextRole.BodySmall, tone = TextTone.Secondary) }
+            }
+        },
+        cancel = spec.button,
+    )
+}
 
 private const val LABEL_WEIGHT = 0.4f
 private const val VALUE_WEIGHT = 0.6f

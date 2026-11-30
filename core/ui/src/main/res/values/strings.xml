@@ -1891,4 +1891,17 @@
     <string name="send_to_tv_no_profile">%1$s isn\'t on %2$s</string>
     <string name="send_to_tv_not_allowed">Not allowed on %1$s for %2$s</string>
     <string name="send_to_tv_unreachable">Couldn\'t reach %1$s</string>
+
+    <!-- Internet speed test (Device Info) and Stats for Nerds' "Keeping up" line -->
+    <string name="device_info_speed_test">Test internet speed</string>
+    <string name="speed_test_title">Internet Speed Test</string>
+    <string name="speed_test_running_format">Downloading from Cloudflare… %1$s</string>
+    <string name="speed_test_result_format">Download: %1$s, enough for %2$s.</string>
+    <string name="speed_test_details_format">Slowest second %1$s · fastest second %2$s · first byte after %3$d ms · %4$d MB in %5$s s</string>
+    <string name="speed_test_failed">The test could not reach Cloudflare.</string>
+    <string name="speed_test_stop">Stop</string>
+    <string name="player_stats_keeping_up">Keeping up</string>
+    <string name="speed_enough_4k">4K</string>
+    <string name="speed_enough_hd">HD</string>
+    <string name="speed_enough_sd">SD only</string>
 </resources>

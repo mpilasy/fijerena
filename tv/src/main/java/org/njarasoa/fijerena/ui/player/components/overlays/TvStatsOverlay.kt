@@ -54,6 +54,7 @@ import org.njarasoa.fijerena.core.player.display.rateText
 import org.njarasoa.fijerena.core.player.display.refreshRatesText
 import org.njarasoa.fijerena.core.player.model.PlaybackState
 import org.njarasoa.fijerena.core.player.model.PlayerMetadata
+import org.njarasoa.fijerena.core.player.model.SlowConnection
 import org.njarasoa.fijerena.core.player.model.formatBitrate
 import org.njarasoa.fijerena.core.player.model.formatTime
 import org.njarasoa.fijerena.core.player.service.StreamingPlaybackService
@@ -157,6 +158,9 @@ fun TvStatsOverlay(
         ?: remember { mutableStateOf(0) }
     val serviceRebufferCount by StreamingPlaybackService.getInstance()?.rebufferCount?.collectAsStateWithLifecycle(0)
         ?: remember { mutableStateOf(0) }
+    // Set while playback rebuffers because the connection can't supply the stream (the slow-connection banner).
+    val serviceSlowConnection by StreamingPlaybackService.getInstance()?.slowConnection?.collectAsStateWithLifecycle(null)
+        ?: remember { mutableStateOf<SlowConnection?>(null) }
     val serviceRebufferTimeMs by StreamingPlaybackService.getInstance()?.totalRebufferTimeMs?.collectAsStateWithLifecycle(0L)
         ?: remember { mutableStateOf(0L) }
     val serviceBandwidth by StreamingPlaybackService.getInstance()?.bandwidthEstimate?.collectAsStateWithLifecycle(0L)
@@ -480,6 +484,13 @@ fun TvStatsOverlay(
                                 } else {
                                     naText
                                 },
+                            )
+                            // Whether the connection keeps up with this stream: No while the slow-connection rule holds.
+                            val keepingUp = serviceSlowConnection == null
+                            CompactStatRowColored(
+                                stringResource(R.string.player_stats_keeping_up),
+                                stringResource(if (keepingUp) R.string.device_info_yes else R.string.device_info_no),
+                                if (keepingUp) TextTone.Success else TextTone.Danger,
                             )
                             CompactStatRow(
                                 stringResource(R.string.player_stats_buffer),

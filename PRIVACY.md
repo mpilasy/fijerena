@@ -16,6 +16,7 @@ ads, no crash reporting and no tracking. The app has no server of its own.
 | **TMDB** | Your TMDB key and the titles you open or search | Only if you enter your own TMDB key |
 | **ESPN, NHL, MLB** | The teams and leagues you follow | Only while Sports is on |
 | **YouTube** | The trailer you play | Only when you play a trailer |
+| **Cloudflare** | A download request from your device's address | Only when you run the internet speed test |
 | **Your own sync server** | Encrypted data that only your devices can read, with nothing that names you | Only if you set up live sync |
 
 **Live sync is optional, and the server is yours.** To use live sync, you set up your own sync
@@ -96,6 +97,11 @@ The rest of this page gives the details.
   (Android's WebView), so YouTube receives the request. The app also asks YouTube's public oEmbed
   address for the video's title. A trailer link that is not on YouTube opens in the app that
   handles it. YouTube's privacy policy applies to those requests.
+- **The internet speed test, when you run it.** Settings → About → Device Info → Test internet
+  speed downloads up to 200 MB (50 MB on mobile data) from Cloudflare's speed test server
+  (`speed.cloudflare.com`) for 10 seconds at most and throws it away. Cloudflare receives the
+  request from your device's address, as for any website it serves; the app sends nothing else.
+  Cloudflare's privacy policy applies to that request.
 
 Plain HTTP is allowed, because many home servers and IPTV panels don't offer HTTPS. On plain
 HTTP, a login and the stream travel unencrypted between the device and that server.

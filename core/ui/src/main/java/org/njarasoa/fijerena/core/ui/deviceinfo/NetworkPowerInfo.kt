@@ -205,7 +205,7 @@ internal fun networkRows(facts: NetworkFacts): List<DeviceInfoRow> {
             emptyList()
         }
     return listOf(
-        infoRow(R.string.device_info_connection, transportValue(facts.transports)),
+        infoRow(R.string.device_info_connection, transportValue(facts.transports)).copy(action = DeviceInfoAction.SPEED_TEST),
         infoRow(R.string.device_info_internet_validated, yesNo(facts.validated)),
         infoRow(R.string.device_info_metered, yesNo(facts.metered)),
         infoRow(R.string.device_info_vpn, yesNo(facts.vpn)),

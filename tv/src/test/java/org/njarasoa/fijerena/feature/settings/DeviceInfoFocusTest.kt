@@ -48,7 +48,7 @@ class DeviceInfoFocusTest {
                     failed = false,
                     onRefresh = {},
                     onAction = { acted = it },
-                    actionFocus = remember { FocusRequester() },
+                    actionFocus = remember { DeviceInfoAction.entries.associateWith { FocusRequester() } },
                 )
             }
         }
@@ -77,6 +77,16 @@ class DeviceInfoFocusTest {
 
         // The focused action stays inside the card: it ends where a card's text ends (Display has no action).
         assertTrue("icon ends at ${icon.right}, past the cards' text end $textEnd", icon.right <= textEnd + 1.dp)
+
+        // Network stops on its own action, Test internet speed, which OK runs.
+        walk.run(
+            down("Display"),
+            down("Test internet speed"),
+            up("Display"),
+            down("Test internet speed"),
+        )
+        walk.press(Key.DirectionCenter)
+        assertEquals(DeviceInfoAction.SPEED_TEST, acted)
     }
 
     private companion object {
@@ -99,6 +109,10 @@ class DeviceInfoFocusTest {
                     ),
                 ),
                 DeviceInfoSection(R.string.device_info_section_display, listOf(row("Display mode", "1920×1080 @ 60 Hz"))),
+                DeviceInfoSection(
+                    R.string.device_info_section_network,
+                    listOf(row("Connection", "Ethernet", DeviceInfoAction.SPEED_TEST), row("Metered", "No")),
+                ),
             )
     }
 }

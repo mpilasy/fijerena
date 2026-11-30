@@ -80,6 +80,7 @@ import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.SkipNext
 import androidx.compose.material.icons.outlined.SkipPrevious
 import androidx.compose.material.icons.outlined.Smartphone
+import androidx.compose.material.icons.outlined.Speed
 import androidx.compose.material.icons.outlined.SportsSoccer
 import androidx.compose.material.icons.outlined.Star
 import androidx.compose.material.icons.outlined.StarBorder
@@ -143,6 +144,7 @@ import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.SkipNext
 import androidx.compose.material.icons.rounded.SkipPrevious
 import androidx.compose.material.icons.rounded.Smartphone
+import androidx.compose.material.icons.rounded.Speed
 import androidx.compose.material.icons.rounded.SportsSoccer
 import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material.icons.rounded.StarBorder
@@ -206,6 +208,7 @@ import androidx.compose.material.icons.sharp.Settings
 import androidx.compose.material.icons.sharp.SkipNext
 import androidx.compose.material.icons.sharp.SkipPrevious
 import androidx.compose.material.icons.sharp.Smartphone
+import androidx.compose.material.icons.sharp.Speed
 import androidx.compose.material.icons.sharp.SportsSoccer
 import androidx.compose.material.icons.sharp.Star
 import androidx.compose.material.icons.sharp.StarBorder
@@ -386,6 +389,11 @@ object CinemaIcons {
     val BarChart: ImageVector
         @Composable @ReadOnlyComposable
         get() = pick(Icons.Rounded.BarChart, Icons.Outlined.BarChart, Icons.Sharp.BarChart)
+
+    /** Device Info's internet speed test. */
+    val Speed: ImageVector
+        @Composable @ReadOnlyComposable
+        get() = pick(Icons.Rounded.Speed, Icons.Outlined.Speed, Icons.Sharp.Speed)
 
     /** The Charts list of Movies and TV Shows (the TMDB charts). */
     val TrendingUp: ImageVector
