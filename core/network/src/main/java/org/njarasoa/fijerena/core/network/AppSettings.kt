@@ -23,6 +23,8 @@ import org.njarasoa.fijerena.core.network.tmdb.TmdbKeyStore
 import org.njarasoa.fijerena.core.player.audio.NightAudioSetting
 import org.njarasoa.fijerena.core.player.domain.TrackLanguagePreference
 import org.njarasoa.fijerena.core.player.network.CustomUserAgent
+import org.njarasoa.fijerena.core.player.network.DohService
+import org.njarasoa.fijerena.core.player.network.SecureDns
 
 class AppSettings(
     private val context: Context,
@@ -100,6 +102,8 @@ class AppSettings(
         private const val KEY_SHOW_CLOCK = "show_clock"
         private const val KEY_USE_DEFAULT_USER_AGENT = "use_default_user_agent"
         private const val KEY_CUSTOM_USER_AGENT = "custom_user_agent"
+        private const val KEY_DOH_SERVICE = "doh_service"
+        private const val KEY_DOH_CUSTOM_URL = "doh_custom_url"
         private const val KEY_MATCH_FRAME_RATE = "match_frame_rate"
         private const val KEY_KEY_INPUT_UNTIL = "key_input_until"
         private const val KEY_REMINDER_LEAD_MINUTES = "reminder_lead_minutes"
@@ -1292,6 +1296,29 @@ class AppSettings(
 
     /** Hands the User-Agent setting to every call ([CustomUserAgent]): at start and on each change. */
     fun applyUserAgent() = CustomUserAgent.set(customUserAgent.takeUnless { useDefaultUserAgent })
+
+    /**
+     * DNS over HTTPS (Admin → This Device): the service that finds the servers' addresses for
+     * every call, off by default. This device's: not per profile, not synced, not exported. Each
+     * change goes to [SecureDns] at once.
+     */
+    var dohService: DohService
+        get() = DohService.fromKey(prefs.getString(KEY_DOH_SERVICE, null))
+        set(value) {
+            prefs.edit { putString(KEY_DOH_SERVICE, value.key) }
+            applyDns()
+        }
+
+    /** The https address of the Custom DoH service; kept when another service is chosen. */
+    var dohCustomUrl: String
+        get() = prefs.getString(KEY_DOH_CUSTOM_URL, null).orEmpty()
+        set(value) {
+            prefs.edit { putString(KEY_DOH_CUSTOM_URL, value.trim()) }
+            applyDns()
+        }
+
+    /** Hands the DNS over HTTPS setting to every call ([SecureDns]): at start and on each change. */
+    fun applyDns() = SecureDns.set(dohService, dohCustomUrl)
 
     /**
      * When Show Key Input ends (TV, Admin → This Device), in ms since the epoch; 0 or a time past:

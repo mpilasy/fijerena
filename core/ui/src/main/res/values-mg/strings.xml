@@ -908,6 +908,13 @@
     <string name="settings_user_agent_custom_title">User-Agent manokana</string>
     <string name="settings_user_agent_custom_empty">Tsy voafaritra: samy mandefa ny User-Agent mahazatra azy ny fangatahana tsirairay</string>
     <string name="settings_user_agent_custom_hint">Alefa amin\'ny fangatahana rehetra: fandefasana, loharano, sary, fitarihana, fampifanarahana, fanatanjahantena ary topi-maso. Litera, isa ary marika ASCII ihany.</string>
+    <!-- DNS over HTTPS (Admin → This Device; also the Device Info row's label). The services' own names (Cloudflare, Google, Quad9) are not translated. -->
+    <string name="settings_doh_title">DNS amin\'ny HTTPS</string>
+    <string name="settings_doh_desc">Anontaniana amin\'ny tolotra voafidy ny adiresin\'ny mpizara, mba tsy hahavaky na hanova ny valiny ny mpamatsy Internet anao</string>
+    <string name="settings_doh_custom_title">Mpizara DNS amin\'ny HTTPS manokana</string>
+    <string name="settings_doh_custom_label">Adiresin\'ny mpizara</string>
+    <string name="settings_doh_custom_hint">Adiresy https, ohatra https://dns.example.com/dns-query</string>
+    <string name="settings_doh_custom_error">Soraty adiresy manomboka amin\'ny https:// ary misy anaran\'ny mpizara</string>
     <string name="settings_match_frame_rate_title">Hafainganan\'ny sary mifanaraka</string>
     <string name="settings_match_frame_rate_desc">Miova ho amin\'ny hafainganan\'ny sarin\'ny video ny efijery. Mainty mandritra ny segondra vitsivitsy izy rehefa miova.</string>
     <string name="settings_key_input_title">Asehoy ny bokotra voatsindry</string>

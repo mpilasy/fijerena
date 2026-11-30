@@ -10,7 +10,9 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.njarasoa.fijerena.core.network.xtream.ProviderSyncManager.ScheduledWork
+import org.njarasoa.fijerena.core.player.network.DohService
 import org.njarasoa.fijerena.core.ui.R
+import org.njarasoa.fijerena.core.ui.components.dohServiceText
 import org.njarasoa.fijerena.core.ui.utils.UiText
 import java.util.TimeZone
 
@@ -89,6 +91,16 @@ class NetworkPowerInfoTest {
     }
 
     @Test
+    fun `DNS over HTTPS shows off, the service's name, or custom without its address`() {
+        assertEquals(R.string.common_off, dohServiceText(DohService.OFF).res())
+        assertEquals(UiText.DynamicString("Cloudflare"), dohServiceText(DohService.CLOUDFLARE))
+        assertEquals(UiText.DynamicString("Quad9"), dohServiceText(DohService.QUAD9))
+        val custom = dohServiceText(DohService.CUSTOM)
+        assertEquals(R.string.common_custom, custom.res())
+        assertEquals(emptyList<Any>(), custom.argList())
+    }
+
+    @Test
     fun `bandwidth in Mbps from 1000 kbps, kbps below`() {
         assertEquals(R.string.device_info_mbps, bandwidthValue(23_400).res())
         assertEquals(listOf<Any>(23), bandwidthValue(23_400).argList())
@@ -107,6 +119,7 @@ class NetworkPowerInfoTest {
                 vpn = false,
                 privateDnsActive = false,
                 privateDnsServer = null,
+                dohService = DohService.OFF,
                 wifiLinkSpeedMbps = 866,
                 wifiFrequencyMhz = 5180,
                 downstreamKbps = 50_000,
@@ -114,9 +127,9 @@ class NetworkPowerInfoTest {
         val onWifi = networkRows(facts).map { it.label.res() }
         assertTrue(R.string.device_info_wifi_link_speed in onWifi)
         assertTrue(R.string.device_info_wifi_band in onWifi)
-        assertEquals(8, onWifi.size)
+        assertEquals(9, onWifi.size)
         val wired = networkRows(facts.copy(transports = setOf(NetworkCapabilities.TRANSPORT_ETHERNET))).map { it.label.res() }
-        assertEquals(6, wired.size)
+        assertEquals(7, wired.size)
         assertTrue(R.string.device_info_wifi_link_speed !in wired)
     }
 

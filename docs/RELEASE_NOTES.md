@@ -1,5 +1,9 @@
 # Release Notes
 
+## Unreleased
+
+- **DNS over HTTPS:** some internet providers block IPTV servers through their DNS. In Settings → This Device → DNS over HTTPS you can now let the app ask Cloudflare, Google, Quad9 or a server you type for the servers' addresses instead, over an encrypted connection, so your internet provider cannot read or change the answers. It is off by default and is set for each device. It does not help when the provider blocks the server's address itself. If the chosen service cannot be reached, the app uses the device's usual DNS for that lookup. Device Info shows the choice in its Network section. TV and phone.
+
 ## Version: 0.9.20261130223655
 
 - **One broken entry no longer loses a whole guide:** some guide files have small XML errors, such as a bare "&" in a title. Before, the first one stopped the guide of that source. Now the app reads past them, and an entry it still cannot read is skipped. TV and phone.

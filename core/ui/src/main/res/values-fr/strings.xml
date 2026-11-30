@@ -1243,6 +1243,13 @@
     <string name="settings_user_agent_custom_title">User-Agent personnalisé</string>
     <string name="settings_user_agent_custom_empty">Non défini : chaque appel envoie son User-Agent habituel</string>
     <string name="settings_user_agent_custom_hint">Envoyé à chaque appel : flux, sources, images, guides, synchronisation, sports et bandes-annonces. Lettres, chiffres et signes ASCII uniquement.</string>
+    <!-- DNS over HTTPS (Admin → This Device; also the Device Info row's label). The services' own names (Cloudflare, Google, Quad9) are not translated. -->
+    <string name="settings_doh_title">DNS sur HTTPS</string>
+    <string name="settings_doh_desc">Demande au service choisi l’adresse des serveurs, pour que votre fournisseur d’accès à Internet ne puisse ni lire ni modifier les réponses</string>
+    <string name="settings_doh_custom_title">Serveur DNS sur HTTPS personnalisé</string>
+    <string name="settings_doh_custom_label">Adresse du serveur</string>
+    <string name="settings_doh_custom_hint">Une adresse https, par exemple https://dns.exemple.com/dns-query</string>
+    <string name="settings_doh_custom_error">Saisissez une adresse qui commence par https:// et contient un nom de serveur</string>
     <string name="settings_match_frame_rate_title">Adapter la fréquence d’images</string>
     <string name="settings_match_frame_rate_desc">L’écran passe à la fréquence d’images de la vidéo. Il devient noir quelques secondes pendant le changement.</string>
     <string name="settings_key_input_title">Afficher les touches</string>

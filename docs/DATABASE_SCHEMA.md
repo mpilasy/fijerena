@@ -803,6 +803,7 @@ Located in `app_settings.xml`. Backed by `AppSettings` (`core/network/.../AppSet
 | `new_episodes_told_at_<profileId>` | LONG | The newest find of new episodes that the Home banner told that profile about on this device (ms). Not synced: each device finds new episodes itself |
 | `night_audio` | BOOLEAN | Night Audio (absent = off; `NightAudioProcessor.KEY`): quiet speech louder, loud sounds quieter. Per device, not synced; the player service reads the key directly |
 | `match_frame_rate` | BOOLEAN | Match Frame Rate (TV, absent = off): the full-screen player asks the display for a mode at the content's frame rate. Per device: not synced, not exported |
+| `doh_service`, `doh_custom_url` | TEXT, TEXT | DNS over HTTPS (Settings → This Device): `off` (absent), `cloudflare`, `google`, `quad9` or `custom` (`DohService.key`), and the Custom https address (kept when another service is chosen; Custom without a valid address works as off). Handed to `SecureDns` at start and on each change. Per device: not synced, not exported |
 | `watch_delay_seconds`| INT | Delay before a live channel counts as watched (5-120, default 10) |
 | `epg_url` | TEXT | Legacy global XMLTV URL. Read once, by `EpgFileManager`'s migration into an `epg_source` row (`migrated_to_sources_v1`); never written |
 | `epg_timezone_offset`| INT | Legacy global XMLTV timezone offset (-12..14), carried into that migrated row; never written |

@@ -1282,6 +1282,13 @@
     <string name="settings_user_agent_custom_title">Custom User-Agent</string>
     <string name="settings_user_agent_custom_empty">Not set: each call sends its usual User-Agent</string>
     <string name="settings_user_agent_custom_hint">Sent on every call: streams, sources, images, guides, sync, sports and trailers. Letters, digits and ASCII signs only.</string>
+    <!-- DNS over HTTPS (Admin → This Device; also the Device Info row's label). The services' own names (Cloudflare, Google, Quad9) are not translated. -->
+    <string name="settings_doh_title">DNS over HTTPS</string>
+    <string name="settings_doh_desc">Asks the chosen service for the servers\' addresses, so your internet provider cannot read or change the answers</string>
+    <string name="settings_doh_custom_title">Custom DNS over HTTPS Server</string>
+    <string name="settings_doh_custom_label">Server address</string>
+    <string name="settings_doh_custom_hint">An https address, such as https://dns.example.com/dns-query</string>
+    <string name="settings_doh_custom_error">Type an address that starts with https:// and has a server name</string>
     <string name="settings_match_frame_rate_title">Match Frame Rate</string>
     <string name="settings_match_frame_rate_desc">The screen changes to the frame rate of the video. It goes black for a few seconds while it changes.</string>
     <string name="settings_key_input_title">Show Key Input</string>

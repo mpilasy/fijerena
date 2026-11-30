@@ -17,6 +17,7 @@ ads, no crash reporting and no tracking. The app has no server of its own.
 | **ESPN, NHL, MLB** | The teams and leagues you follow | Only while Sports is on |
 | **YouTube** | The trailer you play | Only when you play a trailer |
 | **Cloudflare** | A download request from your device's address | Only when you run the internet speed test |
+| **The DNS over HTTPS service you choose** (Cloudflare, Google, Quad9 or your own) | The names of the servers the app connects to, from your device's address | Only if you turn on DNS over HTTPS |
 | **Your own sync server** | Encrypted data that only your devices can read, with nothing that names you | Only if you set up live sync |
 
 **Live sync is optional, and the server is yours.** To use live sync, you set up your own sync
@@ -102,6 +103,16 @@ The rest of this page gives the details.
   (`speed.cloudflare.com`) for 10 seconds at most and throws it away. Cloudflare receives the
   request from your device's address, as for any website it serves; the app sends nothing else.
   Cloudflare's privacy policy applies to that request.
+- **DNS over HTTPS, only if you turn it on** (Settings → This Device → DNS over HTTPS; off by
+  default, this device only). To connect to a server, the app first asks a DNS service for its
+  address. Usually that is your internet provider's DNS. With DNS over HTTPS on, the app asks the
+  service you choose (Cloudflare, Google, Quad9, or a server whose address you type) over HTTPS
+  instead. That service then receives the names of the servers the app looks up (your sources and
+  their guides and images, TMDB, ESPN, the NHL, MLB, your sync server), from your device's
+  address, and your internet provider does not. Names on your home network still go to your
+  device's DNS. When the service cannot be reached, the app asks your device's DNS for that name.
+  Remote M3U playlist downloads and YouTube trailers keep using your device's DNS. The service's
+  own privacy policy applies to those requests.
 
 Plain HTTP is allowed, because many home servers and IPTV panels don't offer HTTPS. On plain
 HTTP, a login and the stream travel unencrypted between the device and that server.

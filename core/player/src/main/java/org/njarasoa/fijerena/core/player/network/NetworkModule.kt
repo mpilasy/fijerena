@@ -114,10 +114,24 @@ object NetworkModule {
                 }
             }
 
-            // One attempt only: this runs on the thread of the OkHttpClient's first use (can be the
-            // main thread), so retry sleeps risk an ANR. AdaptiveLoadErrorPolicy already retries
-            // the whole request with backoff.
-            return resolveOnce(hostname)
+            // DNS over HTTPS when the device has it on (SecureDns), else the device DNS.
+            return secureResolver.lookup(hostname)
+        }
+
+        // One attempt only: this runs on the thread of the OkHttpClient's first use (can be the
+        // main thread), so retry sleeps risk an ANR. AdaptiveLoadErrorPolicy already retries
+        // the whole request with backoff.
+        private val systemDns = Dns { resolveOnce(it) }
+
+        private val secureResolver =
+            DohResolver(
+                system = systemDns,
+                client = { dohClient },
+            )
+
+        // Made at the first DoH lookup, not at start: building a client takes time.
+        private val dohClient: OkHttpClient by lazy {
+            DohResolver.newClient(systemDns, applicationContext?.cacheDir)
         }
 
         private fun resolveOnce(hostname: String): List<InetAddress> {

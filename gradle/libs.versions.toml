@@ -37,6 +37,9 @@ navigationCompose = "2.10.2"
 
 # Networking & Serialization
 ktor = "3.6.0"
+# The OkHttp that Ktor and Media3 resolve to (./gradlew :core:player:dependencies). Keep
+# okhttp-dnsoverhttps on this version: it must match the OkHttp in use.
+okhttp = "5.5.0"
 serialization = "1.12.0"
 aboutlibraries = "15.3.0"
 kotlinxCoroutines = "1.11.0"
@@ -126,6 +129,7 @@ ktor-client-okhttp = { group = "io.ktor", name = "ktor-client-okhttp", version.r
 ktor-client-content-negotiation = { group = "io.ktor", name = "ktor-client-content-negotiation", version.ref = "ktor" }
 ktor-client-encoding = { group = "io.ktor", name = "ktor-client-encoding", version.ref = "ktor" }
 ktor-serialization-kotlinx-json = { group = "io.ktor", name = "ktor-serialization-kotlinx-json", version.ref = "ktor" }
+okhttp-dnsoverhttps = { group = "com.squareup.okhttp3", name = "okhttp-dnsoverhttps", version.ref = "okhttp" }
 
 # Serialization
 kotlinx-serialization-json = { group = "org.jetbrains.kotlinx", name = "kotlinx-serialization-json", version.ref = "serialization" }

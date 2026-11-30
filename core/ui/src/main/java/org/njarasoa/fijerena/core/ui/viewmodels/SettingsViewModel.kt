@@ -16,6 +16,8 @@ import org.njarasoa.fijerena.core.network.profile.ProfileRepository
 import org.njarasoa.fijerena.core.network.provider.ProviderRepository
 import org.njarasoa.fijerena.core.network.sports.GameReminders
 import org.njarasoa.fijerena.core.network.sports.ReminderSchedule
+import org.njarasoa.fijerena.core.player.network.DohService
+import org.njarasoa.fijerena.core.player.network.SecureDns
 import org.njarasoa.fijerena.core.ui.R
 import org.njarasoa.fijerena.core.ui.utils.AdminTaps
 import org.njarasoa.fijerena.core.ui.utils.NumberUtils
@@ -49,6 +51,9 @@ data class SettingsUiState(
     val showClock: Boolean = false,
     val useDefaultUserAgent: Boolean = true,
     val customUserAgent: String = "",
+    /** DNS over HTTPS (This Device): the service, and the Custom address kept for it. */
+    val dohService: DohService = DohService.OFF,
+    val dohCustomUrl: String = "",
     /** TV: the full-screen player asks for a display mode at the video's frame rate (the match frame rate plan). */
     val matchFrameRate: Boolean = false,
     /** Minutes before the start a reminder rings on this device (the Reminders page plan, RP-D11). */
@@ -90,6 +95,8 @@ class SettingsViewModel(
                 showClock = appSettings.showClock,
                 useDefaultUserAgent = appSettings.useDefaultUserAgent,
                 customUserAgent = appSettings.customUserAgent,
+                dohService = appSettings.dohService,
+                dohCustomUrl = appSettings.dohCustomUrl,
                 matchFrameRate = appSettings.matchFrameRate,
                 reminderLeadMinutes = appSettings.reminderLeadMinutes,
                 showTmdbCharts = appSettings.showTmdbCharts,
@@ -214,6 +221,22 @@ class SettingsViewModel(
         if (!appSettings.isAdmin || !appSettings.isNerdMode) return
         appSettings.customUserAgent = text
         _uiState.value = _uiState.value.copy(customUserAgent = appSettings.customUserAgent)
+    }
+
+    /**
+     * DNS over HTTPS (Admin → This Device): [service] for every call; Custom with [customUrl],
+     * which must be an https address ([SecureDns.parseCustomUrl]), else nothing changes.
+     */
+    fun updateDoh(
+        service: DohService,
+        customUrl: String? = null,
+    ) {
+        val urlOk = service != DohService.CUSTOM || customUrl?.let(SecureDns::parseCustomUrl) != null
+        if (appSettings.isAdmin && urlOk) {
+            if (service == DohService.CUSTOM && customUrl != null) appSettings.dohCustomUrl = customUrl
+            appSettings.dohService = service
+            _uiState.value = _uiState.value.copy(dohService = service, dohCustomUrl = appSettings.dohCustomUrl)
+        }
     }
 
     fun updateMatchFrameRate(on: Boolean) {

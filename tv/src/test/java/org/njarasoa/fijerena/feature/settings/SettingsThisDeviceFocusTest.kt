@@ -1,10 +1,13 @@
 package org.njarasoa.fijerena.feature.settings
 
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.njarasoa.fijerena.core.network.AppSettings
+import org.njarasoa.fijerena.core.player.network.DohService
+import org.njarasoa.fijerena.core.player.network.SecureDns
 import org.njarasoa.fijerena.testing.SettingsFixture
 import org.njarasoa.fijerena.testing.SettingsFocusTest
 import org.njarasoa.fijerena.testing.back
@@ -36,8 +39,14 @@ class SettingsThisDeviceFocusTest : SettingsFocusTest() {
             down("Night Audio / Quieter loud sounds, clearer speech"),
             down("$MATCH_FRAME_RATE / $MATCH_FRAME_RATE_DESC"),
             down("Show Key Input / The last 10 keys the app received"),
+            down("$DOH / $DOH_DESC / Off"),
             // The end of the section: Sources & Guide is a section of its own.
-            down("Show Key Input"),
+            down(DOH),
+            // Its picker opens on the current choice; Left closes it on its row.
+            center("Off"),
+            down("Cloudflare"),
+            left(DOH),
+            up("Show Key Input"),
             // OK on the switch asks how long, focus on the default; Left closes it on its row,
             // the switch still off.
             center("10 minutes"),
@@ -87,6 +96,26 @@ class SettingsThisDeviceFocusTest : SettingsFocusTest() {
     }
 
     @Test
+    fun `an Admin picks a DNS over HTTPS service, and the device keeps it`() {
+        open(SettingsFixture.ADMIN)
+        assertEquals(DohService.OFF, AppSettings(context).dohService)
+        walk.run(
+            *toAdminSection("This Device"),
+            center("Language"),
+            *sectionDown(THIS_DEVICE_ROWS, "Language", DOH),
+            center("Off"),
+            down("Cloudflare"),
+            down("Google"),
+            // OK picks the service and closes the picker on its row, which shows it.
+            center("$DOH / $DOH_DESC / Google"),
+        )
+        rule.waitForIdle()
+        assertEquals(DohService.GOOGLE, AppSettings(context).dohService)
+        assertEquals(DohService.GOOGLE, SecureDns.service)
+        AppSettings(context).dohService = DohService.OFF
+    }
+
+    @Test
     fun `Match Frame Rate opens with the saved value`() {
         seed(SettingsFixture.ADMIN)
         AppSettings(context).matchFrameRate = true
@@ -104,6 +133,9 @@ class SettingsThisDeviceFocusTest : SettingsFocusTest() {
 
     private companion object {
         const val MATCH_FRAME_RATE = "Match Frame Rate"
+        const val DOH = "DNS over HTTPS"
+        const val DOH_DESC =
+            "Asks the chosen service for the servers' addresses, so your internet provider cannot read or change the answers"
         const val MATCH_FRAME_RATE_DESC =
             "The screen changes to the frame rate of the video. It goes black for a few seconds while it changes."
 
@@ -119,6 +151,7 @@ class SettingsThisDeviceFocusTest : SettingsFocusTest() {
                 "Night Audio",
                 MATCH_FRAME_RATE,
                 "Show Key Input",
+                DOH,
             )
     }
 }

@@ -19,7 +19,10 @@ import org.njarasoa.fijerena.core.network.suspendRunCatching
 import org.njarasoa.fijerena.core.network.xtream.ProviderSyncManager
 import org.njarasoa.fijerena.core.network.xtream.ProviderSyncManager.ScheduledWork
 import org.njarasoa.fijerena.core.player.diagnostics.Redact
+import org.njarasoa.fijerena.core.player.network.DohService
+import org.njarasoa.fijerena.core.player.network.SecureDns
 import org.njarasoa.fijerena.core.ui.R
+import org.njarasoa.fijerena.core.ui.components.dohServiceText
 import org.njarasoa.fijerena.core.ui.di.AppContainer
 import org.njarasoa.fijerena.core.ui.utils.UiText
 import java.text.SimpleDateFormat
@@ -51,6 +54,8 @@ internal data class NetworkFacts(
     val vpn: Boolean?,
     val privateDnsActive: Boolean?,
     val privateDnsServer: String?,
+    /** This app's DNS over HTTPS service (This Device), not the system's. */
+    val dohService: DohService,
     val wifiLinkSpeedMbps: Int?,
     val wifiFrequencyMhz: Int?,
     val downstreamKbps: Int?,
@@ -150,6 +155,7 @@ private fun readNetwork(context: Context): NetworkFacts {
         vpn = if (caps?.hasTransport(NetworkCapabilities.TRANSPORT_VPN) == true) true else vpn,
         privateDnsActive = link?.isPrivateDnsActive,
         privateDnsServer = link?.privateDnsServerName,
+        dohService = SecureDns.service,
         wifiLinkSpeedMbps = wifi?.linkSpeed?.takeIf { it > 0 },
         wifiFrequencyMhz = wifi?.frequency?.takeIf { it > 0 },
         downstreamKbps = caps?.linkDownstreamBandwidthKbps?.takeIf { it > 0 },
@@ -210,6 +216,7 @@ internal fun networkRows(facts: NetworkFacts): List<DeviceInfoRow> {
         infoRow(R.string.device_info_metered, yesNo(facts.metered)),
         infoRow(R.string.device_info_vpn, yesNo(facts.vpn)),
         infoRow(R.string.device_info_private_dns, privateDnsValue(facts.privateDnsActive, facts.privateDnsServer)),
+        infoRow(R.string.settings_doh_title, dohServiceText(facts.dohService)),
     ) + wifiRows + infoRow(R.string.device_info_downstream, bandwidthValue(facts.downstreamKbps))
 }
 

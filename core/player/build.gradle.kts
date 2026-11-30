@@ -61,6 +61,8 @@ dependencies {
     api(libs.kotlinx.coroutines.android)
 
     implementation(libs.bundles.networking)
+    // DNS over HTTPS (Settings → This Device): SecureDns.
+    implementation(libs.okhttp.dnsoverhttps)
 
     implementation(libs.androidx.lifecycle.viewmodel.ktx)
     implementation(libs.androidx.core.ktx)

@@ -127,6 +127,8 @@ class FijerenaApplication :
         // A Nerd's custom User-Agent (This Device), before the first call: background work and
         // the first screen may call at once.
         AppSettings(this).applyUserAgent()
+        // DNS over HTTPS (This Device), before the first call for the same reason.
+        AppSettings(this).applyDns()
         // A remote Stop no player screen took (playback with nothing on screen to obey it).
         RemoteStopFallback.start(this)
         // Safe mode (the last launches kept crashing): none of the startup work below, any of which

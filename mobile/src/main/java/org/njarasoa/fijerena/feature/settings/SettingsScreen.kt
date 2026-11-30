@@ -69,6 +69,7 @@ import org.njarasoa.fijerena.core.ui.viewmodels.SettingsUiState
 import org.njarasoa.fijerena.core.ui.viewmodels.SettingsViewModel
 import org.njarasoa.fijerena.core.ui.viewmodels.SettingsViewModelFactory
 import org.njarasoa.fijerena.core.ui.viewmodels.TmdbKeyViewModel
+import org.njarasoa.fijerena.feature.settings.components.DohSettingsRow
 import org.njarasoa.fijerena.feature.settings.components.GuideMaintenanceRow
 import org.njarasoa.fijerena.feature.settings.components.ImportConflictDialog
 import org.njarasoa.fijerena.feature.settings.components.ImportOptionsDialog
@@ -469,6 +470,11 @@ fun MobileSettingsScreen(
                                 label = stringResource(R.string.night_audio_title),
                                 modifier = Modifier.padding(horizontal = Spacing.md),
                                 supportingText = nightAudioDescription(),
+                            )
+                            DohSettingsRow(
+                                service = uiState.dohService,
+                                customUrl = uiState.dohCustomUrl,
+                                onChange = viewModel::updateDoh,
                             )
                             // A Nerd's only: what every call sends as its User-Agent.
                             if (uiState.isNerdMode) {

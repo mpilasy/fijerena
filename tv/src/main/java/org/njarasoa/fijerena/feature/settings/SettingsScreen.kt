@@ -47,6 +47,7 @@ import org.njarasoa.fijerena.core.network.SettingsExportManager
 import org.njarasoa.fijerena.core.network.friendlyErrorMessage
 import org.njarasoa.fijerena.core.network.provider.ParentalList
 import org.njarasoa.fijerena.core.network.provider.ProviderRepository
+import org.njarasoa.fijerena.core.player.network.DohService
 import org.njarasoa.fijerena.core.ui.R
 import org.njarasoa.fijerena.core.ui.components.CinemaText
 import org.njarasoa.fijerena.core.ui.components.GlassPanel
@@ -73,6 +74,8 @@ import org.njarasoa.fijerena.core.ui.viewmodels.SettingsViewModel
 import org.njarasoa.fijerena.core.ui.viewmodels.SettingsViewModelFactory
 import org.njarasoa.fijerena.core.ui.viewmodels.TmdbKeyViewModel
 import org.njarasoa.fijerena.feature.settings.components.*
+import org.njarasoa.fijerena.feature.settings.components.DohPickerPane
+import org.njarasoa.fijerena.feature.settings.components.DohSettingsRow
 import org.njarasoa.fijerena.feature.settings.components.ReminderTimePickerPane
 import org.njarasoa.fijerena.feature.settings.components.ReminderTimeSettingsRow
 import org.njarasoa.fijerena.feature.settings.components.SettingsRow
@@ -290,6 +293,8 @@ fun SettingsScreen(
     var editingProfileId by rememberSaveable { mutableStateOf<String?>(null) }
     // The list whose pane is open, as SettingPicker.PARENTAL_LIST.
     var parentalList by rememberSaveable { mutableStateOf<ParentalList?>(null) }
+    // The dialog to type the Custom DNS over HTTPS address is open (Custom picked in its picker).
+    var dohCustomOpen by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) {
         if (returnFocus.key == null && picker == null) railPane.focusEntry()
     }
@@ -524,6 +529,16 @@ fun SettingsScreen(
                                 ReminderTimePickerPane(
                                     leadMinutes = uiState.reminderLeadMinutes,
                                     onPick = { minutes -> viewModel.updateReminderLeadMinutes(minutes) },
+                                    onBack = closePicker,
+                                )
+                            }
+
+                            SettingPicker.DOH -> {
+                                DohPickerPane(
+                                    service = uiState.dohService,
+                                    onPick = { service ->
+                                        if (service == DohService.CUSTOM) dohCustomOpen = true else viewModel.updateDoh(service)
+                                    },
                                     onBack = closePicker,
                                 )
                             }
@@ -767,6 +782,18 @@ fun SettingsScreen(
                                                                             rowFocusRequester =
                                                                                 returnFocus.requesterFor(
                                                                                     SettingPicker.KEY_INPUT.returnKey,
+                                                                                ),
+                                                                        )
+                                                                        DohSettingsRow(
+                                                                            service = uiState.dohService,
+                                                                            customUrl = uiState.dohCustomUrl,
+                                                                            onOpenPicker = { openPicker(SettingPicker.DOH) },
+                                                                            editingCustom = dohCustomOpen,
+                                                                            onSaveCustom = { viewModel.updateDoh(DohService.CUSTOM, it) },
+                                                                            onCloseCustom = { dohCustomOpen = false },
+                                                                            rowFocusRequester =
+                                                                                returnFocus.requesterFor(
+                                                                                    SettingPicker.DOH.returnKey,
                                                                                 ),
                                                                         )
                                                                         // A Nerd's only: what every call sends as its User-Agent.
@@ -1071,6 +1098,7 @@ enum class SettingPicker(
     WATCH_DELAY("picker:watchDelay"),
     KEY_INPUT("picker:keyInput"),
     REMINDER_TIME("picker:reminderTime"),
+    DOH("picker:doh"),
     LANGUAGE("picker:language"),
     GUIDE_MAINTENANCE("picker:guideMaintenance"),
     TMDB_KEY("picker:tmdbKey"),
