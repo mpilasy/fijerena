@@ -15,10 +15,13 @@ Serves:
                            get_series_categories, get_series, get_series_info, get_short_epg and
                            get_simple_data_table (category_id filters the lists)
   /xmltv.php               the XMLTV guide of the live channels
-  /live/, /movie/, /series/ stream URLs: always HTTP 404. The walks never play anything.
+  /live/, /movie/, /series/ stream URLs: HTTP 404, so the walks never play anything. With
+                           --film-mbps, a /movie/ URL serves bytes (not a playable file) at that
+                           rate instead, for slow-connection checks (Range honoured, 206); with
+                           --film-file too, that file's bytes (a playable film, for a slow playback)
 
 Usage:
-  python3 tools/fake-xtream/server.py [--port 8090]   serve until stopped
+  python3 tools/fake-xtream/server.py [--port 8090] [--film-mbps 30]   serve until stopped
   python3 tools/fake-xtream/server.py --self-test     start on a free port, call every endpoint,
                                                       check the answers, exit 0 (pass) or 1 (fail)
 """
@@ -26,6 +29,7 @@ Usage:
 import argparse
 import base64
 import json
+import os
 import sys
 import threading
 import time
@@ -338,8 +342,55 @@ def api(action, q, host):
     return answers.get(action, lambda: [])()
 
 
+# Set by --film-mbps: /movie/ URLs serve bytes at this many megabits per second (0: 404).
+FILM_MBPS = 0.0
+FILM_SIZE = 2 * 1024 * 1024 * 1024  # what a /movie/ URL claims to hold
+FILM_FILE = None  # set by --film-file: a real file to serve instead of zeros
+FILM_CHUNK = 64 * 1024
+
+
 class Handler(BaseHTTPRequestHandler):
     protocol_version = "HTTP/1.1"
+
+    def send_film(self):
+        """Bytes at FILM_MBPS from the Range start (206) or from 0 (200), until the client stops."""
+        size = os.path.getsize(FILM_FILE) if FILM_FILE else FILM_SIZE
+        start = 0
+        rng = self.headers.get("Range", "")
+        if rng.startswith("bytes="):
+            start = int(rng[6:].split("-")[0] or 0)
+        self.send_response(206 if rng else 200)
+        self.send_header("Content-Type", "video/mp4")
+        self.send_header("Content-Length", str(size - start))
+        if rng:
+            self.send_header("Content-Range", f"bytes {start}-{size - 1}/{size}")
+        self.send_header("Accept-Ranges", "bytes")
+        self.end_headers()
+        if self.command == "HEAD":
+            return
+        zeros = b"\0" * FILM_CHUNK
+        source = open(FILM_FILE, "rb") if FILM_FILE else None
+        if source:
+            source.seek(start)
+        bytes_per_second = FILM_MBPS * 1_000_000 / 8
+        began = time.monotonic()
+        sent = 0
+        try:
+            while start + sent < size:
+                chunk = source.read(FILM_CHUNK) if source else zeros[: size - start - sent]
+                if not chunk:
+                    break
+                self.wfile.write(chunk)
+                sent += len(chunk)
+                ahead = sent / bytes_per_second - (time.monotonic() - began)
+                if ahead > 0:
+                    time.sleep(ahead)
+        except (BrokenPipeError, ConnectionResetError):
+            pass
+        finally:
+            if source:
+                source.close()
+        self.close_connection = True
 
     def send(self, code, body, ctype="application/json"):
         if not isinstance(body, (bytes, str)):
@@ -368,6 +419,8 @@ class Handler(BaseHTTPRequestHandler):
                 self.send(200, xmltv(), "application/xml; charset=utf-8")
             else:
                 self.send(401, "unauthorized", "text/plain")
+        elif FILM_MBPS > 0 and url.path.startswith(f"/movie/{USERNAME}/{PASSWORD}/"):
+            self.send_film()
         else:
             # Stream URLs included: the walks never play anything.
             self.send(404, {"error": "not found"})
@@ -463,7 +516,12 @@ def main():
     parser = argparse.ArgumentParser(description="A fake Xtream panel with fixed data.")
     parser.add_argument("--port", type=int, default=8090)
     parser.add_argument("--self-test", action="store_true", help="check every endpoint, then exit")
+    parser.add_argument("--film-mbps", type=float, default=0, help="serve /movie/ URLs as bytes at this rate (slow-connection checks)")
+    parser.add_argument("--film-file", help="with --film-mbps: serve this file's bytes (a playable film)")
     args = parser.parse_args()
+    global FILM_MBPS, FILM_FILE
+    FILM_MBPS = args.film_mbps
+    FILM_FILE = args.film_file
     if args.self_test:
         sys.exit(self_test())
     print(f"Fake Xtream panel on :{args.port} (login {USERNAME}/{PASSWORD})", flush=True)
