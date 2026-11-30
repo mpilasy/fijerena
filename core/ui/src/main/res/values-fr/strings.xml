@@ -1906,6 +1906,9 @@
     <string name="speed_test_details_format">Seconde la plus lente %1$s · la plus rapide %2$s · premier octet après %3$d ms · %4$d Mo en %5$s s</string>
     <string name="speed_test_failed">Le test n’a pas pu joindre Cloudflare.</string>
     <string name="speed_test_stop">Arrêter</string>
+    <string name="player_stats_decoder">Décodeur</string>
+    <string name="player_stats_decoder_hardware_format">%1$s · matériel</string>
+    <string name="player_stats_decoder_software_format">%1$s · logiciel</string>
     <string name="player_stats_keeping_up">Suit le rythme</string>
     <string name="speed_enough_4k">4K</string>
     <string name="speed_enough_hd">HD</string>

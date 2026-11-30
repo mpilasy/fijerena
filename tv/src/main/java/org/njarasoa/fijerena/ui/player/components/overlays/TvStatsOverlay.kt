@@ -55,6 +55,7 @@ import org.njarasoa.fijerena.core.player.display.refreshRatesText
 import org.njarasoa.fijerena.core.player.model.PlaybackState
 import org.njarasoa.fijerena.core.player.model.PlayerMetadata
 import org.njarasoa.fijerena.core.player.model.SlowConnection
+import org.njarasoa.fijerena.core.player.model.decoderLabel
 import org.njarasoa.fijerena.core.player.model.formatBitrate
 import org.njarasoa.fijerena.core.player.model.formatTime
 import org.njarasoa.fijerena.core.player.service.StreamingPlaybackService
@@ -84,11 +85,13 @@ data class StatsSnapshot(
     val videoResolution: String,
     val videoFrameRate: String,
     val videoBitrate: String,
+    val videoDecoder: String?,
     val audioCodec: String,
     val audioSampleRate: String,
     val audioChannels: String,
     val audioBitrate: String,
     val audioOutput: String,
+    val audioDecoder: String?,
     val nightAudioGain: String?,
     val position: Long,
     val bufferedPosition: Long,
@@ -122,6 +125,8 @@ fun TvStatsOverlay(
     val vodTypeText = stringResource(R.string.player_stream_type_vod)
     val pcmOutputText = stringResource(R.string.player_stats_output_pcm)
     val passthroughOutputFormat = stringResource(R.string.player_stats_output_passthrough_format)
+    val hardwareFormat = stringResource(R.string.player_stats_decoder_hardware_format)
+    val softwareFormat = stringResource(R.string.player_stats_decoder_software_format)
     val healthyText = stringResource(R.string.player_stats_health_healthy)
     val degradedFormat = stringResource(R.string.player_stats_health_degraded_format)
     val unstableFormat = stringResource(R.string.player_stats_health_unstable_format)
@@ -133,11 +138,13 @@ fun TvStatsOverlay(
                 videoResolution = naText,
                 videoFrameRate = naText,
                 videoBitrate = naText,
+                videoDecoder = null,
                 audioCodec = naText,
                 audioSampleRate = naText,
                 audioChannels = naText,
                 audioBitrate = naText,
                 audioOutput = naText,
+                audioDecoder = null,
                 nightAudioGain = null,
                 position = 0L,
                 bufferedPosition = 0L,
@@ -332,6 +339,14 @@ fun TvStatsOverlay(
                     videoResolution = curVideoResolution,
                     videoFrameRate = curVideoFrameRate,
                     videoBitrate = curVideoBitrate,
+                    videoDecoder =
+                        StreamingPlaybackService.getInstance()?.videoDecoder?.value?.let {
+                            decoderLabel(
+                                it,
+                                hardwareFormat,
+                                softwareFormat,
+                            )
+                        },
                     audioCodec = curAudioCodec,
                     audioSampleRate = curAudioSampleRate,
                     audioChannels = curAudioChannels,
@@ -340,6 +355,14 @@ fun TvStatsOverlay(
                         StreamingPlaybackService.getInstance()?.audioOutputEncoding?.value?.let {
                             audioOutputLabel(it, pcmOutputText, passthroughOutputFormat)
                         } ?: naText,
+                    audioDecoder =
+                        StreamingPlaybackService.getInstance()?.audioDecoder?.value?.let {
+                            decoderLabel(
+                                it,
+                                hardwareFormat,
+                                softwareFormat,
+                            )
+                        },
                     nightAudioGain = StreamingPlaybackService.getInstance()?.nightAudioGainDb()?.let(::nightAudioGainLabel),
                     position = curPosition,
                     bufferedPosition = curBufferedPosition,
@@ -435,6 +458,7 @@ fun TvStatsOverlay(
                         ) {
                             SectionHeader(stringResource(R.string.player_stats_video))
                             CompactStatRow(stringResource(R.string.player_stats_codec), stats.videoCodec)
+                            stats.videoDecoder?.let { StatNameRow(stringResource(R.string.player_stats_decoder), it, maxLines = 3) }
                             CompactStatRow(stringResource(R.string.player_stats_res), stats.videoResolution)
                             CompactStatRow(stringResource(R.string.player_stats_fps), stats.videoFrameRate)
                             StatNameRow(
@@ -452,6 +476,7 @@ fun TvStatsOverlay(
 
                             SectionHeader(stringResource(R.string.player_stats_audio))
                             CompactStatRow(stringResource(R.string.player_stats_codec), stats.audioCodec)
+                            stats.audioDecoder?.let { StatNameRow(stringResource(R.string.player_stats_decoder), it, maxLines = 3) }
                             CompactStatRow(stringResource(R.string.player_stats_rate), stats.audioSampleRate)
                             CompactStatRow(stringResource(R.string.player_stats_ch), stats.audioChannels)
                             CompactStatRow(stringResource(R.string.player_stats_bitrate), stats.audioBitrate)
@@ -727,11 +752,15 @@ private fun rememberDisplayModes(): DisplayModes? {
     return modes
 }
 
-/** A label and a long value (a provider's raw name, the display modes): the label keeps its width, the value wraps to two lines. */
+/**
+ * A label and a long value (a provider's raw name, the display modes): the label keeps its width,
+ * the value wraps to [maxLines] lines (a decoder's name and kind need three in a half-width column).
+ */
 @Composable
 private fun StatNameRow(
     label: String,
     value: String,
+    maxLines: Int = 2,
 ) {
     Row(
         modifier = Modifier.fillMaxWidth(),
@@ -742,7 +771,7 @@ private fun StatNameRow(
             text = value,
             role = TextRole.Label,
             emphasis = true,
-            maxLines = 2,
+            maxLines = maxLines,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f),
         )

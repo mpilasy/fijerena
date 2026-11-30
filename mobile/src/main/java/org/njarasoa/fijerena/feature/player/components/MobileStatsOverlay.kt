@@ -42,6 +42,7 @@ import org.njarasoa.fijerena.core.player.audio.nightAudioGainLabel
 import org.njarasoa.fijerena.core.player.model.PlaybackState
 import org.njarasoa.fijerena.core.player.model.PlayerMetadata
 import org.njarasoa.fijerena.core.player.model.SlowConnection
+import org.njarasoa.fijerena.core.player.model.decoderLabel
 import org.njarasoa.fijerena.core.player.model.formatBitrate
 import org.njarasoa.fijerena.core.player.model.formatTime
 import org.njarasoa.fijerena.core.player.service.StreamingPlaybackService
@@ -104,6 +105,10 @@ fun MobileStatsOverlay(
     var audioChannels by remember { mutableStateOf(naText) }
     var audioBitrate by remember { mutableStateOf(naText) }
     var audioOutput by remember { mutableStateOf(naText) }
+    var videoDecoder by remember { mutableStateOf<String?>(null) }
+    var audioDecoder by remember { mutableStateOf<String?>(null) }
+    val hardwareFormat = stringResource(R.string.player_stats_decoder_hardware_format)
+    val softwareFormat = stringResource(R.string.player_stats_decoder_software_format)
     var nightAudioGain by remember { mutableStateOf<String?>(null) }
 
     var position by remember { mutableStateOf(0L) }
@@ -169,6 +174,10 @@ fun MobileStatsOverlay(
                 val newOutput =
                     service.audioOutputEncoding.value?.let { audioOutputLabel(it, pcmOutputText, passthroughOutputFormat) } ?: naText
                 if (newOutput != audioOutput) audioOutput = newOutput
+                val newVideoDecoder = service.videoDecoder.value?.let { decoderLabel(it, hardwareFormat, softwareFormat) }
+                if (newVideoDecoder != videoDecoder) videoDecoder = newVideoDecoder
+                val newAudioDecoder = service.audioDecoder.value?.let { decoderLabel(it, hardwareFormat, softwareFormat) }
+                if (newAudioDecoder != audioDecoder) audioDecoder = newAudioDecoder
                 val newGain = service.nightAudioGainDb()?.let(::nightAudioGainLabel)
                 if (newGain != nightAudioGain) nightAudioGain = newGain
             }
@@ -384,12 +393,14 @@ fun MobileStatsOverlay(
 
                 SectionHeader(stringResource(R.string.player_stats_video))
                 StatRow(stringResource(R.string.player_stats_codec), videoCodec)
+                videoDecoder?.let { StatRow(stringResource(R.string.player_stats_decoder), it) }
                 StatRow(stringResource(R.string.player_stats_resolution), videoResolution)
                 StatRow(stringResource(R.string.player_stats_frame_rate), videoFrameRate)
                 StatRow(stringResource(R.string.player_stats_bitrate), videoBitrate)
 
                 SectionHeader(stringResource(R.string.player_stats_audio))
                 StatRow(stringResource(R.string.player_stats_codec), audioCodec)
+                audioDecoder?.let { StatRow(stringResource(R.string.player_stats_decoder), it) }
                 StatRow(stringResource(R.string.player_stats_sample_rate), audioSampleRate)
                 StatRow(stringResource(R.string.player_stats_channels), audioChannels)
                 StatRow(stringResource(R.string.player_stats_bitrate), audioBitrate)

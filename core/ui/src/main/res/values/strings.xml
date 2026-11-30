@@ -1900,6 +1900,9 @@
     <string name="speed_test_details_format">Slowest second %1$s · fastest second %2$s · first byte after %3$d ms · %4$d MB in %5$s s</string>
     <string name="speed_test_failed">The test could not reach Cloudflare.</string>
     <string name="speed_test_stop">Stop</string>
+    <string name="player_stats_decoder">Decoder</string>
+    <string name="player_stats_decoder_hardware_format">%1$s · hardware</string>
+    <string name="player_stats_decoder_software_format">%1$s · software</string>
     <string name="player_stats_keeping_up">Keeping up</string>
     <string name="speed_enough_4k">4K</string>
     <string name="speed_enough_hd">HD</string>

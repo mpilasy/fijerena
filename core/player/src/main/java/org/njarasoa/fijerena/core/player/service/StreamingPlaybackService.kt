@@ -60,6 +60,7 @@ import org.njarasoa.fijerena.core.player.diagnostics.Redact
 import org.njarasoa.fijerena.core.player.display.ContentFrameRate
 import org.njarasoa.fijerena.core.player.display.RenderedFrameRate
 import org.njarasoa.fijerena.core.player.model.BufferingInfo
+import org.njarasoa.fijerena.core.player.model.DecoderInfo
 import org.njarasoa.fijerena.core.player.model.EngineStream
 import org.njarasoa.fijerena.core.player.model.NowPlayingSnapshot
 import org.njarasoa.fijerena.core.player.model.PlaybackState
@@ -240,6 +241,13 @@ class StreamingPlaybackService : MediaSessionService() {
     // The encoding of the audio output now, for Stats: PCM or a bitstream. Null before the first track.
     private val _audioOutputEncoding = MutableStateFlow<Int?>(null)
     val audioOutputEncoding: StateFlow<Int?> = _audioOutputEncoding.asStateFlow()
+
+    // The decoders the player opened for this stream, for Stats: name, and hardware or software.
+    // The audio one stays null while a bitstream passes through to the receiver undecoded.
+    private val _videoDecoder = MutableStateFlow<DecoderInfo?>(null)
+    val videoDecoder: StateFlow<DecoderInfo?> = _videoDecoder.asStateFlow()
+    private val _audioDecoder = MutableStateFlow<DecoderInfo?>(null)
+    val audioDecoder: StateFlow<DecoderInfo?> = _audioDecoder.asStateFlow()
 
     private val _isRecycling = kotlinx.coroutines.flow.MutableStateFlow(false)
     val isRecyclingFlow: kotlinx.coroutines.flow.StateFlow<Boolean> = _isRecycling.asStateFlow()
@@ -788,6 +796,40 @@ class StreamingPlaybackService : MediaSessionService() {
                     audioTrackConfig: AudioSink.AudioTrackConfig,
                 ) {
                     _audioOutputEncoding.value = audioTrackConfig.encoding
+                }
+
+                override fun onVideoDecoderInitialized(
+                    eventTime: AnalyticsListener.EventTime,
+                    decoderName: String,
+                    initializedTimestampMs: Long,
+                    initializationDurationMs: Long,
+                ) {
+                    _videoDecoder.value = DecoderInfo.of(decoderName)
+                }
+
+                override fun onAudioDecoderInitialized(
+                    eventTime: AnalyticsListener.EventTime,
+                    decoderName: String,
+                    initializedTimestampMs: Long,
+                    initializationDurationMs: Long,
+                ) {
+                    _audioDecoder.value = DecoderInfo.of(decoderName)
+                }
+
+                // Cleared when released, not at each new stream: a decoder can stay open across a
+                // channel change, and then no new one is reported.
+                override fun onVideoDecoderReleased(
+                    eventTime: AnalyticsListener.EventTime,
+                    decoderName: String,
+                ) {
+                    if (_videoDecoder.value?.name == decoderName) _videoDecoder.value = null
+                }
+
+                override fun onAudioDecoderReleased(
+                    eventTime: AnalyticsListener.EventTime,
+                    decoderName: String,
+                ) {
+                    if (_audioDecoder.value?.name == decoderName) _audioDecoder.value = null
                 }
 
                 // The video output, in release builds too: a Live TV preview on a Shield once got
