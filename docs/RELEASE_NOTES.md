@@ -1,5 +1,9 @@
 # Release Notes
 
+## Unreleased
+
+- **The guide takes much less space:** each guide refresh left the old programmes in the guide's search index, so it only grew. On a Shield the guide used 1.83 GB of storage; after the first refresh with this version it uses 246 MB. That first refresh gives the space back in small steps, and the steps wait while something plays, so playback is not slowed. TV and phone.
+
 ## Version: 0.9.20261130193853
 
 - **Stats for Nerds no longer contradicts itself on a slow stream:** Speed now shows what arrives now, the same figure as under "Buffering…". Before, Speed and Bandwidth both showed the player's estimate, which only changes when a transfer ends, so they stayed above what the stream needs while it starved. The video bitrate is no longer guessed from that estimate; it shows "Unknown" when the stream does not say. A restart of the same stream (a retry or a recovery) now keeps "Keeping up: No" and the slow-connection banner, instead of clearing them. TV and phone.

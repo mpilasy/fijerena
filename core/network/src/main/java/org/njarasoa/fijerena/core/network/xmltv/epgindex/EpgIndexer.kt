@@ -841,6 +841,14 @@ class EpgIndexer private constructor(
             waitedMs += pause.await(onWaiting)
             if (!writeMutex.withLock { withBatchCache(sdb) { IncrementalFts.mergeStep(sdb) } }) break
         }
+        // The merge steps leave several segments, and an FTS4 segment keeps the entries of removed
+        // programmes until a merge into one segment drops them. Each refresh removes and adds a whole
+        // source, so without this the index only grew: on darcy 1,662 MB of index for 86 MB of text
+        // (1,834 MB of database, 242 MB after one 'optimize' and a vacuum). The caller's incremental
+        // vacuum then gives the freed pages back. Before clear(): a stop here repeats it at the next
+        // start, which does no harm.
+        waitedMs += pause.await(onWaiting)
+        writeMutex.withLock { withBatchCache(sdb) { optimizeFts(sdb) } }
         writeMutex.withLock { IncrementalFts.clear(sdb) }
         return waitedMs
     }
@@ -1206,14 +1214,34 @@ class EpgIndexer private constructor(
         }
 
     /**
-     * Reclaims the free pages that deletes leave. Takes [writeMutex] itself, so callers outside
-     * this class use this and not [incrementalVacuumLocked]: its `PRAGMA wal_checkpoint(TRUNCATE)`
-     * needs exclusive access.
+     * Reclaims the free pages that deletes leave, after a refresh. Takes [writeMutex] for each step
+     * itself, so callers outside this class use this and not [incrementalVacuumLocked]: its
+     * `PRAGMA wal_checkpoint(TRUNCATE)` needs exclusive access. Waits for [pause] between steps and
+     * holds no lock while it waits: the first refresh after the index merge fix frees 1.7 GB on
+     * darcy (11 minutes of steps), and a stream started then meets at most one 2 MB step.
      */
-    suspend fun incrementalVacuum() =
+    suspend fun incrementalVacuum(pause: PlaybackPause = PlaybackPause({ isMediaPlaying(context) })) =
         withContext(Dispatchers.IO) {
-            writeMutex.withLock {
-                incrementalVacuumLocked()
+            try {
+                val sdb = EpgIndexDatabase.getInstance(context).openHelper.writableDatabase
+                var remaining = writeMutex.withLock { freelistCount(sdb) }
+                val started = remaining
+                var progressing = true
+                while (remaining > 0 && progressing) {
+                    pause.await()
+                    val left = writeMutex.withLock { vacuumStep(sdb, remaining) }
+                    progressing = left < remaining
+                    remaining = left
+                }
+                if (started > 0) {
+                    Log.i(TAG, "Incremental vacuum reclaimed ${started - remaining} of $started free pages")
+                }
+                // See incrementalVacuumLocked(): the WAL shrinks only at a TRUNCATE checkpoint.
+                writeMutex.withLock { sdb.execPragma("PRAGMA wal_checkpoint(TRUNCATE)") }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.w(TAG, "Incremental vacuum failed: ${e.message}", e)
             }
         }
 
@@ -1227,17 +1255,7 @@ class EpgIndexer private constructor(
             // between batches and keep each transaction small.
             var progressing = true
             while (remaining > 0 && progressing) {
-                sdb.execPragma("PRAGMA incremental_vacuum($VACUUM_CHUNK_PAGES)")
-                var left = freelistCount(sdb)
-                if (left >= remaining) {
-                    // A batch that frees nothing is usually not the end of the freelist: in WAL mode
-                    // moved pages leave the file only at a checkpoint, and when the log reaches
-                    // journal_size_limit with a reader on it, the vacuum stops. Force a checkpoint
-                    // and retry (on a Shield: 43 MB left instead of 1.3 GB).
-                    sdb.execPragma("PRAGMA wal_checkpoint(TRUNCATE)")
-                    sdb.execPragma("PRAGMA incremental_vacuum($VACUUM_CHUNK_PAGES)")
-                    left = freelistCount(sdb)
-                }
+                val left = vacuumStep(sdb, remaining)
                 progressing = left < remaining
                 remaining = left
             }
@@ -1273,6 +1291,25 @@ class EpgIndexer private constructor(
      */
     private fun optimizeFts(sdb: SupportSQLiteDatabase) {
         sdb.execSQL("INSERT INTO epg_programme_fts(epg_programme_fts) VALUES('optimize')")
+    }
+
+    /** One step of [VACUUM_CHUNK_PAGES] free pages; returns the free pages left. Under [writeMutex]. */
+    private fun vacuumStep(
+        sdb: SupportSQLiteDatabase,
+        remaining: Long,
+    ): Long {
+        sdb.execPragma("PRAGMA incremental_vacuum($VACUUM_CHUNK_PAGES)")
+        var left = freelistCount(sdb)
+        if (left >= remaining) {
+            // A batch that frees nothing is usually not the end of the freelist: in WAL mode
+            // moved pages leave the file only at a checkpoint, and when the log reaches
+            // journal_size_limit with a reader on it, the vacuum stops. Force a checkpoint
+            // and retry (on a Shield: 43 MB left instead of 1.3 GB).
+            sdb.execPragma("PRAGMA wal_checkpoint(TRUNCATE)")
+            sdb.execPragma("PRAGMA incremental_vacuum($VACUUM_CHUNK_PAGES)")
+            left = freelistCount(sdb)
+        }
+        return left
     }
 
     private fun freelistCount(sdb: SupportSQLiteDatabase): Long = pragmaLong(sdb, "PRAGMA freelist_count")

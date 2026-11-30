@@ -107,6 +107,32 @@ class IncrementalFtsTest {
         }
 
     @Test
+    fun `refreshes leave the search index in one segment, without the removed programmes`() =
+        runBlocking {
+            live(1, "Start" to "first guide")
+            indexer.rebuildFtsAndUpdateState()
+            // Each refresh removes the source's entries and adds new ones; without a full merge at
+            // the end the segments, and the removed entries in them, piled up (darcy: 41 segments,
+            // 1,662 MB of index for 86 MB of text).
+            repeat(5) { round ->
+                staged(1, "Round$round" to "guide $round", "Extra$round" to "more $round")
+                indexer.beginBulkIngestion(useStaging = true)
+                indexer.swapAndIndexIncrementally(listOf(1L), noPlayback, onWaiting = {}, onSwapped = {})
+                indexer.endBulkIngestion(useStaging = true)
+            }
+
+            val segments =
+                sdb.query("SELECT COUNT(*) FROM epg_programme_fts_segdir").use {
+                    it.moveToFirst()
+                    it.getLong(0)
+                }
+            assertEquals(1L, segments)
+            assertEquals(listOf(1L), found("Round4"))
+            assertEquals(emptyList<Long>(), found("Round3"))
+            integrityCheck()
+        }
+
+    @Test
     fun `a run killed after its swap continues from where it stopped`() =
         runBlocking {
             live(1, "Oldtitle" to "first guide")
