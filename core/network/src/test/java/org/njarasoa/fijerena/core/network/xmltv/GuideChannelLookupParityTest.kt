@@ -216,6 +216,26 @@ class GuideChannelLookupParityTest {
     }
 
     @Test
+    fun realNamesMatchByTheContainsRule() {
+        insert(
+            EpgChannelEntity("ESPN.us", "US: ESPN HD", sourceId = 1),
+            EpgChannelEntity("prime.hu", "ONE: PRIME ᴿᴬᵂ", sourceId = 1),
+            EpgChannelEntity("SkySports10.uk", "UK: Sky Sports 10 HD", sourceId = 1),
+            EpgChannelEntity("CRTV.cm", "FR: CRTV NEWS HD", sourceId = 1),
+            EpgChannelEntity("Skai.gr", "GR: ΣΚΑΪ HD", sourceId = 1),
+        )
+        val items =
+            listOf(
+                item("1", "ENDED | THE GOLICS | Mon 30 Nov 10:00 EST (US) | 8K EXCLUSIVE | US: ESPN+ PPV 1"),
+                item("2", "PRIME: ABC BALTIMORE NEWS (WMAR) ᴿᴬᵂ"),
+                item("3", "Sky Sports 1"),
+                item("4", "CAM: CRTV"),
+                item("5", "ΣΚΑΪ"),
+            )
+        assertEquals(mapOf("4" to "CRTV.cm", "5" to "Skai.gr"), assertParity(listOf(1L), items))
+    }
+
+    @Test
     fun theSwapKeepsTheMatchKeys() {
         runBlocking {
             val dao = db.epgIndexDao()
@@ -290,15 +310,11 @@ private class OldGuideChannelMaps(
             val normalizedEpgId = ChannelNameNormalizer.normalize(epgChannelId)
             if (normalizedEpgId.isNotEmpty()) byNormalized[normalizedEpgId]?.let { return it }
         }
+        // Level 6 with the contains rule of the guide data plan, Phase 3 (the old maps had a plain
+        // contains): the parity is for the lookups, not for that rule.
         if (normalizedItemName.length >= 4) {
-            val itemLen = normalizedItemName.length
             for (i in normalizedNames.indices) {
-                val norm = normalizedNames[i]
-                if (itemLen >= norm.length) {
-                    if (normalizedItemName.contains(norm)) return normalizedIds[i]
-                } else {
-                    if (norm.contains(normalizedItemName)) return normalizedIds[i]
-                }
+                if (ChannelNameNormalizer.holds(normalizedItemName, normalizedNames[i])) return normalizedIds[i]
             }
         }
         return null

@@ -4,6 +4,7 @@ import android.content.ContentValues
 import android.content.Context
 import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
+import org.njarasoa.fijerena.core.network.xmltv.ChannelNameNormalizer
 
 /** A channel found in the index: its source, its place in the source's list, its stream id. */
 internal data class IndexedChannel(
@@ -179,7 +180,8 @@ internal class ChannelIndexDatabase(
 
     /**
      * The first channel of [providerId] whose normalized name (4 letters or more) holds [normalized]
-     * or is held in it, the shorter one in the longer: EpgChannelMatcher's level 5.
+     * or is held in it, the shorter one in the longer, as [ChannelNameNormalizer.holds] allows:
+     * EpgChannelMatcher's level 5.
      */
     fun firstContaining(
         normalized: String,
@@ -187,9 +189,17 @@ internal class ChannelIndexDatabase(
     ): IndexedChannel? =
         readableDatabase
             .rawQuery(
-                "SELECT ord, stream_id FROM channel_key WHERE kind = ${ChannelKeyKind.NORM} AND provider_id = ?2 " +
+                "SELECT ord, stream_id, key FROM channel_key WHERE kind = ${ChannelKeyKind.NORM} AND provider_id = ?2 " +
                     "AND length(key) >= 4 AND ((length(?1) >= length(key) AND instr(?1, key) > 0) " +
-                    "OR (length(?1) < length(key) AND instr(key, ?1) > 0)) ORDER BY ord LIMIT 1",
+                    "OR (length(?1) < length(key) AND instr(key, ?1) > 0)) ORDER BY ord",
                 arrayOf(normalized, providerId.toString()),
-            ).use { if (it.moveToFirst()) IndexedChannel(providerId, it.getInt(0), it.getInt(1)) else null }
+            ).use { c ->
+                var found: IndexedChannel? = null
+                while (found == null && c.moveToNext()) {
+                    if (ChannelNameNormalizer.holds(normalized, c.getString(2))) {
+                        found = IndexedChannel(providerId, c.getInt(0), c.getInt(1))
+                    }
+                }
+                found
+            }
 }

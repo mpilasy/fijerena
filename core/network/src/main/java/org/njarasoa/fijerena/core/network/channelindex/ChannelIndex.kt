@@ -31,7 +31,8 @@ object ChannelIndex {
 
     // Raise when channelKeys changes, so the keys are built again also within one app version.
     // Keys of other rules are never used: they could find other channels.
-    private const val KEY_RULES = 1
+    // 2: ChannelNameNormalizer keeps the letters and digits of every script, without accents.
+    private const val KEY_RULES = 2
 
     @Volatile private var database: ChannelIndexDatabase? = null
     private val lock = Mutex()

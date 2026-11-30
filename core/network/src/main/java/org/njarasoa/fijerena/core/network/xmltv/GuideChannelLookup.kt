@@ -14,8 +14,9 @@ import org.njarasoa.fijerena.core.player.domain.MediaItem
  * 4. the item's normalised name ([ChannelNameNormalizer]) against the normalised names; when the
  *    item's normalised name is empty, the match stops here, with no guide channel;
  * 5. the item's normalised guide id against the normalised names;
- * 6. a normalised name of 4 characters or more that holds the item's normalised name (4 or more),
- *    or is held in it.
+ * 6. a normalised name that holds the item's normalised name, or is held in it, as
+ *    [ChannelNameNormalizer.holds] allows (4 characters or more, the same digits, not a short name
+ *    in a long one).
  *
  * When several guide channels of [sourceIds] have the same key, the order (source id, row id)
  * decides: levels 2 to 5 take the last channel and level 6 the first, as the in-memory maps that
@@ -85,14 +86,14 @@ internal object GuideChannelLookup {
         // 6. A normalised name that holds the other one.
         val containing = open(asked).filter { it.normalized.length >= CONTAINS_MIN_LENGTH }
         if (containing.size <= perItemContainsMax) {
-            for (a in containing) a.match = dao.findFirstContaining(a.normalized, sourceIds)
+            for (a in containing) {
+                val rows = dao.findContaining(a.normalized, sourceIds)
+                a.match = rows.firstOrNull { ChannelNameNormalizer.holds(a.normalized, it.matchKey) }?.xmltvId
+            }
         } else {
             val candidates = dao.getContainsCandidates(sourceIds)
             for (a in containing) {
-                a.match =
-                    candidates
-                        .firstOrNull { c -> a.normalized.contains(c.matchKey) || c.matchKey.contains(a.normalized) }
-                        ?.xmltvId
+                a.match = candidates.firstOrNull { c -> ChannelNameNormalizer.holds(a.normalized, c.matchKey) }?.xmltvId
             }
         }
         return asked.map { it.match }

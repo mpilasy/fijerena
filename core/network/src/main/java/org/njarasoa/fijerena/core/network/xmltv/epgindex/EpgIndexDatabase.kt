@@ -19,7 +19,7 @@ import io.requery.android.database.sqlite.RequerySQLiteOpenHelperFactory
         EpgProgrammeFts::class,
         EpgIndexMetadata::class,
     ],
-    version = 19,
+    version = 20,
     exportSchema = false,
 )
 abstract class EpgIndexDatabase : RoomDatabase() {
@@ -112,6 +112,19 @@ abstract class EpgIndexDatabase : RoomDatabase() {
                 }
             }
 
+        /**
+         * Writes the match keys of each guide channel again for the new `ChannelNameNormalizer`
+         * rules (letters and digits of every script, no accents), and keeps the guide: no source
+         * downloads again. The staging table gets them too, for a staged refresh that stopped
+         * before its swap. See the guide data plan, Phase 3.
+         */
+        internal val MIGRATION_19_20 =
+            object : Migration(19, 20) {
+                override fun migrate(db: SupportSQLiteDatabase) {
+                    for (table in listOf("epg_channel", "epg_channel_staging")) fillMatchKeys(db, table)
+                }
+            }
+
         private const val FILL_PAGE_ROWS = 5_000
 
         /** Writes the match keys of every row of [table], one page of rows (in rowid order) at a time. */
@@ -151,7 +164,7 @@ abstract class EpgIndexDatabase : RoomDatabase() {
                     DB_NAME,
                 ).openHelperFactory(CreationPragmaFactory(RequerySQLiteOpenHelperFactory()))
                 .setJournalMode(RoomDatabase.JournalMode.WRITE_AHEAD_LOGGING)
-                .addMigrations(MIGRATION_17_18, MIGRATION_18_19)
+                .addMigrations(MIGRATION_17_18, MIGRATION_18_19, MIGRATION_19_20)
                 .fallbackToDestructiveMigration(true)
                 .addCallback(
                     object : RoomDatabase.Callback() {

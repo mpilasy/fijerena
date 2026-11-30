@@ -220,9 +220,9 @@ ignored.
 ---
 
 ## 2. EPG Index Database (`epg_index.db`)
-**Version:** 19
+**Version:** 20
 
-Indexed Electronic Program Guide data from XMLTV sources. Utilizes FTS4 for fast schedule searching. This database is considered transient and may be cleared during schema updates: `fallbackToDestructiveMigration(true)` rebuilds it empty for any version jump without a migration, and it re-syncs from the configured XMLTV sources on the next run (unlike `xtream_v2.db`, it holds no durable user data). Two migrations are registered, and both keep the guide: 17 → 18 drops four `epg_programme` indexes that no query used; 18 → 19 adds the match keys of each guide channel (`xmltv_id_lower`, `name_normalized`) to `epg_channel` and `epg_channel_staging`, calculates them for the rows already there, and adds their two indexes to `epg_channel`. v17 added `source_id` indices to both staging tables. Each rebuild of the search index first deletes the programmes that ended more than 8 days ago (`EpgIndexer.KEEP_ENDED_SECONDS`), then merges the FTS index into one segment (`optimize`).
+Indexed Electronic Program Guide data from XMLTV sources. Utilizes FTS4 for fast schedule searching. This database is considered transient and may be cleared during schema updates: `fallbackToDestructiveMigration(true)` rebuilds it empty for any version jump without a migration, and it re-syncs from the configured XMLTV sources on the next run (unlike `xtream_v2.db`, it holds no durable user data). Three migrations are registered, and all keep the guide: 17 → 18 drops four `epg_programme` indexes that no query used; 18 → 19 adds the match keys of each guide channel (`xmltv_id_lower`, `name_normalized`) to `epg_channel` and `epg_channel_staging`, calculates them for the rows already there, and adds their two indexes to `epg_channel`; 19 → 20 writes the match keys of every row of both tables again for the new `ChannelNameNormalizer` rules (letters and digits of every script, no accents), 5,000 rows at a time, with no change to a column. v17 added `source_id` indices to both staging tables. Each rebuild of the search index first deletes the programmes that ended more than 8 days ago (`EpgIndexer.KEEP_ENDED_SECONDS`), then merges the FTS index into one segment (`optimize`).
 
 Opened through Requery's SQLite, in WAL mode. Its PRAGMAs, page size and space reclaim are in
 `docs/EPG_INDEX_STORAGE.md`; how the staging tables and the swap are used is in `docs/EPG_GUIDE.md` →
@@ -236,7 +236,7 @@ Opened through Requery's SQLite, in WAL mode. Its PRAGMAs, page size and space r
 | `display_name` | TEXT | Channel name |
 | `icon_url` | TEXT | URL to channel logo |
 | `xmltv_id_lower` | TEXT | `xmltv_id` in lower case (Kotlin `lowercase()`, so letters such as Ä too, which SQLite's `lower()` and `NOCASE` leave). Written when the guide is indexed (added v19) |
-| `name_normalized` | TEXT | `display_name` through `ChannelNameNormalizer` (no language prefix, quality word, country code or superscript; `a-z0-9` only; can be empty). Written when the guide is indexed (added v19). A change to the normaliser needs a migration that writes it again |
+| `name_normalized` | TEXT | `display_name` through `ChannelNameNormalizer` (no language prefix, quality word, country code, superscript or accent; NFKC, lower case, then the letters and digits of every script, `\p{L}` and `\p{N}`; can be empty). Written when the guide is indexed (added v19; the v20 rules since 19 → 20). A change to the normaliser needs a migration that writes it again, and a new channel index key rule (§7) |
 
 **Indices:** `idx_channel_source` on `(source_id)`; `idx_channel_id_lower` on `(xmltv_id_lower)` and `idx_channel_name_norm` on `(name_normalized, display_name)` (added v19). The last two serve the guide channel match (`GuideChannelLookup`: the TV Guide, now playing, Search the guide): each level is one lookup for the channels asked for, not a read of every guide channel. When several guide channels have the same key, the order `(source_id, rowid)` decides, as the in-memory maps before v19 did. The contains level scans `idx_channel_name_norm` (narrower than the table).
 
@@ -866,10 +866,12 @@ depend on the profile and are read from `xtream_streams` and `xtream_categories`
 | Column | Type | Description |
 |---|---|---|
 | `provider_id` | INTEGER PRIMARY KEY | The source |
-| `signature` | TEXT | What the keys were built for: `<key rules>:<app version code>:<last catalogue sync>:<live channel count>` |
+| `signature` | TEXT | What the keys were built for: `<key rules>:<app version code>:<last catalogue sync>:<live channel count>`. Key rules 2 (guide data plan, Phase 3): the normalized name of the new `ChannelNameNormalizer` rules |
 
 A source's keys are built again after its catalogue sync (`ChannelIndex.refreshAfterSync`) and when
-its signature changes; keys of the same key rules stay in use meanwhile. A source with no keys is
+its signature changes; keys of the same key rules stay in use meanwhile. Keys of other key rules
+(`ChannelIndex.KEY_RULES`, raised when `channelKeys` or the normaliser changes) are never used: the
+source is matched the old way until its keys are built again in the background. A source with no keys is
 matched the old way until its keys are built in the background. The keys of a deleted source go on
 the next match (`ChannelIndex.prune`).
 

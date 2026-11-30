@@ -26,7 +26,8 @@ data class EpgChannelEntity(
     @ColumnInfo(name = "source_id")
     val sourceId: Long = 0,
     // The match keys. They are written with the channel when the guide is indexed (and by
-    // MIGRATION_18_19 for older rows), so a match does not normalise each guide channel again.
+    // MIGRATION_18_19 and MIGRATION_19_20 for older rows), so a match does not normalise each guide
+    // channel again.
     @ColumnInfo(name = "xmltv_id_lower", defaultValue = "")
     val xmltvIdLower: String = xmltvId.lowercase(),
     @ColumnInfo(name = "name_normalized", defaultValue = "")

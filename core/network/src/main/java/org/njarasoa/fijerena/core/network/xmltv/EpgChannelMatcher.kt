@@ -128,18 +128,12 @@ class EpgChannelMatcher(
     ): EpgBrowserMatchedStream? {
         val normalizedChannelName = ChannelNameNormalizer.normalize(channelName)
 
-        // 5. Contains match (min 4 chars, pre-filter by length)
+        // 5. Contains match: one name holds the other (ChannelNameNormalizer.holds)
         val containsMatch =
             if (normalizedChannelName.length >= 4) {
-                val chanLen = normalizedChannelName.length
                 var found: XtreamStreamEntity? = null
                 for (i in normalizedNames.indices) {
-                    val norm = normalizedNames[i]
-                    val normLen = norm.length
-                    // Only check contains when needle ≤ haystack length
-                    val isMatch =
-                        if (chanLen >= normLen) normalizedChannelName.contains(norm) else norm.contains(normalizedChannelName)
-                    if (isMatch) {
+                    if (ChannelNameNormalizer.holds(normalizedChannelName, normalizedNames[i])) {
                         found = normalizedStreams[i]
                         break
                     }

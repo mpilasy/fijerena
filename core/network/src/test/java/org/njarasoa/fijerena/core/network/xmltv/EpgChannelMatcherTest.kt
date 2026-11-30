@@ -84,6 +84,39 @@ class EpgChannelMatcherTest {
     }
 
     @Test
+    fun `a Greek or Cyrillic name matches`() {
+        val matcher = EpgChannelMatcher(listOf(createStream(1, "GR: ΣΚΑΪ HD"), createStream(2, "RU: Первый канал")))
+
+        assertEquals(1, matcher.match("unknown.id", "ΣΚΑΪ")?.streamId)
+        assertEquals(2, matcher.match("unknown.id", "Первый канал HD")?.streamId)
+    }
+
+    @Test
+    fun `contains needs the same digits`() {
+        val matcher = EpgChannelMatcher(listOf(createStream(10, "UK: Sky Sports 10 HD"), createStream(1, "UK: Sky Sports 1 Extra")))
+
+        // "skysports1" is in "skysports10", but the numbers differ: the stream with 1 is found.
+        assertEquals(1, matcher.match("unknown.id", "Sky Sports 1")?.streamId)
+        assertNull(EpgChannelMatcher(listOf(createStream(10, "UK: Sky Sports 10 HD"))).match("unknown.id", "Sky Sports 1"))
+    }
+
+    @Test
+    fun `a short guide name is not matched in a long channel name`() {
+        // Real names: "TR| A SPOR" ("traspor") is in "GR| NOVA EXTRA SPORTS 1" ("grnovaextrasports1").
+        val matcher = EpgChannelMatcher(listOf(createStream(1, "GR| NOVA EXTRA SPORTS 1 HD")))
+
+        assertNull(matcher.match("ASpor.tr", "TR| A SPOR 4K"))
+    }
+
+    @Test
+    fun `a short African channel name in a longer guide name still matches`() {
+        // Real names: the guide channel CRTV.cm is "FR: CRTV NEWS HD", the channel "CAM: CRTV".
+        val matcher = EpgChannelMatcher(listOf(createStream(1, "CAM: CRTV")))
+
+        assertEquals(1, matcher.match("CRTV.cm", "FR: CRTV NEWS HD")?.streamId)
+    }
+
+    @Test
     fun `a separator row never matches by name`() {
         val streams =
             listOf(

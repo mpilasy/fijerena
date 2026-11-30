@@ -353,7 +353,7 @@ class MatchSnapshotTest {
 
         val candidates = dao.getContainsCandidates(sourceIds)
         for (a in open().filter { it.normalized.length >= CONTAINS_MIN_LENGTH }) {
-            a.match = candidates.firstOrNull { c -> a.normalized.contains(c.matchKey) || c.matchKey.contains(a.normalized) }?.xmltvId
+            a.match = candidates.firstOrNull { c -> ChannelNameNormalizer.holds(a.normalized, c.matchKey) }?.xmltvId
             if (a.match != null) a.level = 6
         }
         return asked.map { it.match to it.level }

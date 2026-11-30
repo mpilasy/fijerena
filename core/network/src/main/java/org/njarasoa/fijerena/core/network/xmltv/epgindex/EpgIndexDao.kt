@@ -259,20 +259,21 @@ interface EpgIndexDao {
     ): List<GuideChannelKeyRow>
 
     /**
-     * The first guide channel of [sourceIds] whose normalised name (4 characters or more) holds
-     * [normalized] or is held in it (level 6). A scan of the name index, which is narrower than
-     * the table; the source is read only for the names that match.
+     * The guide channels of [sourceIds] whose normalised name (4 characters or more) holds
+     * [normalized] or is held in it, in the order of level 6; the caller keeps the first that
+     * [org.njarasoa.fijerena.core.network.xmltv.ChannelNameNormalizer.holds] allows. A scan of the
+     * name index, which is narrower than the table; the source is read only for the names that match.
      */
     @Query(
-        "SELECT xmltv_id FROM epg_channel INDEXED BY idx_channel_name_norm " +
+        "SELECT name_normalized AS matchKey, xmltv_id AS xmltvId FROM epg_channel INDEXED BY idx_channel_name_norm " +
             "WHERE length(name_normalized) >= 4 " +
             "AND (instr(:normalized, name_normalized) > 0 OR instr(name_normalized, :normalized) > 0) " +
-            "AND source_id IN (:sourceIds) ORDER BY source_id, rowid LIMIT 1",
+            "AND source_id IN (:sourceIds) ORDER BY source_id, rowid",
     )
-    suspend fun findFirstContaining(
+    suspend fun findContaining(
         normalized: String,
         sourceIds: List<Long>,
-    ): String?
+    ): List<GuideChannelKeyRow>
 
     /** Every normalised name of 4 characters or more of [sourceIds]: level 6 for many items at once. */
     @Query(

@@ -16,7 +16,8 @@ import org.robolectric.annotation.Config
 /**
  * [EpgIndexDatabase.MIGRATION_18_19] keeps the guide and writes the match keys of the channels
  * already indexed, so matching works without a new download. epg_index.db exports no schema, so
- * the v18 file is made here: the current schema, with both channel tables as v18 had them.
+ * the v18 file is made here: the current schema, with both channel tables as v18 had them. The
+ * file then goes on to the current version (19 → 20 writes the keys again with the current rules).
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35])
@@ -67,15 +68,15 @@ class EpgIndexDatabaseMigration18To19Test {
         val room =
             Room
                 .databaseBuilder(context, EpgIndexDatabase::class.java, name)
-                .addMigrations(EpgIndexDatabase.MIGRATION_18_19)
+                .addMigrations(EpgIndexDatabase.MIGRATION_18_19, EpgIndexDatabase.MIGRATION_19_20)
                 .build()
         try {
             val db = room.openHelper.writableDatabase
-            assertEquals(19, db.version)
+            assertEquals(20, db.version)
             db.query("SELECT xmltv_id_lower, name_normalized, icon_url FROM epg_channel WHERE xmltv_id = 'Ä.Kanal'").use {
                 assertTrue(it.moveToFirst())
                 assertEquals("ä.kanal", it.getString(0))
-                assertEquals("rgerkanal", it.getString(1))
+                assertEquals("argerkanal", it.getString(1))
                 assertEquals("http://icon.test/a.png", it.getString(2))
             }
             db.query("SELECT COUNT(*) FROM epg_channel WHERE name_normalized = '' OR xmltv_id_lower = ''").use {
