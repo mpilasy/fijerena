@@ -1,6 +1,6 @@
 # Release Notes
 
-## Unreleased
+## Version: 0.9.20261130160200
 
 - **Stats for Nerds scrolls on an HD screen:** on a 1080p or smaller screen, the stats panel is taller than the screen. Up and Down now scroll it, and "▲ ▼ to scroll" under its title says so. When you open the stats, the controls hide, and the panel takes all the arrow keys and OK while it shows: they do not change channel, seek or open the controls. Press OK twice or Back to close it. TV.
 
