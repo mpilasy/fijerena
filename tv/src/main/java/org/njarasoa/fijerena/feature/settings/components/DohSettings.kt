@@ -17,6 +17,7 @@ import org.njarasoa.fijerena.core.ui.R
 import org.njarasoa.fijerena.core.ui.components.CinemaTextField
 import org.njarasoa.fijerena.core.ui.components.DialogAction
 import org.njarasoa.fijerena.core.ui.components.FieldKeyboards
+import org.njarasoa.fijerena.core.ui.components.claimFirstField
 import org.njarasoa.fijerena.core.ui.components.dohServiceText
 import org.njarasoa.fijerena.ui.components.CinemaAlertDialog
 import org.njarasoa.fijerena.ui.components.input.requestFocusWithRetry
@@ -97,6 +98,8 @@ private fun DohCustomDialog(
         onDismissRequest = onDismiss,
         title = stringResource(R.string.settings_doh_custom_title),
         text = {
+            // The dialog opens on the field, not on Save (DialogFirstField, CONTRIBUTING focus rules).
+            val firstField = claimFirstField()
             // The one text field look (CinemaTextField), as every other TV field while it is edited.
             CinemaTextField(
                 value = text,
@@ -110,7 +113,11 @@ private fun DohCustomDialog(
                     stringResource(if (invalid) R.string.settings_doh_custom_error else R.string.settings_doh_custom_hint),
                 isError = invalid,
                 singleLine = true,
-                modifier = Modifier.fillMaxWidth().tvDpadEscape(),
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .then(if (firstField != null) Modifier.focusRequester(firstField) else Modifier)
+                        .tvDpadEscape(),
             )
         },
         main =
