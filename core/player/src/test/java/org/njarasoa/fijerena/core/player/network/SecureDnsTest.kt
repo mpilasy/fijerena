@@ -235,6 +235,52 @@ class SecureDnsTest {
     }
 
     @Test
+    fun `an IP address goes to the device DNS, not to the DoH service`() {
+        val resolver = resolver(choice = cloudflare()) { _, _, _ -> Dns { throw UnknownHostException() } }
+        listOf("10.0.2.2", "192.168.68.21", "::1", "[2001:db8::1]").forEach {
+            assertTrue(it, DohResolver.isLocalName(it))
+            assertEquals(1, resolver.lookup(it).size)
+        }
+        assertTrue(fallbacks.isEmpty())
+    }
+
+    @Test
+    fun `after a timeout the device DNS is used alone for a while, then DoH is tried again`() {
+        var now = 0L
+        var dohLookups = 0
+        val resolver =
+            DohResolver(
+                system = system,
+                client = { OkHttpClient() },
+                choice = { cloudflare() },
+                onFallback = { _, host, _ -> fallbacks += host },
+                build = { _, _, _ ->
+                    Dns {
+                        dohLookups++
+                        throw IOException("timeout", java.net.SocketTimeoutException("connect timed out"))
+                    }
+                },
+                clock = { now },
+            )
+        resolver.lookup("panel.example.com")
+        resolver.lookup("panel.example.com")
+        now += DohResolver.UNREACHABLE_SKIP_MS - 1
+        resolver.lookup("panel.example.com")
+        // One DoH try, then the device DNS alone until the time is over.
+        assertEquals(1, dohLookups)
+        now += 1
+        resolver.lookup("panel.example.com")
+        assertEquals(2, dohLookups)
+        assertEquals(4, systemLookups)
+    }
+
+    @Test
+    fun `an HTTP error does not stop the DoH tries`() {
+        assertFalse(DohResolver.isUnreachable(IOException("HTTP 503")))
+        assertTrue(DohResolver.isUnreachable(java.net.ConnectException("refused")))
+    }
+
+    @Test
     fun `the DoH builder uses the service's address`() {
         val client = OkHttpClient()
         assertNull(DohResolver.dohBuilder(DohChoice.OFF, client, system))

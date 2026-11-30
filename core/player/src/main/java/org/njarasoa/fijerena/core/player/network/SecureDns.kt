@@ -126,14 +126,23 @@ internal class DohResolver(
     private val choice: () -> DohChoice = { SecureDns.choice },
     private val onFallback: (DohChoice, String, Exception) -> Unit = ::logFallback,
     private val build: (DohChoice, OkHttpClient, Dns) -> Dns? = { c, cl, sys -> dohBuilder(c, cl, sys)?.build() },
+    private val clock: () -> Long = System::currentTimeMillis,
 ) : Dns {
+    // While the service cannot be reached (an internet provider can block its address), every new
+    // connection would wait for the DoH timeout before the fallback. After a timeout or a refused
+    // connection, lookups of that choice go to the device DNS until this time; a new choice is
+    // tried at once.
+    @Volatile
+    private var unreachable: Pair<DohChoice, Long>? = null
+
     // The resolver of the last choice. A new choice makes a new one; calls in progress keep theirs.
     @Volatile
     private var current: Pair<DohChoice, Dns>? = null
 
     override fun lookup(hostname: String): List<InetAddress> {
         val wanted = choice()
-        return if (wanted.url == null || isLocalName(hostname)) {
+        val skip = unreachable?.let { (skipped, until) -> skipped == wanted && clock() < until } == true
+        return if (wanted.url == null || isLocalName(hostname) || skip) {
             system.lookup(hostname)
         } else {
             try {
@@ -141,6 +150,7 @@ internal class DohResolver(
             } catch (e: Exception) {
                 // cancellation-ok: a blocking DNS lookup on an OkHttp thread, no coroutine
                 if (isNoSuchHost(e)) throw e
+                if (isUnreachable(e)) unreachable = wanted to clock() + UNREACHABLE_SKIP_MS
                 onFallback(wanted, hostname, e)
                 system.lookup(hostname)
             }
@@ -178,6 +188,18 @@ internal class DohResolver(
         private const val TAG = "SecureDns"
         private const val FALLBACK_LOG_INTERVAL_MS = 60_000L
 
+        /** How long the device DNS is used alone after the DoH service could not be reached. */
+        const val UNREACHABLE_SKIP_MS = 5 * 60_000L
+
+        /** True when [e], or a cause of it, says the service could not be reached: a timeout or a refused connection. */
+        fun isUnreachable(e: Throwable): Boolean =
+            generateSequence(e) { it.cause }.take(5).any {
+                it is java.net.SocketTimeoutException ||
+                    it is java.net.ConnectException ||
+                    it is java.net.NoRouteToHostException ||
+                    it is java.io.InterruptedIOException
+            }
+
         @Volatile
         private var lastFallbackLogMs = 0L
 
@@ -189,10 +211,15 @@ internal class DohResolver(
         private val LOCAL_SUFFIXES =
             listOf("localhost", "local", "lan", "home", "internal", "intranet", "localdomain", "corp", "home.arpa", "fritz.box")
 
-        /** True for a name with no dot, or one that ends with a home network ending ([LOCAL_SUFFIXES]). */
+        /**
+         * True for a name with no dot, one that ends with a home network ending ([LOCAL_SUFFIXES]),
+         * or an IP address ("10.0.2.2", "192.168.68.21", "[::1]"): the device DNS reads an address
+         * without a query, and a DoH service would answer "no such host" for it.
+         */
         fun isLocalName(hostname: String): Boolean {
             val name = hostname.trimEnd('.').lowercase()
-            return '.' !in name || LOCAL_SUFFIXES.any { name == it || name.endsWith(".$it") }
+            val ipAddress = name.all { it.isDigit() || it == '.' } || ':' in name
+            return ipAddress || '.' !in name || LOCAL_SUFFIXES.any { name == it || name.endsWith(".$it") }
         }
 
         /** The message of OkHttp's DnsOverHttps for a SERVFAIL answer. */
