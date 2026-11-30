@@ -377,9 +377,12 @@ helps; generate it again when start-up, Home or navigation changes much, and at 
    (`echo 0.9.$(date -u +%Y%m%d%H%M%S)`), for example `0.9.20261111170052`. The time only grows,
    so each release sorts after the last; raise the minor version for a larger change.
 3. Retitle `docs/RELEASE_NOTES.md`'s `## Unreleased` heading to `## Version: <version>`.
-4. Commit with the message `chore(release): <version>`, push `main`, then tag and push the tag:
-   `git tag v<version> && git push origin v<version>`. Tag only code that Android Build has passed
-   on: the Release workflow does not run the unit tests again.
+4. Commit with the message `chore(release): <version>`, push `main`, wait for that commit's
+   Static checks to pass, then tag and push the tag: `git tag v<version> && git push origin
+   v<version>`. Tag only code that Android Build has passed on: the fix commits before the bump
+   must have passed Android Build and Static checks, as the Release workflow does not run the unit
+   tests again. The bump commit changes only the version and the release notes heading, so its own
+   Android Build is not waited for.
 
 ## Logcat & Debugging
 
