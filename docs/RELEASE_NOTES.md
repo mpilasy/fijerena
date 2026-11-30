@@ -1,6 +1,6 @@
 # Release Notes
 
-## Unreleased
+## Version: 0.9.20261130211551
 
 - **The guide takes much less space:** each guide refresh left the old programmes in the guide's search index, so it only grew. On a Shield the guide used 1.83 GB of storage; after the first refresh with this version it uses 246 MB. That first refresh gives the space back in small steps, and the steps wait while something plays, so playback is not slowed. TV and phone.
 
