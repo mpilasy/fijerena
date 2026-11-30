@@ -575,6 +575,7 @@
     <string name="player_resume">Reprendre</string>
     <string name="player_pause">Pause</string>
     <string name="player_stats_hint">Double-tap OK pour masquer • RETOUR pour quitter</string>
+    <string name="player_stats_scroll_hint">▲ ▼ pour voir la suite</string>
     <string name="player_quality_auto_subtitle">Ajustement automatique selon le réseau</string>
     <string name="player_no_chapters">Aucun chapitre disponible.</string>
     <string name="player_prev_episode">⏮ Précédent</string>

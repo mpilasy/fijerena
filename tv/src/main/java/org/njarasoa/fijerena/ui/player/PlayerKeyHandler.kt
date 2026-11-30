@@ -71,6 +71,9 @@ private fun handleKeyDown(
     onPreviousChannel: () -> Unit,
     hasChannelPanel: Boolean,
 ): Boolean {
+    // While the stats show, they hold the D-pad and OK (see handleStatsKey).
+    if (state.showStats && !state.isModalOpen) return handleStatsKey(keyEvent, state)
+
     val handled =
         when (keyEvent.key) {
             Key.DirectionCenter, Key.Enter -> {
@@ -79,30 +82,13 @@ private fun handleKeyDown(
                 if (state.isModalOpen) {
                     false
                 } else {
-                    val now = System.currentTimeMillis()
-                    val isDoubleClick = now - state.lastOkClickTime < 350L
-                    state.lastOkClickTime = now
-
                     if (state.scrubPositionMs != null && !currentMetadata.isLive) {
                         commitScrub(state, viewModel)
                         state.showStreamInfo = true
                         true
-                    } else if (isDoubleClick && state.showStats) {
-                        // A double click only closes the stats when they show.
-                        state.showStats = false
-                        true
-                    } else if (state.showStats) {
-                        // Single click while the stats show: pass it on to the player/controls.
-                        if (state.showControls) {
-                            false
-                        } else {
-                            state.showControls = true
-                            state.showStreamInfo = true
-                            state.suppressNextCenterKeyUp = true
-                            true
-                        }
                     } else {
-                        // Single click, or a double click with no stats: pass it on when the controls show, else show them.
+                        // Pass the click on when the controls show, else show them (the stats take OK while they
+                        // show: handleStatsKey).
                         if (state.showControls) {
                             false
                         } else {
@@ -311,3 +297,36 @@ internal fun commitScrub(
     state.livePosition = target
     state.scrubPositionMs = null
 }
+
+/**
+ * The D-pad and OK while the stats panel shows (the controls are hidden while it shows): Up/Down
+ * scroll it by half its visible height when it is taller than the screen (HD and smaller), a double
+ * OK closes it, and Left/Right and a single OK do nothing, so no key zaps, seeks or opens a panel
+ * behind it. Back closes it (TvStatsOverlay's BackHandler); other keys (media keys) pass on.
+ */
+private fun handleStatsKey(
+    keyEvent: KeyEvent,
+    state: PlayerScreenState,
+): Boolean =
+    when (keyEvent.key) {
+        Key.DirectionCenter, Key.Enter -> {
+            val now = System.currentTimeMillis()
+            if (now - state.lastOkClickTime < 350L) state.showStats = false
+            state.lastOkClickTime = now
+            true
+        }
+
+        Key.DirectionUp, Key.DirectionDown -> {
+            val step = state.statsScroll.viewportSize / 2f
+            state.statsScroll.dispatchRawDelta(if (keyEvent.key == Key.DirectionDown) step else -step)
+            true
+        }
+
+        Key.DirectionLeft, Key.DirectionRight -> {
+            true
+        }
+
+        else -> {
+            false
+        }
+    }

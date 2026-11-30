@@ -592,6 +592,7 @@
     <string name="player_resume">Resume</string>
     <string name="player_pause">Pause</string>
     <string name="player_stats_hint">Double-tap OK to hide • BACK to exit stats</string>
+    <string name="player_stats_scroll_hint">▲ ▼ to scroll</string>
     <string name="player_quality_auto_subtitle">Automatically adjust quality based on network</string>
     <string name="player_no_chapters">No chapters available.</string>
     <string name="player_prev_episode">⏮ Previous</string>

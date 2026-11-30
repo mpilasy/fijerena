@@ -338,7 +338,7 @@ With Settings → This Device → **Match Frame Rate** on (off by default; per d
 
 ### Stats for Nerds
 
-TV: the Stats button (every profile, as on the phone); a non-focusable panel in the top-right corner, so the player keeps the keys; double-OK or Back hides it. Mobile: the Stats button; closed with its X. Updated every second.
+TV: the Stats button (every profile, as on the phone) hides the controls and opens a non-focusable panel in the top-right corner. While it shows, it holds the D-pad and OK (`handleStatsKey`): Up/Down scroll it by half its height when it is taller than the screen (HD and smaller, from the auto UI scale; "▲ ▼ to scroll" then shows under its title, and each opening starts at the top), Left/Right and a single OK do nothing, so no key zaps, seeks or opens the controls behind it; double-OK or Back hides it. Media keys still work. Mobile: the Stats button; closed with its X. Updated every second.
 
 - **NAME:** the provider's raw name (and the series' raw name for an episode); for a source with extra logins, which one this stream plays on ("Login 2 of 3")
 - **VIDEO:** codec, resolution, frame rate (the container's rate with its decimals, "23.976 fps"; for a live stream or a file without one, the rate of the frame times with two decimals, "25.00 fps (measured)"), bitrate; on TV also **Display**, the display mode now ("3840×2160 · 59.94 Hz", with "(matched)" when Match Frame Rate asked for it), and **Modes**, the refresh rates the display offers at that resolution ("23.976, 24, 50, 59.94, 60 Hz")

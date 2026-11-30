@@ -566,6 +566,7 @@
     <string name="player_resume">Tohizo</string>
     <string name="player_pause">Atsaharo</string>
     <string name="player_stats_hint">Tsindrio indroa OK hanafenana • BACK hivoahana</string>
+    <string name="player_stats_scroll_hint">▲ ▼ hijerena ny ambiny</string>
     <string name="player_quality_auto_subtitle">Ampifanaraho ho azy amin\'ny tambajotra ny kalitao</string>
     <string name="player_no_chapters">Tsy misy toko.</string>
     <string name="player_prev_episode">⏮ Teo aloha</string>

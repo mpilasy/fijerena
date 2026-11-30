@@ -1,5 +1,9 @@
 # Release Notes
 
+## Unreleased
+
+- **Stats for Nerds scrolls on an HD screen:** on a 1080p or smaller screen, the stats panel is taller than the screen. Up and Down now scroll it, and "▲ ▼ to scroll" under its title says so. When you open the stats, the controls hide, and the panel takes all the arrow keys and OK while it shows: they do not change channel, seek or open the controls. Press OK twice or Back to close it. TV.
+
 ## Version: 0.9.20261130005010
 
 - **Live Sync device list uses the full width:** on the phone, each device's name, status and what it plays now go across the whole panel, and the device's buttons are on their own line under them. Before, the buttons took half the width and the lines wrapped. Phone.

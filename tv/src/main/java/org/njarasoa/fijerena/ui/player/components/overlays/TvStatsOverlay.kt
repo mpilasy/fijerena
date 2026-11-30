@@ -9,6 +9,7 @@ import android.view.Display
 import android.view.Window
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.LocalActivity
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -103,8 +104,12 @@ fun TvStatsOverlay(
     playbackState: PlaybackState,
     metadata: PlayerMetadata,
     onHide: () -> Unit = {},
+    scrollState: ScrollState = rememberScrollState(),
 ) {
     val resources = LocalResources.current
+
+    // Each opening starts at the top.
+    LaunchedEffect(Unit) { scrollState.scrollTo(0) }
 
     BackHandler(enabled = true) {
         onHide()
@@ -368,8 +373,9 @@ fun TvStatsOverlay(
                     // Half-width panel in the top-right corner, under the clock: the OSD fills the bottom and drew over
                     // a panel there. Half the layout's width, not Configuration's, whose dp ignore the UI-scale density.
                     .width(maxWidth * 0.5f)
-                    // As tall as its rows, up to most of the screen: it cannot take focus, so rows past a fixed height
-                    // could not be scrolled to. The cap comes from the layout, not Configuration (see above).
+                    // As tall as its rows, up to most of the screen. Past that (HD and smaller) the rows scroll: the
+                    // panel cannot take focus, so the player's Up/Down scroll it (scrollState). The cap comes from
+                    // the layout, not Configuration (see above).
                     .heightIn(max = maxHeight * 0.9f)
                     .align(Alignment.TopEnd)
                     .padding(top = Spacing.xxl)
@@ -380,7 +386,7 @@ fun TvStatsOverlay(
                 modifier = Modifier.padding(Spacing.lg),
             ) {
                 Column(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.fillMaxWidth().verticalScroll(scrollState),
                     verticalArrangement = Arrangement.spacedBy(Spacing.xs),
                 ) {
                     CinemaText(
@@ -389,6 +395,13 @@ fun TvStatsOverlay(
                         tone = TextTone.Primary,
                         emphasis = true,
                     )
+                    if (scrollState.maxValue > 0) {
+                        CinemaText(
+                            text = stringResource(R.string.player_stats_scroll_hint),
+                            role = TextRole.Label,
+                            tone = TextTone.Secondary,
+                        )
+                    }
                     // The provider's names as sent: everywhere else they are shown cleaned (the tag
                     // as a badge, an episode's own name only).
                     StatNameRow(

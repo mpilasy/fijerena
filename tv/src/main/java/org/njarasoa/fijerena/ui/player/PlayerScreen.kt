@@ -485,6 +485,7 @@ fun PlayerScreen(
                     onHide = {
                         state.showStats = false
                     },
+                    scrollState = state.statsScroll,
                 )
             }
 
@@ -587,7 +588,14 @@ fun PlayerScreen(
                     onShowSubtitleSelector = { state.showSubtitleSelector = true },
                     onShowQualitySelector = { state.showQualitySelector = true },
                     onShowChapterSelector = { state.showChapterSelector = true },
-                    onShowStats = { state.showStats = !state.showStats },
+                    // The stats hold the D-pad while they show (handleStatsKey), so the controls make way at once.
+                    onShowStats = {
+                        state.showStats = !state.showStats
+                        if (state.showStats) {
+                            state.showControls = false
+                            state.showStreamInfo = false
+                        }
+                    },
                     pickerOpen = state.isModalOpen,
                     scrubPositionMs = state.scrubPositionMs,
                     onScrubStep = { nativeEvent, forward -> stepScrubCursor(state, currentPs, nativeEvent, forward) },

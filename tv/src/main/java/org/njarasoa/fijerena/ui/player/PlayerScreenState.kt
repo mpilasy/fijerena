@@ -1,6 +1,7 @@
 package org.njarasoa.fijerena.ui.player
 
 import android.content.Context
+import androidx.compose.foundation.ScrollState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
@@ -20,6 +21,10 @@ class PlayerScreenState(
 ) {
     var showControls by mutableStateOf(false)
     var showStats by mutableStateOf(false)
+
+    // The stats panel's scroll: on a short screen (HD and smaller) it is taller than the screen, and
+    // Up/Down scroll it (see handleStatsKey).
+    val statsScroll = ScrollState(0)
     var showAudioTrackSelector by mutableStateOf(false)
     var showSubtitleSelector by mutableStateOf(false)
     var showQualitySelector by mutableStateOf(false)
