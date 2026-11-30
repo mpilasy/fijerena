@@ -1,6 +1,6 @@
 # Release Notes
 
-## Unreleased
+## Version: 0.9.20261130183851
 
 - **Internet speed test:** Settings → About → Device Info has a speed test on the Connection row. It downloads from Cloudflare's speed test server for 10 seconds and says the speed and what it is enough for: 4K, HD or SD only. It uses up to 200 MB, or 50 MB on mobile data, and runs only when you start it. TV and phone.
 - **Stats for Nerds says whether the connection keeps up:** a new line, "Keeping up", under the measured bandwidth: Yes, or No while playback rebuffers because the connection is too slow for the stream. TV and phone.
