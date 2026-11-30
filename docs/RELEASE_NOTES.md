@@ -4,6 +4,8 @@
 
 - **DNS over HTTPS:** some internet providers block IPTV servers through their DNS. In Settings → This Device → DNS over HTTPS you can now let the app ask Cloudflare, Google, Quad9 or a server you type for the servers' addresses instead, over an encrypted connection, so your internet provider cannot read or change the answers. It is off by default and is set for each device. It does not help when the provider blocks the server's address itself. If the chosen service cannot be reached, the app uses the device's usual DNS for that lookup. Device Info shows the choice in its Network section. TV and phone.
 
+- **The guide matches channels more accurately:** the guide now reads channel names in every alphabet, so Greek, Cyrillic and Arabic channels can get their guide, and accents no longer stop a match ("TÉVA" and "TEVA"). A channel no longer gets the guide of another channel whose name only contains its name or differs by its number, such as "Sky Sports 1" and "Sky Sports 10": thousands of channels showed a wrong guide this way. After the update the guide is updated on the device, without a new download. TV and phone.
+
 ## Version: 0.9.20261130223655
 
 - **One broken entry no longer loses a whole guide:** some guide files have small XML errors, such as a bare "&" in a title. Before, the first one stopped the guide of that source. Now the app reads past them, and an entry it still cannot read is skipped. TV and phone.
