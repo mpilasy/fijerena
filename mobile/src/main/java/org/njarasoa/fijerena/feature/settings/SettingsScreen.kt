@@ -59,9 +59,11 @@ import org.njarasoa.fijerena.core.ui.components.nightAudioDescription
 import org.njarasoa.fijerena.core.ui.components.rememberNightAudioOn
 import org.njarasoa.fijerena.core.ui.components.rememberPinPromptState
 import org.njarasoa.fijerena.core.ui.home.ChartRows
+import org.njarasoa.fijerena.core.ui.settings.LocalSettingsRowTargets
 import org.njarasoa.fijerena.core.ui.settings.SettingsApp
 import org.njarasoa.fijerena.core.ui.settings.SettingsCondition
 import org.njarasoa.fijerena.core.ui.settings.SettingsPage
+import org.njarasoa.fijerena.core.ui.settings.SettingsRowTargets
 import org.njarasoa.fijerena.core.ui.settings.SettingsSearchEntry
 import org.njarasoa.fijerena.core.ui.settings.SettingsSearchGates
 import org.njarasoa.fijerena.core.ui.settings.SettingsSearchPicker
@@ -110,7 +112,6 @@ import org.njarasoa.fijerena.ui.theme.Spacing
  * in place) and About, which everyone opens. For an Admin, the five Admin sections between them,
  * each opening its own page after the PIN (the Admin sections plan).
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MobileSettingsScreen(
     // Null when Settings is a tab root (no back arrow).
@@ -124,6 +125,45 @@ fun MobileSettingsScreen(
     /** Admin → Profiles: a profile's page with its Admin rows too. */
     onAdminProfile: (profileId: String) -> Unit = {},
     onParentalControls: () -> Unit = {},
+    /** Parental Controls with Check a Source open, for a search result. */
+    onParentalCheck: () -> Unit = onParentalControls,
+    onProviderChanged: () -> Unit,
+) {
+    // The rows of Settings register here by title (SettingsListRow, CinemaSwitchRow), so a tap on
+    // a search result can scroll to its row.
+    val rowTargets = remember { SettingsRowTargets() }
+    CompositionLocalProvider(LocalSettingsRowTargets provides rowTargets) {
+        MobileSettingsContent(
+            rowTargets = rowTargets,
+            onBack = onBack,
+            onManageProviders = onManageProviders,
+            onDiagnostics = onDiagnostics,
+            onDeviceInfo = onDeviceInfo,
+            onAbout = onAbout,
+            onLiveSync = onLiveSync,
+            onGuideSources = onGuideSources,
+            onAdminProfile = onAdminProfile,
+            onParentalControls = onParentalControls,
+            onParentalCheck = onParentalCheck,
+            onProviderChanged = onProviderChanged,
+        )
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun MobileSettingsContent(
+    rowTargets: SettingsRowTargets,
+    onBack: (() -> Unit)?,
+    onManageProviders: () -> Unit,
+    onDiagnostics: () -> Unit,
+    onDeviceInfo: () -> Unit,
+    onAbout: () -> Unit,
+    onLiveSync: () -> Unit,
+    onGuideSources: () -> Unit,
+    onAdminProfile: (profileId: String) -> Unit,
+    onParentalControls: () -> Unit,
+    onParentalCheck: () -> Unit,
     onProviderChanged: () -> Unit,
 ) {
     val context = LocalContext.current
@@ -389,7 +429,16 @@ fun MobileSettingsScreen(
             searchSettings(searchQuery, settingsSearchEntries, searchGates, resources::getString)
         }
     // A tap on a result opens its page as its row does: an Admin page after the PIN, a screen of
-    // its own, or Settings' list at the row's section; then the row's choice dialog, when it has one.
+    // its own, or Settings' list at the row's section. On a page of Settings, the row with the
+    // result's title then scrolls into view, and opens its dialog when TV opens a picker for it.
+    val showRow: suspend (SettingsSearchEntry) -> Unit = { entry ->
+        // No row with the title (a section's own name, a row of a profile's page, a row that is
+        // hidden now): the page stays at its top.
+        rowTargets.awaitRow(resources.getString(entry.titleRes))?.let { row ->
+            row.bringIntoView.bringIntoView()
+            if (entry.picker != null) row.open()
+        }
+    }
     val openSearchResult: (SettingsSearchEntry) -> Unit = { entry ->
         val open: () -> Unit = {
             focusManager.clearFocus()
@@ -405,27 +454,35 @@ fun MobileSettingsScreen(
                         } else {
                             ABOUT_ITEM
                         }
-                    coroutineScope.launch { settingsListState.scrollToItem(index) }
+                    coroutineScope.launch {
+                        settingsListState.scrollToItem(index)
+                        showRow(entry)
+                    }
                 }
 
                 SettingsPage.ADMIN_PROFILES -> {
                     adminSection = AdminGroup.PROFILES
+                    coroutineScope.launch { showRow(entry) }
                 }
 
+                // Its own screen; Check a Source opens there as from its row.
                 SettingsPage.PARENTAL_CONTROLS -> {
-                    onParentalControls()
+                    if (entry.picker == SettingsSearchPicker.PARENTAL_CHECK) onParentalCheck() else onParentalControls()
                 }
 
                 SettingsPage.THIS_DEVICE -> {
                     adminSection = AdminGroup.THIS_DEVICE
+                    coroutineScope.launch { showRow(entry) }
                 }
 
                 SettingsPage.SOURCE_GUIDE -> {
                     adminSection = AdminGroup.SOURCE_GUIDE
+                    coroutineScope.launch { showRow(entry) }
                 }
 
                 SettingsPage.SYNC_BACKUP -> {
                     adminSection = AdminGroup.SYNC_BACKUP
+                    coroutineScope.launch { showRow(entry) }
                 }
 
                 SettingsPage.MANAGE_SOURCES -> {
@@ -451,20 +508,6 @@ fun MobileSettingsScreen(
                 SettingsPage.LOGS -> {
                     onDiagnostics()
                 }
-            }
-            when (entry.picker) {
-                SettingsSearchPicker.LANGUAGE -> showLanguagePicker = true
-
-                SettingsSearchPicker.RECENT_SIZE -> showRecentSizePicker = true
-
-                SettingsSearchPicker.WATCH_DELAY -> showWatchDelayPicker = true
-
-                SettingsSearchPicker.REMINDER_TIME -> showReminderLeadPicker = true
-
-                SettingsSearchPicker.TMDB_KEY -> showTmdbKeyDialog = true
-
-                // The phone shows these in the row itself, or has no such row.
-                else -> Unit
             }
         }
         if (entry.adminOnly) guarded(open) else open()
@@ -517,11 +560,14 @@ fun MobileSettingsScreen(
                     }
                 }
                 items(searchResults) { entry ->
-                    SettingsListRow(
-                        title = stringResource(entry.titleRes),
-                        summary = stringResource(entry.page.titleRes).takeIf { entry.page.titleRes != entry.titleRes },
-                        onClick = { openSearchResult(entry) },
-                    )
+                    // A result is not the row it names: no row target.
+                    CompositionLocalProvider(LocalSettingsRowTargets provides null) {
+                        SettingsListRow(
+                            title = stringResource(entry.titleRes),
+                            summary = stringResource(entry.page.titleRes).takeIf { entry.page.titleRes != entry.titleRes },
+                            onClick = { openSearchResult(entry) },
+                        )
+                    }
                 }
             } else if (adminSection == null) {
                 // === Your Profile === first, since it decides whose favourites and history the rest
@@ -703,9 +749,10 @@ fun MobileSettingsScreen(
                                 modifier = Modifier.padding(horizontal = Spacing.md),
                                 supportingText = stringResource(R.string.sports_switch_desc),
                             )
+                            // Shrink Database ends the section, in the same item as the other
+                            // rows, so it is composed with them and a search result can scroll to it.
+                            ShrinkDatabaseRows(uiState, viewModel)
                         }
-                        // Shrink Database ends the section.
-                        item { ShrinkDatabaseRows(uiState, viewModel) }
                     }
 
                     // Shared setup and backups (with source logins).

@@ -6,6 +6,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotDisplayed
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasImeAction
 import androidx.compose.ui.test.hasScrollAction
@@ -381,6 +383,66 @@ class SettingsAdminTest {
         scrollTo(text(R.string.settings_language))
         back()
         rule.onNodeWithText(text(R.string.night_audio_title)).assertExists()
+    }
+
+    @Test
+    fun `a tap on a result scrolls its row into view`() {
+        showSettings(active = ADMIN)
+
+        // Opened from its section's row, Sources & Guide shows its top: Shrink Database, its last
+        // row, is below the screen.
+        scrollTo(text(R.string.settings_group_source_guide)).performClick()
+        rule.waitForIdle()
+        rule.onNodeWithText(text(R.string.settings_shrink_database_button)).assertIsNotDisplayed()
+        back()
+
+        search("shrink")
+        rule.onNodeWithText(text(R.string.settings_shrink_database_button)).performClick()
+        rule.waitForIdle()
+        rule.onNodeWithText(text(R.string.settings_shrink_database_button)).assertIsDisplayed()
+        // Only the row: its confirm does not open.
+        rule.onNodeWithText(text(R.string.settings_shrink_database_confirm_title)).assertDoesNotExist()
+    }
+
+    @Test
+    fun `a tap on DNS over HTTPS opens its choices`() {
+        showSettings(active = ADMIN)
+
+        search("dns over https")
+        rule.onNodeWithText(text(R.string.settings_doh_title)).performClick()
+        rule.waitForIdle()
+        // The choices dialog, with the description under them.
+        rule.onNodeWithText(text(R.string.settings_doh_desc)).assertExists()
+    }
+
+    @Test
+    fun `a tap on Guide Data Maintenance opens its actions`() {
+        showSettings(active = ADMIN)
+
+        search("guide data maintenance")
+        rule.onNodeWithText(text(R.string.settings_guide_maintenance_title)).performClick()
+        rule.waitForIdle()
+        rule.onNodeWithText(text(R.string.epg_cleanup_btn)).assertExists()
+    }
+
+    @Test
+    fun `a tap on Check a Source opens Parental Controls with the check`() {
+        var checks = 0
+        var pages = 0
+        showSettings(active = ADMIN) {
+            MobileSettingsScreen(
+                onBack = null,
+                onParentalControls = { pages++ },
+                onParentalCheck = { checks++ },
+                onProviderChanged = {},
+            )
+        }
+
+        search("check a source")
+        rule.onNodeWithText(text(R.string.parental_check_title)).performClick()
+        rule.waitForIdle()
+        assertEquals(1, checks)
+        assertEquals(0, pages)
     }
 
     @Test

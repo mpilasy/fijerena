@@ -979,7 +979,7 @@ fun MobileNavHost(navController: NavHostController = rememberNavController()) {
                         viewModel = viewModel(settingsEntry, factory = SettingsViewModelFactory(context)),
                         onBack = { navController.navigateUp() },
                         adminRows = route.admin && admin,
-                        onParentalControls = { navController.navigateOnce(Screen.ParentalControls) },
+                        onParentalControls = { navController.navigateOnce(Screen.ParentalControls()) },
                         onProfileSwitched = {
                             // As after the profile picker: every screen below may hold the previous
                             // profile's repository, so start over on its last tab.
@@ -1012,7 +1012,8 @@ fun MobileNavHost(navController: NavHostController = rememberNavController()) {
                         onAdminProfile = { id ->
                             navController.navigateOnce(Screen.ProfileEdit(profileId = id, admin = true))
                         },
-                        onParentalControls = { navController.navigateOnce(Screen.ParentalControls) },
+                        onParentalControls = { navController.navigateOnce(Screen.ParentalControls()) },
+                        onParentalCheck = { navController.navigateOnce(Screen.ParentalControls(openCheck = true)) },
                         onProviderChanged = {
                             coroutineScope.launch {
                                 // The first source was added: no screen may keep a repository from before it.
@@ -1027,9 +1028,10 @@ fun MobileNavHost(navController: NavHostController = rememberNavController()) {
 
                 // Parental controls' pages share one view model, the main page's: a change made on a
                 // list shows on the main page at once.
-                composable<Screen.ParentalControls> {
+                composable<Screen.ParentalControls> { backStackEntry ->
                     org.njarasoa.fijerena.feature.settings.MobileParentalControlsScreen(
                         viewModel = viewModel(factory = SettingsViewModelFactory(context)),
+                        openCheck = backStackEntry.toRoute<Screen.ParentalControls>().openCheck,
                         onOpenList = { list -> navController.navigateOnce(Screen.ParentalListEdit(list.key)) },
                         onCheck = { id -> navController.navigateOnce(Screen.ParentalCheck(id)) },
                         // Settings, where the Profiles group (each profile's page) is: what is

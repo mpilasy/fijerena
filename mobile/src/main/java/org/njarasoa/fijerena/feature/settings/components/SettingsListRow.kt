@@ -18,6 +18,7 @@ import org.njarasoa.fijerena.core.ui.components.SettingsRowKind
 import org.njarasoa.fijerena.core.ui.components.TextRole
 import org.njarasoa.fijerena.core.ui.components.TextTone
 import org.njarasoa.fijerena.core.ui.components.colorOf
+import org.njarasoa.fijerena.core.ui.settings.settingsRowTarget
 import org.njarasoa.fijerena.core.ui.theme.CinemaIcons
 import org.njarasoa.fijerena.ui.components.CinemaRow
 import org.njarasoa.fijerena.ui.theme.Spacing
@@ -65,7 +66,13 @@ fun SettingsListRow(
 ) {
     val titleTone = if (enabled) TextTone.Primary else TextTone.Disabled
     val summaryTone = if (enabled) TextTone.Secondary else TextTone.Disabled
-    CinemaRow(onClick = onClick, enabled = enabled, horizontalArrangement = Arrangement.Start) {
+    CinemaRow(
+        onClick = onClick,
+        // A search result for this row scrolls here, and opens its dialog through onClick.
+        modifier = Modifier.settingsRowTarget(title, onClick),
+        enabled = enabled,
+        horizontalArrangement = Arrangement.Start,
+    ) {
         if (leading != null) {
             leading()
             Spacer(modifier = Modifier.width(Spacing.sm))

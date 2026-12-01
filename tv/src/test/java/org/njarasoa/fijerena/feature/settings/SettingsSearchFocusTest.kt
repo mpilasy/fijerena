@@ -1,7 +1,9 @@
 package org.njarasoa.fijerena.feature.settings
 
 import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.isFocused
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performTextReplacement
@@ -22,9 +24,10 @@ import org.robolectric.RobolectricTestRunner
 
 /**
  * TV Settings → search (the browse polish plan, Phase 5): the field tops the rail; the results
- * show in the pane as the query is typed; Right enters them, OK opens the result's group (and its
- * picker), Back clears the search with focus back on the field. An Admin page asks the PIN first;
- * a grown-up who is not an Admin finds no Admin row.
+ * show in the pane as the query is typed; Right enters them, OK opens the result's group with
+ * focus on the result's row, scrolled into view (or the row's picker), Back clears the search with
+ * focus back on the field. A result with no row on its page lands on the page's first row. An
+ * Admin page asks the PIN first; a grown-up who is not an Admin finds no Admin row.
  */
 @RunWith(RobolectricTestRunner::class)
 class SettingsSearchFocusTest : SettingsFocusTest() {
@@ -59,9 +62,50 @@ class SettingsSearchFocusTest : SettingsFocusTest() {
         type("night audio")
         walk.run(
             right("Night Audio"),
-            // OK shows This Device, focus on its first row; Left goes to its rail row.
-            center("Language"),
+            // OK shows This Device, focus on the Night Audio row; Left goes to its rail row.
+            center("Night Audio"),
             left("This Device"),
+        )
+    }
+
+    @Test
+    fun `a result low on its page scrolls its row into view`() {
+        open(SettingsFixture.ADMIN)
+        walk.run(up("Search Settings"))
+        type("shrink")
+        walk.run(
+            right("Shrink Database / Sources & Guide"),
+            // The last row of Sources & Guide, below the pane's first screen.
+            center("Shrink Database"),
+        )
+        rule.onNode(isFocused()).assertIsDisplayed()
+        walk.run(
+            up("Sports"),
+            left("Sources & Guide"),
+        )
+    }
+
+    @Test
+    fun `a Parental Controls list result lands on its row`() {
+        open(SettingsFixture.ADMIN)
+        walk.run(up("Search Settings"))
+        type("hidden titles")
+        walk.run(
+            right("Hidden Titles / Parental Controls"),
+            center("Hidden Titles"),
+            down("Exceptions"),
+        )
+    }
+
+    @Test
+    fun `a result with no row on its page lands on the page's first row`() {
+        open(SettingsFixture.ADMIN)
+        walk.run(up("Search Settings"))
+        // The group's own name: Sync & Backup, on its first row.
+        type("sync backup")
+        walk.run(
+            right("Sync & Backup"),
+            center("Live Sync"),
         )
     }
 
@@ -101,8 +145,8 @@ class SettingsSearchFocusTest : SettingsFocusTest() {
         type("poster")
         walk.run(
             right("Poster in the Background / Your Profile"),
-            // Your Profile's page, on its first row.
-            center("Edit Name / Name / Guest"),
+            // Your Profile's page, on the row.
+            center("Poster in the Background"),
             left("Your Profile"),
         )
     }
@@ -138,7 +182,7 @@ class SettingsSearchFocusTest : SettingsFocusTest() {
             FocusStep(Key.One, "1"),
             FocusStep(Key.Two, "1"),
             FocusStep(Key.Three, "1"),
-            FocusStep(Key.Four, "Language"),
+            FocusStep(Key.Four, "Night Audio"),
         )
     }
 }

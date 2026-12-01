@@ -25,6 +25,7 @@ import org.njarasoa.fijerena.core.ui.components.CinemaText
 import org.njarasoa.fijerena.core.ui.components.SourceBadge
 import org.njarasoa.fijerena.core.ui.components.TextRole
 import org.njarasoa.fijerena.core.ui.components.TextTone
+import org.njarasoa.fijerena.core.ui.settings.settingsRowTarget
 import org.njarasoa.fijerena.core.ui.theme.CinemaAccent
 import org.njarasoa.fijerena.core.ui.theme.CinemaAlpha
 import org.njarasoa.fijerena.core.ui.theme.CinemaSurfaceVariant
@@ -123,7 +124,8 @@ fun TvSwitchRow(
         selected = false,
         onClick = { onCheckedChange(!checked) },
         label = label,
-        modifier = modifier.fillMaxWidth(),
+        // In Settings, a search result for this switch lands here.
+        modifier = modifier.fillMaxWidth().settingsRowTarget(label),
         description = description,
         enabled = enabled,
         labelRole = TextRole.Heading,

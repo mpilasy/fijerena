@@ -28,6 +28,8 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.njarasoa.fijerena.core.network.provider.ParentalControlsRepository
 import org.njarasoa.fijerena.core.network.provider.ParentalList
@@ -58,6 +60,7 @@ import org.njarasoa.fijerena.ui.theme.Spacing
  * Settings › Parental controls (`Screen.ParentalControls`): the description, one row per list with
  * its number of words ([onOpenList]), Check a source ([onCheck]; a chooser first when the child
  * profiles have two or more sources), then Content filters of each profile ([onProfiles]).
+ * [openCheck]: Check a source opens at once, as when its row is tapped (a Settings search result).
  */
 @Composable
 fun MobileParentalControlsScreen(
@@ -66,10 +69,31 @@ fun MobileParentalControlsScreen(
     onCheck: (providerId: Long) -> Unit,
     onProfiles: () -> Unit,
     onBack: () -> Unit,
+    openCheck: Boolean = false,
 ) {
     val lists by viewModel.lists.collectAsStateWithLifecycle()
     val sources by viewModel.sources.collectAsStateWithLifecycle()
     var choosingSource by remember { mutableStateOf(false) }
+    // What a tap on Check a source does: its page, or the choice of a source first.
+    val check: (SourceChoice<ParentalControlsRepository.Source>) -> Unit = { choice ->
+        when (choice) {
+            is SourceChoice.One -> onCheck(choice.source.id)
+            is SourceChoice.Ask -> choosingSource = true
+            SourceChoice.None -> Unit
+        }
+    }
+    // Check a source from a search result: once, after the sources load and the screen is
+    // resumed (a navigation during the screen's transition is ignored).
+    var checkPending by rememberSaveable { mutableStateOf(openCheck) }
+    val lifecycleState by LocalLifecycleOwner.current.lifecycle.currentStateFlow
+        .collectAsStateWithLifecycle()
+    LaunchedEffect(checkPending, sources, lifecycleState) {
+        val choice = SourceChoice.of(sources)
+        if (checkPending && lifecycleState == Lifecycle.State.RESUMED && choice != SourceChoice.None) {
+            check(choice)
+            checkPending = false
+        }
+    }
     if (choosingSource) {
         MobileSourceChooserDialog(
             sources = sources.map { it.id to it.name },
@@ -106,13 +130,7 @@ fun MobileParentalControlsScreen(
                             if (choice == SourceChoice.None) R.string.parental_no_sources else R.string.parental_check_desc,
                         ),
                     enabled = choice != SourceChoice.None,
-                    onClick = {
-                        when (choice) {
-                            is SourceChoice.One -> onCheck(choice.source.id)
-                            is SourceChoice.Ask -> choosingSource = true
-                            SourceChoice.None -> Unit
-                        }
-                    },
+                    onClick = { check(choice) },
                 )
             }
             // Each child's own filters are on its page: this row goes back to Settings' profiles.

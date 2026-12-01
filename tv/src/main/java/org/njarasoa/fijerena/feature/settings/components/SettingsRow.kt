@@ -21,6 +21,7 @@ import org.njarasoa.fijerena.core.ui.components.CinemaText
 import org.njarasoa.fijerena.core.ui.components.SettingsRowKind
 import org.njarasoa.fijerena.core.ui.components.TextRole
 import org.njarasoa.fijerena.core.ui.components.TextTone
+import org.njarasoa.fijerena.core.ui.settings.settingsRowTarget
 import org.njarasoa.fijerena.core.ui.theme.CinemaAccent
 import org.njarasoa.fijerena.core.ui.theme.CinemaAlpha
 import org.njarasoa.fijerena.core.ui.theme.CinemaTextSecondary
@@ -109,7 +110,12 @@ fun SettingsRow(
     TvInputListItem(
         selected = false,
         onClick = onClick,
-        modifier = modifier.fillMaxWidth().then(focusRequester?.let { Modifier.focusRequester(it) } ?: Modifier),
+        // A search result for this row lands here (SettingsRowTargets).
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .then(focusRequester?.let { Modifier.focusRequester(it) } ?: Modifier)
+                .settingsRowTarget(title, onClick),
         enabled = enabled,
         leadingContent = leading,
         trailingContent =

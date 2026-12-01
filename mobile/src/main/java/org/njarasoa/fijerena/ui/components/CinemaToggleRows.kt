@@ -23,6 +23,7 @@ import org.njarasoa.fijerena.core.ui.components.CinemaText
 import org.njarasoa.fijerena.core.ui.components.SourceBadge
 import org.njarasoa.fijerena.core.ui.components.TextRole
 import org.njarasoa.fijerena.core.ui.components.TextTone
+import org.njarasoa.fijerena.core.ui.settings.settingsRowTarget
 import org.njarasoa.fijerena.core.ui.theme.CinemaSpacing
 
 /*
@@ -119,13 +120,15 @@ fun CinemaSwitchRow(
         icon = icon,
         enabled = enabled,
         labelIsName = labelIsName,
+        // In Settings, a search result for this switch scrolls here.
         modifier =
-            modifier.toggleable(
-                value = checked,
-                enabled = enabled,
-                role = Role.Switch,
-                onValueChange = onCheckedChange,
-            ),
+            modifier
+                .toggleable(
+                    value = checked,
+                    enabled = enabled,
+                    role = Role.Switch,
+                    onValueChange = onCheckedChange,
+                ).settingsRowTarget(label),
         trailing = { CinemaSwitch(checked = checked, onCheckedChange = null, enabled = enabled) },
     )
 }

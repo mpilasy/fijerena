@@ -1,5 +1,9 @@
 # Release Notes
 
+## Unreleased
+
+- **Search in Settings goes to the setting:** select a result and Settings now opens its page at that setting, such as Night Audio in This Device, instead of at the top of the page. On TV, the setting has focus. On the phone, the page scrolls to the setting, and DNS over HTTPS, Guide Data Maintenance and Check a Source also open, as a tap on their row does. TV and phone.
+
 ## Version: 0.9.20261201164150
 
 - **Time left on live channels:** channel rows now show a thin bar of how much of the programme on air has played, with the time left beside it, such as "4m left". They are in Live TV, Recent, Favourites, the channel list beside the preview, under the preview and the phone's mini-player, and on Home's channel cards. The minutes and the bar move each minute, and the list loads the next programme when one ends. TV and phone.

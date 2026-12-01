@@ -59,7 +59,7 @@ class AdminOnlyGateTest {
         assertTrue(adminOnly(Screen.EpgManagement(providerId = 3)))
         assertTrue(adminOnly(Screen.ProviderSelection))
         assertTrue(adminOnly(Screen.SyncSettings))
-        assertTrue(adminOnly(Screen.ParentalControls))
+        assertTrue(adminOnly(Screen.ParentalControls()))
         // Adding a source, and editing one, Jellyfin's sign-in included (PR-12).
         assertTrue(adminOnly(Screen.AddProvider()))
         assertTrue(adminOnly(Screen.AddProvider(editId = 4)))

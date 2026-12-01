@@ -179,6 +179,16 @@ of them to search.
   Open-Source Licences are found as rows of About Fijerena (OK opens that page); the phone opens no
   picker for Text & Grid Size, DNS over HTTPS, Guide Data Maintenance or Check a Source (it has no
   such dialog). Emulator walk not yet done.
+- Phase 5 follow-up (2026-12-01): a result opens its page at its row, not at the top. The Settings
+  rows (TV `SettingsRow` and `TvSwitchRow`, phone `SettingsListRow` and `CinemaSwitchRow`)
+  register by title in `SettingsRowTargets` (core:ui `settings/SettingsRowTargets.kt`). TV moves
+  focus to the row (`requestFocusWithRetry`), which scrolls it into view; with no such row, the
+  group's first row. The phone scrolls the row into view and, for a picker entry, runs the row's
+  tap: DNS over HTTPS opens its choices, Guide Data Maintenance its actions. Check a Source opens
+  Parental Controls with the check open (`Screen.ParentalControls(openCheck = true)`). Text & Grid
+  Size is a TV row only, so the phone has no result for it. The phone's Shrink Database moved into
+  the item of the rest of Sources & Guide, so it is composed with the page. Tests:
+  `SettingsSearchFocusTest` (TV), `SettingsAdminTest` (phone). The PIN gate did not change.
 
 ## Not in scope
 

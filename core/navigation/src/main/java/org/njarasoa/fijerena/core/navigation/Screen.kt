@@ -317,10 +317,13 @@ sealed interface Screen {
 
     /**
      * Settings › Parental controls on the phone (admin only): the word lists and Check a source. See
-     * the parental controls plan, "The page".
+     * the parental controls plan, "The page". [openCheck]: Check a source opens at once, as when its
+     * row is tapped (a Settings search result).
      */
     @Serializable
-    data object ParentalControls : Screen
+    data class ParentalControls(
+        val openCheck: Boolean = false,
+    ) : Screen
 
     /** One list of [ParentalControls], by its `ParentalList.key`. */
     @Serializable

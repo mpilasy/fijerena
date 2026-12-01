@@ -61,9 +61,11 @@ import org.njarasoa.fijerena.core.ui.components.nightAudioDescription
 import org.njarasoa.fijerena.core.ui.components.rememberNightAudioOn
 import org.njarasoa.fijerena.core.ui.components.rememberPinPromptState
 import org.njarasoa.fijerena.core.ui.home.ChartRows
+import org.njarasoa.fijerena.core.ui.settings.LocalSettingsRowTargets
 import org.njarasoa.fijerena.core.ui.settings.SettingsApp
 import org.njarasoa.fijerena.core.ui.settings.SettingsCondition
 import org.njarasoa.fijerena.core.ui.settings.SettingsPage
+import org.njarasoa.fijerena.core.ui.settings.SettingsRowTargets
 import org.njarasoa.fijerena.core.ui.settings.SettingsSearchEntry
 import org.njarasoa.fijerena.core.ui.settings.SettingsSearchGates
 import org.njarasoa.fijerena.core.ui.settings.SettingsSearchPicker
@@ -123,6 +125,40 @@ fun SettingsScreen(
     onDeviceInfo: () -> Unit = {},
     onAbout: () -> Unit = {},
     onProfileSwitched: () -> Unit = {},
+    onProviderChanged: () -> Unit,
+) {
+    // The rows of Settings register here by title (SettingsRow, TvSwitchRow), so OK on a search
+    // result can move focus to its row.
+    val rowTargets = remember { SettingsRowTargets() }
+    CompositionLocalProvider(LocalSettingsRowTargets provides rowTargets) {
+        SettingsScreenContent(
+            rowTargets = rowTargets,
+            onBack = onBack,
+            onUiScaleChanged = onUiScaleChanged,
+            onManageProviders = onManageProviders,
+            onLiveSync = onLiveSync,
+            onGuideSources = onGuideSources,
+            onDiagnostics = onDiagnostics,
+            onDeviceInfo = onDeviceInfo,
+            onAbout = onAbout,
+            onProfileSwitched = onProfileSwitched,
+            onProviderChanged = onProviderChanged,
+        )
+    }
+}
+
+@Composable
+private fun SettingsScreenContent(
+    rowTargets: SettingsRowTargets,
+    onBack: () -> Unit,
+    onUiScaleChanged: (Float?) -> Unit,
+    onManageProviders: () -> Unit,
+    onLiveSync: () -> Unit,
+    onGuideSources: () -> Unit,
+    onDiagnostics: () -> Unit,
+    onDeviceInfo: () -> Unit,
+    onAbout: () -> Unit,
+    onProfileSwitched: () -> Unit,
     onProviderChanged: () -> Unit,
 ) {
     val context = LocalContext.current
@@ -440,15 +476,17 @@ fun SettingsScreen(
         if (groupLocked(group)) guarded { enter() } else enter()
     }
     // OK on a result: a separate screen opens as from its row (Back comes back to the result); a
-    // group shows its rows, with focus on the first, or on the row's picker when it has one. An
-    // Admin page asks the PIN first, as its rail row does; Cancel keeps focus on the result.
-    var focusGroupEntry by remember { mutableStateOf(false) }
-    LaunchedEffect(focusGroupEntry, selectedGroup) {
-        if (focusGroupEntry) {
-            focusGroupEntry = false
-            // The group's first row, not the pane's memory: that is the result just left.
-            contentPane.focusKey(selectedGroup.entryKey)
-        }
+    // group shows its rows, with focus on the result's row, or on the row's picker when it has one.
+    // An Admin page asks the PIN first, as its rail row does; Cancel keeps focus on the result.
+    var searchLanding by remember { mutableStateOf<SearchLanding?>(null) }
+    LaunchedEffect(searchLanding) {
+        val landing = searchLanding ?: return@LaunchedEffect
+        // Focus scrolls the row into view. When no row has the title (the group's own name, a row
+        // of a profile's page, a row that is hidden now), the group's first row, not the pane's
+        // memory: that is the result just left.
+        val onRow = landing.rowTitle?.let { rowTargets.focusRequesterOf(it).requestFocusWithRetry() } == true
+        if (!onRow) contentPane.focusKey(landing.group.entryKey)
+        searchLanding = null
     }
     val openSearchResult: (SettingsSearchEntry, String) -> Unit = { entry, resultKey ->
         val open: () -> Unit = {
@@ -477,7 +515,8 @@ fun SettingsScreen(
                     returnFocus.leaveFrom(opened.rowReturnKey)
                     picker = opened
                 } else {
-                    focusGroupEntry = true
+                    val rowTitle = resources.getString(entry.titleRes).takeIf { entry.titleRes != group.titleRes }
+                    searchLanding = SearchLanding(group, rowTitle)
                 }
             }
         }
@@ -782,18 +821,21 @@ fun SettingsScreen(
                                             }
                                             itemsIndexed(searchResults, key = { index, _ -> searchResultKey(index) }) { index, entry ->
                                                 val resultKey = searchResultKey(index)
-                                                SettingsRow(
-                                                    title = stringResource(entry.titleRes),
-                                                    description = null,
-                                                    value =
-                                                        stringResource(entry.page.titleRes).takeIf {
-                                                            entry.page.titleRes !=
-                                                                entry.titleRes
-                                                        },
-                                                    onClick = { openSearchResult(entry, resultKey) },
-                                                    modifier = Modifier.paneItem(contentPane, resultKey),
-                                                    focusRequester = returnFocus.requesterFor(resultKey),
-                                                )
+                                                // A result is not the row it names: no row target.
+                                                CompositionLocalProvider(LocalSettingsRowTargets provides null) {
+                                                    SettingsRow(
+                                                        title = stringResource(entry.titleRes),
+                                                        description = null,
+                                                        value =
+                                                            stringResource(entry.page.titleRes).takeIf {
+                                                                entry.page.titleRes !=
+                                                                    entry.titleRes
+                                                            },
+                                                        onClick = { openSearchResult(entry, resultKey) },
+                                                        modifier = Modifier.paneItem(contentPane, resultKey),
+                                                        focusRequester = returnFocus.requesterFor(resultKey),
+                                                    )
+                                                }
                                             }
                                         } else if (selectedGroupLocked) {
                                             // A locked Admin section shows no rows, only that the PIN is needed (AD-D2).
@@ -1318,6 +1360,15 @@ enum class SettingPicker(
             }
     }
 }
+
+/**
+ * Where focus goes after OK on a search result that is a row of [group]: the row titled
+ * [rowTitle], else the group's first row.
+ */
+private data class SearchLanding(
+    val group: SettingsGroup,
+    val rowTitle: String?,
+)
 
 /** The pane key of the search result at [index]. */
 private fun searchResultKey(index: Int) = "$SEARCH_RESULT_KEY$index"
