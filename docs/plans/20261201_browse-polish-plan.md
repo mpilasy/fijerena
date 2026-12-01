@@ -1,6 +1,8 @@
 # Browse polish plan
 
-**Status:** Planned 2026-12-01. Phases 3 and 4 change the look: the user approves a mock-up first.
+**Status:** In progress 2026-12-01: Phases 1, 2, 3 and 5; Phase 4 after Phase 1 (both change
+`LiveTvSplitLayout`). Looks approved 2026-12-01: the large accent clock with the date, the key
+hints on one line at the bottom right.
 
 ## Goal
 
@@ -17,11 +19,11 @@ Five small changes, ideas taken from another IPTV app's screenshots (Product X i
 
 | Phase | What | Apps | Size | State |
 |---|---|---|---|---|
-| 1 | Time left and a bar on live channel rows | TV, phone | Small | |
-| 2 | Counts on source rows | TV, phone | Small | |
-| 3 | Clock: larger, accent colour, date line | TV, phone | Small | Mock-up first |
-| 4 | Key hints at the bottom of TV screens | TV | Medium | Mock-up first |
-| 5 | Search in Settings | TV, phone | Medium to large | |
+| 1 | Time left and a bar on live channel rows | TV, phone | Small | In progress |
+| 2 | Counts on source rows | TV, phone | Small | In progress |
+| 3 | Clock: larger, accent colour, date line | TV, phone | Small | In progress (look approved) |
+| 4 | Key hints at the bottom of TV screens | TV | Medium | After Phase 1 (look approved) |
+| 5 | Search in Settings | TV, phone | Medium to large | In progress |
 
 One commit per phase. Phases 1 and 2 can run in parallel; 3 and 4 after the mock-ups are approved;
 5 last.
