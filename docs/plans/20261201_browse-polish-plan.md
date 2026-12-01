@@ -21,7 +21,7 @@ Five small changes, ideas taken from another IPTV app's screenshots (Product X i
 |---|---|---|---|---|
 | 1 | Time left and a bar on live channel rows | TV, phone | Small | In progress |
 | 2 | Counts on source rows | TV, phone | Small | Done |
-| 3 | Clock: larger, accent colour, date line | TV, phone | Small | In progress (look approved) |
+| 3 | Clock: larger, accent colour, date line | TV, phone | Small | Done |
 | 4 | Key hints at the bottom of TV screens | TV | Medium | After Phase 1 (look approved) |
 | 5 | Search in Settings | TV, phone | Medium to large | In progress |
 
@@ -88,6 +88,15 @@ Today: the time at the top right of every screen when This Device → Show Clock
 - Phone: the same if the date fits beside the top bar's buttons; else the time only, larger.
 - No weather: it needs the location and an outside service.
 - Walk: every TV screen with the clock in all 4 Look and Feel styles; phone tabs.
+
+**Done 2026-12-01.** The screens' clock (`TvClockOverlay`, `MobileClockOverlay`) shows the time in
+`TextTone.Accent` and the date under it in `TextRole.BodySmall`, `TextTone.Secondary`, both with
+the halo. The date is `DateText.clockDate` (the system's pattern for "EEEMMMd" in the app
+language; Malagasy uses `shortDate`), made again only when the day changes (`TimeFormat.formatClockDate`).
+The screen reader reads "time, date". TV: the time is `TextRole.Display`. Phone: the time is
+`TextRole.Title`, and the clock is `CinemaSpacing.xs` from the top: with Display, the two lines go
+below the lowest top bar (52 dp, Console). `TvClockText` and `MobileClockText` (the player's
+controls) show the time only, as before. No new token. Emulator walk still to do.
 
 ### Phase 4: key hints on TV (mock-up first)
 

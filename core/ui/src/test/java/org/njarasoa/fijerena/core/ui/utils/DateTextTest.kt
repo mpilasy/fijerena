@@ -142,6 +142,24 @@ class DateTextTest {
     }
 
     @Test
+    fun `clock date follows the system pattern of the app language`() {
+        // The patterns that getBestDateTimePattern gives for "EEEMMMd".
+        assertEquals("Tue 3 Nov", DateText.clockDate(tuesday, english, "EEE d MMM"))
+        assertEquals("Tue, Nov 3", DateText.clockDate(tuesday, Locale.US, "EEE, MMM d"))
+        assertEquals("mar. 3 nov.", DateText.clockDate(tuesday, french, "EEE d MMM"))
+    }
+
+    @Test
+    fun `clock date in Malagasy uses its own names`() {
+        assertEquals("Talata 3 Nov", DateText.clockDate(tuesday, malagasy, "EEE d MMM"))
+    }
+
+    @Test
+    fun `clock date with a pattern java time cannot read falls back to the short date`() {
+        assertEquals("Tue 3 Nov", DateText.clockDate(tuesday, english, "EEE d MMM {"))
+    }
+
+    @Test
     fun `day and time is one unit that a line never breaks`() {
         assertEquals("Talata\u00A03\u00A0Nov\u00A0·\u00A014:00", DateText.dayAndTime("Talata 3 Nov", "14:00"))
         assertEquals("Tue\u00A03\u00A0Nov\u00A0·\u00A02:30\u00A0PM", DateText.dayAndTime("Tue 3 Nov", "2:30 PM"))

@@ -1,6 +1,7 @@
 package org.njarasoa.fijerena.ui.components
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.add
@@ -28,6 +29,8 @@ import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.isSpecified
@@ -108,40 +111,80 @@ fun mobileClockTopBarInsets(): WindowInsets {
     }
 }
 
-/** The clock over the screens, at the top right; nothing while [MobileClockState.visible] is false. */
+/**
+ * The clock over the screens, at the top right; nothing while [MobileClockState.visible] is false.
+ * The time in the accent colour, with the date under it in a smaller, secondary text.
+ */
 @Composable
 fun MobileClockOverlay(state: MobileClockState) {
     if (!state.visible) return
     val density = LocalDensity.current
-    // The same place as the player controls' clock: inside the safe area, CinemaSpacing.md in.
+    val tick = rememberClockTick()
+    val time = TimeFormat.formatClockTime(Date(tick))
+    val date = TimeFormat.formatClockDate(tick)
+    // The player controls' clock's place: inside the safe area, CinemaSpacing.md in from the side.
+    // CinemaSpacing.xs from the top, so the two lines stay inside the lowest top bar (52 dp).
     Box(
         Modifier
             .fillMaxSize()
             .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Top))
-            .padding(CinemaSpacing.md),
+            .padding(horizontal = CinemaSpacing.md, vertical = CinemaSpacing.xs),
     ) {
         // No panel behind it: a soft halo keeps it readable on bright art.
-        MobileClockText(
-            halo = true,
+        Column(
+            horizontalAlignment = Alignment.End,
             modifier =
                 Modifier
                     .align(Alignment.TopEnd)
+                    .clearAndSetSemantics { contentDescription = "$time, $date" }
                     .onSizeChanged { with(density) { state.width = it.width.toDp() } },
-        )
+        ) {
+            // Title, not Display: the Display line and the date do not fit in the lowest top bar.
+            HaloText(text = time, role = TextRole.Title, tone = TextTone.Accent)
+            HaloText(text = date, role = TextRole.BodySmall, tone = TextTone.Secondary)
+        }
     }
 }
 
 /**
- * The time, in the system's 12/24 h format, ticking each second. Shared with the player's controls.
- * [halo]: a soft halo in the theme's background colour, as TV's backdrop text has, for a clock with
- * no panel behind it.
+ * [text] with a soft halo in the theme's background colour, as TV's backdrop text has, for a clock
+ * with no panel behind it.
  */
+@Composable
+private fun HaloText(
+    text: String,
+    role: TextRole,
+    tone: TextTone,
+) {
+    val haloColor = CinemaTheme.colors.background
+    val style = textStyleOf(role)
+    val haloStyle =
+        remember(style, haloColor) {
+            style.copy(shadow = Shadow(color = haloColor.copy(alpha = CinemaAlpha.textHigh), blurRadius = CLOCK_HALO_BLUR))
+        }
+    val color = colorOf(tone)
+    // One halo is too faint on white art: the same text drawn again darkens it.
+    Box {
+        repeat(CLOCK_HALO_LAYERS) {
+            // look-ok: CinemaText has no shadow; the halo is the clock's backing (as TV's TvBackdropText)
+            Text(text = text, style = haloStyle, color = color)
+        }
+    }
+}
+
+/** The time, in the system's 12/24 h format, ticking each second. For the player's controls. */
 @Composable
 fun MobileClockText(
     modifier: Modifier = Modifier,
     tone: TextTone = LocalTextTone.current,
-    halo: Boolean = false,
 ) {
+    val time = TimeFormat.formatClockTime(Date(rememberClockTick()))
+    CinemaText(text = time, role = TextRole.Heading, tone = tone, modifier = modifier)
+}
+
+/** The wall-clock time in milliseconds, new each second. */
+@Composable
+private fun rememberClockTick(): Long {
     var tick by remember { mutableLongStateOf(System.currentTimeMillis()) }
     LaunchedEffect(Unit) {
         while (true) {
@@ -149,25 +192,7 @@ fun MobileClockText(
             delay(1000L)
         }
     }
-    val time = TimeFormat.formatClockTime(Date(tick))
-    if (!halo) {
-        CinemaText(text = time, role = TextRole.Heading, tone = tone, modifier = modifier)
-        return
-    }
-    val haloColor = CinemaTheme.colors.background
-    val style = textStyleOf(TextRole.Heading)
-    val haloStyle =
-        remember(style, haloColor) {
-            style.copy(shadow = Shadow(color = haloColor.copy(alpha = CinemaAlpha.textHigh), blurRadius = CLOCK_HALO_BLUR))
-        }
-    val color = colorOf(tone)
-    // One halo is too faint on white art: the same text drawn again darkens it.
-    Box(modifier) {
-        repeat(CLOCK_HALO_LAYERS) {
-            // look-ok: CinemaText has no shadow; the halo is the clock's backing (as TV's TvBackdropText)
-            Text(text = time, style = haloStyle, color = color)
-        }
-    }
+    return tick
 }
 
 /**
@@ -181,5 +206,5 @@ internal fun clockClearance(clockWidth: Dp): Dp = clockWidth + CinemaSpacing.md 
 /** Blur of the halo behind the screens' clock, in px (as TV's backdrop text). */
 private const val CLOCK_HALO_BLUR = 8f
 
-/** How many halos the screens' clock draws under its digits. */
+/** How many halos the screens' clock draws under its text. */
 private const val CLOCK_HALO_LAYERS = 3

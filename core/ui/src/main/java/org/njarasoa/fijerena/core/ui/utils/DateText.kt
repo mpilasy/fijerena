@@ -2,6 +2,7 @@ package org.njarasoa.fijerena.core.ui.utils
 
 import android.content.Context
 import android.content.res.Resources
+import android.text.format.DateFormat
 import org.njarasoa.fijerena.core.ui.R
 import java.time.Instant
 import java.time.LocalDate
@@ -73,6 +74,33 @@ object DateText {
         } else {
             date.format(DateTimeFormatter.ofPattern("EEE d MMM", locale))
         }
+
+    /**
+     * The date under the screens' clock: "Tue 1 Dec", in the app language and in its order ("Tue, Dec 1"
+     * in US English). The pattern comes from the system for the skeleton [CLOCK_DATE_SKELETON].
+     */
+    fun clockDate(
+        resources: Resources,
+        date: LocalDate,
+    ): String {
+        val locale = resources.appLocale()
+        return clockDate(date, locale, DateFormat.getBestDateTimePattern(locale, CLOCK_DATE_SKELETON))
+    }
+
+    /**
+     * [date] in [pattern] (the system's best pattern for [CLOCK_DATE_SKELETON] in [locale]). Malagasy
+     * uses [shortDate]: the system has no Malagasy day or month names. A pattern that java.time cannot
+     * read also gives [shortDate].
+     */
+    internal fun clockDate(
+        date: LocalDate,
+        locale: Locale,
+        pattern: String,
+    ): String {
+        if (locale.language == MALAGASY) return shortDate(date, locale)
+        return runCatching { date.format(DateTimeFormatter.ofPattern(pattern, locale)) }
+            .getOrElse { shortDate(date, locale) }
+    }
 
     /** "3 Nov 2026" in the app language. */
     fun mediumDate(
@@ -162,6 +190,9 @@ object DateText {
         }
 
     private const val MALAGASY = "mg"
+
+    /** The clock's date: short day name, short month name, day of the month. */
+    internal const val CLOCK_DATE_SKELETON = "EEEMMMd"
 
     private const val NO_BREAK_SPACE = '\u00A0'
 

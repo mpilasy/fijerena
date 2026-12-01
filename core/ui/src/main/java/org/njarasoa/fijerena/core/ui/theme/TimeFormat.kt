@@ -3,7 +3,9 @@ package org.njarasoa.fijerena.core.ui.theme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import org.njarasoa.fijerena.core.ui.utils.DateText
+import org.njarasoa.fijerena.core.ui.utils.appLocale
 import java.util.Date
 import org.njarasoa.fijerena.core.player.model.TimeFormat as CoreTimeFormat
 
@@ -39,4 +41,18 @@ object TimeFormat {
     /** Not memoized — its caller is a wall-clock tick, so [date] is a new value on every call. */
     @Composable
     fun formatClockTime(date: Date): String = CoreTimeFormat.formatClockTime(LocalContext.current, date)
+
+    /**
+     * The date for the screens' clock ([DateText.clockDate]) at [epochMs]. Its caller is a wall-clock
+     * tick: the text is made again only when the day or the app language changes (at midnight).
+     */
+    @Composable
+    fun formatClockDate(epochMs: Long): String {
+        val resources = LocalResources.current
+        val locale = resources.appLocale()
+        val day = DateText.day(epochMs / MILLIS_PER_SECOND)
+        return remember(resources, locale, day) { DateText.clockDate(resources, day) }
+    }
+
+    private const val MILLIS_PER_SECOND = 1000L
 }

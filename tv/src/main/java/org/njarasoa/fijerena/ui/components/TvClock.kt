@@ -1,6 +1,7 @@
 package org.njarasoa.fijerena.ui.components
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
@@ -19,11 +20,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.isSpecified
 import kotlinx.coroutines.delay
 import org.njarasoa.fijerena.core.ui.components.CinemaText
 import org.njarasoa.fijerena.core.ui.components.TextRole
+import org.njarasoa.fijerena.core.ui.components.TextTone
 import org.njarasoa.fijerena.core.ui.theme.TimeFormat
 import org.njarasoa.fijerena.ui.theme.Spacing
 import java.util.Date
@@ -107,37 +111,58 @@ fun Modifier.belowTvClock(): Modifier =
         }
     }
 
-/** The clock over the screens, at the top right; nothing while [TvClockState.visible] is false. */
+/**
+ * The clock over the screens, at the top right; nothing while [TvClockState.visible] is false. The
+ * time in the accent colour, with the date under it in a smaller, secondary text.
+ */
 @Composable
 fun TvClockOverlay(state: TvClockState) {
     if (!state.visible) return
     val density = LocalDensity.current
+    val tick = rememberClockTick()
+    val time = TimeFormat.formatClockTime(Date(tick))
+    val date = TimeFormat.formatClockDate(tick)
     Box(Modifier.fillMaxSize().padding(horizontal = Spacing.xxl, vertical = Spacing.xl)) {
         // No panel behind it: a soft halo keeps it readable on bright art.
-        TvClockText(
-            halo = true,
+        Column(
+            horizontalAlignment = Alignment.End,
             modifier =
                 Modifier
                     .align(Alignment.TopEnd)
+                    .clearAndSetSemantics { contentDescription = "$time, $date" }
                     .onSizeChanged {
                         with(density) {
                             state.width = it.width.toDp()
                             state.height = it.height.toDp()
                         }
                     },
-        )
+        ) {
+            HaloText(text = time, role = TextRole.Display, tone = TextTone.Accent)
+            HaloText(text = date, role = TextRole.BodySmall, tone = TextTone.Secondary)
+        }
     }
 }
 
-/**
- * The time, in the system's 12/24 h format, ticking each second. Shared with the player's controls.
- * [halo]: drawn as [TvBackdropText], for a clock with no panel behind it.
- */
+/** [text] as [TvBackdropText], drawn again: one halo is too faint on white art, more layers darken it. */
 @Composable
-fun TvClockText(
-    modifier: Modifier = Modifier,
-    halo: Boolean = false,
+private fun HaloText(
+    text: String,
+    role: TextRole,
+    tone: TextTone,
 ) {
+    Box { repeat(CLOCK_HALO_LAYERS) { TvBackdropText(text = text, role = role, tone = tone) } }
+}
+
+/** The time, in the system's 12/24 h format, ticking each second. For the player's controls. */
+@Composable
+fun TvClockText(modifier: Modifier = Modifier) {
+    val time = TimeFormat.formatClockTime(Date(rememberClockTick()))
+    CinemaText(text = time, role = TextRole.Heading, modifier = modifier)
+}
+
+/** The wall-clock time in milliseconds, new each second. */
+@Composable
+private fun rememberClockTick(): Long {
     var tick by remember { mutableLongStateOf(System.currentTimeMillis()) }
     LaunchedEffect(Unit) {
         while (true) {
@@ -145,13 +170,7 @@ fun TvClockText(
             delay(1000L)
         }
     }
-    val time = TimeFormat.formatClockTime(Date(tick))
-    if (halo) {
-        // One halo is too faint on white art: the same text drawn again darkens it.
-        Box(modifier) { repeat(CLOCK_HALO_LAYERS) { TvBackdropText(text = time, role = TextRole.Heading) } }
-    } else {
-        CinemaText(text = time, role = TextRole.Heading, modifier = modifier)
-    }
+    return tick
 }
 
 /**
@@ -160,5 +179,5 @@ fun TvClockText(
  */
 internal fun clockClearance(clockWidth: Dp): Dp = clockWidth + Spacing.xxl - Spacing.tvSafeMarginHorizontal + Spacing.lg
 
-/** How many halos the screens' clock draws under its digits. */
+/** How many halos the screens' clock draws under its text. */
 private const val CLOCK_HALO_LAYERS = 3
