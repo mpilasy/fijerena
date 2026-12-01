@@ -33,6 +33,16 @@ Free and open source. No ads, no tracking, no account.
 - **Send to TV.** Pick a film, an episode or a channel on your phone and play it on your TV.
 - **English, French and Malagasy,** colour themes and looks for each profile.
 
+## Screenshots
+
+| TV | Phone |
+|---|---|
+| <img src="docs/screenshots/tv/02-live-tv.png" alt="Live TV on a TV: the channel plays beside the list, with the time left of each programme" width="480"> | <img src="docs/screenshots/phone/02-live-tv.png" alt="Live TV on a phone: the channel plays above the list" width="200"> |
+| <img src="docs/screenshots/tv/05-tv-guide.png" alt="The TV Guide on a TV" width="480"> | <img src="docs/screenshots/phone/01-home.png" alt="Home on a phone: Continue Watching and Recent Channels" width="200"> |
+
+More in [docs/screenshots](docs/screenshots/README.md). They show a made-up test source: the app
+comes with no channels or films of its own.
+
 ## Before You Start: Bring Your Own Source
 
 **Fijerena does not provide or host any content.** It comes with no channels, playlists, films or
@@ -135,6 +145,7 @@ you add and for making sure that your use of them is legal where you are. The fu
 - **[Release notes](docs/RELEASE_NOTES.md):** what changed in each version.
 - **[Feature reference](docs/FEATURES.md):** every feature in full detail.
 - **[Comparison](docs/COMPARISON_PRODUCT_X.md):** Fijerena beside another open-source IPTV app, with measured memory and CPU.
+- **[Fijerena in two minutes](docs/PITCH.md):** what it is, who it is for and why, for a quick conversation.
 - **[Sync server](server/README.md):** how to host your own live sync server.
 - **Found a problem or have an idea?** [Open an issue](https://github.com/mpilasy/fijerena/issues).
 - **Found a security problem?** Do not open an issue. Report it in private as [SECURITY.md](.github/SECURITY.md) says.
