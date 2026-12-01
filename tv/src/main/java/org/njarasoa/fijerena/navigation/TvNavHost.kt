@@ -33,6 +33,7 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
 import androidx.tv.material3.ExperimentalTvMaterial3Api
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import org.njarasoa.fijerena.core.navigation.Screen
@@ -213,6 +214,8 @@ fun TvNavHost(
     var pickProfileAtLaunch by remember { mutableStateOf(false) }
     // No source at all and an Admin in use: Add Source over Settings at start (E1).
     var addSourceAtStart by remember { mutableStateOf(false) }
+    // The app started with no source and has since gone home with its first one (startOverAfterFirstSource).
+    var firstSourceHandled by rememberSaveable { mutableStateOf(false) }
     var hasAutoSkippedSingleContentType by rememberSaveable { mutableStateOf(false) }
 
     // The navigation rail (the tv nav rail plan): drawn over the NavHost, given to
@@ -349,12 +352,33 @@ fun TvNavHost(
     // it: clearAllCaches(), then start over like a profile switch (every screen below holds a
     // repository clearAllCaches() just closed). See the rock solid stability resilience plan → F-18.
     fun startOverAfterFirstSource() {
+        firstSourceHandled = true
         coroutineScope.launch {
             org.njarasoa.fijerena.core.ui.di.AppContainer
                 .getInstance(context)
                 .clearAllCaches()
             clearSectionStacks()
             navController.navigateOnce(Screen.ContentTypeSelection) {
+                popUpTo(navController.graph.id) { inclusive = true }
+            }
+        }
+    }
+
+    // The first source came from another device (live sync, a restore) with that household's
+    // profiles, which replace this install's own: "Who's watching?" when there is more than one, as at
+    // a launch, else Home. Home on the old profile showed no rail (the profile had no sources).
+    fun startOverAfterArrivedSource() {
+        firstSourceHandled = true
+        coroutineScope.launch {
+            if (ProfileRepository(context.applicationContext).count() <= 1) {
+                startOverAfterFirstSource()
+                return@launch
+            }
+            org.njarasoa.fijerena.core.ui.di.AppContainer
+                .getInstance(context)
+                .clearAllCaches()
+            clearSectionStacks()
+            navController.navigateOnce(Screen.ProfilePicker) {
                 popUpTo(navController.graph.id) { inclusive = true }
             }
         }
@@ -1326,6 +1350,23 @@ fun TvNavHost(
                         if (addSourceAtStart && !addSourceOpened) {
                             addSourceOpened = true
                             navController.navigate(Screen.AddProvider())
+                        }
+                    }
+                    // Started with no source: the first one can arrive from any screen (live sync, a
+                    // restore). Settings, the start screen, keeps Back from leaving the app and has no
+                    // rail, so without this the app stayed in Settings with no way out. Add Source goes
+                    // home by itself after its save, so not while it is open.
+                    if (addSourceAtStart && !firstSourceHandled) {
+                        val onAddSource =
+                            navController
+                                .currentBackStackEntryAsState()
+                                .value
+                                ?.destination
+                                ?.hasRoute<Screen.AddProvider>() == true
+                        LaunchedEffect(onAddSource) {
+                            if (onAddSource) return@LaunchedEffect
+                            ProviderRepository(context.applicationContext).getAllProviders().first { it.isNotEmpty() }
+                            startOverAfterArrivedSource()
                         }
                     }
                     // Over the screen, under the rail's scrim.

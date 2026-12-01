@@ -41,6 +41,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import org.njarasoa.fijerena.core.navigation.Screen
@@ -296,9 +297,13 @@ fun MobileNavHost(navController: NavHostController = rememberNavController()) {
         restartOn(startTab(appSettings.lastTab, sections.merged))
     }
 
+    // The app started with no source and has since gone home with its first one (startOverAfterFirstSource).
+    var firstSourceHandled by rememberSaveable { mutableStateOf(false) }
+
     // The first source saved on Add Source: Home, from the root (E1). No screen may keep a
     // repository from before it, as after Settings' first source.
     fun startOverAfterFirstSource() {
+        firstSourceHandled = true
         coroutineScope.launch {
             org.njarasoa.fijerena.core.ui.di.AppContainer
                 .getInstance(context)
@@ -1425,6 +1430,23 @@ fun MobileNavHost(navController: NavHostController = rememberNavController()) {
             if (addSourceAtStart && !addSourceOpened) {
                 addSourceOpened = true
                 navController.navigate(Screen.AddProvider())
+            }
+        }
+        // Started with no source: the first one can arrive from any screen (live sync, a restore).
+        // Settings, the start screen, never left by itself, so the app stayed there. Add Source goes
+        // home by itself after its save, so not while it is open.
+        if (addSourceAtStart && !firstSourceHandled) {
+            val onAddSource = currentEntry?.destination?.hasRoute<Screen.AddProvider>() == true
+            LaunchedEffect(onAddSource) {
+                if (onAddSource) return@LaunchedEffect
+                ProviderRepository(context.applicationContext).getAllProviders().first { it.isNotEmpty() }
+                startOverAfterFirstSource()
+                // It came from another device with that household's profiles, which replace this
+                // install's own: more than one, choose, as after a switch from another device.
+                if (ProfileRepository(context.applicationContext).count() > 1) {
+                    mustChooseProfile = true
+                    showProfileMenu = true
+                }
             }
         }
         // A tapped game reminder notification: the docked mini-player on the game's channel, in
