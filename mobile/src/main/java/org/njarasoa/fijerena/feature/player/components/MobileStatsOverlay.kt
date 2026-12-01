@@ -81,6 +81,8 @@ fun MobileStatsOverlay(
     }
 
     val naText = stringResource(R.string.player_stats_na)
+    // Read in composition: the stats loop below runs outside it and formats the value per tick.
+    val measuredFpsFormat = stringResource(R.string.player_stats_measured_fps)
     val connection = rememberConnectionLabel()
     val unknownText = stringResource(R.string.player_error_unknown)
     val monoText = stringResource(R.string.audio_channel_mono)
@@ -282,7 +284,7 @@ fun MobileStatsOverlay(
                     if (fmt != null && fmt.frameRate > 0) {
                         "${fmt.frameRate.toInt()} fps"
                     } else if (mFps > 0) {
-                        String.format(java.util.Locale.US, "%.1f fps (measured)", mFps)
+                        String.format(measuredFpsFormat, String.format(java.util.Locale.US, "%.1f", mFps))
                     } else {
                         naText
                     }
