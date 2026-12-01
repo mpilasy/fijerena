@@ -17,7 +17,7 @@ android {
     namespace = "org.njarasoa.fijerena.core.network"
     compileSdk = 37
     defaultConfig {
-        minSdk = 30
+        minSdk = 28
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         // No TMDB key is built in: the user enters their own in Settings (D4, the public release
         // plan). Debug builds only seed it from the gitignored local.properties (TMDB_API_KEY), so a

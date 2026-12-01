@@ -12,6 +12,8 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.audio.AudioCapabilities
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
+import org.njarasoa.fijerena.core.player.device.isCodecAlias
+import org.njarasoa.fijerena.core.player.device.isHardwareCodec
 import org.njarasoa.fijerena.core.ui.R
 import org.njarasoa.fijerena.core.ui.utils.UiText
 import kotlin.math.roundToInt
@@ -182,7 +184,7 @@ private fun passthroughValue(audio: AudioOutputInfo?): UiText =
 private fun readDecoders(): List<DecoderInfo> =
     MediaCodecList(MediaCodecList.REGULAR_CODECS)
         .codecInfos
-        .filter { !it.isEncoder && !it.isAlias }
+        .filter { !it.isEncoder && !it.isCodecAlias() }
         .flatMap { codec ->
             VIDEO_TYPES.mapNotNull { (_, mime) ->
                 codec.supportedTypes
@@ -203,7 +205,7 @@ private fun readDecoder(
     return DecoderInfo(
         name = codec.name,
         mime = mime,
-        hardware = codec.isHardwareAccelerated,
+        hardware = codec.isHardwareCodec(),
         maxWidth = size?.first,
         maxHeight = size?.second,
         maxFps = fps,

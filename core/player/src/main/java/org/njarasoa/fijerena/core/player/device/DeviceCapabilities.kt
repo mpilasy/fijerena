@@ -76,7 +76,7 @@ object DeviceDetector {
         try {
             MediaCodecList(MediaCodecList.REGULAR_CODECS)
                 .codecInfos
-                .filter { !it.isEncoder && it.isHardwareAccelerated }
+                .filter { !it.isEncoder && it.isHardwareCodec() }
                 .flatMap { info ->
                     info.supportedTypes
                         .filter { it.startsWith("video/") }

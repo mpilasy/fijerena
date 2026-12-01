@@ -1,6 +1,7 @@
 package org.njarasoa.fijerena.core.player.model
 
 import android.media.MediaCodecList
+import org.njarasoa.fijerena.core.player.device.isHardwareCodec
 import java.util.concurrent.ConcurrentHashMap
 
 /**
@@ -26,7 +27,7 @@ data class DecoderInfo(
                 } catch (e: RuntimeException) {
                     null
                 } ?: return null
-            return info.isHardwareAccelerated.also { hardwareByName[name] = it }
+            return info.isHardwareCodec().also { hardwareByName[name] = it }
         }
     }
 }

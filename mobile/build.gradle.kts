@@ -23,7 +23,7 @@ android {
     defaultConfig {
         // Its own id, so the phone APK never replaces the TV app on a device (public release plan, D2).
         applicationId = "org.njarasoa.fijerena.mobile"
-        minSdk = 30
+        minSdk = 28
         targetSdk = 35
         // Both apps' version, in gradle.properties: a release tag must match it (release.yml).
         versionCode = providers.gradleProperty("fijerena.versionCode").get().toInt()

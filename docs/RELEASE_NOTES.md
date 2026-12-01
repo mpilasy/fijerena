@@ -1,5 +1,9 @@
 # Release Notes
 
+## Unreleased
+
+- **The phone app runs on Android 9 and 10:** phones such as the Sony Xperia XZ1 Compact and XZ2 can now install it on their own Android. On these versions, Diagnostics shows no list of why the app last closed, because Android 9 and 10 do not record it. The TV app still needs Android 11.
+
 ## Version: 0.9.20261201122609
 
 - **One SQLite on every device:** the app now opens all its databases with the SQLite it carries (version 3.49), not the one in the device's Android version. Your watch history, favourites, sources and profiles stay as they are. Nothing changes on screen. TV and phone.
