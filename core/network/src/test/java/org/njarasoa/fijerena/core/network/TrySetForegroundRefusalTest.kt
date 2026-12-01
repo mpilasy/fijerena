@@ -19,7 +19,7 @@ import org.robolectric.annotation.Config
 
 /** Android's own foreground refusal is expected on a background start: logcat only, not Diagnostics. */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
+@Config(sdk = [35])
 class TrySetForegroundRefusalTest {
     @get:Rule
     val tmp = TemporaryFolder()

@@ -40,16 +40,23 @@ jobs:
 
       # Robolectric downloads its Android jars (android-all-instrumented) from Maven Central into
       # ~/.m2 at the first test, and that download sometimes failed the build. The cache keeps the
-      # jars between builds. The key changes with the Robolectric version and the test SDK levels.
-      - name: Read the Robolectric version
+      # jars between builds. The key changes with the Robolectric version and the test SDK levels:
+      # the robolectric.properties files and every level a test names in @Config(sdk = [..]). A
+      # saved cache is never written again, so a level missing from the key was downloaded on
+      # every build (an SDK 34 test, refused with HTTP 429 on 2026-11-30).
+      - name: Read the Robolectric version and test SDK levels
         id: robolectric
-        run: echo "version=$(sed -n 's/^robolectric = "\(.*\)"$/\1/p' gradle/libs.versions.toml)" >> "$GITHUB_OUTPUT"
+        run: |
+          echo "version=$(sed -n 's/^robolectric = "\(.*\)"$/\1/p' gradle/libs.versions.toml)" >> "$GITHUB_OUTPUT"
+          levels=$(grep -rhoE --include='*.kt' '@Config\([^)]*sdk *= *\[[0-9, ]+\]' core tv mobile | grep -oE '[0-9]+' | sort -un | paste -sd- -)
+          echo "levels=${levels:-none}" >> "$GITHUB_OUTPUT"
 
       - name: Cache the Robolectric Android jars
         uses: actions/cache@v4
         with:
           path: ~/.m2/repository/org/robolectric
-          key: robolectric-${{ steps.robolectric.outputs.version }}-${{ hashFiles('**/src/test/resources/robolectric.properties') }}
+          key: robolectric-${{ steps.robolectric.outputs.version }}-sdk${{ steps.robolectric.outputs.levels }}-${{ hashFiles('**/src/test/resources/robolectric.properties') }}
+          restore-keys: robolectric-${{ steps.robolectric.outputs.version }}-
 
       - name: Grant execute permission for gradlew
         run: chmod +x gradlew
