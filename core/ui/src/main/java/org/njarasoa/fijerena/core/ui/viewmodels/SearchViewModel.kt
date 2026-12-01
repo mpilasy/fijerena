@@ -58,7 +58,7 @@ class SearchViewModel(
     private val repositories = ConcurrentHashMap<Long, MediaRepository>()
 
     /**
-     * The sources searched (docs/plans/20261012_multi-source-search-history-plan.md Phase 3): every
+     * The sources searched (the multi-source search history plan Phase 3): every
      * Xtream source of the profile in use, each in its own cached catalogue. A profile with no Xtream
      * source searches its other sources (Jellyfin, M3U…), each its own way; one with no source
      * searches nothing.

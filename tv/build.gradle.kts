@@ -174,7 +174,7 @@ dependencies {
     implementation(project(":core:network"))
     implementation(project(":core:ui"))
 
-    // Installs the baseline profile on a side-loaded APK too (docs/plans/20261129_baseline-profile-plan.md).
+    // Installs the baseline profile on a side-loaded APK too (the baseline profile plan).
     implementation(libs.androidx.profileinstaller)
 
     implementation(libs.androidx.core.ktx)
@@ -218,7 +218,7 @@ dependencies {
 
     testImplementation(libs.junit)
     // Compose UI tests on the JVM (Robolectric), no device: connectedAndroidTest uninstalls the
-    // app and wipes the device's data (docs/plans/20260914_codebase-robustness-plan.md, Phase 5).
+    // app and wipes the device's data (the codebase robustness plan, Phase 5).
     testImplementation(platform(libs.androidx.compose.bom))
     testImplementation(libs.androidx.compose.ui.test.junit4)
     testImplementation(libs.robolectric)

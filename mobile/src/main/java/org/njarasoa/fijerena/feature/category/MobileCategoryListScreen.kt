@@ -2593,7 +2593,7 @@ internal fun StreamCard(
             }
         // One accessibility node for the row's content. With an accessibility service on, Compose
         // diffs every semantics node on scroll, and a node per text and badge was the biggest cost
-        // of a frame on TV (docs/plans/20260914_codebase-robustness-plan.md, Phase 4). The card
+        // of a frame on TV (the codebase robustness plan, Phase 4). The card
         // keeps its click and long-click actions.
         val isTmdbOnly = item.id.startsWith(TmdbOnlyItem.PREFIX)
         val description =

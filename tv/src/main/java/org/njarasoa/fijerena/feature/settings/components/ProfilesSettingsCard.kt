@@ -235,7 +235,7 @@ fun ProfilesSettingsCard(
  * A profile's page, in place of the Profiles group's rows (D8): name, colour, its own Admin flag
  * and Play next episode automatically, Sources › (with two or more sources), Content filters ›
  * (this profile's, on one of its Xtream sources, picked first when it has several; O4 of
- * docs/plans/20261012_multi-source-search-history-plan.md), Switch to this profile, and Delete
+ * the multi-source search history plan), Switch to this profile, and Delete
  * last. Every change applies at once; the name when the page is left (Left or Back). Content
  * filters are saved by their own editor's Save.
  *

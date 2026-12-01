@@ -85,12 +85,12 @@ data class MediaItem(
      * The source this row belongs to, so a card can open its route on it; 0 = the list's own source
      * (see [sourceOr]). Set on the rows a `MediaRepository` builds itself (Recent, favourites);
      * catalogue rows keep 0 until a list puts them on their source. See
-     * docs/plans/20261012_multi-source-search-history-plan.md, Phase 1.
+     * the multi-source search history plan, Phase 1.
      */
     val providerId: Long = 0L,
     /**
      * A Recent row's last play (epoch ms), 0 elsewhere: what merges Recent across sources, newest
-     * first (docs/plans/20261012_multi-source-search-history-plan.md → Phase 4).
+     * first (the multi-source search history plan → Phase 4).
      */
     val lastPlayedAt: Long = 0L,
     /**

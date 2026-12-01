@@ -6,7 +6,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** Home's one line for all the profile's sources (docs/plans/20261012_multi-source-search-history-plan.md → O3). */
+/** Home's one line for all the profile's sources (the multi-source search history plan → O3). */
 class SyncSummaryTest {
     private fun source(
         id: Long,

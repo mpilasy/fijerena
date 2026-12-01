@@ -36,7 +36,7 @@ import org.njarasoa.fijerena.ui.theme.MobileDimensions
  * switches to it and then calls [onProfileChosen], for the caller to start over on its last tab —
  * and Settings (not for a child profile, which has none). Under them, a "Browse <source>" row for each
  * of the profile's sources outside the merged tabs ([browse]: Jellyfin, M3U;
- * docs/plans/20261012_multi-source-search-history-plan.md → O1); [onBrowse] opens the one tapped.
+ * the multi-source search history plan → O1); [onBrowse] opens the one tapped.
  */
 @Composable
 fun ProfileSheet(

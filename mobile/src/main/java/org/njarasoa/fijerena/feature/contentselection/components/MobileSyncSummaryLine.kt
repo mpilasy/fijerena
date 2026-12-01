@@ -57,7 +57,7 @@ import org.njarasoa.fijerena.ui.theme.MobileDimensions
 
 /**
  * The line under a tab root's title: one line for all the profile's sources (O3 of
- * docs/plans/20261012_multi-source-search-history-plan.md) — a dot and "Updated 2 hours ago" /
+ * the multi-source search history plan) — a dot and "Updated 2 hours ago" /
  * "Updating 1 of 3…" (with the running sync's phase once it has counted something) / "1 failed".
  * Tapping it opens the sources sheet ([onClick]); with no source that syncs (Jellyfin, M3U only)
  * it is empty and not tappable, keeping its 48 dp row so the top bar keeps its size.

@@ -498,7 +498,7 @@ class AppSettings(
      * profile from before [seedProfileSourcesOnce], or one synced in from an older build. Keys of
      * sources this device doesn't have (deleted, or not synced here yet) are kept: the resolver
      * (`ProviderRepository.profileSources`) skips them. See
-     * docs/plans/20261012_multi-source-search-history-plan.md → Phase 2.
+     * the multi-source search history plan → Phase 2.
      */
     fun profileSourceKeys(profileId: String): Set<String>? =
         decodeSourceKeys(prefs.getString(profileKey(KEY_PROFILE_SOURCES, profileId), null))

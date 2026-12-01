@@ -23,7 +23,7 @@ import org.njarasoa.fijerena.core.ui.di.AppContainer
 
 /**
  * The sections the profile browses and its Browse entries
- * (docs/plans/20261012_multi-source-search-history-plan.md → Phase 6, O1).
+ * (the multi-source search history plan → Phase 6, O1).
  */
 class ProfileSectionsTest {
     private fun source(

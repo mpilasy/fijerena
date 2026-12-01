@@ -25,7 +25,7 @@ enum class ButtonKind {
 }
 
 /**
- * How every button in the app looks (docs/plans/20261016_one-button-look-plan.md). This base holds
+ * How every button in the app looks (the one-button look plan). This base holds
  * what both apps share — the shape (from the Display style), the three kinds' colours, the outline,
  * the icon buttons' colours — and each app has one subclass with its own sizes: `TvButtonStyle`
  * (tv module, adds focus) and `PhoneButtonStyle` (mobile module). Every button component reads its

@@ -23,7 +23,7 @@ import org.njarasoa.fijerena.core.player.domain.MediaType
 
 /**
  * Recent, Continue Watching, favourites and Recent Categories across the profile's sources
- * (docs/plans/20261012_multi-source-search-history-plan.md → Phase 4).
+ * (the multi-source search history plan → Phase 4).
  */
 class MergedListsTest {
     private fun row(

@@ -18,7 +18,7 @@ data class BrowseSource(
 )
 
 /**
- * What the profile in use browses (docs/plans/20261012_multi-source-search-history-plan.md →
+ * What the profile in use browses (the multi-source search history plan →
  * Phase 6): Live TV, Movies and TV Shows over its Xtream sources, merged — the union of their
  * sections — and a Browse entry for each of its other sources (Jellyfin, M3U…), which stay out of
  * the merged lists (O1).

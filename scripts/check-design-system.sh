@@ -1,5 +1,5 @@
 #!/bin/bash
-# Gate for docs/plans/20261016_design-system-plan.md.
+# Gate for the design system plan.
 #
 # Every look comes from the colour theme and Look and Feel through CinemaTheme (core/ui/.../theme)
 # and a style class per kind of element; feature code uses components and decides no look itself.
@@ -482,7 +482,7 @@ PY
 
 if [ "$failures" -gt 0 ]; then
     echo
-    echo "$failures problem(s). Looks come from CinemaTheme and the style classes (see docs/plans/20261016_design-system-plan.md)."
+    echo "$failures problem(s). Looks come from CinemaTheme and the style classes (see the design system plan)."
     exit 1
 fi
 echo "Design system gate: OK"

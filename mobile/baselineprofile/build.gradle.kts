@@ -1,4 +1,4 @@
-// The mobile app's baseline profile producer (docs/plans/20261129_baseline-profile-plan.md): Macrobenchmark
+// The mobile app's baseline profile producer (the baseline profile plan): Macrobenchmark
 // journeys that run on an emulator. scripts/generate-baseline-profiles.sh runs them; a build of the
 // app never does.
 plugins {

@@ -9,7 +9,7 @@ Unified guide for building, installing, and deploying Fijerena across both **And
 - **JDK:** OpenJDK 21
 - **Android SDK:** Command-line tools or Android Studio
 - **API Targets:** `minSdk = 28` (Android 9+), `targetSdk = 35`, `compileSdk = 37`
-  - **28 since 2026-12-01** (`docs/plans/20261201_minsdk-28-plan.md`): the phone app first, for
+  - **28 since 2026-12-01** (the minSdk 28 plan): the phone app first, for
     phones such as the Sony Xperia XZ1 Compact (Android 9) and XZ2 (Android 10), then the TV app.
     At 28 the TV app also installs on Fire OS 7 devices and Android 9 and 10 boxes; nobody tests
     those. Code that calls an API newer than 28 needs a version check: lint finds it (`NewApi`).

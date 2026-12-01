@@ -1,6 +1,6 @@
 #!/bin/bash
 # Compile a just-installed release or localRelease build with its baseline profile, so its first
-# launch runs compiled code (docs/plans/20261129_baseline-profile-plan.md).
+# launch runs compiled code (the baseline profile plan).
 # Usage: scripts/compile-baseline-profile.sh <serial> <package> <variant>
 #
 # `adb install` only verifies the app: Android compiles it with the profile later, in idle

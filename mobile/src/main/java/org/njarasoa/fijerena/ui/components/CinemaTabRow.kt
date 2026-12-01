@@ -22,7 +22,7 @@ import org.njarasoa.fijerena.core.ui.theme.CinemaTheme
 import org.njarasoa.fijerena.ui.theme.MobileDimensions
 
 /**
- * The phone's tab row (docs/plans/20261016_design-system-plan.md): one tab per entry of [labels],
+ * The phone's tab row (the design system plan): one tab per entry of [labels],
  * the one at [selectedIndex] in the theme's accent, the others in secondary text, set in the label
  * role. [transparent] lets the screen behind show through (a row inside a list or a sheet); without
  * it the row sits on the theme's surface, as Material's tab row does. [scrollable]: each tab as

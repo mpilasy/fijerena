@@ -83,7 +83,7 @@ import org.njarasoa.fijerena.ui.theme.MobileDimensions
 
 /**
  * The top bar of every tab root on the phone: no back arrow; [title] (the section's name) over one
- * line for all the profile's sources (O3 of docs/plans/20261012_multi-source-search-history-plan.md:
+ * line for all the profile's sources (O3 of the multi-source search history plan:
  * "Updated 2 hours ago", "Updating 1 of 3…", "1 failed"), which opens a sheet with each source's
  * status and reason; nothing when no source syncs. Before the title, the profile avatar:
  * [onProfile] opens the profile menu (switch profile, Settings, Browse entries); the clock keeps its

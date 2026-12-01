@@ -10,7 +10,7 @@ import org.njarasoa.fijerena.core.network.provider.SettingsDatabase
  * The guide sources Search the guide reads and [EpgSyncWorker] keeps fresh: the enabled ones of
  * every source of the profile in use that can have channels — Xtream, and M3U ones (Remote M3U,
  * Local), which kept their guide while they could be the source in use
- * (docs/plans/20261012_multi-source-search-history-plan.md, Phases 6 and 7). A guide source can
+ * (the multi-source search history plan, Phases 6 and 7). A guide source can
  * serve more than one source: [providerIdsBySourceId] keeps the searched sources that read each one,
  * in the profile's source order (the one guide per URL plan, Design G).
  */

@@ -881,7 +881,7 @@ internal fun StreamItem(
             }
         // One accessibility node for the row's content, read as its parts were. With an accessibility
         // service on (Button Mapper on a Shield), Compose diffs every semantics node on scroll, and a node per
-        // text and badge was the biggest cost of a frame (docs/plans/20260914_codebase-robustness-plan.md,
+        // text and badge was the biggest cost of a frame (the codebase robustness plan,
         // Phase 4 measurement).
         val description =
             listOfNotNull(

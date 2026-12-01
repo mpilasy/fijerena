@@ -39,7 +39,7 @@ import org.njarasoa.fijerena.core.player.domain.MediaType
 import org.njarasoa.fijerena.core.ui.di.AppContainer
 
 /**
- * Merged browsing (docs/plans/20261012_multi-source-search-history-plan.md → Phase 6, part 1): a
+ * Merged browsing (the multi-source search history plan → Phase 6, part 1): a
  * section lists every Xtream source's categories, a category opens on its own source, and per-row
  * state is keyed by source and id, so the same id on two sources never shows the other's.
  */

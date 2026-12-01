@@ -1,6 +1,6 @@
 #!/bin/bash
 # Generate the baseline profiles of both apps on the emulators and write them to
-# <app>/src/main/generated/baselineProfiles (docs/plans/20261129_baseline-profile-plan.md,
+# <app>/src/main/generated/baselineProfiles (the baseline profile plan,
 # docs/RUN_GUIDE.md → Releasing → Baseline profiles). Commit the result.
 # Usage: scripts/generate-baseline-profiles.sh [tv|mobile]
 #

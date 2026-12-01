@@ -88,7 +88,7 @@ import java.text.Collator
  * A profile's page (`Screen.ProfileEdit`, D8): name, colour, its own Admin flag and Play next
  * episode automatically, Sources › (with two or more sources), Content filters › (this profile's,
  * on one of its Xtream sources — picked first when it has several, O4 of
- * docs/plans/20261012_multi-source-search-history-plan.md), Switch to this profile, and Delete
+ * the multi-source search history plan), Switch to this profile, and Delete
  * last. Every change applies at once; the name applies when the page is left. Content filters
  * are saved by their own editor's Save. See the sources guide profiles plan → P9.
  *

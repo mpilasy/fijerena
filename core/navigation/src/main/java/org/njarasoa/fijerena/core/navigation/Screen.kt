@@ -70,7 +70,7 @@ sealed interface Screen {
      * @param providerId The source the list was opened on (a Browse entry's, a category's from
      *   Search or a guide); 0 = a section's list, every Xtream source of the profile merged. Every
      *   other route below that takes one names a real source. See
-     *   docs/plans/20261012_multi-source-search-history-plan.md → Phase 6.
+     *   the multi-source search history plan → Phase 6.
      */
     @Serializable
     data class CategoryList(

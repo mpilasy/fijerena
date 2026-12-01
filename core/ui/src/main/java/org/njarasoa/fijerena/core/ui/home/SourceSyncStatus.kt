@@ -83,7 +83,7 @@ data class SourceSyncState(
 }
 
 /**
- * Home's one line for all the profile's sources (docs/plans/20261012_multi-source-search-history-plan.md
+ * Home's one line for all the profile's sources (the multi-source search history plan
  * → O3), over the sources that have an update status at all ([total]; a Jellyfin or M3U source
  * never syncs its catalogue). A running sync wins ("Updating 1 of 3…"), then failures ("1 failed"),
  * then the least recent update ("Updated 2 hours ago" — the age of the stalest source, so the line

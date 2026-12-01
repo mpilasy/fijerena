@@ -23,7 +23,7 @@ import org.njarasoa.fijerena.core.ui.di.AppContainer
 
 /**
  * Recent, Continue Watching, favourites and Recent Categories of every source the profile has, as
- * one list each (docs/plans/20261012_multi-source-search-history-plan.md → Phase 4). Each source
+ * one list each (the multi-source search history plan → Phase 4). Each source
  * keeps its own lists, its own Recent size (P4) included; only what is shown is merged, each row
  * carrying its source (`MediaItem.providerId`), and whatever acts on a row (a removal, its Undo)
  * goes to that row's source. Xtream sources only (Q6): when the screen's source is of another

@@ -24,7 +24,7 @@ import org.njarasoa.fijerena.ui.components.rail.TvNavRailState
 import org.robolectric.RobolectricTestRunner
 
 /**
- * A Jellyfin or M3U source's "Browse <source>" entry (docs/plans/20261012_multi-source-search-history-plan.md
+ * A Jellyfin or M3U source's "Browse <source>" entry (the multi-source search history plan
  * → O1): on the rail below the sections, it calls back with its source; with several sections, a
  * dialog opens on the first and picks one.
  */

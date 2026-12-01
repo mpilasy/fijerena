@@ -235,7 +235,7 @@ class MediaRepositoryRecentItemsTest {
 
     @Test
     fun rowsCarryWhatMergesThemAcrossSources() {
-        // docs/plans/20261012_multi-source-search-history-plan.md → Phase 4: the source and the
+        // the multi-source search history plan → Phase 4: the source and the
         // last play.
         val repository = repositoryWith(movie("half", position = 50L, duration = 100L), movie("untouched"))
 

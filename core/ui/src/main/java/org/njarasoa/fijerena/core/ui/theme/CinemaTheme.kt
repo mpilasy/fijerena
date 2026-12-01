@@ -16,7 +16,7 @@ import androidx.compose.ui.unit.dp
 import kotlin.math.roundToInt
 
 /**
- * The one place the app's look is read from (docs/plans/20261016_design-system-plan.md). Everything
+ * The one place the app's look is read from (the design system plan). Everything
  * here is derived from the two inputs — the colour theme ([CinemaThemePalette]) and the Look and
  * Feel ([UiStyle]) — and provided by each app's theme through [ProvideCinemaTheme]. Style classes
  * (`ButtonStyle` and the others) read these roles; components read their style; feature code reads

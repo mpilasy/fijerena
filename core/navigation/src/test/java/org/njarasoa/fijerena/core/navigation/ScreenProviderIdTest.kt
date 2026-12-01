@@ -9,7 +9,7 @@ import org.junit.Test
  * The routes that open on a source keep it through serialization. Every one of them but a
  * section's list names a real source (there is no source in use to fall back to); a section's
  * list without one reads as 0, every Xtream source merged. See
- * docs/plans/20261012_multi-source-search-history-plan.md → Phases 1 and 6.
+ * the multi-source search history plan → Phases 1 and 6.
  */
 class ScreenProviderIdTest {
     private val routes: List<Screen> =

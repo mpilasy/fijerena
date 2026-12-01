@@ -9,7 +9,7 @@ Continue Watching, Favourites and the Home rows, next to the Xtream sources, as 
 titles do today. The Jellyfin server stays the master copy of watch history and favourites: what
 the app changes goes to the server, and what another Jellyfin client changes comes back to the app.
 
-Today (the multi-source plan, docs/plans/20261012_multi-source-search-history-plan.md, Q6 and O1)
+Today (the multi-source search history plan, archived, Q6 and O1)
 a Jellyfin source has only its own **Browse <source>** entry, and is read live from the server.
 
 ## Decisions (user, 2026-10-31)

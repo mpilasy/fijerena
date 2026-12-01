@@ -8,7 +8,7 @@ import org.njarasoa.fijerena.core.ui.home.browseSectionAction
 import org.njarasoa.fijerena.ui.components.TvActionMenu
 
 /**
- * A "Browse <source>" entry's sections, when it has more than one (docs/plans/20261012_multi-source-search-history-plan.md
+ * A "Browse <source>" entry's sections, when it has more than one (the multi-source search history plan
  * → O1): an action menu ([TvActionMenu]) with one row per section, focus on the first; OK opens it
  * on that source, Back or Cancel closes the menu.
  */

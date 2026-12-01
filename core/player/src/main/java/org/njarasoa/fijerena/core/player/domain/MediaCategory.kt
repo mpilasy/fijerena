@@ -8,7 +8,7 @@ data class MediaCategory(
     val isVirtual: Boolean = false,
     /**
      * The source the category belongs to: Live TV, Movies and TV Shows list every source's categories
-     * in one list (docs/plans/20261012_multi-source-search-history-plan.md → Phase 6). 0 on a virtual
+     * in one list (the multi-source search history plan → Phase 6). 0 on a virtual
      * category (Recent, Favourites…, which mix the sources) and on a category no list has placed yet.
      */
     val providerId: Long = 0L,

@@ -8,7 +8,7 @@ import org.njarasoa.fijerena.core.player.domain.MediaType
 
 /**
  * Up/Down in full screen zaps only through the playing channel's own source, in the list's order
- * (docs/plans/20261012_multi-source-search-history-plan.md → Q4, Phase 5).
+ * (the multi-source search history plan → Q4, Phase 5).
  */
 class NeighborChannelTest {
     private fun channel(

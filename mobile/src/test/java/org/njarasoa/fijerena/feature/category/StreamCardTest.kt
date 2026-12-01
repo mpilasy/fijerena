@@ -22,7 +22,7 @@ import org.robolectric.RobolectricTestRunner
 /**
  * A channel row is one accessibility node that keeps the card's tap and long-press: with an
  * accessibility service on, Compose diffs every node on each scroll step (on the TV, the biggest
- * cost of a frame). See docs/plans/20260914_codebase-robustness-plan.md, Phase 4. Checked on the
+ * cost of a frame). See the codebase robustness plan, Phase 4. Checked on the
  * merged tree, which like the accessibility walk leaves out what sits under
  * `clearAndSetSemantics`.
  */

@@ -12,7 +12,7 @@ import org.junit.runner.RunWith
 import java.util.regex.Pattern
 
 /**
- * The TV app's baseline profile journeys (docs/plans/20261129_baseline-profile-plan.md). They need
+ * The TV app's baseline profile journeys (the baseline profile plan). They need
  * a source and a profile on the emulator, but no particular source: they find the screens by their
  * structure and by test tags, never by titles (the emulator shows Malagasy). They never start
  * playback on purpose and never open Settings (it asks a PIN).

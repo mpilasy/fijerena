@@ -52,7 +52,7 @@ import org.robolectric.RobolectricTestRunner
  * The two-pane browse (`TwoColumnLayout`: categories, then the selected category's rows) as
  * `scripts/focus-walks/live-tv-browse.txt` and `live-tv-back.txt` walk it: which row a list opens
  * on, Left and Right between the panes, OK on a category, and where focus lands on Back from the
- * Live TV preview or a film's details. See docs/plans/20260914_codebase-robustness-plan.md, Phase 5.
+ * Live TV preview or a film's details. See the codebase robustness plan, Phase 5.
  * The tab row over the items (the picked category, Recent, Favourites) follows the D-pad map of the
  * TV browse tabs plan. A category's tab and its row share its name: a step after landing on one
  * tells them apart.

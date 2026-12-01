@@ -122,7 +122,7 @@ import org.njarasoa.fijerena.ui.theme.TvFocusTokens
  * @param profileFallbackName the active profile's name for [RailItem.PROFILE] when [TvNavRailState.profileName] is not set.
  * @param onSelect called with the item picked; the nav host navigates.
  * @param browse a "Browse <source>" entry for each of the profile's sources outside the merged
- *   sections (Jellyfin, M3U; docs/plans/20261012_multi-source-search-history-plan.md → O1), drawn
+ *   sections (Jellyfin, M3U; the multi-source search history plan → O1), drawn
  *   below the sections, before Settings; [onBrowse] is called with the one picked.
  */
 @Composable

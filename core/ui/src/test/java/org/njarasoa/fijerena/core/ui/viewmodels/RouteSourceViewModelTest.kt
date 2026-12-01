@@ -29,7 +29,7 @@ import org.njarasoa.fijerena.core.ui.di.AppContainer
 
 /**
  * A screen opened on a route's source reads that source's repository. See
- * docs/plans/20261012_multi-source-search-history-plan.md → Phase 1.
+ * the multi-source search history plan → Phase 1.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class RouteSourceViewModelTest {

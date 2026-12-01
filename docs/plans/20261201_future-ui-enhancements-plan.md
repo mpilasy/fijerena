@@ -4,7 +4,7 @@
 
 Ideas from the TV and phone screenshots of another open-source IPTV app (Product X in
 `docs/COMPARISON_PRODUCT_X.md`), checked against Fijerena on 2026-12-01. The ones the user picked
-are in the browse polish plan (`20261201_browse-polish-plan.md`); this file keeps the others.
+are in the browse polish plan (archived); this file keeps the others.
 
 ## Picked (in the browse polish plan)
 

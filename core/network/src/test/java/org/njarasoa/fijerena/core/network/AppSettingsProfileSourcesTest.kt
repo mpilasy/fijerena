@@ -14,7 +14,7 @@ import org.njarasoa.fijerena.core.network.profile.ProfileEntity
 
 /**
  * Each profile's sources: per profile, synced, seeded once on upgrade. See
- * docs/plans/20261012_multi-source-search-history-plan.md → Phase 2.
+ * the multi-source search history plan → Phase 2.
  */
 class AppSettingsProfileSourcesTest {
     private lateinit var settings: AppSettings

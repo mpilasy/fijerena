@@ -40,7 +40,7 @@ import org.njarasoa.fijerena.core.ui.di.AppContainer
 
 /**
  * Search covers every Xtream source of the profile in use, one result per source, each tagged with
- * its source when there are several. See docs/plans/20261012_multi-source-search-history-plan.md →
+ * its source when there are several. See the multi-source search history plan →
  * Phase 3.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
