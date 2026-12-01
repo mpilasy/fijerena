@@ -25,6 +25,7 @@ is active, partly done or deliberately deferred. When it is finished or dropped 
 
 | Date | Plan | Goal | Left |
 |---|---|---|---|
+| 2026-12-01 | [Browse polish](./20261201_browse-polish-plan.md) | Time left on live rows, counts on source rows, a larger clock with the date, key hints on TV, search in Settings | Planned 2026-12-01; Phases 3 and 4 wait for a mock-up approval |
 | 2026-12-01 | [minSdk 28](./20261201_minsdk-28-plan.md) | Both apps run on Android 9 and 10: the phone app for the Xperia XZ1 Compact and XZ2, then the TV app | Phone released 2026-12-01; TV done 2026-12-01; left: the walk on the two phones |
 | 2026-11-30 | [Engine and UI split](./20261130_engine-ui-split-plan.md) | The engine modules hold no UI-layer code: `PlaybackViewModel` moves to `core:ui`; optionally no Compose in `core:player`; every database on the bundled SQLite | Phases 1 and 3 done 2026-11-30, walked 2026-12-01 (the nightly run left); Phase 2 optional |
 | 2026-11-29 | [Baseline profile](./20261129_baseline-profile-plan.md) | The first launch after an install or an update is as smooth as after Android's overnight compile: both apps ship a baseline profile made on the emulators | Done 2026-11-29 (Phases 1 to 3): darcy's worst Home frame 0.35–0.7 s after a deploy, from 1.9–2.8 s |
