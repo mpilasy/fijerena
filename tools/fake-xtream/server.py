@@ -19,9 +19,20 @@ Serves:
                            --film-mbps, a /movie/ URL serves bytes (not a playable file) at that
                            rate instead, for slow-connection checks (Range honoured, 206); with
                            --film-file too, that file's bytes (a playable film, for a slow playback)
+  /timeshift/<user>/<pass>/<minutes>/<start>/<id>.m3u8|ts and /streaming/timeshift.php?...
+                           the catch-up URLs: the same answer as the live URL (404 by default)
+
+Catch-up ("Start over", "Go back 30 minutes"): with --archive-channel <stream_id>, that live channel
+keeps a 3-day archive (tv_archive 1, tv_archive_duration 3) and has no programmes in the guide, so
+the app offers "Go back 30 minutes" on it. With --live-file <file.ts> too, the live URLs and the
+catch-up URLs serve that MPEG-TS file's bytes (Range honoured), so the channel and its archive
+play: a live or catch-up .m3u8 gets a one-segment playlist of the file.
 
 Usage:
   python3 tools/fake-xtream/server.py [--port 8090] [--film-mbps 30]   serve until stopped
+  python3 tools/fake-xtream/server.py --archive-channel 1002 --live-file clip.ts
+                                                      channel 1002 keeps an archive, has no guide,
+                                                      and plays clip.ts live and from its archive
   python3 tools/fake-xtream/server.py --self-test     start on a free port, call every endpoint,
                                                       check the answers, exit 0 (pass) or 1 (fail)
 """
@@ -93,6 +104,11 @@ def categories(items):
     return [{"category_id": cid, "category_name": name, "parent_id": 0} for cid, name in items]
 
 
+# Set by --archive-channel: this live channel keeps ARCHIVE_DAYS days of archive and has no guide.
+ARCHIVE_CHANNEL = None
+ARCHIVE_DAYS = 3
+
+
 def live_streams(category_id):
     return [{
         "num": i,
@@ -104,9 +120,9 @@ def live_streams(category_id):
         "added": ADDED,
         "category_id": cat,
         "custom_sid": "",
-        "tv_archive": 0,
+        "tv_archive": 1 if sid == ARCHIVE_CHANNEL else 0,
         "direct_source": "",
-        "tv_archive_duration": 0,
+        "tv_archive_duration": ARCHIVE_DAYS if sid == ARCHIVE_CHANNEL else 0,
     } for i, (sid, name, cat, epg_id) in enumerate(CHANNELS, 1) if not category_id or cat == category_id]
 
 
@@ -254,6 +270,9 @@ def programmes(now=None):
     last = now + GUIDE_AFTER_SECONDS
     out = []
     for sid, name, _, epg_id in CHANNELS:
+        if sid == ARCHIVE_CHANNEL:
+            # No guide, so the app offers "Go back 30 minutes" instead of "Start over".
+            continue
         start = first
         while start < last:
             # The title follows the slot's clock time, so the same slot has the same title every day.
@@ -347,6 +366,7 @@ FILM_MBPS = 0.0
 FILM_SIZE = 2 * 1024 * 1024 * 1024  # what a /movie/ URL claims to hold
 FILM_FILE = None  # set by --film-file: a real file to serve instead of zeros
 FILM_CHUNK = 64 * 1024
+LIVE_FILE = None  # set by --live-file: an MPEG-TS file the live and catch-up URLs serve
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -392,6 +412,53 @@ class Handler(BaseHTTPRequestHandler):
                 source.close()
         self.close_connection = True
 
+    def send_live(self, path):
+        """LIVE_FILE for a live or catch-up URL: a one-segment HLS playlist of it for .m3u8, its bytes else."""
+        if path.endswith(".m3u8"):
+            # A catch-up path names its window in minutes; a live channel gets an hour.
+            parts = path.split("/")
+            minutes = int(parts[4]) if parts[1] == "timeshift" and parts[4].isdigit() else 60
+            seconds = minutes * 60
+            playlist = (
+                "#EXTM3U\n#EXT-X-VERSION:3\n"
+                f"#EXT-X-TARGETDURATION:{seconds}\n#EXT-X-MEDIA-SEQUENCE:0\n#EXT-X-PLAYLIST-TYPE:VOD\n"
+                f"#EXTINF:{seconds}.0,\n/fake-media/live.ts\n#EXT-X-ENDLIST\n"
+            )
+            self.send(200, playlist, "application/vnd.apple.mpegurl")
+            return
+        size = os.path.getsize(LIVE_FILE)
+        start = 0
+        rng = self.headers.get("Range", "")
+        if rng.startswith("bytes="):
+            start = int(rng[6:].split("-")[0] or 0)
+        self.send_response(206 if rng else 200)
+        self.send_header("Content-Type", "video/mp2t")
+        self.send_header("Content-Length", str(size - start))
+        if rng:
+            self.send_header("Content-Range", f"bytes {start}-{size - 1}/{size}")
+        self.send_header("Accept-Ranges", "bytes")
+        self.end_headers()
+        if self.command == "HEAD":
+            return
+        try:
+            with open(LIVE_FILE, "rb") as source:
+                source.seek(start)
+                while chunk := source.read(FILM_CHUNK):
+                    self.wfile.write(chunk)
+        except (BrokenPipeError, ConnectionResetError):
+            pass
+        self.close_connection = True
+
+    def is_stream(self, path, q):
+        """Whether [path] is a live URL, a catch-up URL (either form) or the playlist's segment."""
+        login = f"/{USERNAME}/{PASSWORD}/"
+        return (
+            path.startswith("/live" + login)
+            or path.startswith("/timeshift" + login)
+            or (path == "/streaming/timeshift.php" and q.get("username") == USERNAME and q.get("password") == PASSWORD)
+            or path == "/fake-media/live.ts"
+        )
+
     def send(self, code, body, ctype="application/json"):
         if not isinstance(body, (bytes, str)):
             body = json.dumps(body)
@@ -421,6 +488,8 @@ class Handler(BaseHTTPRequestHandler):
                 self.send(401, "unauthorized", "text/plain")
         elif FILM_MBPS > 0 and url.path.startswith(f"/movie/{USERNAME}/{PASSWORD}/"):
             self.send_film()
+        elif LIVE_FILE and self.is_stream(url.path, q):
+            self.send_live(url.path)
         else:
             # Stream URLs included: the walks never play anything.
             self.send(404, {"error": "not found"})
@@ -506,6 +575,19 @@ def self_test():
 
     status, _ = get(f"/live/{USERNAME}/{PASSWORD}/1001.m3u8")
     check("a stream URL: 404 (no playback)", status == 404)
+    status, _ = get(f"/timeshift/{USERNAME}/{PASSWORD}/36/2026-01-01:10-00/1001.m3u8")
+    check("a catch-up URL: 404, as the live URL", status == 404)
+
+    # --archive-channel: one channel with an archive and no guide.
+    global ARCHIVE_CHANNEL
+    ARCHIVE_CHANNEL = 1002
+    live = {r["stream_id"]: r for r in api_json(action="get_live_streams")}
+    check("--archive-channel 1002: tv_archive 1, 3 days", live[1002]["tv_archive"] == 1
+          and live[1002]["tv_archive_duration"] == 3 and live[1001]["tv_archive"] == 0)
+    check("--archive-channel 1002: no programmes for it",
+          api_json(action="get_short_epg", stream_id="1002")["epg_listings"] == []
+          and all(p[0] != 1002 for p in programmes()))
+    ARCHIVE_CHANNEL = None
 
     server.shutdown()
     print("PASS" if not failures else f"FAILED: {len(failures)} checks")
@@ -518,10 +600,15 @@ def main():
     parser.add_argument("--self-test", action="store_true", help="check every endpoint, then exit")
     parser.add_argument("--film-mbps", type=float, default=0, help="serve /movie/ URLs as bytes at this rate (slow-connection checks)")
     parser.add_argument("--film-file", help="with --film-mbps: serve this file's bytes (a playable film)")
+    parser.add_argument("--archive-channel", type=int,
+                        help="this live stream_id keeps a 3-day archive and has no guide (Go back 30 minutes)")
+    parser.add_argument("--live-file", help="an MPEG-TS file the live and catch-up URLs serve (else 404)")
     args = parser.parse_args()
-    global FILM_MBPS, FILM_FILE
+    global FILM_MBPS, FILM_FILE, ARCHIVE_CHANNEL, LIVE_FILE
     FILM_MBPS = args.film_mbps
     FILM_FILE = args.film_file
+    ARCHIVE_CHANNEL = args.archive_channel
+    LIVE_FILE = args.live_file
     if args.self_test:
         sys.exit(self_test())
     print(f"Fake Xtream panel on :{args.port} (login {USERNAME}/{PASSWORD})", flush=True)
