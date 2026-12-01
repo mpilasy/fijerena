@@ -1,0 +1,74 @@
+# Engine and UI split plan
+
+**Status:** Planned 2026-11-30. Phase 1 not started. Phase 2 optional: do it only if the engine
+must build without Compose.
+
+## Goal
+
+The engine modules (`core:network`, `core:player`) hold no UI-layer code, as in other IPTV apps
+that keep a UI-free core (for example Product X's `Product X_Core`: no Compose, no TV library, no
+navigation). Users see no change.
+
+## Why
+
+A check on 2026-11-30 found the split clean except for two leaks, both in `core:player`:
+
+- `core:network`: no Compose, no `androidx.tv`, no navigation, no view model. Clean.
+- `core:ui`: no `androidx.tv`; 26 shared view models, so both apps share their logic (the apps
+  have 3 and 2 view models of their own). Clean.
+- `core:player` leak 1: `PlaybackViewModel` (618 lines, an `AndroidViewModel`) is UI-layer code.
+- `core:player` leak 2: it applies the Compose compiler plugin and has `api` on the Compose BOM and
+  `compose.runtime`, only for `@Immutable` on 6 model classes (`PlaybackState`, `EpgModels`,
+  `MediaItem`, `ContinueWatchingItem`, `BrowseTarget`, `TitleFacts`).
+
+## Phases
+
+| Phase | What | State |
+|---|---|---|
+| 1 | Move `PlaybackViewModel` to `core:ui` | Planned |
+| 2 | Drop Compose from `core:player`; keep the 6 classes stable with a stability configuration file | Optional, not planned |
+
+### Phase 1: move `PlaybackViewModel` (about 30 minutes)
+
+1. Move `core/player/.../viewmodel/PlaybackViewModel.kt` to
+   `core/ui/src/main/java/org/njarasoa/fijerena/core/ui/viewmodel/PlaybackViewModel.kt`; the
+   package becomes `org.njarasoa.fijerena.core.ui.viewmodel`. `core:ui` already depends on
+   `core:player`, so every import the class uses stays available.
+2. Change the import in the 20 files that use it: 13 in `tv`, 7 in `mobile`.
+3. `StreamingPlaybackService` names it in two comments. Line 423 is a KDoc link with the full
+   class name: `core:player` cannot link to a `core:ui` class, so write "the app's player view
+   model" in words. Line 446 is plain text: keep it.
+4. If no other `core:player` code uses `androidx.lifecycle.AndroidViewModel`, remove the lifecycle
+   view model dependency from `core/player/build.gradle.kts`.
+5. Checks: `ktlintCheck` (main and test) on `core:player`, `core:ui`, `tv`, `mobile`; their unit
+   tests; `lintDebug` with 0 errors; the static check scripts. No emulator walk: nothing a user
+   sees changes, and the compiler finds every missed import.
+6. Docs: `docs/DESIGN.md` names the class's module twice (the `core:player` file list, line 138,
+   and the Key Classes table, line 344): move it to `core:ui` in both. No release note: users see
+   no change.
+
+One commit: `refactor(player): move PlaybackViewModel to core:ui`.
+
+### Phase 2 (optional): no Compose in `core:player` (about 45 to 60 minutes)
+
+1. Remove `@Immutable` from the 6 classes, the `kotlin.compose` plugin, and the Compose BOM and
+   `compose.runtime` dependencies from `core/player/build.gradle.kts`.
+2. Add `compose-stability.conf` at the repository root, listing the 6 classes by full name, and
+   point the Compose compiler of `core:ui`, `tv` and `mobile` at it
+   (`composeCompiler { stabilityConfigurationFiles.add(...) }`).
+3. Prove no change: build the Compose compiler reports (`reportsDestination`,
+   `metricsDestination`) for `core:ui`, `tv` and `mobile` before and after, and compare the
+   stability of every composable that takes one of the 6 classes. Any composable that changes from
+   skippable to not skippable stops the phase.
+4. Risk: a class left out of the file makes Compose recompose more, which costs smoothness in long
+   lists on the Shield. Step 3 is the guard.
+
+Do Phase 2 only if the engine must build without Compose (for example, a module with no UI that
+reuses it). It brings users nothing.
+
+## Not in scope
+
+- Splitting the engine into its own repository, as Product X does: one repository is simpler for one
+  team and one release.
+- Moving the 26 view models of `core:ui`: they are UI layer, shared by both apps, and are where
+  they belong.
