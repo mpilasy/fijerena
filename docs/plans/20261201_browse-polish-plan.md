@@ -1,8 +1,8 @@
 # Browse polish plan
 
-**Status:** In progress 2026-12-01: Phases 1, 2, 3 and 5; Phase 4 after Phase 1 (both change
-`LiveTvSplitLayout`). Looks approved 2026-12-01: the large accent clock with the date, the key
-hints on one line at the bottom right.
+**Status:** Done 2026-12-01: all five phases, walked on the TV and phone emulators (Android 9 and
+the household AVDs). Looks approved 2026-12-01: the large accent clock with the date, the key hints
+on one line at the bottom right.
 
 ## Goal
 
