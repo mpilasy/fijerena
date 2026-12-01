@@ -1,7 +1,7 @@
 # Guide data plan
 
-**Status:** Phase 0 done and released (0.9.20261130211551). Phases 1 and 2 done 2026-11-30, not
-released yet. Phase 3 done on a branch 2026-11-30, in review; Phase 4 maybe.
+**Status:** Finished 2026-12-01. Phases 0–3 done and released (Phase 3 in 0.9.20261201000201).
+Phase 4 measured on darcy's data and dropped: see "Phase 4 result".
 
 ## Goal
 
@@ -42,8 +42,8 @@ in names with a digit guard, and stores only the channels the user has.
 | 0 | Full FTS `optimize` at the end of the incremental refresh; the vacuum after a refresh waits while something plays | **Done** (`ad392d0de`): darcy 1,834 MB → 246 MB; released 0.9.20261130211551 |
 | 1 | Skip one bad guide entry: the parser in relaxed mode, and a `<channel>` or `<programme>` that cannot be read is skipped, not the whole source | **Done** (`b6c26ad43`): relaxed KXml; up to 1,000 unreadable entries skipped per file; `EpgIndexerBrokenXmlTest` |
 | 2 | Catch-up fallback: when the panel refuses `/timeshift/…/<id>.m3u8` before the first frame, try `…/streaming/timeshift.php?…` once before "not available" | **Done** (`f5dafbc61`): `XtreamStreamUrl.timeshiftPhpFor`, `StreamingPlaybackService.fallBackToTimeshiftPhp`; URL tests; the player hook has no test (it repeats the HLS-to-TS fallback's pattern) |
-| 3 | Stricter matching: names in all scripts (Unicode letters and digits), a digit guard on level 6 ("Sky Sports 1" is not in "Sky Sports 10"), a migration that writes `name_normalized` again | **Done**, in review: see "Phase 3 result" |
-| 4 | Time trim: ended programmes kept only on channels with catch-up (their archive days), else a few hours | Maybe |
+| 3 | Stricter matching: names in all scripts (Unicode letters and digits), a digit guard on level 6 ("Sky Sports 1" is not in "Sky Sports 10"), a migration that writes `name_normalized` again | **Done**, released 0.9.20261201000201: see "Phase 3 result" |
+| 4 | Time trim: ended programmes kept only on channels with catch-up (their archive days), else a few hours | **Dropped** 2026-12-01: measured, not shipped; see "Phase 4 result" |
 
 ### Phase 3 safety net
 
@@ -86,3 +86,16 @@ in names with a digit guard, and stores only the channels the user has.
   removes them without losing correct matches.
 - **Migrations:** `epg_index.db` 19 → 20 writes `name_normalized` again; the channel index key
   rules go to 2, so each source's keys are built again in the background.
+
+### Phase 4 result
+
+Built on a branch and measured on darcy's guide database, then dropped (user decision, 2026-12-01).
+
+- **Gain:** 242 MB → 201 MB, at darcy's time of day (US Central). The guide files hold only about
+  one day of past programmes, so the time of the refresh decides the gain: in Europe or Madagascar
+  time the same data trims only 7,000 to 22,000 of 487,000 programmes.
+- **Cost:** the past days in the guide (TV "Previous day", the phone's past tabs) go empty on
+  channels without catch-up; a Room migration and a new table; about 2 s of matching and trimming
+  per refresh.
+- **Why dropped:** about 40 MB is not worth a visible loss and a migration after Phase 0 took the
+  database from 1,834 MB to 246 MB. The 8-day limit for ended programmes stays.
