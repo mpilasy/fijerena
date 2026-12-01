@@ -1,7 +1,7 @@
 # Engine and UI split plan
 
 **Status:** Planned 2026-11-30. Phase 1 not started. Phase 2 optional: do it only if the engine
-must build without Compose.
+must build without Compose. Phase 3 (one SQLite for every database) added 2026-11-30, not started.
 
 ## Goal
 
@@ -27,6 +27,7 @@ A check on 2026-11-30 found the split clean except for two leaks, both in `core:
 |---|---|---|
 | 1 | Move `PlaybackViewModel` to `core:ui` | Planned |
 | 2 | Drop Compose from `core:player`; keep the 6 classes stable with a stability configuration file | Optional, not planned |
+| 3 | Every database on the bundled SQLite (3.49), not only the guide | Planned |
 
 ### Phase 1: move `PlaybackViewModel` (about 30 minutes)
 
@@ -65,6 +66,41 @@ One commit: `refactor(player): move PlaybackViewModel to core:ui`.
 
 Do Phase 2 only if the engine must build without Compose (for example, a module with no UI that
 reuses it). It brings users nothing.
+
+### Phase 3: one SQLite for every database (about 1 to 1.5 hours)
+
+**Why:** only `epg_index.db` uses the bundled SQLite (requery `sqlite-android` 3.49, for FTS5).
+`xtream_v2.db`, `providers.db` and `channel_index.db` use the system SQLite, whose version depends
+on the device (3.28 on Android 11). `WatchStateDao` already needs 3.24 (upsert, 3 queries) and 3.25
+(`ROW_NUMBER() OVER`, 2 queries), and lint does not check SQL: a query that needs a newer SQLite
+than some Android 11 device has fails only on that device. The bundled library is in the APK
+already, so this adds no size. Users see no change.
+
+1. `XtreamDatabase` and `SettingsDatabase`: add
+   `.openHelperFactory(RequerySQLiteOpenHelperFactory())` to their `Room.databaseBuilder`, as
+   `EpgIndexDatabase` does (without its `CreationPragmaFactory`, which only the guide needs). The
+   file format is the same, so existing databases open as they are: no migration.
+2. `ChannelIndexDatabase` extends the framework `SQLiteOpenHelper`: change it to
+   `io.requery.android.database.sqlite.SQLiteOpenHelper` and `SQLiteDatabase` (same API).
+3. `ProvidersDbGuard` reads `providers.db`'s version with the framework `SQLiteDatabase`: read it
+   with the requery class, so one library reads every file.
+4. `FriendlyError` finds a full disk by `android.database.sqlite.SQLiteFullException`. Check which
+   class the requery library throws for SQLITE_FULL; if it is its own, match both. `DiskFullTest`
+   and `DebugFreeSpaceTest` must pass, and a new test opens a requery database and checks the
+   class.
+5. Migration tests (`XtreamDatabaseMigration*Test`, `SettingsDatabaseMigration*Test`,
+   `XtreamDatabaseUpgradeTest`): give `MigrationTestHelper` the same requery factory, so the tests
+   run the SQLite the app runs.
+6. Checks: `ktlintCheck` (main and test) and the unit tests of `core:network`; `lintDebug` with 0
+   errors; the static check scripts; the nightly instrumented tests on the next run.
+7. Walk: install over an existing install on the TV and phone emulators (with data), then open
+   Home, Continue Watching, a film's resume point, favourites, sync and Settings → Sources. Then a
+   clean install with one source added. Back up the emulators' data first
+   (`scripts/backup-app-data.sh`).
+8. Docs: `docs/DATABASE_SCHEMA.md` (which SQLite each database uses), `docs/RUN_GUIDE.md` (the
+   "lower `minSdk`" note: the SQLite blocker is gone), `docs/DESIGN.md` if it names the SQLite.
+
+One commit: `refactor(db): open every database with the bundled SQLite`.
 
 ## Not in scope
 
