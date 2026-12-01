@@ -3,7 +3,8 @@ package org.njarasoa.fijerena.core.player.source
 /**
  * Another login for a refused stream. A source can hold several logins on one panel (shared
  * logins); when the provider refuses a stream as [AccountBusy], the player asks this for the same
- * stream on another free login before waiting. `core:network` implements it (it holds the logins)
+ * stream on another free login before waiting. A refusal with 403 or 405 asks it too
+ * ([LoginRefusal]). `core:network` implements it (it holds the logins)
  * and sets [installed]; this module can't depend on that one. See
  * the shared logins plan → Phase 3.
  */

@@ -11,6 +11,7 @@ import io.mockk.mockk
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.IOException
@@ -68,6 +69,40 @@ class AccountBusyTest {
         assertEquals(AccountBusy.Message.REFUSED, AccountBusy.message(logins = 2, othersFull = false))
         assertEquals(AccountBusy.Message.ACCOUNT, AccountBusy.message(logins = 1, othersFull = false))
         assertEquals(AccountBusy.Message.ACCOUNT, AccountBusy.message(logins = 1, othersFull = true))
+    }
+
+    @Test
+    fun `a 403 or 405 with two logins switches once, and a second refusal does not loop`() {
+        listOf(403, 405).forEach { code ->
+            val refusal = LoginRefusal()
+            // The first login refused: the other one is asked and played.
+            assertTrue(refusal.shouldAsk(code, logins = 2, login = "main"))
+            assertEquals(OTHER, refusal.accept(OTHER, "two"))
+            // The other login refused too: asked once more, but the first one is never played again.
+            assertTrue(refusal.shouldAsk(code, logins = 2, login = "two"))
+            assertNull(refusal.accept(REFUSED, "main"))
+            // A further refusal of either login asks nothing: the usual error handling.
+            assertFalse(refusal.shouldAsk(code, logins = 2, login = "two"))
+            assertFalse(refusal.shouldAsk(code, logins = 2, login = "main"))
+        }
+    }
+
+    @Test
+    fun `a 403 or 405 with one login, or another code, asks no other login`() {
+        val refusal = LoginRefusal()
+        assertFalse(refusal.shouldAsk(403, logins = 1, login = "main"))
+        assertFalse(refusal.shouldAsk(405, logins = 1, login = "main"))
+        assertFalse(refusal.shouldAsk(404, logins = 2, login = "main"))
+        assertFalse(refusal.shouldAsk(460, logins = 2, login = "main"))
+        assertFalse(refusal.shouldAsk(405, logins = 2, login = null))
+    }
+
+    @Test
+    fun `a new playback may try every login again`() {
+        val refusal = LoginRefusal()
+        assertTrue(refusal.shouldAsk(405, logins = 2, login = "main"))
+        refusal.reset()
+        assertTrue(refusal.shouldAsk(405, logins = 2, login = "main"))
     }
 
     @Test

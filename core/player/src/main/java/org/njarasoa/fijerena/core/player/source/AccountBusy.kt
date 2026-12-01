@@ -108,3 +108,38 @@ object LoginSwitch {
             else -> Decision.Switch(nextUrl)
         }
 }
+
+/**
+ * One playback's logins that the provider refused with [CODES] (403, 405: not an [AccountBusy]
+ * code, but some providers refuse one login of a source this way and serve another). A source
+ * with more than one login asks [AlternateLogin.next] once for each refused login. Each login is
+ * tried at most once in a playback, so logins that all refuse cannot loop. Then the usual error
+ * handling applies. No [AccountBusyWait] for these codes.
+ */
+class LoginRefusal {
+    private val refused = HashSet<String>()
+
+    /**
+     * Whether to ask another login after [login] was refused with [httpStatus], on a source with
+     * [logins] logins. Records [login] as refused for this playback.
+     */
+    fun shouldAsk(
+        httpStatus: Int,
+        logins: Int,
+        login: String?,
+    ): Boolean = httpStatus in CODES && logins > 1 && login != null && refused.add(login)
+
+    /** [url] (the other login's stream, of [login]) when this playback didn't refuse that login; else null. */
+    fun accept(
+        url: String?,
+        login: String?,
+    ): String? = url?.takeIf { login != null && login !in refused }
+
+    fun reset() {
+        refused.clear()
+    }
+
+    companion object {
+        val CODES = setOf(403, 405)
+    }
+}

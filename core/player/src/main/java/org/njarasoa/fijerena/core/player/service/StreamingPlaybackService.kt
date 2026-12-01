@@ -79,6 +79,7 @@ import org.njarasoa.fijerena.core.player.network.loadErrorLabel
 import org.njarasoa.fijerena.core.player.source.AccountBusy
 import org.njarasoa.fijerena.core.player.source.AccountBusyWait
 import org.njarasoa.fijerena.core.player.source.AlternateLogin
+import org.njarasoa.fijerena.core.player.source.LoginRefusal
 import org.njarasoa.fijerena.core.player.source.LoginSwitch
 import org.njarasoa.fijerena.core.player.source.ServerDown
 import org.njarasoa.fijerena.core.player.source.StreamingMediaSourceFactory
@@ -221,6 +222,7 @@ class StreamingPlaybackService : MediaSessionService() {
     // Phase 2).
     private var heldRetry: Runnable? = null
     private val accountBusyWait = AccountBusyWait()
+    private val loginRefusal = LoginRefusal()
 
     private var adaptiveLoadControl: AdaptiveLoadControl? = null
     private var bandwidthMeter: androidx.media3.exoplayer.upstream.DefaultBandwidthMeter? = null
@@ -705,6 +707,7 @@ class StreamingPlaybackService : MediaSessionService() {
                 },
                 onFinalError = ::handleFinalError,
                 onAccountBusy = ::handleAccountBusy,
+                onLoginRefused = ::handleLoginRefused,
                 isCatchup = { _currentMetadata.value.catchupLabel != null },
                 streamStartTimeMs = { _streamStartTimeMs.value },
                 onFirstFrame = ::onFirstFrameRendered,
@@ -947,6 +950,7 @@ class StreamingPlaybackService : MediaSessionService() {
         retryCount = 0
         autoRetryAttempted = false
         accountBusyWait.reset()
+        loginRefusal.reset()
         lastErrorMessage = null
         pendingResumePositionMs = 0L
         healthMonitor?.notifyStablePlayback()
@@ -1246,6 +1250,66 @@ class StreamingPlaybackService : MediaSessionService() {
                 }
             }
         }
+    }
+
+    /**
+     * The provider refused the stream with 403 or 405 ([LoginRefusal]). A source with more than one
+     * login plays the same stream on another login ([AlternateLogin]), each login at most once in
+     * a playback. False when it doesn't ask: the usual error handling applies. When no other login
+     * comes back, [message] goes to the usual error handling too. No [AccountBusyWait].
+     */
+    private fun handleLoginRefused(
+        httpStatus: Int,
+        message: String,
+    ): Boolean {
+        val metadata = _currentMetadata.value
+        val alternate = AlternateLogin.installed
+        val scope = serviceScope
+        val logins = alternate?.loginCount(metadata.streamUrl) ?: 1
+        val ask = loginRefusal.shouldAsk(httpStatus, logins, XtreamStreamUrl.username(metadata.streamUrl))
+        if (alternate == null || scope == null || !ask) return false
+        cancelPendingRetry()
+        pendingResumePositionMs = getPlayer()?.currentPosition?.coerceAtLeast(0L) ?: pendingResumePositionMs
+        _playbackState.value = PlaybackState.Buffering
+        val session = playSessionId.value
+        val resumePosition = pendingResumePositionMs
+        scope.launch {
+            val answer =
+                try {
+                    withContext(Dispatchers.IO) { alternate.next(metadata.streamUrl) }
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    Log.w(TAG, "Another login failed: ${Redact.text(e.toString())}")
+                    AlternateLogin.Answer(null, othersFull = false)
+                }
+            val nextUrl = loginRefusal.accept(answer.url, answer.url?.let(XtreamStreamUrl::username))
+            val current = _currentMetadata.value
+            when (
+                val decision =
+                    LoginSwitch.decide(nextUrl, session, playSessionId.value, metadata.streamUrl, current.streamUrl, isReleased)
+            ) {
+                LoginSwitch.Decision.Drop -> {
+                    Unit
+                }
+
+                LoginSwitch.Decision.Wait -> {
+                    handleStreamEndedOrError(message, httpStatus)
+                }
+
+                is LoginSwitch.Decision.Switch -> {
+                    Log.i(TAG, "Refused (HTTP $httpStatus): playing on another login.")
+                    val switched = current.copy(streamUrl = decision.url)
+                    _currentMetadata.value = switched
+                    retryNowOrOnPlay {
+                        _playbackState.value = PlaybackState.Buffering
+                        playerListener?.resetErrorState()
+                        reprepare(switched, resumePosition)
+                    }
+                }
+            }
+        }
+        return true
     }
 
     /**
@@ -2054,6 +2118,8 @@ class StreamingPlaybackService : MediaSessionService() {
         private val onStreamEndedOrError: (errorMessage: String?, httpStatus: Int?) -> Unit = { _, _ -> },
         private val onFinalError: (message: String, exception: Exception?) -> Unit = { _, _ -> },
         private val onAccountBusy: (httpStatus: Int) -> Unit = {},
+        /** A stream refused with 403 or 405: true when another login is tried instead. */
+        private val onLoginRefused: (httpStatus: Int, message: String) -> Boolean = { _, _ -> false },
         private val isCatchup: () -> Boolean = { false },
         // DIAGNOSTIC (temporary): the clock time of playStream()'s start, so the first STATE_READY
         // can log prepare-to-ready latency.
@@ -2195,6 +2261,7 @@ class StreamingPlaybackService : MediaSessionService() {
                 return
             }
             val errorMessage = parsePlaybackError(error)
+            if (httpStatus != null && onLoginRefused(httpStatus, errorMessage)) return
             val formatSupport = (error as? ExoPlaybackException)?.rendererFormatSupport ?: C.FORMAT_HANDLED
             if (isFinalCodecError(error.errorCode, formatSupport, renderedFirstFrame)) {
                 Log.w(TAG, "${error.errorCodeName} before the first frame, format support $formatSupport — not retrying.")
