@@ -1,5 +1,9 @@
 # Release Notes
 
+## Unreleased
+
+- **One SQLite on every device:** the app now opens all its databases with the SQLite it carries (version 3.49), not the one in the device's Android version. Your watch history, favourites, sources and profiles stay as they are. Nothing changes on screen. TV and phone.
+
 ## Version: 0.9.20261201052148
 
 - **No more stuck Settings after joining live sync:** on a new install, joining a sync group (or restoring a backup) from Settings left the app on Settings with Back doing nothing, until a force stop. Now the app leaves Settings as soon as the household's sources arrive and asks who is watching when there is more than one profile. TV and phone.
