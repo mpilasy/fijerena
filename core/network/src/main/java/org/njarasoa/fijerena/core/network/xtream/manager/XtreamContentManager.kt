@@ -723,6 +723,7 @@ class XtreamContentManager(
                                         (if (live) service.getCategories() else service.getVodCategories()).map { it.categoryId }
                                     },
                                     isSeen = { it.streamId in seenIds },
+                                    categoryOf = { it.categoryId },
                                     onItem = onStreamItem,
                                 )
                             if (read is ListRead.Partial) {
@@ -870,6 +871,7 @@ class XtreamContentManager(
                                     readList = { categoryId, onItem -> service.getSeriesStreaming(categoryId, onItem) },
                                     categoryIds = { service.getSeriesCategories().map { it.categoryId } },
                                     isSeen = { it.seriesId in seenIds },
+                                    categoryOf = { it.categoryId },
                                     onItem = onSeriesItem,
                                 )
                             if (read is ListRead.Partial) {

@@ -183,6 +183,28 @@ class CutOffListSyncTest {
     }
 
     @Test
+    fun `a panel that ignores category_id is read once and deletes source-wide`() {
+        val all = category1.map { stream(it, "1") } + category2.map { stream(it, "2") }
+        val manager =
+            manager { params ->
+                when {
+                    params["action"] == "get_vod_categories" -> Answer.Items(categories)
+                    params["category_id"] != null -> Answer.Items(all)
+                    else -> Answer.CutOff(all, keep = 2)
+                }
+            }
+
+        runBlocking { withTimeout(TIMEOUT_MS) { manager.syncStreams(VOD).await() } }
+
+        assertEquals(listOf(1, 2, 3, 4, 5, 8), storedStreamIds().sorted())
+        val read = panel!!.requests.filter { it["action"] == "get_vod_streams" }.map { it["category_id"] }
+        assertEquals(listOf(null, "1"), read)
+        // The full list came back complete: 6 and 7 are both gone from the source.
+        verify(exactly = 1) { streamDao.deleteByIds(P, VOD, listOf(6, 7)) }
+        verify(exactly = 0) { streamDao.getStreamIdsInCategories(any(), any(), any()) }
+    }
+
+    @Test
     fun `a refused login fails as before, with no read by category`() {
         val manager = manager { Answer.Status(401, "Unauthorized") }
 

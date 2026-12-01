@@ -62,6 +62,12 @@ internal fun isCutOffList(
  * read in turn, one at a time. An item read before is not given to [onItem] again ([isSeen]).
  * The read by category stops at the first category that fails.
  *
+ * Some panels ignore `category_id` and send the full list for each category. When the first
+ * category's list has an item of another category ([categoryOf] not blank and not that category),
+ * the read by category stops there: a complete list is the full list ([ListRead.Full]), and a
+ * cut-off list is [ListRead.Partial]. So such a panel does not send the full list once for each
+ * category.
+ *
  * @param readList reads the list of one category, or the full list for a null category
  */
 internal suspend fun <T> readListOrByCategory(
@@ -69,6 +75,7 @@ internal suspend fun <T> readListOrByCategory(
     readList: suspend (categoryId: String?, onItem: suspend (T) -> Unit) -> Unit,
     categoryIds: suspend () -> List<String>,
     isSeen: (T) -> Boolean,
+    categoryOf: (T) -> String?,
     onItem: suspend (T) -> Unit,
 ): ListRead {
     var itemsRead = 0
@@ -96,18 +103,30 @@ internal suspend fun <T> readListOrByCategory(
             return partial(action, failure.apply { addSuppressed(cut) })
         }
     if (ids.isEmpty()) return partial(action, cut)
+    var ignoresFilter = false
     ids.forEachIndexed { index, id ->
         try {
-            readList(id) { if (!isSeen(it)) onItem(it) }
+            readList(id) {
+                if (index == 0 && !categoryOf(it).isNullOrBlank() && categoryOf(it) != id) ignoresFilter = true
+                if (!isSeen(it)) onItem(it)
+            }
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
+            val ignores = if (ignoresFilter) " (panel ignores category_id)" else ""
             val failure =
                 CutOffListException(
-                    "$action cut off after $itemsRead items; by category, category $id (${index + 1} of ${ids.size}) failed: ${e.message}",
+                    "$action cut off after $itemsRead items; by category, category $id (${index + 1} of ${ids.size}) " +
+                        "failed$ignores: ${e.message}",
                     e,
                 )
             return partial(action, failure.apply { addSuppressed(cut) })
+        }
+        if (ignoresFilter) {
+            val message = "$action cut off after $itemsRead items; panel ignores category_id, its first category list was the full list"
+            Log.w(TAG, message)
+            CrashLog.note("catalogue sync: $action panel ignores category_id", message)
+            return ListRead.Full
         }
     }
     val message = "$action cut off after $itemsRead items; fetched by category, all ${ids.size} categories complete"
