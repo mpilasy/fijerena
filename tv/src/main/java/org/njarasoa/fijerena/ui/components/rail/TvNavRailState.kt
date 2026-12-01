@@ -74,8 +74,9 @@ class TvNavRailState {
     val visible: Boolean get() = hideCount == 0
 
     /**
-     * The left-edge item focus came from, set by [leftToRail] as such an item takes focus. The
-     * rail's Right / Back return here; null or detached → the rail moves focus Right instead.
+     * The left-edge item focus came from, set by [leftToRail] as such an item takes focus and
+     * cleared when that item leaves the screen. The rail's Right / Back return here; null or
+     * detached → the rail moves focus Right instead.
      */
     var returnTo: FocusRequester? = null
         internal set
@@ -102,6 +103,11 @@ fun Modifier.leftToRail(): Modifier =
     composed {
         val rail = LocalTvNavRail.current ?: return@composed Modifier
         val self = remember { FocusRequester() }
+        // An item that leaves the screen (an empty state that the content replaces) is no longer a
+        // place to return to: the rail then moves Right into the content.
+        DisposableEffect(rail) {
+            onDispose { if (rail.returnTo === self) rail.returnTo = null }
+        }
         this
             .focusRequester(self)
             .onFocusChanged { if (it.isFocused || it.hasFocus) rail.returnTo = self }

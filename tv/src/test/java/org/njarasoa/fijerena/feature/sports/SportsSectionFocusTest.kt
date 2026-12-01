@@ -3,6 +3,7 @@ package org.njarasoa.fijerena.feature.sports
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
@@ -43,8 +44,13 @@ import org.njarasoa.fijerena.testing.down
 import org.njarasoa.fijerena.testing.left
 import org.njarasoa.fijerena.testing.right
 import org.njarasoa.fijerena.testing.up
+import org.njarasoa.fijerena.ui.components.rail.LocalTvNavRail
+import org.njarasoa.fijerena.ui.components.rail.RailItem
+import org.njarasoa.fijerena.ui.components.rail.TvNavRail
+import org.njarasoa.fijerena.ui.components.rail.TvNavRailState
 import org.njarasoa.fijerena.ui.theme.FirstVideoPlayerTheme
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 
 /**
  * The TV Sports section (the sports teams plan → Sports section): focus on the first followed
@@ -261,7 +267,54 @@ class SportsSectionFocusTest {
         assertEquals(1, searches)
     }
 
+    // The section with the navigation rail over its left margin, as the nav host draws it.
+    private fun setSectionWithRail(data: FakeData): TvNavRailState {
+        val vm = SportsSectionViewModel(data, now = { NOW_MS }).also { created += it }
+        val rail = TvNavRailState().apply { current = RailItem.SPORTS }
+        rule.setContent {
+            FirstVideoPlayerTheme {
+                CompositionLocalProvider(LocalGameBellStore provides FakeBells(), LocalTvNavRail provides rail) {
+                    Box(modifier = Modifier.fillMaxSize()) {
+                        SportsSectionScreen(onTeamSelected = {}, onLeagueSelected = {}, onFindTeams = {}, onPlay = {}, viewModel = vm)
+                        TvNavRail(state = rail, items = RAIL_ITEMS, profileFallbackName = "A", onSelect = {})
+                    }
+                }
+            }
+        }
+        return rail
+    }
+
+    @Test
+    @Config(qualifiers = "en-w960dp-h540dp")
+    fun `Right from the rail lands on the first logo after Find teams has gone`() {
+        val data = FakeData(FollowedSports.Followed())
+        val rail = setSectionWithRail(data)
+        walk.awaitFocused("Find teams")
+        // The user follows a team (in team search): the logos come, and the Find teams button goes.
+        rule.runOnIdle { data.follows.value = FollowedSports.Followed(teams = listOf(ARSENAL)) }
+        rule.runOnIdle { rail.focusRail() }
+        assertEquals(RAIL_SPORTS, walk.focusedText())
+        walk.run(right("A / Arsenal"))
+    }
+
+    @Test
+    @Config(qualifiers = "en-w960dp-h540dp")
+    fun `Right from the rail with no control to go back to lands on the first logo`() {
+        val rail = setSectionWithRail(FakeData(FollowedSports.Followed(teams = listOf(ARSENAL))))
+        walk.awaitFocused("A / Arsenal")
+        // The control the rail would go back to has left the screen: the rail moves Right instead.
+        rule.runOnIdle {
+            rail.returnTo = FocusRequester()
+            rail.focusRail()
+        }
+        assertEquals(RAIL_SPORTS, walk.focusedText())
+        walk.run(right("A / Arsenal"))
+    }
+
     private companion object {
+        const val RAIL_SPORTS = "Sports"
+        val RAIL_ITEMS =
+            listOf(RailItem.PROFILE, RailItem.HOME, RailItem.LIVE_TV, RailItem.SPORTS, RailItem.SEARCH, RailItem.SETTINGS)
         val ARSENAL = SportsTeam(SportsSource.ESPN, "soccer/359", "Arsenal", sport = "soccer")
         val CHELSEA = SportsTeam(SportsSource.ESPN, "soccer/363", "Chelsea", sport = "soccer")
         val LIVERPOOL = SportsTeam(SportsSource.ESPN, "soccer/364", "Liverpool", sport = "soccer")

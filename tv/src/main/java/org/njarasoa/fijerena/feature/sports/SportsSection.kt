@@ -185,6 +185,9 @@ fun SportsSectionScreen(
             modifier =
                 Modifier
                     .fillMaxSize()
+                    // The margin comes before the focus group, so the group starts right of the rail: with no item to
+                    // return to, the rail moves Right by position, and a group that starts under the rail is not found.
+                    .padding(horizontal = Spacing.tvSafeMarginHorizontal, vertical = Spacing.tvSafeMarginVertical)
                     // Focus coming in from outside (the rail's Right) lands on the entry item, not on whatever is nearest.
                     .focusProperties {
                         onEnter = {
@@ -194,8 +197,7 @@ fun SportsSectionScreen(
                                 (if (list.isEmpty()) findTeamsFocus else firstItemFocus).requestFocus()
                             }
                         }
-                    }.focusGroup()
-                    .padding(horizontal = Spacing.tvSafeMarginHorizontal, vertical = Spacing.tvSafeMarginVertical),
+                    }.focusGroup(),
         ) {
             TvScreenHeader(title = stringResource(R.string.sports_title)) {
                 val followsSome = !items.isNullOrEmpty()
