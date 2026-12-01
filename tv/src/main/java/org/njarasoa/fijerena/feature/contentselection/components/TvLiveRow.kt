@@ -47,7 +47,9 @@ import org.njarasoa.fijerena.core.ui.components.SourceBadge
 import org.njarasoa.fijerena.core.ui.components.TextRole
 import org.njarasoa.fijerena.core.ui.components.TextTone
 import org.njarasoa.fijerena.core.ui.components.ThumbnailContentType
+import org.njarasoa.fijerena.core.ui.components.liveNowLine
 import org.njarasoa.fijerena.core.ui.components.rememberBadgeHeight
+import org.njarasoa.fijerena.core.ui.components.rememberNowEpochSecondsState
 import org.njarasoa.fijerena.core.ui.home.LiveRowEntry
 import org.njarasoa.fijerena.core.ui.theme.CinemaAccent
 import org.njarasoa.fijerena.core.ui.theme.CinemaAlpha
@@ -86,6 +88,9 @@ fun TvLiveRow(
     /** A card's short state, first on its second line: Gone from source (wanted titles plan). */
     statusOf: (LiveRowEntry) -> String? = { null },
 ) {
+    // One clock for the row, read only in the cards: the time left and the bar move each minute,
+    // also when the minute's guide query finds the same programmes.
+    val nowEpochSec = rememberNowEpochSecondsState()
     HomeRow(
         title = title,
         items = entries,
@@ -100,6 +105,7 @@ fun TvLiveRow(
             sourceName = sourceNames[entry.item.providerId],
             status = statusOf(entry),
             now = nowPlaying[entry.item.id],
+            nowEpochSec = nowEpochSec.value,
             onClick = { onEntrySelected(entry) },
             onOpenActions = onOpenActions?.let { open -> { open(entry) } },
             modifier = itemModifier(entry).then(rowModifier),
@@ -113,6 +119,7 @@ private fun TvLiveChannelCard(
     sourceName: String?,
     status: String?,
     now: EpgProgram?,
+    nowEpochSec: Long,
     onClick: () -> Unit,
     onOpenActions: (() -> Unit)?,
     modifier: Modifier = Modifier,
@@ -143,7 +150,7 @@ private fun TvLiveChannelCard(
                 Spacer(modifier = Modifier.height(TvDimensions.resumeBarHeight))
             } else {
                 CinemaProgressBar(
-                    progress = { now.elapsedFraction() },
+                    progress = { now.elapsedFraction(nowEpochSec) },
                     modifier = Modifier.fillMaxWidth().height(TvDimensions.resumeBarHeight),
                 )
             }
@@ -169,7 +176,7 @@ private fun TvLiveChannelCard(
                     if (isFocused && onOpenActions != null) RowActionsHint()
                 }
                 val lastWatched = if (entry.lastWatched) stringResource(R.string.home_live_last_watched) else null
-                val nowLine = now?.let { stringResource(R.string.epg_now_prefix, it.title) }
+                val nowLine = now?.let { liveNowLine(it, nowEpochSec) }
                 // One line: Home shows no title tags.
                 CardBadgeLine(
                     parsed = null,

@@ -177,7 +177,9 @@ import org.njarasoa.fijerena.core.ui.components.ThumbnailContentType
 import org.njarasoa.fijerena.core.ui.components.TitleBadges
 import org.njarasoa.fijerena.core.ui.components.WaitIndicator
 import org.njarasoa.fijerena.core.ui.components.WaitKind
+import org.njarasoa.fijerena.core.ui.components.liveNowLine
 import org.njarasoa.fijerena.core.ui.components.panel
+import org.njarasoa.fijerena.core.ui.components.rememberNowEpochSecondsState
 import org.njarasoa.fijerena.core.ui.components.staggeredEntrance
 import org.njarasoa.fijerena.core.ui.components.titleBadgesDescription
 import org.njarasoa.fijerena.core.ui.history.LocalNerd
@@ -1361,8 +1363,12 @@ fun MobileCategoryListScreen(
                                                     role = TextRole.Heading,
                                                     tone = TextTone.Primary,
                                                 )
-                                                val fraction = nowProg.elapsedFraction()
-                                                CinemaProgressBar(progress = { fraction }, modifier = Modifier.fillMaxWidth())
+                                                // Read at draw time, so the bar moves each minute.
+                                                val nowEpochSec = rememberNowEpochSecondsState()
+                                                CinemaProgressBar(
+                                                    progress = { nowProg.elapsedFraction(nowEpochSec.value) },
+                                                    modifier = Modifier.fillMaxWidth(),
+                                                )
                                             }
                                             val nextProg = dockShown?.nextEpgProgram
                                             if (nextProg != null) {
@@ -2086,6 +2092,8 @@ private fun StreamsList(
                 )
                 val isRecentList = selectedCategoryId == CategoryViewModel.RECENT_CATEGORY_ID
                 val isFavoritesList = selectedCategoryId == CategoryViewModel.FAVORITES_CATEGORY_ID
+                // One clock for the list, read only in the rows: their time left and bar move each minute.
+                val nowEpochSec = rememberNowEpochSecondsState()
                 LazyColumn(
                     state = listState,
                     modifier = Modifier.weight(1f),
@@ -2127,6 +2135,7 @@ private fun StreamsList(
                                 status = rowStatus[item.sourceKey],
                                 // Per-row state by the row's sourceKey (Phase 6).
                                 nowPlayingProgram = nowPlaying[item.sourceKey],
+                                nowEpochSec = nowEpochSec.value,
                                 catchupDays = catchupDays[item.sourceKey] ?: 0,
                                 isCurrentlyPlaying = isPlayingRow(item, currentlyPlayingKey, listSource),
                                 isCurrent =
@@ -2491,6 +2500,8 @@ internal fun StreamCard(
     /** A short state shown first on the second line: Available / Not available, Gone from source. */
     status: String? = null,
     nowPlayingProgram: EpgProgram? = null,
+    /** The list's clock: the time left on the Now line and its bar. */
+    nowEpochSec: Long,
     /** Days the channel's archive keeps (catch-up), 0 for none: a badge beside the title. */
     catchupDays: Int = 0,
     isCurrentlyPlaying: Boolean = false,
@@ -2561,7 +2572,7 @@ internal fun StreamCard(
                 }
             }
         val nowPlayingText = stringResource(R.string.category_now_playing_badge).takeIf { isCurrentlyPlaying }
-        val nowLine = nowPlayingProgram?.let { stringResource(R.string.epg_now_prefix, it.title) }
+        val nowLine = nowPlayingProgram?.let { liveNowLine(it, nowEpochSec) }
         // A category named by one tag ("en", "4k") shows as a badge, as a title's tags do (as on TV).
         val categoryTag = remember(categoryName) { categoryNameAsTag(categoryName) }
         val categoryText = categoryName.takeIf { categoryTag == null }
@@ -2728,6 +2739,17 @@ internal fun StreamCard(
                         overflow = TextOverflow.Ellipsis,
                         role = TextRole.BodySmall,
                         tone = TextTone.AccentSoft,
+                    )
+                }
+                // Under the Now line: how much of the programme has played.
+                nowPlayingProgram?.takeIf { it.duration > 0L }?.let { program ->
+                    CinemaProgressBar(
+                        progress = { program.elapsedFraction(nowEpochSec) },
+                        modifier =
+                            Modifier
+                                .padding(top = CinemaSpacing.xxs)
+                                .fillMaxWidth()
+                                .height(MobileDimensions.resumeBarHeight),
                     )
                 }
             }

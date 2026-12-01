@@ -36,6 +36,7 @@ class StreamCardTest {
             StreamCard(
                 item = MediaItem(id = "1", name = "PT: RTP 1 HD", mediaType = MediaType.LIVE_CHANNEL, categoryId = "pt"),
                 nowPlayingProgram = EpgProgram(id = "p", title = "Jornal da Tarde", start = "0", end = "0"),
+                nowEpochSec = 0L,
                 catchupDays = 3,
                 // Not the playing row: its title would scroll for ever, and the test never idles.
                 isCurrent = true,

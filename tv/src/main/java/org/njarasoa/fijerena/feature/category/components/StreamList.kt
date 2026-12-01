@@ -74,6 +74,7 @@ import org.njarasoa.fijerena.core.player.domain.rowDisplayTitle
 import org.njarasoa.fijerena.core.player.domain.showSeriesId
 import org.njarasoa.fijerena.core.player.domain.sourceKey
 import org.njarasoa.fijerena.core.player.model.EpgProgram
+import org.njarasoa.fijerena.core.player.model.elapsedFraction
 import org.njarasoa.fijerena.core.player.model.extractYear
 import org.njarasoa.fijerena.core.player.model.formatDuration
 import org.njarasoa.fijerena.core.player.model.formatRating
@@ -98,7 +99,9 @@ import org.njarasoa.fijerena.core.ui.components.TextTone
 import org.njarasoa.fijerena.core.ui.components.ThumbnailContentType
 import org.njarasoa.fijerena.core.ui.components.TitleBadges
 import org.njarasoa.fijerena.core.ui.components.bounceMarquee
+import org.njarasoa.fijerena.core.ui.components.liveNowLine
 import org.njarasoa.fijerena.core.ui.components.panel
+import org.njarasoa.fijerena.core.ui.components.rememberNowEpochSecondsState
 import org.njarasoa.fijerena.core.ui.components.staggeredEntrance
 import org.njarasoa.fijerena.core.ui.components.titleBadgesDescription
 import org.njarasoa.fijerena.core.ui.history.LocalNerd
@@ -238,6 +241,8 @@ internal fun StreamList(
     val catchupDays by produceState(emptyMap<String, Int>(), streams) {
         value = streams?.let { categoryViewModel.catchupDays(it) }.orEmpty()
     }
+    // One clock for the list, read only in the rows: their time left and bar move each minute.
+    val nowEpochSec = rememberNowEpochSecondsState()
 
     // A removal (the tv recents favorites plan, A) happens at once, with an Undo bar instead of a
     // confirmation. When the row leaves the list, focus goes to the row that took its place once the
@@ -587,6 +592,7 @@ internal fun StreamList(
                                         watchProgress = watchProgress[item.sourceKey] ?: 0f,
                                         isWatched = item.sourceKey in watchedIds,
                                         nowPlayingProgram = nowPlaying[item.sourceKey],
+                                        nowEpochSec = nowEpochSec.value,
                                         catchupDays = catchupDays[item.sourceKey] ?: 0,
                                         isCurrent = item.isLastPlayed(lastPlayedItemId, lastPlayedSource),
                                         editMode = editMode,
@@ -782,6 +788,8 @@ internal fun StreamItem(
     watchProgress: Float = 0f,
     isWatched: Boolean = false,
     nowPlayingProgram: EpgProgram? = null,
+    /** The list's clock: the time left on the Now line and its bar. */
+    nowEpochSec: Long,
     /** Days the channel's archive keeps (catch-up), 0 for none: a badge at the start of the second line. */
     catchupDays: Int = 0,
     /** The channel playing / the last played item: the P5 "current" bar and title colour. */
@@ -844,7 +852,7 @@ internal fun StreamItem(
                         ?.let(::formatRating),
                 ).joinToString(" · ")
             }
-        val nowLine = nowPlayingProgram?.let { stringResource(R.string.epg_now_prefix, it.title) }
+        val nowLine = nowPlayingProgram?.let { liveNowLine(it, nowEpochSec) }
         // A category named by one tag ("en", "4k") shows as a badge, as a title's tags do.
         val categoryTag = remember(categoryName) { categoryNameAsTag(categoryName) }
         val categoryText = categoryName.takeIf { categoryTag == null }
@@ -1007,6 +1015,17 @@ internal fun StreamItem(
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         modifier = if (isFocused) Modifier.bounceMarquee() else Modifier,
+                    )
+                }
+                // Under the Now line: how much of the programme has played.
+                nowPlayingProgram?.takeIf { it.duration > 0L }?.let { program ->
+                    CinemaProgressBar(
+                        progress = { program.elapsedFraction(nowEpochSec) },
+                        modifier =
+                            Modifier
+                                .padding(top = Spacing.xxs)
+                                .fillMaxWidth()
+                                .height(TvDimensions.resumeBarHeight),
                     )
                 }
             }

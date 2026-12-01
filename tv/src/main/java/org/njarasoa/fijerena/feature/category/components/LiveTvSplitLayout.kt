@@ -73,6 +73,7 @@ import org.njarasoa.fijerena.core.ui.components.TextTone
 import org.njarasoa.fijerena.core.ui.components.WaitIndicator
 import org.njarasoa.fijerena.core.ui.components.WaitKind
 import org.njarasoa.fijerena.core.ui.components.panel
+import org.njarasoa.fijerena.core.ui.components.rememberNowEpochSecondsState
 import org.njarasoa.fijerena.core.ui.sync.PlayHandoverEffect
 import org.njarasoa.fijerena.core.ui.sync.RemoteStopEffect
 import org.njarasoa.fijerena.core.ui.theme.CinemaAccent
@@ -833,8 +834,9 @@ internal fun LiveTvSplitLayout(
                                 maxLines = 2,
                                 overflow = TextOverflow.Ellipsis,
                             )
-                            val fraction = nowProg.elapsedFraction()
-                            CinemaProgressBar(progress = { fraction }, modifier = Modifier.fillMaxWidth())
+                            // Read at draw time, so the bar moves each minute.
+                            val nowEpochSec = rememberNowEpochSecondsState()
+                            CinemaProgressBar(progress = { nowProg.elapsedFraction(nowEpochSec.value) }, modifier = Modifier.fillMaxWidth())
                         }
                         if (nextProg != null) {
                             CinemaText(

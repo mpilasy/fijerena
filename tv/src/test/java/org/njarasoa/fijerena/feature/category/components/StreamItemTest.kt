@@ -37,6 +37,7 @@ class StreamItemTest {
                 item = channel,
                 isFavorite = true,
                 nowPlayingProgram = EpgProgram(id = "p", title = "Jornal da Tarde", start = "0", end = "0"),
+                nowEpochSec = 0L,
                 catchupDays = 3,
                 onClick = {},
                 onOpenActions = {},

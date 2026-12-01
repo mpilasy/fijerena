@@ -19,10 +19,10 @@ Five small changes, ideas taken from another IPTV app's screenshots (Product X i
 
 | Phase | What | Apps | Size | State |
 |---|---|---|---|---|
-| 1 | Time left and a bar on live channel rows | TV, phone | Small | In progress |
+| 1 | Time left and a bar on live channel rows | TV, phone | Small | Done |
 | 2 | Counts on source rows | TV, phone | Small | Done |
 | 3 | Clock: larger, accent colour, date line | TV, phone | Small | Done |
-| 4 | Key hints at the bottom of TV screens | TV | Medium | After Phase 1 (look approved) |
+| 4 | Key hints at the bottom of TV screens | TV | Medium | In progress (look approved) |
 | 5 | Search in Settings | TV, phone | Medium to large | In progress |
 
 One commit per phase. Phases 1 and 2 can run in parallel; 3 and 4 after the mock-ups are approved;
@@ -52,6 +52,18 @@ epoch seconds; `EpgProgram.elapsedFraction()` in `core:player` `EpgModels.kt`).
 - Not in scope: the phone player's channel sheets (no guide data there today), search results.
 - Tests: the "N min left" text for a programme (start, middle, last minute, ended); the reload when
   a programme ends. Walk: TV and phone emulators, Malagasy.
+
+**Done 2026-12-01.** `programmeTimeLeft` and `liveNowLine` (`core:ui` `LiveNowLine.kt`) make
+"Now: The Core · 4m left"; the minutes are rounded up, so the last minute shows "1m", and an ended
+programme shows "Now: The Core" only. The four rows take the line and a `CinemaProgressBar`, with
+one `rememberNowEpochSecondsState()` per list, read in the rows only. `CategoryViewModel` loads
+now-playing again 1 s after the first programme it found ends, drops ended programmes then, and
+stops when it found none; a new load cancels the wait. The Live TV preview's bar, the phone dock's
+bar and the TV Home bar read the ticker at draw time. Tests: `LiveNowLineTest`,
+`NowPlayingReloadTest`. Deviations: the text is "4m left" (`formatDuration`, as on Continue
+Watching), not "4 min left"; the phone Home card has its bar under the logo, as the TV Home card
+and the phone's resume bars do, not under the Now line; a row shows no bar when the programme has
+no valid start and end. The emulator walk is still to do.
 
 ### Phase 2: counts on source rows
 

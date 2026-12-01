@@ -990,6 +990,11 @@ class CategoryViewModel(
         }
     }
 
+    /**
+     * The Now lines of [items]' channels. When the first of the programmes found ends, they load
+     * again, so the list does not show old programmes (browse polish plan, Phase 1). A new load
+     * cancels the wait; with no programme found, there is no wait.
+     */
     private fun loadNowPlaying(items: List<MediaItem>) {
         if (contentType != ContentType.LIVE_TV) return
         nowPlayingJob?.cancel()
@@ -998,38 +1003,51 @@ class CategoryViewModel(
                 val ownSource = awaitRepository().getProviderId()
                 // A merged list's rows each from their own source's guide (Phase 4).
                 val bySource = items.take(50).groupBy { it.sourceOr(ownSource) }
-                // Phase 1: Fast SQLite query for indexed channels. Keyed by the row's sourceKey.
-                val indexResult = HashMap<String, EpgProgram>()
-                for ((source, rows) in bySource) {
-                    for ((id, program) in repoFor(source).getNowPlayingFromIndex(rows)) indexResult[sourceKey(source, id)] = program
+                while (true) {
+                    val found = loadNowPlayingOnce(bySource)
+                    val wait = nowPlayingReloadDelayMs(found, System.currentTimeMillis() / 1000) ?: break
+                    delay(wait)
+                    // An ended programme is not "Now": a channel the next load does not find shows no Now line.
+                    val now = System.currentTimeMillis() / 1000
+                    _nowPlaying.value = _nowPlaying.value.filterValues { it.endTime > now }
                 }
-                if (indexResult.isNotEmpty()) {
-                    _nowPlaying.value = indexResult
-                }
-
-                // Phase 2: Xtream API fallback for unmatched items. Collect across chunks and emit once:
-                // each emit recomposes the whole channel list.
-                val collected = mutableMapOf<String, EpgProgram>()
-                val now = System.currentTimeMillis() / 1000
-                for ((source, rows) in bySource) {
-                    val repo = repoFor(source)
-                    if (repo.getCapabilities()?.supportsEpg != true) continue
-                    for (chunk in rows.filter { sourceKey(source, it.id) !in indexResult }.chunked(10)) {
-                        val streamIds = chunk.map { it.id }
-                        val epgResult = repo.getEpgBulk(streamIds)?.getOrNull() ?: continue
-                        for ((itemId, resp) in epgResult) {
-                            val airing = resp.listings.firstOrNull { now in it.startTime..it.endTime }
-                            if (airing != null) collected[sourceKey(source, itemId)] = airing
-                        }
-                    }
-                }
-                if (collected.isNotEmpty()) {
-                    _nowPlaying.value = _nowPlaying.value + collected
-                }
-
-                // No catalogue-wide EPG ingest here: that is EpgSyncWorker's job. In this process it
-                // competes with video decode, which stutters playback and can cause an ANR.
             }
+    }
+
+    /** One load of [loadNowPlaying]: sets [nowPlaying] and returns the programmes it found. */
+    private suspend fun loadNowPlayingOnce(bySource: Map<Long, List<MediaItem>>): Collection<EpgProgram> {
+        // Phase 1: Fast SQLite query for indexed channels. Keyed by the row's sourceKey.
+        val indexResult = HashMap<String, EpgProgram>()
+        for ((source, rows) in bySource) {
+            for ((id, program) in repoFor(source).getNowPlayingFromIndex(rows)) indexResult[sourceKey(source, id)] = program
+        }
+        if (indexResult.isNotEmpty()) {
+            _nowPlaying.value = indexResult
+        }
+
+        // Phase 2: Xtream API fallback for unmatched items. Collect across chunks and emit once:
+        // each emit recomposes the whole channel list.
+        val collected = mutableMapOf<String, EpgProgram>()
+        val now = System.currentTimeMillis() / 1000
+        for ((source, rows) in bySource) {
+            val repo = repoFor(source)
+            if (repo.getCapabilities()?.supportsEpg != true) continue
+            for (chunk in rows.filter { sourceKey(source, it.id) !in indexResult }.chunked(10)) {
+                val streamIds = chunk.map { it.id }
+                val epgResult = repo.getEpgBulk(streamIds)?.getOrNull() ?: continue
+                for ((itemId, resp) in epgResult) {
+                    val airing = resp.listings.firstOrNull { now in it.startTime..it.endTime }
+                    if (airing != null) collected[sourceKey(source, itemId)] = airing
+                }
+            }
+        }
+        if (collected.isNotEmpty()) {
+            _nowPlaying.value = _nowPlaying.value + collected
+        }
+
+        // No catalogue-wide EPG ingest here: that is EpgSyncWorker's job. In this process it
+        // competes with video decode, which stutters playback and can cause an ANR.
+        return indexResult.values + collected.values
     }
 
     /**
@@ -1792,3 +1810,23 @@ internal fun loadedCategories(reads: List<SourceRead>): kotlin.Result<List<Media
         kotlin.Result.success(mergeCategories(loaded.map { it.providerId to it.categories.getOrThrow() }))
     }
 }
+
+/**
+ * Milliseconds until the first of [programs] that is on air at [nowEpochSec] ends, plus a short
+ * margin, so the next load finds the next programme. Null when none is on air: no reload then.
+ */
+internal fun nowPlayingReloadDelayMs(
+    programs: Collection<EpgProgram>,
+    nowEpochSec: Long,
+): Long? =
+    programs
+        .asSequence()
+        .map { it.endTime }
+        .filter { it > nowEpochSec }
+        .minOrNull()
+        ?.let { end -> (end - nowEpochSec) * MILLIS_PER_SECOND + NOW_PLAYING_RELOAD_MARGIN_MS }
+
+private const val MILLIS_PER_SECOND = 1_000L
+
+/** The wait after a programme's end before the Now lines load again: the guide's query then finds the next one. */
+private const val NOW_PLAYING_RELOAD_MARGIN_MS = 1_000L

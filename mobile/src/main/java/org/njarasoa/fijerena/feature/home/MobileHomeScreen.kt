@@ -68,6 +68,7 @@ import org.njarasoa.fijerena.core.player.domain.episodeTitleWithoutSeries
 import org.njarasoa.fijerena.core.player.domain.parseDisplayTitle
 import org.njarasoa.fijerena.core.player.domain.sourceKey
 import org.njarasoa.fijerena.core.player.model.EpgProgram
+import org.njarasoa.fijerena.core.player.model.elapsedFraction
 import org.njarasoa.fijerena.core.player.model.formatDuration
 import org.njarasoa.fijerena.core.ui.R
 import org.njarasoa.fijerena.core.ui.components.CinemaIcon
@@ -80,6 +81,8 @@ import org.njarasoa.fijerena.core.ui.components.ShimmerPlaceholder
 import org.njarasoa.fijerena.core.ui.components.TextRole
 import org.njarasoa.fijerena.core.ui.components.TextTone
 import org.njarasoa.fijerena.core.ui.components.ThumbnailContentType
+import org.njarasoa.fijerena.core.ui.components.liveNowLine
+import org.njarasoa.fijerena.core.ui.components.rememberNowEpochSecondsState
 import org.njarasoa.fijerena.core.ui.history.MergedLists
 import org.njarasoa.fijerena.core.ui.home.ChartRows
 import org.njarasoa.fijerena.core.ui.home.FirstFrameGate
@@ -733,11 +736,15 @@ private fun HomeRowsColumn(
     // A card's long-press: its menu.
     onMenu: (HomeMenu) -> Unit,
 ) {
+    // One clock for the channel rows, read only in the cards: the time left and the bar move each
+    // minute, also when the minute's guide query finds the same programmes.
+    val nowEpochSec = rememberNowEpochSecondsState()
     val channelCard: @Composable (LiveRowEntry) -> Unit = { entry ->
         val listId = if (entry.fromFavorites) CategoryViewModel.FAVORITES_CATEGORY_ID else CategoryViewModel.RECENT_CATEGORY_ID
         ChannelCard(
             entry,
             nowPlaying[entry.item.id],
+            nowEpochSec.value,
             rows.sourceNames[entry.item.providerId],
             goneStatus(entry.item, ContentType.LIVE_TV),
             onLongClick = {
@@ -1275,11 +1282,12 @@ private fun TitleCard(
     }
 }
 
-/** A channel: its logo, its name and what is on now (or Last watched). */
+/** A channel: its logo, the programme's progress, its name and what is on now (or Last watched). */
 @Composable
 private fun ChannelCard(
     entry: LiveRowEntry,
     now: EpgProgram?,
+    nowEpochSec: Long,
     sourceName: String?,
     // Gone from source, first on the second line.
     status: String?,
@@ -1290,7 +1298,7 @@ private fun ChannelCard(
     val subtitle =
         listOfNotNull(
             status,
-            now?.let { stringResource(R.string.epg_now_prefix, it.title) }
+            now?.let { liveNowLine(it, nowEpochSec) }
                 ?: if (entry.lastWatched) stringResource(R.string.home_live_last_watched) else null,
         ).joinToString(" • ").ifEmpty { null }
     CinemaCard(modifier = Modifier.width(width).homeCardClicks(onClick, onLongClick)) {
@@ -1300,6 +1308,16 @@ private fun ChannelCard(
             contentType = ThumbnailContentType.LIVE_TV,
             modifier = Modifier.width(width).aspectRatio(CARD_ASPECT),
         )
+        // Under the logo, as on TV Home and the resume bar of a film's card.
+        if (now != null && now.duration > 0L) {
+            CinemaProgressBar(
+                progress = { now.elapsedFraction(nowEpochSec) },
+                modifier = Modifier.fillMaxWidth().height(MobileDimensions.resumeBarHeight),
+            )
+        } else {
+            // No bar, but its height, so the cards in a row line up.
+            Spacer(modifier = Modifier.height(MobileDimensions.resumeBarHeight))
+        }
         CardLines(entry.item.name, subtitle, sourceName, entry.item.providerId, width, titleBadges = false)
     }
 }
