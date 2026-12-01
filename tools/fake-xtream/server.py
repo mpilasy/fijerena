@@ -32,6 +32,11 @@ Load tests ("--scale N"): N more live channels and N more films, 100 to a catego
 2 hours before now to 3 days after, so two apps can be compared on the same large source. The
 XMLTV guide is made once at start in this mode.
 
+Artwork ("--art"): every channel gets a logo and every film and show a poster and a backdrop, drawn
+at the first request (made-up art: a colour from the title, and the title in it), so screenshots
+show a full catalogue with no real artwork in them. Needs Pillow (python3-pil); the rest of the
+server stays stdlib only.
+
 Usage:
   python3 tools/fake-xtream/server.py [--port 8090] [--film-mbps 30]   serve until stopped
   python3 tools/fake-xtream/server.py --archive-channel 1002 --live-file clip.ts
@@ -112,6 +117,82 @@ def categories(items):
 ARCHIVE_CHANNEL = None
 ARCHIVE_DAYS = 3
 
+# Set by --art: the URL start of the artwork, from the Host the client asked for ("http://host:port").
+ART = False
+ART_BASE = ""
+ART_CACHE = {}
+ART_SIZES = {"logo": (256, 256), "poster": (400, 600), "backdrop": (1280, 720)}
+
+
+def art(kind, item_id):
+    """The artwork URL of [item_id] ("logo", "poster" or "backdrop"), or "" without --art."""
+    return f"{ART_BASE}/art/{kind}/{item_id}.png" if ART else ""
+
+
+def art_title(item_id):
+    """The name of the channel, film or show [item_id], for its artwork."""
+    for group in (CHANNELS, FILMS, SERIES):
+        for item in group:
+            if str(item[0]) == str(item_id):
+                return item[1]
+    return str(item_id)
+
+
+def art_png(kind, item_id):
+    """A PNG for art(kind, item_id): a two-colour gradient from the title, and the title in it."""
+    key = (kind, str(item_id))
+    if key in ART_CACHE:
+        return ART_CACHE[key]
+    import hashlib
+    import io
+    from PIL import Image, ImageDraw, ImageFont
+
+    title = art_title(item_id)
+    width, height = ART_SIZES[kind]
+    digest = hashlib.sha1(title.encode()).digest()
+    top = tuple(40 + b % 160 for b in digest[0:3])
+    bottom = tuple(10 + b % 90 for b in digest[3:6])
+    image = Image.new("RGB", (width, height))
+    draw = ImageDraw.Draw(image)
+    for y in range(height):
+        t = y / max(1, height - 1)
+        draw.line([(0, y), (width, y)], fill=tuple(int(top[i] * (1 - t) + bottom[i] * t) for i in range(3)))
+    # A soft circle, so the art is not flat.
+    r = int(min(width, height) * 0.45)
+    cx, cy = int(width * (0.3 + digest[6] / 512)), int(height * (0.3 + digest[7] / 512))
+    draw.ellipse([cx - r, cy - r, cx + r, cy + r], outline=(255, 255, 255), width=max(2, r // 30))
+    font_file = "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
+    if kind == "logo":
+        text = "".join(word[0] for word in title.split()[:2]).upper()
+        size = height // 3
+    else:
+        text = title
+        size = width // 11 if kind == "poster" else height // 9
+    try:
+        font = ImageFont.truetype(font_file, size)
+    except OSError:
+        font = ImageFont.load_default()
+    lines, line = [], ""
+    for word in text.split():
+        trial = f"{line} {word}".strip()
+        if line and draw.textlength(trial, font=font) > width * 0.85:
+            lines.append(line)
+            line = word
+        else:
+            line = trial
+    lines.append(line)
+    line_height = int(size * 1.2)
+    y = (height - line_height * len(lines)) // 2 if kind != "poster" else int(height * 0.62)
+    for text_line in lines:
+        x = (width - draw.textlength(text_line, font=font)) // 2
+        draw.text((x + 2, y + 2), text_line, font=font, fill=(0, 0, 0))
+        draw.text((x, y), text_line, font=font, fill=(255, 255, 255))
+        y += line_height
+    out = io.BytesIO()
+    image.save(out, "PNG")
+    ART_CACHE[key] = out.getvalue()
+    return ART_CACHE[key]
+
 
 def live_streams(category_id):
     return [{
@@ -119,7 +200,7 @@ def live_streams(category_id):
         "name": name,
         "stream_type": "live",
         "stream_id": sid,
-        "stream_icon": "",
+        "stream_icon": art("logo", sid),
         "epg_channel_id": epg_id,
         "added": ADDED,
         "category_id": cat,
@@ -140,7 +221,7 @@ def vod_streams(category_id):
         "name": name,
         "stream_type": "movie",
         "stream_id": sid,
-        "stream_icon": "",
+        "stream_icon": art("poster", sid),
         "rating": "7",
         "rating_5based": 3.5,
         "added": ADDED,
@@ -162,8 +243,9 @@ def vod_info(vod_id):
     return {
         "info": {
             "name": name,
-            "movie_image": "",
-            "cover_big": "",
+            "movie_image": art("poster", sid),
+            "cover_big": art("poster", sid),
+            "backdrop_path": [art("backdrop", sid)] if ART else [],
             "plot": plot(name),
             "cast": "",
             "director": "",
@@ -192,7 +274,7 @@ def series_list(category_id):
         "num": i,
         "name": name,
         "series_id": sid,
-        "cover": "",
+        "cover": art("poster", sid),
         "plot": plot(name),
         "cast": "",
         "director": "",
@@ -201,7 +283,7 @@ def series_list(category_id):
         "last_modified": ADDED,
         "rating": "7",
         "rating_5based": 3.5,
-        "backdrop_path": [],
+        "backdrop_path": [art("backdrop", sid)] if ART else [],
         "youtube_trailer": "",
         "episode_run_time": "25",
         "category_id": cat,
@@ -233,7 +315,7 @@ def series_info(series_id):
                 "name": f"Episode {number}",
                 "plot": f"Season {season}, episode {number} of {name}.",
                 "air_date": f"{year + season - 1}-0{number}-01",
-                "movie_image": "",
+                "movie_image": art("backdrop", sid),
                 "duration_secs": 1500,
                 "duration": "00:25:00",
             },
@@ -243,14 +325,15 @@ def series_info(series_id):
             "season_number": season,
             "name": f"Season {season}",
             "episode_count": EPISODES_PER_SEASON,
-            "cover": "",
+            "cover": art("poster", sid),
             "air_date": f"{year + season - 1}-01-01",
             "overview": "",
             "id": sid * 10 + season,
         } for season in range(1, SEASONS + 1)],
         "info": {
             "name": name,
-            "cover": "",
+            "cover": art("poster", sid),
+            "backdrop_path": [art("backdrop", sid)] if ART else [],
             "plot": plot(name),
             "cast": "",
             "director": "",
@@ -502,6 +585,9 @@ class Handler(BaseHTTPRequestHandler):
         q = {k: v[0] for k, v in urllib.parse.parse_qs(url.query).items()}
         authed = q.get("username") == USERNAME and q.get("password") == PASSWORD
         host = self.headers.get("Host", "localhost")
+        if ART:
+            global ART_BASE
+            ART_BASE = f"http://{host}"
         if url.path == "/player_api.php":
             self.send(200, api(q.get("action"), q, host) if authed else {"user_info": {"auth": 0}})
         elif url.path == "/xmltv.php":
@@ -509,6 +595,12 @@ class Handler(BaseHTTPRequestHandler):
                 self.send(200, xmltv(), "application/xml; charset=utf-8")
             else:
                 self.send(401, "unauthorized", "text/plain")
+        elif ART and url.path.startswith("/art/"):
+            parts = url.path.split("/")  # ["", "art", kind, "<id>.png"]
+            if len(parts) == 4 and parts[2] in ART_SIZES and parts[3].endswith(".png"):
+                self.send(200, art_png(parts[2], parts[3][:-4]), "image/png")
+            else:
+                self.send(404, {"error": "not found"})
         elif FILM_MBPS > 0 and url.path.startswith(f"/movie/{USERNAME}/{PASSWORD}/"):
             self.send_film()
         elif LIVE_FILE and self.is_stream(url.path, q):
@@ -626,6 +718,8 @@ def main():
     parser.add_argument("--archive-channel", type=int,
                         help="this live stream_id keeps a 3-day archive and has no guide (Go back 30 minutes)")
     parser.add_argument("--live-file", help="an MPEG-TS file the live and catch-up URLs serve (else 404)")
+    parser.add_argument("--art", action="store_true",
+                        help="give every channel a logo and every film and show a poster and a backdrop (needs Pillow)")
     parser.add_argument("--scale", type=int, default=0,
                         help="add this many live channels and films and a 3-day guide (load tests)")
     args = parser.parse_args()
@@ -634,6 +728,8 @@ def main():
     FILM_FILE = args.film_file
     ARCHIVE_CHANNEL = args.archive_channel
     LIVE_FILE = args.live_file
+    global ART
+    ART = args.art
     if args.scale > 0:
         global XMLTV_CACHE
         scale(args.scale)
