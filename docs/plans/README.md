@@ -17,15 +17,15 @@ is active, partly done or deliberately deferred. When it is finished or dropped 
 
 ## Next Up
 
-1. **Lower `minSdk` to 28 (Android 9)**, so Sony Xperia XZ1 Compact and XZ2 phones run on their own
-   Android. The SQLite blocker is gone (engine and UI split plan, Phase 3). Left: 4 files that lint
-   finds (`ProcessExits`, and `MediaCodecInfo.isHardwareAccelerated`/`isAlias` in `DecoderInfo`,
-   `DeviceCapabilities` and `MediaInfo`), and a walk on both phones. No plan written yet.
+1. **Lower `minSdk` to 28 (Android 9)** for the phone app, so Sony Xperia XZ1 Compact and XZ2
+   phones run on their own Android: in progress, see the
+   [minSdk 28 plan](./20261201_minsdk-28-plan.md).
 
 ## Open
 
 | Date | Plan | Goal | Left |
 |---|---|---|---|
+| 2026-12-01 | [minSdk 28](./20261201_minsdk-28-plan.md) | The phone app runs on Android 9 and 10 (Xperia XZ1 Compact, XZ2); the TV app stays at 11 | In progress 2026-12-01 |
 | 2026-11-30 | [Engine and UI split](./20261130_engine-ui-split-plan.md) | The engine modules hold no UI-layer code: `PlaybackViewModel` moves to `core:ui`; optionally no Compose in `core:player`; every database on the bundled SQLite | Phases 1 and 3 done 2026-11-30, walked 2026-12-01 (the nightly run left); Phase 2 optional |
 | 2026-11-29 | [Baseline profile](./20261129_baseline-profile-plan.md) | The first launch after an install or an update is as smooth as after Android's overnight compile: both apps ship a baseline profile made on the emulators | Done 2026-11-29 (Phases 1 to 3): darcy's worst Home frame 0.35–0.7 s after a deploy, from 1.9–2.8 s |
 | 2026-11-29 | [Home load](./20261129_home-load-plan.md) | Home's first load freezes fewer frames on a 4-core box and costs less CPU at each launch: sports answers read once, guide channels matched in the database, background loads after the first frame | Planned 2026-11-29; Phases 1 to 3 in progress |
