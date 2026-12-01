@@ -232,7 +232,7 @@ class XtreamContentManager(
             suspendResultOf {
                 val dbEntities = streamDao.getAllStreams(providerId, type)
                 if (dbEntities.isNotEmpty()) {
-                    val key = KEY_STREAMS_TIMESTAMP_PREFIX + type + "_ALL"
+                    val key = KEY_STREAMS_TIMESTAMP_PREFIX + type
                     if (!isCacheFresh(key)) {
                         syncStreams(type)
                     }
@@ -333,7 +333,7 @@ class XtreamContentManager(
                 val dbEntities = streamDao.getStreamsByCategory(providerId, XtreamStreamEntity.TYPE_LIVE, categoryId)
 
                 if (dbEntities.isNotEmpty()) {
-                    val key = KEY_STREAMS_TIMESTAMP_PREFIX + "LIVE_ALL"
+                    val key = KEY_STREAMS_TIMESTAMP_PREFIX + XtreamStreamEntity.TYPE_LIVE
                     if (!isCacheFresh(key)) {
                         syncStreams(XtreamStreamEntity.TYPE_LIVE)
                     }
@@ -396,7 +396,7 @@ class XtreamContentManager(
                 val dbEntities = streamDao.getStreamsByCategory(providerId, XtreamStreamEntity.TYPE_VOD, categoryId)
 
                 if (dbEntities.isNotEmpty()) {
-                    val key = KEY_STREAMS_TIMESTAMP_PREFIX + "VOD_ALL"
+                    val key = KEY_STREAMS_TIMESTAMP_PREFIX + XtreamStreamEntity.TYPE_VOD
                     if (!isCacheFresh(key)) {
                         syncStreams(XtreamStreamEntity.TYPE_VOD)
                     }
@@ -458,7 +458,7 @@ class XtreamContentManager(
                 val dbEntities = seriesDao.getSeriesByCategory(providerId, categoryId)
 
                 if (dbEntities.isNotEmpty()) {
-                    val key = KEY_STREAMS_TIMESTAMP_PREFIX + "SERIES_ALL"
+                    val key = KEY_STREAMS_TIMESTAMP_PREFIX + "SERIES"
                     if (!isCacheFresh(key)) {
                         syncSeries()
                     }

@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- **Fewer catalogue downloads:** after a catalogue sync, opening a category no longer starts the full channel, film or show list download again. The app now uses the stored list until it is due for a refresh. TV and phone.
 - **Clearer names in Stats for Nerds:** "Speed" is now "Receiving" (what arrives now, lower while the buffer is full) and "Bandwidth" is now "Link Speed" (how fast the connection is while it downloads). TV and phone.
 
 ## Version: 0.9.20261201000201
