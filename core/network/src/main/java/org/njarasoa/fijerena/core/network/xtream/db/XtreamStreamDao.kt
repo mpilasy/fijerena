@@ -192,6 +192,14 @@ interface XtreamStreamDao {
         type: String,
     ): List<Int>
 
+    /** The ids of the streams of [type] stored in one of [categoryIds]: the delete scope after a read by category. */
+    @Query("SELECT streamId FROM xtream_streams WHERE providerId = :providerId AND type = :type AND categoryId IN (:categoryIds)")
+    fun getStreamIdsInCategories(
+        providerId: Long,
+        type: String,
+        categoryIds: List<String>,
+    ): List<Int>
+
     @Query("SELECT streamId, num, contentHash FROM xtream_streams WHERE providerId = :providerId AND type = :type")
     fun getStreamSyncState(
         providerId: Long,

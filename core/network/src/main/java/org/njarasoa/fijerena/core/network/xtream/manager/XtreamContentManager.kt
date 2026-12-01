@@ -708,10 +708,29 @@ class XtreamContentManager(
                                 }
                             }
 
-                            if (type == XtreamStreamEntity.TYPE_LIVE) {
-                                service.getStreamsStreaming(null, onStreamItem)
-                            } else {
-                                service.getVodStreamsStreaming(null, onStreamItem)
+                            val live = type == XtreamStreamEntity.TYPE_LIVE
+                            val read =
+                                readListOrByCategory(
+                                    action = if (live) "get_live_streams" else "get_vod_streams",
+                                    readList = { categoryId, onItem ->
+                                        if (live) {
+                                            service.getStreamsStreaming(categoryId, onItem)
+                                        } else {
+                                            service.getVodStreamsStreaming(categoryId, onItem)
+                                        }
+                                    },
+                                    categoryIds = {
+                                        (if (live) service.getCategories() else service.getVodCategories()).map { it.categoryId }
+                                    },
+                                    isSeen = { it.streamId in seenIds },
+                                    onItem = onStreamItem,
+                                )
+                            if (read is ListRead.Partial) {
+                                // Keep what was read, delete nothing, and fail as before the read by category.
+                                if (batch.isNotEmpty()) streamDao.insertKeepingDetailCache(providerId, type, batch)
+                                if (movedNums.isNotEmpty()) streamDao.updateNums(providerId, type, movedNums)
+                                addDelta(SyncDelta(inserted = inserted, updated = updated))
+                                throw read.failure
                             }
 
                             if (seenIds.isEmpty() && currentState.isNotEmpty()) {
@@ -736,9 +755,17 @@ class XtreamContentManager(
                                 streamDao.updateNums(providerId, type, movedNums)
                             }
 
-                            // Cleanup deleted
-                            val allIds = streamDao.getStreamIds(providerId, type)
-                            val toDelete = allIds.filter { it !in seenIds }
+                            // Cleanup deleted. After a read by category, only in the categories read: a
+                            // category's list never has an item of no category (or of a category not listed).
+                            val storedIds =
+                                if (read is ListRead.ByCategory) {
+                                    read.categoryIds.chunked(SQLITE_DELETE_BATCH_SIZE).flatMap {
+                                        streamDao.getStreamIdsInCategories(providerId, type, it)
+                                    }
+                                } else {
+                                    streamDao.getStreamIds(providerId, type)
+                                }
+                            val toDelete = storedIds.filter { it !in seenIds }
                             if (toDelete.isNotEmpty()) {
                                 toDelete.chunked(SQLITE_DELETE_BATCH_SIZE).forEach { chunk ->
                                     streamDao.deleteByIds(providerId, type, chunk)
@@ -780,7 +807,7 @@ class XtreamContentManager(
                             var inserted = 0
                             var updated = 0
 
-                            service.getSeriesStreaming(null) { it ->
+                            val onSeriesItem: suspend (XtreamSeries) -> Unit = { it ->
                                 val tmdbId = it.tmdb.asString().normalizeTmdbId()
                                 val contentHash =
                                     XtreamSeriesEntity.computeHash(
@@ -837,6 +864,21 @@ class XtreamContentManager(
                                 }
                             }
 
+                            val read =
+                                readListOrByCategory(
+                                    action = "get_series",
+                                    readList = { categoryId, onItem -> service.getSeriesStreaming(categoryId, onItem) },
+                                    categoryIds = { service.getSeriesCategories().map { it.categoryId } },
+                                    isSeen = { it.seriesId in seenIds },
+                                    onItem = onSeriesItem,
+                                )
+                            if (read is ListRead.Partial) {
+                                // See syncStreams: keep what was read, delete nothing, fail as before.
+                                if (batch.isNotEmpty()) seriesDao.insertKeepingDetailCache(providerId, batch)
+                                addDelta(SyncDelta(inserted = inserted, updated = updated))
+                                throw read.failure
+                            }
+
                             if (seenIds.isEmpty() && currentHashes.isNotEmpty()) {
                                 android.util.Log.w(
                                     TAG,
@@ -856,8 +898,16 @@ class XtreamContentManager(
                                 seriesDao.insertKeepingDetailCache(providerId, batch)
                             }
 
-                            val allIds = seriesDao.getSeriesIds(providerId)
-                            val toDelete = allIds.filter { it !in seenIds }
+                            // See syncStreams: after a read by category, only in the categories read.
+                            val storedIds =
+                                if (read is ListRead.ByCategory) {
+                                    read.categoryIds.chunked(SQLITE_DELETE_BATCH_SIZE).flatMap {
+                                        seriesDao.getSeriesIdsInCategories(providerId, it)
+                                    }
+                                } else {
+                                    seriesDao.getSeriesIds(providerId)
+                                }
+                            val toDelete = storedIds.filter { it !in seenIds }
                             if (toDelete.isNotEmpty()) {
                                 toDelete.chunked(SQLITE_DELETE_BATCH_SIZE).forEach { chunk ->
                                     seriesDao.deleteByIds(providerId, chunk)

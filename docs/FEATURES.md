@@ -560,6 +560,8 @@ The connection form (type shown read-only; on TV the left column), then (on TV t
 
 A failed catalogue download (network, timeout, refused login) deletes nothing; a network failure is retried, a refused login isn't. A failure counts as a network failure when one is among its causes (a list read cut short by a timeout shows as a JSON error), and so does a server's 408, 429 or 5xx answer (Cloudflare's 521: the panel behind it is down); after a server's answer the next try waits what it asks for (Retry-After), else 2 minutes, at most 5. The message names the cause ("The server took too long"), not the wrapper.
 
+**A cut-off list:** when the server cuts the full list of channels, films or shows off after some items (the connection drops, a read times out, or the JSON stops in the middle of the list), the sync keeps the items read and reads that list again one category at a time (`&category_id=`), one request after the other. When every category comes back complete, the sync succeeds, and the items missing from the source are deleted, but only in the categories read (a category's list never has an item of no category, so those stay). When a category fails too, the read stops there: the items read stay, nothing is deleted, and the sync fails as above; the raw error names the list, where it was cut and the category that failed. A refused login, an HTTP error, or a cut before the first item is not a cut-off list: nothing changes for those. Logs has an entry for each cut-off list ("catalogue sync: get_vod_streams fetched by category", or "… cut off" when a category failed).
+
 ### Export / Import
 
 Settings → Sync & Backup, through the system file picker.

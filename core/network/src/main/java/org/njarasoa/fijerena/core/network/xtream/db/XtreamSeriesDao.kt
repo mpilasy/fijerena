@@ -54,6 +54,13 @@ interface XtreamSeriesDao {
     @Query("SELECT seriesId FROM xtream_series WHERE providerId = :providerId")
     fun getSeriesIds(providerId: Long): List<Int>
 
+    /** The ids of the series stored in one of [categoryIds]: the delete scope after a read by category. */
+    @Query("SELECT seriesId FROM xtream_series WHERE providerId = :providerId AND categoryId IN (:categoryIds)")
+    fun getSeriesIdsInCategories(
+        providerId: Long,
+        categoryIds: List<String>,
+    ): List<Int>
+
     @Query(
         "SELECT seriesId, contentRating, tmdbId, detailFetchedAt, posterPath, facts FROM xtream_series " +
             "WHERE providerId = :providerId AND seriesId IN (:ids)",
