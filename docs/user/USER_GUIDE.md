@@ -24,7 +24,7 @@ separate, so you can have both on one device if you want.
 
 - **With Obtainium** (it tells you when there is an update): add the address
   `https://github.com/mpilasy/fijerena`, with the APK filter `fijerena-phone` for the phone app or
-  `fijerena-tv` for the TV app. The badges in the [README](../README.md#get-the-app) do this for you
+  `fijerena-tv` for the TV app. The badges in the [README](../../README.md#get-the-app) do this for you
   on a phone.
 - **From GitHub:** download the APK from the
   [latest release](https://github.com/mpilasy/fijerena/releases/latest) and open it.
@@ -32,7 +32,7 @@ separate, so you can have both on one device if you want.
 To pass the app to another person, open Settings → About → About Fijerena → Get the App: each
 badge shows a QR code to scan with a phone.
 
-You need Android 9 or later. See the README for the [devices it runs on](../README.md#will-it-run-on-my-device).
+You need Android 9 or later. See the README for the [devices it runs on](../../README.md#will-it-run-on-my-device).
 
 ## Add Your First Source
 
@@ -159,7 +159,7 @@ Guide.
 ## Live Sync and Send to TV
 
 Live sync keeps your profiles, sources, favourites and progress the same on all your devices. It
-is optional, and it needs a sync server that you host yourself (see [server/README.md](../server/README.md)).
+is optional, and it needs a sync server that you host yourself (see [server/README.md](../../server/README.md)).
 The Fijerena project does not run a sync server and never gets your sync data. Everything is
 encrypted on your device before it is sent. The server cannot read it or tell who it belongs to.
 

@@ -1,7 +1,7 @@
 # Developing Fijerena
 
-How to build, install, check and change the apps. To use the apps, see the [README](../README.md)
-and the [User Guide](USER_GUIDE.md).
+How to build, install, check and change the apps. To use the apps, see the [README](../../README.md)
+and the [User Guide](../user/USER_GUIDE.md).
 
 ## Building
 
@@ -22,13 +22,13 @@ emulators run natively.
 
 Nothing is required to build. No release build carries a TMDB key. A debug build takes the key in
 `TMDB_API_KEY` in your `local.properties`, if you set one (see
-[docs/RUN_GUIDE.md](RUN_GUIDE.md) → Prerequisites). Otherwise, for TMDB details, enter your own
+[docs/developer/RUN_GUIDE.md](RUN_GUIDE.md) → Prerequisites). Otherwise, for TMDB details, enter your own
 key (v3 API key or v4 read access token, free from themoviedb.org → Settings → API) in the app:
 Settings → Sources & Guide → Film and Show Details (TMDB). Without a key, nothing is sent to TMDB.
 
 `./gradlew :tv:assembleRelease` and `:mobile:assembleRelease` build release APKs, signed when the
 `FIJERENA_*` signing variables or a `keystore.properties` provide a key, unsigned otherwise (see
-[docs/RUN_GUIDE.md](RUN_GUIDE.md) → Releasing).
+[docs/developer/RUN_GUIDE.md](RUN_GUIDE.md) → Releasing).
 
 ## Installing a Development Build
 
@@ -48,7 +48,7 @@ the host). `deploy-mobile-usb.sh` installs the non-debuggable `localRelease` bui
 cannot be backed up; it gives a warning and installs. With `--debug` it installs the debug build, and
 backs up first while the installed build is debuggable.
 Device discovery, backup/restore, logs and debugging are in
-**[docs/RUN_GUIDE.md](RUN_GUIDE.md)**.
+**[docs/developer/RUN_GUIDE.md](RUN_GUIDE.md)**.
 
 ## Checks
 
@@ -100,7 +100,7 @@ CI runs on every push to `main` (and by hand); other branches run nothing until 
 
 Architecture in one line: multi-module MVVM (ViewModel + StateFlow), provider types mapped to shared
 domain models, one `MediaRepository` per source, manual DI through `AppContainer`. See
-[docs/DESIGN.md](DESIGN.md).
+[docs/developer/DESIGN.md](DESIGN.md).
 
 ## Project Structure
 
@@ -126,7 +126,7 @@ fijerena/
 
 ## Documentation
 
-[docs/README.md](README.md) lists every document and what it holds.
+[docs/README.md](../README.md) lists every document and what it holds.
 
 ## Known Issues
 
@@ -158,7 +158,7 @@ Issues that are known and left alone on purpose. Each says how to see it and why
 
 ## Contributing
 
-1. Read [CONTRIBUTING.md](../CONTRIBUTING.md) for the coding rules (design tokens, TV focus, strings in English,
+1. Read [CONTRIBUTING.md](../../CONTRIBUTING.md) for the coding rules (design tokens, TV focus, strings in English,
    French and Malagasy, database migrations).
 2. Work on a branch.
 3. Keep TV screens D-pad navigable and inside the safe margins; use the design tokens.
@@ -169,4 +169,4 @@ Issues that are known and left alone on purpose. Each says how to see it and why
    messages" gives the types and scopes.
 7. Sign off each commit (`git commit -s`) to certify the [Developer Certificate of Origin](DCO).
 
-By contributing you agree that your contribution is licensed under the project's licence: [GPL-3.0-or-later](../LICENSE) for the apps, [AGPL-3.0-or-later](../server/LICENSE) for the sync server in `server/`.
+By contributing you agree that your contribution is licensed under the project's licence: [GPL-3.0-or-later](../../LICENSE) for the apps, [AGPL-3.0-or-later](../../server/LICENSE) for the sync server in `server/`.

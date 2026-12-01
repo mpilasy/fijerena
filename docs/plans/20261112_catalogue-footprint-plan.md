@@ -44,7 +44,7 @@ what the user sees or to how fast the lists open.
 
 | Phase | What | Saves (on the 305 MB copy) | Risk |
 |---|---|---|---|
-| 1 | Drop the indexes that are a prefix of another index (`XtreamStreamEntity` `[providerId, type]`, `XtreamSeriesEntity` `[providerId]`). Check with `EXPLAIN QUERY PLAN` that every DAO query still uses an index. New Room migration; update docs/DATABASE_SCHEMA.md and the rollback helpers in `XtreamDatabaseMigrationTest`. | About 9 MB (3%) | Low |
+| 1 | Drop the indexes that are a prefix of another index (`XtreamStreamEntity` `[providerId, type]`, `XtreamSeriesEntity` `[providerId]`). Check with `EXPLAIN QUERY PLAN` that every DAO query still uses an index. New Room migration; update docs/developer/DATABASE_SCHEMA.md and the rollback helpers in `XtreamDatabaseMigrationTest`. | About 9 MB (3%) | Low |
 | 2 | Store each source's common image address start once, and only the rest in each row; join them again where the address is read (sync writes, the 7 files that read `streamIcon`, the 5 that read `backdropPath`). New Room migration that rewrites the rows. | About 40 to 50 MB (15%) | Medium: touches sync and every screen with an image |
 
 ## Not planned

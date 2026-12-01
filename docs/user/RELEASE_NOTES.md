@@ -214,7 +214,7 @@
 ## Version: 0.9.20261118004847
 
 - **Get the App in About:** Settings → About → About Fijerena has "Get it on" badges for Obtainium (the phone app and the TV app) and GitHub, as in the README. On the phone, an Obtainium badge shows its QR code and the GitHub badge opens the release page; on TV, each badge is a row that shows its QR code, for a phone to scan. Latest Release moved there from Links. TV and phone.
-- **Easier to read docs:** the README is now for users, with download buttons for GitHub and Obtainium (phone app and TV app). A new User Guide (docs/USER_GUIDE.md) shows how to use the apps. Privacy and Terms of Use start with a short summary in plain words. The developer part moved to docs/DEVELOPING.md.
+- **Easier to read docs:** the README is now for users, with download buttons for GitHub and Obtainium (phone app and TV app). A new User Guide (docs/user/USER_GUIDE.md) shows how to use the apps. Privacy and Terms of Use start with a short summary in plain words. The developer part moved to docs/developer/DEVELOPING.md.
 
 ## Version: 0.9.20261117194826
 
@@ -1300,7 +1300,7 @@ Plan: the ux overhaul plan.
 - **TV Settings:** the watch-delay choices are 5 / 10 / 15 / 30 / 60 / 120 s, so the 10 s default shows as selected; a selected option no longer looks like the focused one; switch rows are not tinted when on; Playback and UI scale sit in panels like the other cards; the EPG line is a row that opens the active source's guide sources, and Back returns to it. → Part I T1.
 - **Mobile Settings:** navigation buttons are outlined instead of filled, profile rows show a chevron, the EPG line opens the active source's guide sources, About shows the build hash and time, and the selected stream-format / playlist chips use the accent colour. → Part I M1.
 - **Edit Source:** the source type can no longer be changed on an existing source (both platforms); on TV, focus starts on the name field. → Part I A-W6.
-- **Developers:** `scripts/tv-focus-walk.sh` sends D-pad keys to the TV emulator and checks which control has focus after each (`docs/RUN_GUIDE.md` → Focus walks); the dead `EditProvider` route and its strings are gone. → Part II Phase 1, Part I A-W4.
+- **Developers:** `scripts/tv-focus-walk.sh` sends D-pad keys to the TV emulator and checks which control has focus after each (`docs/developer/RUN_GUIDE.md` → Focus walks); the dead `EditProvider` route and its strings are gone. → Part II Phase 1, Part I A-W4.
 
 Plan: the ux overhaul plan.
 
@@ -1456,7 +1456,7 @@ From the rock solid stability resilience plan — each item verified against the
 code, most reproduced on an emulator before and after the fix.
 
 ### Safety net
-- **Settings → Developer Mode → Diagnostics:** on-device crash log plus Android's record of why the app last closed (ANR, native crash, low-memory kill). Also readable over adb — see `docs/RUN_GUIDE.md`.
+- **Settings → Developer Mode → Diagnostics:** on-device crash log plus Android's record of why the app last closed (ANR, native crash, low-memory kill). Also readable over adb — see `docs/developer/RUN_GUIDE.md`.
 - **App-wide coroutine scopes** no longer crash the app on an uncaught exception; it's logged and recorded instead.
 - **CI** (manual workflow) now runs unit tests, ktlint and the sync server tests before building APKs.
 
@@ -1590,12 +1590,12 @@ code, most reproduced on an emulator before and after the fix.
 **Release Date:** 2026-07-30
 
 ### Embedded Preview / Docked Mini-Player
-- **Preview pane shipped for both platforms:** Live TV browsing now always has a channel playing alongside the list — TV gets a focus-driven split layout (`LiveTvSplitLayout`), mobile gets a tap-driven docked mini-player. Both promote to full-screen using the same `StreamingPlaybackService` connection already playing the preview, so promotion/demotion never restarts the stream. See `docs/FEATURES.md` for the user-facing description.
+- **Preview pane shipped for both platforms:** Live TV browsing now always has a channel playing alongside the list — TV gets a focus-driven split layout (`LiveTvSplitLayout`), mobile gets a tap-driven docked mini-player. Both promote to full-screen using the same `StreamingPlaybackService` connection already playing the preview, so promotion/demotion never restarts the stream. See `docs/user/FEATURES.md` for the user-facing description.
 - **Full-screen channel switch double-loading fixed:** Switching channels while full-screen no longer double-loads the stream; the watchdog fix that guards this was ported from TV to mobile.
 - **Preview watchdog no longer kills healthy streams:** Fixed the preview watchdog over-aggressively tearing down streams that were still buffering, a stale spinner that could outlive its stream, and a cache-write storm on rapid channel changes.
 - **TV/mobile naming convention aligned:** TV screen/component names now mirror the mobile naming convention for the Live TV preview/dock components.
 - **Full-screen letterboxing fixed:** The full-screen Live TV player on TV was being letterboxed by the browsing UI's overscan margin; full-screen playback now ignores it.
-- **Mobile Back-stack stopover added:** Mobile's docked preview auto-seeds on entry with no bare-list stage, so a missing `BackHandler` let Back skip straight past the category screen and out of Live TV. A second `BackHandler` now clears the dock first, giving Back a real stopover — matching TV's silently-pushed bare `CategoryList` entry. See `docs/NAVIGATION_GUIDE.md` → "Live TV Preview / Dock Back-Stack".
+- **Mobile Back-stack stopover added:** Mobile's docked preview auto-seeds on entry with no bare-list stage, so a missing `BackHandler` let Back skip straight past the category screen and out of Live TV. A second `BackHandler` now clears the dock first, giving Back a real stopover — matching TV's silently-pushed bare `CategoryList` entry. See `docs/developer/NAVIGATION_GUIDE.md` → "Live TV Preview / Dock Back-Stack".
 
 ---
 

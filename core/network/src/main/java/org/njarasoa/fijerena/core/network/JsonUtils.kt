@@ -16,7 +16,7 @@ fun JsonElement?.asString(): String? {
  * Xtream panels send an empty string or the literal `"0"`, not `null`, for a title with no TMDB
  * match. Both pass an `IS NOT NULL` check, so every unmatched title would share one fake tmdbId in
  * the TMDB-dedup joins of `XtreamStreamDao`/`XtreamSeriesDao`/`XtreamEpisodeDao` (see
- * `docs/DATABASE_SCHEMA.md` "TMDB dedup"). Apply this wherever a provider's tmdbId is stored or
+ * `docs/developer/DATABASE_SCHEMA.md` "TMDB dedup"). Apply this wherever a provider's tmdbId is stored or
  * compared.
  */
 fun String?.normalizeTmdbId(): String? = this?.takeIf { it.isNotBlank() && it != "0" }

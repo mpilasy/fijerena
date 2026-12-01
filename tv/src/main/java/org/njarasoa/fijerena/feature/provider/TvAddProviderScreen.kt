@@ -499,7 +499,7 @@ fun TvAddProviderScreen(
 
     TvPanel(modifier = Modifier.fillMaxSize()) {
         if (isEditMode) {
-            // Back with unsaved connection edits asks first. Taken at the root (docs/NAVIGATION_GUIDE.md, "TV
+            // Back with unsaved connection edits asks first. Taken at the root (docs/developer/NAVIGATION_GUIDE.md, "TV
             // Back on Detail Screens"): the press is claimed on its way up (onKeyEvent), so a field being edited
             // still gets it first and cancels its edit, and acted on in onPreviewKeyEvent on release, before
             // anything below can swallow it. The BackHandler stays as the fallback.

@@ -37,10 +37,10 @@ Free and open source. No ads, no tracking, no account.
 
 | TV | Phone |
 |---|---|
-| <img src="docs/screenshots/tv/02-live-tv.png" alt="Live TV on a TV: the channel plays beside the list, with the time left of each programme" width="480"> | <img src="docs/screenshots/phone/02-live-tv.png" alt="Live TV on a phone: the channel plays above the list" width="200"> |
-| <img src="docs/screenshots/tv/05-tv-guide.png" alt="The TV Guide on a TV" width="480"> | <img src="docs/screenshots/phone/01-home.png" alt="Home on a phone: Continue Watching and Recent Channels" width="200"> |
+| <img src="docs/user/screenshots/tv/02-live-tv.png" alt="Live TV on a TV: the channel plays beside the list, with the time left of each programme" width="480"> | <img src="docs/user/screenshots/phone/02-live-tv.png" alt="Live TV on a phone: the channel plays above the list" width="200"> |
+| <img src="docs/user/screenshots/tv/05-tv-guide.png" alt="The TV Guide on a TV" width="480"> | <img src="docs/user/screenshots/phone/01-home.png" alt="Home on a phone: Continue Watching and Recent Channels" width="200"> |
 
-More in [docs/screenshots](docs/screenshots/README.md). They show a made-up test source: the app
+More in [docs/user/screenshots](docs/user/screenshots/README.md). They show a made-up test source: the app
 comes with no channels or films of its own.
 
 ## Before You Start: Bring Your Own Source
@@ -99,7 +99,7 @@ person.
    minutes the first time.
 4. Watch. On TV, use the arrow keys and OK. On the phone, tap.
 
-The **[User Guide](docs/USER_GUIDE.md)** shows the rest: profiles, the guide, sports, live sync,
+The **[User Guide](docs/user/USER_GUIDE.md)** shows the rest: profiles, the guide, sports, live sync,
 Send to TV and backups.
 
 ## Will It Run on My Device?
@@ -137,22 +137,22 @@ encrypted end to end. The details are in [PRIVACY.md](PRIVACY.md).
 
 Fijerena provides no content and comes with no sources. You alone are responsible for the sources
 you add and for making sure that your use of them is legal where you are. The full terms are in
-[TERMS.md](docs/TERMS.md), and in the app: Settings → About → About Fijerena → Terms of Use.
+[TERMS.md](docs/user/TERMS.md), and in the app: Settings → About → About Fijerena → Terms of Use.
 
 ## Help and More
 
-- **[User Guide](docs/USER_GUIDE.md):** how to use the apps.
-- **[Release notes](docs/RELEASE_NOTES.md):** what changed in each version.
-- **[Feature reference](docs/FEATURES.md):** every feature in full detail.
-- **[Comparison](docs/COMPARISON_PRODUCT_X.md):** Fijerena beside another open-source IPTV app, with measured memory and CPU.
-- **[Fijerena in two minutes](docs/PITCH.md):** what it is, who it is for and why, for a quick conversation.
+- **[User Guide](docs/user/USER_GUIDE.md):** how to use the apps.
+- **[Release notes](docs/user/RELEASE_NOTES.md):** what changed in each version.
+- **[Feature reference](docs/user/FEATURES.md):** every feature in full detail.
+- **[Comparison](docs/user/COMPARISON_PRODUCT_X.md):** Fijerena beside another open-source IPTV app, with measured memory and CPU.
+- **[Fijerena in two minutes](docs/user/PITCH.md):** what it is, who it is for and why, for a quick conversation.
 - **[Sync server](server/README.md):** how to host your own live sync server.
 - **Found a problem or have an idea?** [Open an issue](https://github.com/mpilasy/fijerena/issues).
 - **Found a security problem?** Do not open an issue. Report it in private as [SECURITY.md](.github/SECURITY.md) says.
 
 ## For Developers
 
-To build the apps, run the checks or contribute, see **[docs/DEVELOPING.md](docs/DEVELOPING.md)**,
+To build the apps, run the checks or contribute, see **[docs/developer/DEVELOPING.md](docs/developer/DEVELOPING.md)**,
 [CONTRIBUTING.md](CONTRIBUTING.md) and the [documentation index](docs/README.md). Everyone who takes
 part follows the [Code of Conduct](.github/CODE_OF_CONDUCT.md).
 
@@ -193,7 +193,7 @@ for details.
 - **Look and Feel fonts** (`core/ui/src/main/res/font/`): Antonio, Barlow, Barlow Condensed,
   IBM Plex Sans, Inter, Klee One, Lexend, Manrope, Nunito, Source Serif 4, Space Grotesk and
   Zen Maru Gothic, each licensed under the SIL Open Font License 1.1
-  ([licenses/fonts/](licenses/fonts/)).
+  ([licenses/fonts/](licenses/fonts)).
 
 ## Acknowledgments
 

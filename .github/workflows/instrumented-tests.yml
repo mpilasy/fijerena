@@ -105,7 +105,7 @@ jobs:
 
   # The TV focus walks on a TV emulator (the settings focus tests plan, Phase 4): a fresh install of
   # the debug TV app, the fake Xtream source served from the runner, the test household seeded over
-  # adb, then the walks in scripts/focus-walks/ci-walks.txt. See docs/RUN_GUIDE.md → Focus walks.
+  # adb, then the walks in scripts/focus-walks/ci-walks.txt. See docs/developer/RUN_GUIDE.md → Focus walks.
   tv-walk:
     name: TV walk (fake Xtream source)
     runs-on: ubuntu-latest

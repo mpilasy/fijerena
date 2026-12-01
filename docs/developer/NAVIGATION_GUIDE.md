@@ -239,7 +239,7 @@ On TV, Home opens the only section straight away when the profile has just one (
 
 ### Live TV Preview / Dock Back-Stack
 
-Live TV always shows a channel playing alongside the browse list ([FEATURES.md](FEATURES.md#live-tv)). The Live TV section (`LiveTvTab`) is one entry and the preview is a layer on it, so Back never skips past the browse screen and out of Live TV.
+Live TV always shows a channel playing alongside the browse list ([FEATURES.md](../user/FEATURES.md#live-tv)). The Live TV section (`LiveTvTab`) is one entry and the preview is a layer on it, so Back never skips past the browse screen and out of Live TV.
 
 - **TV** (`TvCategoryGridScreen.kt`, UX overhaul plan Part II LT7): The rail (or Home's single-section auto-skip) opens the `LiveTvTab` section — the browse entry, `showPreviewPane = false`, opened fresh on the last channel (`liveTvOpenOn`, read once; a restored section keeps its saved state and doesn't force the preview). The preview (`LiveTvSplitLayout`), with full screen promoted in place inside it, is a layer over browse: it is open while `livePreviewChannelId` (`rememberSaveable`) names the channel it opened on — the last channel on entry (no last channel: the entry opens on browse), or the channel OK was pressed on in browse.
 

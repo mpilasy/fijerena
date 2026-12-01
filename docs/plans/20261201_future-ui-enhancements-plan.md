@@ -3,7 +3,7 @@
 **Status:** Ideas, not planned (2026-12-01). Each one needs a user decision before a plan.
 
 Ideas from the TV and phone screenshots of another open-source IPTV app (Product X in
-`docs/COMPARISON_PRODUCT_X.md`), checked against Fijerena on 2026-12-01. The ones the user picked
+`docs/user/COMPARISON_PRODUCT_X.md`), checked against Fijerena on 2026-12-01. The ones the user picked
 are in the browse polish plan (archived); this file keeps the others.
 
 ## Picked (in the browse polish plan)

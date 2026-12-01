@@ -478,7 +478,7 @@ private fun ParentalCategoryRow(category: ParentalControlsRepository.CheckedCate
 /**
  * A `‹ Title` pane in place of the group's rows. Back and Left run [onBack] while [handlesKeys]
  * (off while a text field has the keyboard, which keeps Back to close it). Back is taken in
- * `onPreviewKeyEvent` on the root (docs/NAVIGATION_GUIDE.md, "TV Back on Detail Screens"), with
+ * `onPreviewKeyEvent` on the root (docs/developer/NAVIGATION_GUIDE.md, "TV Back on Detail Screens"), with
  * [BackHandler] as the fallback; Left is taken there too, before the `tvPane` gives it to the rail.
  */
 @Composable

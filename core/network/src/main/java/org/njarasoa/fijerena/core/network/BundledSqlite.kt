@@ -43,7 +43,7 @@ internal object BundledSqlite {
      * Requery sets 1024-byte pages on each connection, and the first table or the switch to WAL
      * fixes the page size of a new file. `auto_vacuum` is also fixed by the first table. Thus a file
      * that requery creates gets 1 KB pages and maybe no auto-vacuum (`xtream_v2.db` needs FULL, see
-     * docs/DATABASE_SCHEMA.md). The framework SQLite writes only this empty header here; requery does
+     * docs/developer/DATABASE_SCHEMA.md). The framework SQLite writes only this empty header here; requery does
      * all reads and writes after it. A file that exists is not changed.
      */
     fun createFile(file: File) {

@@ -2,7 +2,7 @@
 
 Multi-phase work is planned in writing before it is built. A plan lives in `docs/plans/` while it
 is active, partly done or deliberately deferred. When it is finished or dropped it moves to
-`docs/plans/archive/`, which is not published. `docs/RELEASE_NOTES.md` stays the record of what shipped.
+`docs/plans/archive/`, which is not published. `docs/user/RELEASE_NOTES.md` stays the record of what shipped.
 
 - **Commit hashes** in plans written before 2026-10-23 refer to the project's earlier history,
   which is kept privately; they don't resolve in the public repository.
@@ -41,9 +41,9 @@ or a device before it becomes work.
 
 | Date | Plan | Goal | Left |
 |---|---|---|---|
-| 2026-12-01 | [Future UI enhancements](./20261201_future-ui-enhancements-plan.md) | UI ideas from another IPTV app's screenshots that are not planned yet (quality badges, resume chip, name tags as chips, chart rank, all versions, Settings counts and pins) | Ideas only; each needs a user decision |
-| 2026-11-12 | [Catalogue footprint](./20261112_catalogue-footprint-plan.md) | A smaller catalogue database (most of the app's footprint): drop indexes that repeat another, store each source's common image address start once | Parked 2026-11-12, not started; CF-Q1 to CF-Q3 open |
-| 2026-11-01 | [Home row order](./20261101_home-row-order-plan.md) | Each profile orders (and may hide) its Home rows on TV and phone; the order syncs to every device of the profile | Planned 2026-11-01; open questions HO-Q1 to HO-Q3 |
-| 2026-10-31 | [Jellyfin in the merged lists](./20261031_jellyfin-merge-plan.md) | A Jellyfin source's films and shows in the merged lists, Search and Home rows from a local copy of its library; watch history and favourites kept current with the Jellyfin server both ways | Planned 2026-10-31; open questions JM-Q1 (storage) and JM-Q2 (shared login) |
-| 2026-10-24 | [Tablet layout](./20261024_tablet-layout-plan.md) | The phone app as a good tablet app: both orientations, a navigation rail, wider grids, and list-and-details panes, without changing the phone | Shelved 2026-10-24; decisions taken, not started |
-| 2026-08-28 | [Secret store migration](./20260828_secret-store-migration-plan.md) | Replace deprecated `EncryptedSharedPreferences` with an owned Keystore-backed `SecretStore` | All five phases; not started, deferred on purpose (the crash loop it cites is already handled) |
+| 2026-12-01 | [Future UI enhancements](20261201_future-ui-enhancements-plan.md) | UI ideas from another IPTV app's screenshots that are not planned yet (quality badges, resume chip, name tags as chips, chart rank, all versions, Settings counts and pins) | Ideas only; each needs a user decision |
+| 2026-11-12 | [Catalogue footprint](20261112_catalogue-footprint-plan.md) | A smaller catalogue database (most of the app's footprint): drop indexes that repeat another, store each source's common image address start once | Parked 2026-11-12, not started; CF-Q1 to CF-Q3 open |
+| 2026-11-01 | [Home row order](20261101_home-row-order-plan.md) | Each profile orders (and may hide) its Home rows on TV and phone; the order syncs to every device of the profile | Planned 2026-11-01; open questions HO-Q1 to HO-Q3 |
+| 2026-10-31 | [Jellyfin in the merged lists](20261031_jellyfin-merge-plan.md) | A Jellyfin source's films and shows in the merged lists, Search and Home rows from a local copy of its library; watch history and favourites kept current with the Jellyfin server both ways | Planned 2026-10-31; open questions JM-Q1 (storage) and JM-Q2 (shared login) |
+| 2026-10-24 | [Tablet layout](20261024_tablet-layout-plan.md) | The phone app as a good tablet app: both orientations, a navigation rail, wider grids, and list-and-details panes, without changing the phone | Shelved 2026-10-24; decisions taken, not started |
+| 2026-08-28 | [Secret store migration](20260828_secret-store-migration-plan.md) | Replace deprecated `EncryptedSharedPreferences` with an owned Keystore-backed `SecretStore` | All five phases; not started, deferred on purpose (the crash loop it cites is already handled) |

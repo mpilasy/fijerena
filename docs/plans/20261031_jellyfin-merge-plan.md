@@ -116,6 +116,6 @@ Phase 2 gives most of the value. Phase 3 carries the most risk (two-way state).
 
 - A large library makes the first sync long; paging and the progress line keep it visible.
 - The `xtream_*` id migration (JM-Q1 a) touches the biggest tables; it needs the migration tests
-  and the rollback helpers in `XtreamDatabaseMigrationTest`, and docs/DATABASE_SCHEMA.md.
+  and the rollback helpers in `XtreamDatabaseMigrationTest`, and docs/developer/DATABASE_SCHEMA.md.
 - Two-way state can lose a change if both sides change the same item between checks; newest wins.
 - Shared Jellyfin login (JM-Q2) shows every profile's Jellyfin history to all profiles.

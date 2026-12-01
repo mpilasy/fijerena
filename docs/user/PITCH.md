@@ -42,7 +42,7 @@ account.
 
 - **Light on old hardware.** In a measured test on the same TV emulator and source, Fijerena used
   114 MB of memory on Home, against 151 MB for a comparable open-source IPTV app, with about the
-  same CPU (`docs/COMPARISON_PRODUCT_X.md`).
+  same CPU (`docs/user/COMPARISON_PRODUCT_X.md`).
 - **Runs on Android 9 and later,** on TV and phone. Tested on NVIDIA Shield, Chromecast with
   Google TV, Sony Bravia TVs and Android phones.
 - **Large sources stay fast:** a guide of about 450,000 programmes loads in about 7 seconds, and

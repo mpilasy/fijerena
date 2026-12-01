@@ -436,7 +436,7 @@ private fun SettingsScreenContent(
 
     // Back in the pane returns to the rail row (Left does the same, via tvPane); Back on the rail leaves
     // Settings. Taken in onPreviewKeyEvent on the root: a BackHandler misses the first press while a
-    // button has focus (docs/NAVIGATION_GUIDE.md, "TV Back on Detail Screens"); the BackHandler stays as
+    // button has focus (docs/developer/NAVIGATION_GUIDE.md, "TV Back on Detail Screens"); the BackHandler stays as
     // the fallback. A picker takes its own Back.
     var paneHasFocus by remember { mutableStateOf(false) }
     val backToRail = { coroutineScope.launch { railPane.focusEntry() } }

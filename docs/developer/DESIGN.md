@@ -2,7 +2,7 @@
 
 Fijerena is a native Android media player for several content providers (Xtream IPTV, Jellyfin, SMB, local files, remote M3U). Two app targets — **mobile** (phones, tablets) and **tv** (NVIDIA Shield, Chromecast with Google TV, Sony Bravia) — share a common core. The TV app's `applicationId` is `org.njarasoa.fijerena`, the phone app's `org.njarasoa.fijerena.mobile`.
 
-What the user sees: [FEATURES.md](FEATURES.md). Routes, back stack and the TV focus contract: [NAVIGATION_GUIDE.md](NAVIGATION_GUIDE.md). Databases: [DATABASE_SCHEMA.md](DATABASE_SCHEMA.md). Guide pipeline: [EPG_GUIDE.md](EPG_GUIDE.md).
+What the user sees: [FEATURES.md](../user/FEATURES.md). Routes, back stack and the TV focus contract: [NAVIGATION_GUIDE.md](NAVIGATION_GUIDE.md). Databases: [DATABASE_SCHEMA.md](DATABASE_SCHEMA.md). Guide pipeline: [EPG_GUIDE.md](EPG_GUIDE.md).
 
 Source paths below are relative to each module's `src/main/java/org/njarasoa/fijerena/` (core modules: `.../core/<module>/`).
 
@@ -61,7 +61,7 @@ ViewModels start their repositories asynchronously (no `runBlocking` during comp
 
 ## Multi-Provider Architecture
 
-Which provider supports what: [FEATURES.md → Sources](FEATURES.md#sources). Each provider declares it in `ProviderCapabilities` (content types, EPG, search, auth, progress sync, server-side user data, autoplay next episode).
+Which provider supports what: [FEATURES.md → Sources](../user/FEATURES.md#sources). Each provider declares it in `ProviderCapabilities` (content types, EPG, search, auth, progress sync, server-side user data, autoplay next episode).
 
 ### Domain Model (`core:player` `domain/`)
 
@@ -419,7 +419,7 @@ Player parts (`feature/player/components/`): `MobileControlsOverlay`, `MobileCha
 
 ## Settings Export / Import
 
-`SettingsExportManager` (`core:network`) serialises sources, guide sources, favourites, favourite categories, watch state and a few global settings to JSON through the Storage Access Framework; what is included and how conflicts resolve is in [FEATURES.md](FEATURES.md#export--import). On TV the file-picker callbacks only store the URI, and the export / import runs in a `LaunchedEffect` keyed on it, so the work survives recomposition; mobile runs it from the callback in the screen's coroutine scope. The import MIME filter includes `*/*` for older file managers.
+`SettingsExportManager` (`core:network`) serialises sources, guide sources, favourites, favourite categories, watch state and a few global settings to JSON through the Storage Access Framework; what is included and how conflicts resolve is in [FEATURES.md](../user/FEATURES.md#export--import). On TV the file-picker callbacks only store the URI, and the export / import runs in a `LaunchedEffect` keyed on it, so the work survives recomposition; mobile runs it from the callback in the screen's coroutine scope. The import MIME filter includes `*/*` for older file managers.
 
 ---
 

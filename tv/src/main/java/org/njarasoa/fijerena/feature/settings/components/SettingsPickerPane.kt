@@ -66,7 +66,7 @@ data class PickerOption<T>(
  * `‹ Title` header and a one-column list of radio rows in place of the group's rows. Focus opens on
  * the selected option; OK applies and leaves, Back and Left leave unchanged (Left = back one level,
  * the TV focus contract). Back is taken in `onPreviewKeyEvent` on the pane root
- * (docs/NAVIGATION_GUIDE.md, "TV Back on Detail Screens"), with [BackHandler] as the fallback; Left
+ * (docs/developer/NAVIGATION_GUIDE.md, "TV Back on Detail Screens"), with [BackHandler] as the fallback; Left
  * is taken there too, before the enclosing `tvPane` could hand it to the rail. [paneLook]: the
  * whole pane drawn in the focused option's look, as a preview; nothing applies until OK.
  */

@@ -14,7 +14,7 @@ Unified guide for building, installing, and deploying Fijerena across both **And
     At 28 the TV app also installs on Fire OS 7 devices and Android 9 and 10 boxes; nobody tests
     those. Code that calls an API newer than 28 needs a version check: lint finds it (`NewApi`).
     Lint does not check SQL, but every database opens with the bundled SQLite 3.49
-    (`docs/DATABASE_SCHEMA.md` → Which SQLite), so the SQL is the same on every Android version.
+    (`docs/developer/DATABASE_SCHEMA.md` → Which SQLite), so the SQL is the same on every Android version.
     Test on the `Phone_API28` and `TV_API28` emulators (Android 9) when a change touches media
     codecs, diagnostics or system APIs. Lint at 26 (measured 2026-11-30): 18 calls in 9 files.
 - **Gradle:** 9.8.2 via the `./gradlew` wrapper (AGP 9.4.1); sources compile to Java 21
@@ -321,7 +321,7 @@ Downloadable APKs are published on the repository's GitHub Releases page by
 `fijerena.versionName` / `fijerena.versionCode` in `gradle.properties`; the workflow refuses a tag
 that doesn't match `versionName`. It builds `assembleRelease` signed with the
 release key (release plan D7: one key for both apps), and publishes `fijerena-tv-<version>.apk`,
-`fijerena-phone-<version>.apk` and `SHA256SUMS`, with `docs/RELEASE_NOTES.md`'s first section as
+`fijerena-phone-<version>.apk` and `SHA256SUMS`, with `docs/user/RELEASE_NOTES.md`'s first section as
 the notes. R8 shrinks the release build (see Release Builds above). Android Build builds only the
 debug variants, so an R8 error would show first in the Release workflow, after the tag: run
 `./gradlew assembleRelease` once before a release whose change touches `proguard-rules.pro`, a
@@ -384,7 +384,7 @@ helps; generate it again when start-up, Home or navigation changes much, and at 
    version, then the release's time in UTC as `YYYYMMDDHHMMSS`
    (`echo 0.9.$(date -u +%Y%m%d%H%M%S)`), for example `0.9.20261111170052`. The time only grows,
    so each release sorts after the last; raise the minor version for a larger change.
-3. Retitle `docs/RELEASE_NOTES.md`'s `## Unreleased` heading to `## Version: <version>`.
+3. Retitle `docs/user/RELEASE_NOTES.md`'s `## Unreleased` heading to `## Version: <version>`.
 4. Commit with the message `chore(release): <version>`, push `main`, wait for that commit's
    Static checks to pass, then tag and push the tag: `git tag v<version> && git push origin
    v<version>`. Tag only code that Android Build has passed on: the fix commits before the bump
@@ -452,7 +452,7 @@ Android's exit history stays.
 Each process start appends a timestamp to `files/safemode/launches` (a plain file, not
 SharedPreferences or Room); 30 s later, if the process is still alive and not in safe mode, the file
 is emptied. Three timestamps within 10 minutes at the next start mean the last three launches died
-early, and that launch starts in safe mode (see `docs/FEATURES.md`). Background-only processes
+early, and that launch starts in safe mode (see `docs/user/FEATURES.md`). Background-only processes
 (WorkManager, the playback service) count the same way, which is why "healthy" is process lifetime,
 not a screen being shown.
 

@@ -13,7 +13,7 @@ Room's own exported schema for `xtream_v2.db` and `providers.db` is committed un
 | `providers.db` | Bundled 3.49 | 4 KB pages, `auto_vacuum = FULL` |
 | `xtream_v2.db` | Bundled 3.49 | 4 KB pages, `auto_vacuum = FULL` |
 | `channel_index.db` | Bundled 3.49 | 4 KB pages, `auto_vacuum = FULL` |
-| `epg_index.db` | Bundled 3.49 | 4 KB pages, `auto_vacuum = INCREMENTAL` (`docs/EPG_INDEX_STORAGE.md`) |
+| `epg_index.db` | Bundled 3.49 | 4 KB pages, `auto_vacuum = INCREMENTAL` (`docs/developer/EPG_INDEX_STORAGE.md`) |
 
 Why: the system SQLite changes with the device (3.28 on Android 11, 3.22 on Android 9 and 10), and
 `WatchStateDao` needs 3.24 (upsert, `ON CONFLICT … DO UPDATE`) and 3.25 (`ROW_NUMBER() OVER`).
@@ -205,7 +205,7 @@ older build deletes its copy. Not while `applying` is set: the device that made 
 them.
 
 `last_content_sha256`, `etag` and `last_modified_header` drive refresh change detection — see
-`docs/EPG_GUIDE.md` → "Change Detection". `EpgSourceDao.resetAllIngestionState()` clears them with the
+`docs/developer/EPG_GUIDE.md` → "Change Detection". `EpgSourceDao.resetAllIngestionState()` clears them with the
 other ingest bookkeeping (the failure time and count too) whenever the guide index is destroyed.
 
 ### Tables: `sync_version` (v15; `sync_outbox` in v14), `sync_clock` (added v14)
@@ -250,7 +250,7 @@ ignored.
 Indexed Electronic Program Guide data from XMLTV sources. Utilizes FTS4 for fast schedule searching. This database is considered transient and may be cleared during schema updates: `fallbackToDestructiveMigration(true)` rebuilds it empty for any version jump without a migration, and it re-syncs from the configured XMLTV sources on the next run (unlike `xtream_v2.db`, it holds no durable user data). Three migrations are registered, and all keep the guide: 17 → 18 drops four `epg_programme` indexes that no query used; 18 → 19 adds the match keys of each guide channel (`xmltv_id_lower`, `name_normalized`) to `epg_channel` and `epg_channel_staging`, calculates them for the rows already there, and adds their two indexes to `epg_channel`; 19 → 20 writes the match keys of every row of both tables again for the new `ChannelNameNormalizer` rules (letters and digits of every script, no accents), 5,000 rows at a time, with no change to a column. v17 added `source_id` indices to both staging tables. Each rebuild of the search index first deletes the programmes that ended more than 8 days ago (`EpgIndexer.KEEP_ENDED_SECONDS`), then merges the FTS index into one segment (`optimize`).
 
 Opened through Requery's SQLite, in WAL mode. Its PRAGMAs, page size and space reclaim are in
-`docs/EPG_INDEX_STORAGE.md`; how the staging tables and the swap are used is in `docs/EPG_GUIDE.md` →
+`docs/developer/EPG_INDEX_STORAGE.md`; how the staging tables and the swap are used is in `docs/developer/EPG_GUIDE.md` →
 "The EPG Index". Times are Unix epoch **seconds**.
 
 ### Table: `epg_channel`

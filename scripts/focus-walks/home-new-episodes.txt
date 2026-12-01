@@ -1,5 +1,5 @@
 # Home's New Episodes row (the new episode alerts plan), TV emulator, profile main. Needs a show with
-# a new episode (see docs/RUN_GUIDE.md → Focus walks; the plan's emulator walk tells how to make one).
+# a new episode (see docs/developer/RUN_GUIDE.md → Focus walks; the plan's emulator walk tells how to make one).
 # Written by hand, not recorded yet: record it with scripts/tv-focus-walk.sh -r once a show has new
 # episodes. Start: a fresh launch, main picked, with the banner already told, so focus opens on a
 # Continue Watching or Channels card; D-pad Down until the TV Shows group.

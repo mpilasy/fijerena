@@ -1,7 +1,7 @@
 #!/bin/bash
 # Generate the baseline profiles of both apps on the emulators and write them to
 # <app>/src/main/generated/baselineProfiles (the baseline profile plan,
-# docs/RUN_GUIDE.md → Releasing → Baseline profiles). Commit the result.
+# docs/developer/RUN_GUIDE.md → Releasing → Baseline profiles). Commit the result.
 # Usage: scripts/generate-baseline-profiles.sh [tv|mobile]
 #
 # The TV app runs on the emulator with the Android TV (leanback) feature, the phone app on an

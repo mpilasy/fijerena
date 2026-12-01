@@ -43,7 +43,7 @@ import org.njarasoa.fijerena.ui.theme.TvDimensions
  * With an action ([actionLabel] and [onAction]) the button takes focus on entry, unless
  * [takeFocus] is false when it first shows (focus is on a tab row over it). [onBack] also
  * takes the Back key, in `onPreviewKeyEvent`: with the button focused a `BackHandler` would miss
- * the first press (docs/NAVIGATION_GUIDE.md → "TV Back on Detail Screens"). Without an action
+ * the first press (docs/developer/NAVIGATION_GUIDE.md → "TV Back on Detail Screens"). Without an action
  * nothing here is focusable, so the screen keeps focus on its own controls.
  *
  * ```
