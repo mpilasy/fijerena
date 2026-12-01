@@ -1,6 +1,6 @@
 # Release Notes
 
-## Unreleased
+## Version: 0.9.20261201164150
 
 - **Time left on live channels:** channel rows now show a thin bar of how much of the programme on air has played, with the time left beside it, such as "4m left". They are in Live TV, Recent, Favourites, the channel list beside the preview, under the preview and the phone's mini-player, and on Home's channel cards. The minutes and the bar move each minute, and the list loads the next programme when one ends. TV and phone.
 - **Source sizes in Settings:** in Settings → Sources, each Xtream source now shows how many channels, films and shows it has, such as "3,006 channels · 3,008 films · 447 shows". The counts in the lists of channels, films and shows now also group their digits ("3,006 channels"). TV and phone.
