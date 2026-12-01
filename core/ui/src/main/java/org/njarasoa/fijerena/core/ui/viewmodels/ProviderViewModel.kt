@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -170,6 +171,9 @@ class ProviderViewModel(
     private val _sourceStatuses = MutableStateFlow<Map<Long, SourceStatus>>(emptyMap())
     val sourceStatuses: StateFlow<Map<Long, SourceStatus>> = _sourceStatuses.asStateFlow()
 
+    /** The one collector of the providers table; each [loadProviders] call replaces it. Before init too. */
+    private var providersJob: Job? = null
+
     init {
         viewModelScope.launch {
             migrateIfNeeded()
@@ -178,26 +182,28 @@ class ProviderViewModel(
     }
 
     fun loadProviders() {
-        viewModelScope.launch {
-            providerRepository.getAllProviders().collect { providersList ->
-                _providers.value = providersList
-                _sourceStatuses.value =
-                    withContext(Dispatchers.IO) {
-                        val inProfile = providerRepository.profileSourcesList().map { it.id }.toSet()
-                        providersList.associate { entity ->
-                            val status = sourceStatus(context, entity, entity.id in inProfile)
-                            entity.id to if (entity.type == ProviderType.XTREAM.name) status.withCounts(entity.id) else status
+        providersJob?.cancel()
+        providersJob =
+            viewModelScope.launch {
+                providerRepository.getAllProviders().collect { providersList ->
+                    _providers.value = providersList
+                    _sourceStatuses.value =
+                        withContext(Dispatchers.IO) {
+                            val inProfile = providerRepository.profileSourcesList().map { it.id }.toSet()
+                            providersList.associate { entity ->
+                                val status = sourceStatus(context, entity, entity.id in inProfile)
+                                entity.id to if (entity.type == ProviderType.XTREAM.name) status.withCounts(entity.id) else status
+                            }
                         }
-                    }
 
-                _uiState.value =
-                    when {
-                        providersList.isEmpty() -> ProviderUiState.NoProviders
-                        providersList.size == 1 -> ProviderUiState.SingleProvider(providersList.first())
-                        else -> ProviderUiState.MultipleProviders(providersList)
-                    }
+                    _uiState.value =
+                        when {
+                            providersList.isEmpty() -> ProviderUiState.NoProviders
+                            providersList.size == 1 -> ProviderUiState.SingleProvider(providersList.first())
+                            else -> ProviderUiState.MultipleProviders(providersList)
+                        }
+                }
             }
-        }
     }
 
     /** [providerId]'s catalogue size on this device: the counts the edit-source screen also shows. */
