@@ -13,6 +13,7 @@ import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.njarasoa.fijerena.core.network.BundledSqlite
 import java.io.File
 
 /**
@@ -38,7 +39,7 @@ class XtreamDatabaseUpgradeTest {
     private val testDbName = "test_xtream_upgrade.db"
 
     @get:Rule
-    val helper = MigrationTestHelper(instrumentation, XtreamDatabase::class.java)
+    val helper = MigrationTestHelper(instrumentation, XtreamDatabase::class.java, emptyList(), BundledSqlite.factory())
 
     private fun cleanUp() {
         context.deleteDatabase(testDbName)

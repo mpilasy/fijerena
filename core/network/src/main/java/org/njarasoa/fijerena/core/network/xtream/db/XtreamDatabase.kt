@@ -6,6 +6,8 @@ import androidx.room.Room
 import androidx.room.RoomDatabase
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
+import androidx.sqlite.db.SupportSQLiteOpenHelper
+import org.njarasoa.fijerena.core.network.BundledSqlite
 import org.njarasoa.fijerena.core.network.profile.ProfileEntity
 import org.njarasoa.fijerena.core.network.xmltv.epgindex.execPragma
 
@@ -559,9 +561,7 @@ abstract class XtreamDatabase : RoomDatabase() {
             val fileVersion =
                 if (file.exists()) {
                     try {
-                        android.database.sqlite.SQLiteDatabase
-                            .openDatabase(file.path, null, android.database.sqlite.SQLiteDatabase.OPEN_READONLY)
-                            .use { it.version }
+                        BundledSqlite.version(file.path)
                     } catch (e: Exception) {
                         android.util.Log.w("XtreamDatabase", "Couldn't read the version of $DB_NAME", e)
                         0
@@ -626,19 +626,23 @@ abstract class XtreamDatabase : RoomDatabase() {
             }
 
         /**
-         * The database exactly as the app opens it. internal, with [name]: XtreamDatabaseUpgradeTest
-         * (androidTest) opens files of its own through it, never the app's real xtream_v2.db.
+         * The database exactly as the app opens it. internal, with [name] and [factory]:
+         * XtreamDatabaseUpgradeTest and BundledSqliteUpgradeTest (androidTest) open files of their
+         * own through it, never the app's real xtream_v2.db.
          */
         internal fun build(
             context: Context,
             name: String = DB_NAME,
-        ): XtreamDatabase =
-            Room
+            factory: SupportSQLiteOpenHelper.Factory = BundledSqlite.factory(),
+        ): XtreamDatabase {
+            BundledSqlite.createFile(context.getDatabasePath(name))
+            return Room
                 .databaseBuilder(
                     context,
                     XtreamDatabase::class.java,
                     name,
-                ).addMigrations(*ALL_MIGRATIONS)
+                ).openHelperFactory(factory)
+                .addMigrations(*ALL_MIGRATIONS)
                 .fallbackToDestructiveMigrationFrom(dropAllTables = true, *PRE_USER_DATA_VERSIONS)
                 // Explicit, not JournalMode.AUTOMATIC: that falls back to TRUNCATE (readers block on
                 // writes) on a device ActivityManager reports as low-RAM, as some Android TV
@@ -662,5 +666,6 @@ abstract class XtreamDatabase : RoomDatabase() {
                         }
                     },
                 ).build()
+        }
     }
 }

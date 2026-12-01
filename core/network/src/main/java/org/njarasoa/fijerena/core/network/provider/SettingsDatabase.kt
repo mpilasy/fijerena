@@ -6,6 +6,8 @@ import androidx.room.Room
 import androidx.room.RoomDatabase
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
+import androidx.sqlite.db.SupportSQLiteOpenHelper
+import org.njarasoa.fijerena.core.network.BundledSqlite
 import org.njarasoa.fijerena.core.network.profile.ProfileDao
 import org.njarasoa.fijerena.core.network.profile.ProfileEntity
 import org.njarasoa.fijerena.core.network.sync.SyncKind
@@ -565,49 +567,63 @@ abstract class SettingsDatabase : RoomDatabase() {
 
         fun getInstance(context: Context): SettingsDatabase =
             INSTANCE ?: synchronized(this) {
-                INSTANCE ?: Room
-                    .databaseBuilder(
-                        context.applicationContext,
-                        SettingsDatabase::class.java,
-                        DB_NAME,
-                    ).addMigrations(
-                        MIGRATION_1_2,
-                        MIGRATION_2_3,
-                        MIGRATION_3_4,
-                        MIGRATION_4_5,
-                        MIGRATION_5_6,
-                        MIGRATION_6_7,
-                        MIGRATION_7_8,
-                        MIGRATION_8_9,
-                        MIGRATION_9_10,
-                        MIGRATION_10_11,
-                        MIGRATION_11_12,
-                        MIGRATION_12_13,
-                        MIGRATION_13_14,
-                        MIGRATION_14_15,
-                        MIGRATION_15_16,
-                        MIGRATION_16_17,
-                        MIGRATION_17_18,
-                        MIGRATION_18_19,
-                        MIGRATION_19_20,
-                        MIGRATION_20_21,
-                    ).addCallback(
-                        object : RoomDatabase.Callback() {
-                            override fun onCreate(db: SupportSQLiteDatabase) {
-                                insertDefaultProfile(db)
-                            }
-
-                            override fun onOpen(db: SupportSQLiteDatabase) {
-                                SettingsSyncTriggers.install(db)
-                            }
-                        },
-                    )
-                    // Explicit, not JournalMode.AUTOMATIC: that falls back to TRUNCATE (readers block
-                    // on writes) on a device ActivityManager reports as low-RAM, as some Android TV
-                    // targets are.
-                    .setJournalMode(RoomDatabase.JournalMode.WRITE_AHEAD_LOGGING)
-                    .build()
-                    .also { INSTANCE = it }
+                INSTANCE ?: build(context.applicationContext).also { INSTANCE = it }
             }
+
+        /**
+         * The database exactly as the app opens it. internal, with [name] and [factory]:
+         * BundledSqliteUpgradeTest (androidTest) opens a file of its own through it, never the
+         * app's real providers.db.
+         */
+        internal fun build(
+            context: Context,
+            name: String = DB_NAME,
+            factory: SupportSQLiteOpenHelper.Factory = BundledSqlite.factory(),
+        ): SettingsDatabase {
+            BundledSqlite.createFile(context.getDatabasePath(name))
+            return Room
+                .databaseBuilder(
+                    context,
+                    SettingsDatabase::class.java,
+                    name,
+                ).openHelperFactory(factory)
+                .addMigrations(
+                    MIGRATION_1_2,
+                    MIGRATION_2_3,
+                    MIGRATION_3_4,
+                    MIGRATION_4_5,
+                    MIGRATION_5_6,
+                    MIGRATION_6_7,
+                    MIGRATION_7_8,
+                    MIGRATION_8_9,
+                    MIGRATION_9_10,
+                    MIGRATION_10_11,
+                    MIGRATION_11_12,
+                    MIGRATION_12_13,
+                    MIGRATION_13_14,
+                    MIGRATION_14_15,
+                    MIGRATION_15_16,
+                    MIGRATION_16_17,
+                    MIGRATION_17_18,
+                    MIGRATION_18_19,
+                    MIGRATION_19_20,
+                    MIGRATION_20_21,
+                ).addCallback(
+                    object : RoomDatabase.Callback() {
+                        override fun onCreate(db: SupportSQLiteDatabase) {
+                            insertDefaultProfile(db)
+                        }
+
+                        override fun onOpen(db: SupportSQLiteDatabase) {
+                            SettingsSyncTriggers.install(db)
+                        }
+                    },
+                )
+                // Explicit, not JournalMode.AUTOMATIC: that falls back to TRUNCATE (readers block
+                // on writes) on a device ActivityManager reports as low-RAM, as some Android TV
+                // targets are.
+                .setJournalMode(RoomDatabase.JournalMode.WRITE_AHEAD_LOGGING)
+                .build()
+        }
     }
 }

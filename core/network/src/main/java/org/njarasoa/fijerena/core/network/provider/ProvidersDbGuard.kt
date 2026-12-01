@@ -1,8 +1,8 @@
 package org.njarasoa.fijerena.core.network.provider
 
 import android.content.Context
-import android.database.sqlite.SQLiteDatabase
 import android.util.Log
+import org.njarasoa.fijerena.core.network.BundledSqlite
 import org.njarasoa.fijerena.core.player.diagnostics.CrashLog
 import java.io.File
 
@@ -30,7 +30,7 @@ object ProvidersDbGuard {
 
     /**
      * Call in `Application.onCreate()`, before anything opens `providers.db`. Reads the file's
-     * header with the framework SQLite, read-only; a missing or unreadable file counts as not newer.
+     * header with the bundled SQLite ([BundledSqlite]), read-only; a missing or unreadable file counts as not newer.
      */
     fun check(context: Context) {
         val version = fileVersion(context.getDatabasePath(DB_NAME))
@@ -63,7 +63,7 @@ object ProvidersDbGuard {
         var version = 0
         if (file.exists()) {
             try {
-                version = SQLiteDatabase.openDatabase(file.path, null, SQLiteDatabase.OPEN_READONLY).use { it.version }
+                version = BundledSqlite.version(file.path)
             } catch (e: Exception) {
                 // cancellation-ok: non-suspend
                 Log.w(TAG, "Couldn't read the version of $DB_NAME", e)

@@ -10,6 +10,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.njarasoa.fijerena.core.network.BundledSqlite
 import org.njarasoa.fijerena.core.network.profile.ProfileEntity
 
 /**
@@ -51,7 +52,7 @@ class XtreamDatabaseMigrationTest {
     fun migration17To18_addsIndicesWithoutLosingData() {
         val indexNames = listOf("index_xtream_series_providerId_tmdbId", "index_xtream_episodes_providerId_season_episodeNum")
         val seedDb =
-            Room.databaseBuilder(context, XtreamDatabase::class.java, testDbName).build()
+            Room.databaseBuilder(context, XtreamDatabase::class.java, testDbName).openHelperFactory(BundledSqlite.factory()).build()
         seedDb.seriesDao().insertAll(
             listOf(
                 XtreamSeriesEntity(
@@ -111,7 +112,7 @@ class XtreamDatabaseMigrationTest {
 
     /**
      * Rolls a fresh database back to v30: without the favourites' `tags` column. `DROP COLUMN`
-     * needs SQLite 3.35 (Android 14, the CI emulator), never the app.
+     * needs SQLite 3.35 (the bundled SQLite is 3.49).
      */
     private fun dropFavoriteTagsColumn(db: androidx.sqlite.db.SupportSQLiteDatabase) {
         db.execSQL("ALTER TABLE `favorite_state` DROP COLUMN `tags`")
@@ -129,7 +130,7 @@ class XtreamDatabaseMigrationTest {
 
     /**
      * Rolls a fresh database back to v27: without the streams' and series' `facts` columns.
-     * `DROP COLUMN` needs SQLite 3.35 (Android 14, the CI emulator), never the app.
+     * `DROP COLUMN` needs SQLite 3.35 (the bundled SQLite is 3.49).
      */
     private fun dropFactsColumns(db: androidx.sqlite.db.SupportSQLiteDatabase) {
         db.execSQL("ALTER TABLE `xtream_streams` DROP COLUMN `facts`")
@@ -138,7 +139,7 @@ class XtreamDatabaseMigrationTest {
 
     /**
      * Rolls a fresh database back to v25: without `wanted_title` and the favourites' `tmdbId`
-     * column. `DROP COLUMN` needs SQLite 3.35 (Android 14, the CI emulator), never the app.
+     * column. `DROP COLUMN` needs SQLite 3.35 (the bundled SQLite is 3.49).
      */
     private fun dropWishlistSchema(db: androidx.sqlite.db.SupportSQLiteDatabase) {
         db.execSQL("DROP TABLE `wanted_title`")
@@ -147,7 +148,7 @@ class XtreamDatabaseMigrationTest {
 
     /**
      * Rolls a fresh database back to the v24 streams and series: without the `allowed` columns and
-     * their indexes. `DROP COLUMN` needs SQLite 3.35 (Android 14, the CI emulator), never the app.
+     * their indexes. `DROP COLUMN` needs SQLite 3.35 (the bundled SQLite is 3.49).
      */
     private fun dropAllowedColumns(db: androidx.sqlite.db.SupportSQLiteDatabase) {
         db.execSQL("DROP INDEX `index_xtream_streams_providerId_allowed`")
@@ -162,7 +163,14 @@ class XtreamDatabaseMigrationTest {
      */
     @Test
     fun migration24To25_addsAllowedFlagKeepingRows() {
-        val seedDb = Room.databaseBuilder(context, XtreamDatabase::class.java, testDbName).build()
+        val seedDb =
+            Room
+                .databaseBuilder(
+                    context,
+                    XtreamDatabase::class.java,
+                    testDbName,
+                ).openHelperFactory(BundledSqlite.factory())
+                .build()
         seedDb.categoryDao().insertAll(listOf(XtreamCategoryEntity("c1", 42L, "News", type = XtreamCategoryEntity.TYPE_LIVE)))
         seedDb.streamDao().insertAll(listOf(stream(1, "c1")))
         seedDb.seriesDao().insertAll(listOf(XtreamSeriesEntity(seriesId = 2, providerId = 42L, name = "Show", categoryId = "c2")))
@@ -184,6 +192,7 @@ class XtreamDatabaseMigrationTest {
         val migratedDb =
             Room
                 .databaseBuilder(context, XtreamDatabase::class.java, testDbName)
+                .openHelperFactory(BundledSqlite.factory())
                 .addMigrations(*XtreamDatabase.ALL_MIGRATIONS)
                 .build()
         val db = migratedDb.openHelper.writableDatabase
@@ -202,7 +211,14 @@ class XtreamDatabaseMigrationTest {
      */
     @Test
     fun migration19To20_assignsEveryRowToTheDefaultProfile() {
-        val seedDb = Room.databaseBuilder(context, XtreamDatabase::class.java, testDbName).build()
+        val seedDb =
+            Room
+                .databaseBuilder(
+                    context,
+                    XtreamDatabase::class.java,
+                    testDbName,
+                ).openHelperFactory(BundledSqlite.factory())
+                .build()
         val rawDb = seedDb.openHelper.writableDatabase
         dropWishlistSchema(rawDb) // v26 and v27, added back by MIGRATION_25_26 and 26_27
         dropFactsColumns(rawDb) // v28, added back by MIGRATION_27_28
@@ -256,6 +272,7 @@ class XtreamDatabaseMigrationTest {
         val migratedDb =
             Room
                 .databaseBuilder(context, XtreamDatabase::class.java, testDbName)
+                .openHelperFactory(BundledSqlite.factory())
                 .addMigrations(*XtreamDatabase.ALL_MIGRATIONS)
                 .build()
         assertEquals(XtreamDatabase.DB_VERSION, migratedDb.openHelper.writableDatabase.version)
@@ -282,7 +299,14 @@ class XtreamDatabaseMigrationTest {
     /** [XtreamDatabase.MIGRATION_20_21] adds `sync_tombstone`; a v20 install is the current schema without it. */
     @Test
     fun migration20To21_addsTombstoneTableWithoutLosingData() {
-        val seedDb = Room.databaseBuilder(context, XtreamDatabase::class.java, testDbName).build()
+        val seedDb =
+            Room
+                .databaseBuilder(
+                    context,
+                    XtreamDatabase::class.java,
+                    testDbName,
+                ).openHelperFactory(BundledSqlite.factory())
+                .build()
         seedDb.favoriteStateDao().upsert(
             FavoriteStateEntity(42L, ProfileEntity.DEFAULT_ID, "m1", "MOVIES", FavoriteKind.STREAM, "Film", "c1", 1L),
         )
@@ -303,6 +327,7 @@ class XtreamDatabaseMigrationTest {
         val migratedDb =
             Room
                 .databaseBuilder(context, XtreamDatabase::class.java, testDbName)
+                .openHelperFactory(BundledSqlite.factory())
                 .addMigrations(*XtreamDatabase.ALL_MIGRATIONS)
                 .build()
         assertEquals(XtreamDatabase.DB_VERSION, migratedDb.openHelper.writableDatabase.version)
@@ -321,7 +346,14 @@ class XtreamDatabaseMigrationTest {
     /** [XtreamDatabase.MIGRATION_21_22] adds `sync_outbox` and `sync_clock`; a v21 install is the current schema without them. */
     @Test
     fun migration21To22_addsOutboxAndClock() {
-        val seedDb = Room.databaseBuilder(context, XtreamDatabase::class.java, testDbName).build()
+        val seedDb =
+            Room
+                .databaseBuilder(
+                    context,
+                    XtreamDatabase::class.java,
+                    testDbName,
+                ).openHelperFactory(BundledSqlite.factory())
+                .build()
         val rawDb = seedDb.openHelper.writableDatabase
         dropWishlistSchema(rawDb) // v26 and v27, added back by MIGRATION_25_26 and 26_27
         dropFactsColumns(rawDb) // v28, added back by MIGRATION_27_28
@@ -338,6 +370,7 @@ class XtreamDatabaseMigrationTest {
         val migratedDb =
             Room
                 .databaseBuilder(context, XtreamDatabase::class.java, testDbName)
+                .openHelperFactory(BundledSqlite.factory())
                 .addMigrations(*XtreamDatabase.ALL_MIGRATIONS)
                 .build()
         assertEquals(XtreamDatabase.DB_VERSION, migratedDb.openHelper.writableDatabase.version)
@@ -348,7 +381,14 @@ class XtreamDatabaseMigrationTest {
     /** [XtreamDatabase.MIGRATION_22_23] turns `sync_outbox` into `sync_version`, keeping unsent entries pending. */
     @Test
     fun migration22To23_keepsQueuedChangesAsPendingVersions() {
-        val seedDb = Room.databaseBuilder(context, XtreamDatabase::class.java, testDbName).build()
+        val seedDb =
+            Room
+                .databaseBuilder(
+                    context,
+                    XtreamDatabase::class.java,
+                    testDbName,
+                ).openHelperFactory(BundledSqlite.factory())
+                .build()
         val rawDb = seedDb.openHelper.writableDatabase
         dropWishlistSchema(rawDb) // v26 and v27, added back by MIGRATION_25_26 and 26_27
         dropFactsColumns(rawDb) // v28, added back by MIGRATION_27_28
@@ -371,6 +411,7 @@ class XtreamDatabaseMigrationTest {
         val migratedDb =
             Room
                 .databaseBuilder(context, XtreamDatabase::class.java, testDbName)
+                .openHelperFactory(BundledSqlite.factory())
                 .addMigrations(*XtreamDatabase.ALL_MIGRATIONS)
                 .build()
         assertEquals(XtreamDatabase.DB_VERSION, migratedDb.openHelper.writableDatabase.version)
@@ -386,7 +427,14 @@ class XtreamDatabaseMigrationTest {
      */
     @Test
     fun migration23To24_dropsItemExclusionIndexesKeepingRows() {
-        val seedDb = Room.databaseBuilder(context, XtreamDatabase::class.java, testDbName).build()
+        val seedDb =
+            Room
+                .databaseBuilder(
+                    context,
+                    XtreamDatabase::class.java,
+                    testDbName,
+                ).openHelperFactory(BundledSqlite.factory())
+                .build()
         seedDb.categoryDao().insertAll(listOf(XtreamCategoryEntity("c1", 42L, "News", type = XtreamCategoryEntity.TYPE_LIVE)))
         seedDb.streamDao().insertAll(listOf(stream(1, "c1")))
         val rawDb = seedDb.openHelper.writableDatabase
@@ -411,6 +459,7 @@ class XtreamDatabaseMigrationTest {
         val migratedDb =
             Room
                 .databaseBuilder(context, XtreamDatabase::class.java, testDbName)
+                .openHelperFactory(BundledSqlite.factory())
                 .addMigrations(*XtreamDatabase.ALL_MIGRATIONS)
                 .build()
         val db = migratedDb.openHelper.writableDatabase

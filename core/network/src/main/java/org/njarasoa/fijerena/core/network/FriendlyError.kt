@@ -113,7 +113,8 @@ fun Throwable.networkCause(): Throwable? =
  * SQLITE_FULL ([SQLiteFullException]), an [ErrnoException] with ENOSPC, or an IOException with the
  * ENOSPC text ("write failed: ENOSPC (No space left on device)"). Also a job that did not start for
  * lack of space ([NotEnoughSpaceException]). A full disk is never transient: a new try writes the
- * same data again and fails again.
+ * same data again and fails again. The bundled SQLite (requery) has no exception classes of its
+ * own: its native code throws the framework [SQLiteFullException] too (BundledSqliteDiskFullTest).
  */
 fun Throwable.isDiskFull(): Boolean = causeChain().any { it.isDiskFullItself() }
 

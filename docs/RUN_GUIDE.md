@@ -13,11 +13,10 @@ Unified guide for building, installing, and deploying Fijerena across both **And
     29 (Android 10): 6 calls in 1 file (`ProcessExits`). 28 (Android 9): also
     `MediaCodecInfo.isHardwareAccelerated`/`isAlias` in `DecoderInfo`, `DeviceCapabilities` and
     `MediaInfo` (4 files). 26 (Android 8): 18 calls in 9 files. Every library still builds at 26.
-    Lint does not check SQL: `xtream_v2.db` and `providers.db` use the system SQLite (only
-    `epg_index.db` bundles 3.49), and `WatchStateDao` uses upsert (`ON CONFLICT … DO UPDATE`,
-    SQLite 3.24) in 3 queries and `ROW_NUMBER() OVER` (3.25) in 2. Android 11 has 3.28; Android 9
-    and 10 have 3.22, Android 8 has 3.18. Any lower level needs those databases on the bundled
-    SQLite too, or those queries rewritten.
+    Lint does not check SQL: `WatchStateDao` uses upsert (`ON CONFLICT … DO UPDATE`, SQLite 3.24)
+    in 3 queries and `ROW_NUMBER() OVER` (3.25) in 2, and the system SQLite is 3.28 on Android 11,
+    3.22 on Android 9 and 10, 3.18 on Android 8. This blocker is gone: since 2026-11-30 every
+    database opens with the bundled SQLite 3.49 (`docs/DATABASE_SCHEMA.md` → Which SQLite).
     A lower level also adds a test pass on that Android in every release. Devices this leaves out:
     Fire OS 7, Android 8 to 10 boxes, and phones and tablets on Android 10 or older (Sony Xperia
     XZ2, XZ2 Compact, XZ1 Compact, Z4 Tablet).

@@ -4,6 +4,31 @@ This document details the complete database schema for the Fijerena application,
 
 Room's own exported schema for `xtream_v2.db` and `providers.db` is committed under `core/network/schemas/` (one JSON per version, from `xtream_v2.db` v24 and `providers.db` v15 on). This document is the prose; those files are the exact shape Room validates against. `epg_index.db` exports none (`exportSchema = false`).
 
+**Which SQLite:** every database opens with the bundled SQLite (requery `sqlite-android` 3.49,
+`BundledSqlite` in `core:network`), not the system SQLite, since 2026-11-30. Before that date only
+`epg_index.db` used it (for FTS5).
+
+| Database | SQLite | Header of a new file |
+|---|---|---|
+| `providers.db` | Bundled 3.49 | 4 KB pages, `auto_vacuum = FULL` |
+| `xtream_v2.db` | Bundled 3.49 | 4 KB pages, `auto_vacuum = FULL` |
+| `channel_index.db` | Bundled 3.49 | 4 KB pages, `auto_vacuum = FULL` |
+| `epg_index.db` | Bundled 3.49 | 4 KB pages, `auto_vacuum = INCREMENTAL` (`docs/EPG_INDEX_STORAGE.md`) |
+
+Why: the system SQLite changes with the device (3.28 on Android 11, 3.22 on Android 9 and 10), and
+`WatchStateDao` needs 3.24 (upsert, `ON CONFLICT … DO UPDATE`) and 3.25 (`ROW_NUMBER() OVER`).
+Lint does not check SQL, so a query that needs a newer SQLite than the device has fails only on
+that device. With one known version, it fails on every device or on none. The file format is the
+same, so files that the system SQLite wrote before open as they are, with no migration
+(`BundledSqliteUpgradeTest`, instrumented, reads every row back).
+
+Requery gives each new connection 1 KB pages, and the first table fixes the page size of a new
+file. So `BundledSqlite.createFile` writes the header of a new file first, with the framework
+SQLite, as the system SQLite made these files before: 4 KB pages and `auto_vacuum = FULL`. Requery
+does every read and write after that. Requery throws the framework exception classes, so
+`SQLiteFullException` still marks a full disk (`isDiskFull`). Tests on the JVM (Robolectric or
+plain) cannot load the native library of requery: there, `BundledSqlite` gives the framework SQLite.
+
 ---
 
 ## 1. Settings Database (`providers.db`)
@@ -845,8 +870,8 @@ The application uses several specialized SharedPreferences files for internal st
 The lookup keys of every live channel of every source, so the sports game matcher and Search the
 guide find a channel by key instead of building an in-memory index of every channel
 (`ChannelIndexDatabase`, `ChannelIndex`, `core:network` `channelindex` package; the channel index
-plan). Derived data, like `epg_index.db`: a plain `SQLiteOpenHelper` database (not Room) in WAL
-mode, built again from `xtream_v2.db`; a new version drops its tables and starts empty. No user
+plan). Derived data, like `epg_index.db`: a `SupportSQLiteOpenHelper` database (not Room) on the
+bundled SQLite, in WAL mode, built again from `xtream_v2.db`; a new version drops its tables and starts empty. No user
 data, no migration.
 
 ### Table: `channel_key` (WITHOUT ROWID)

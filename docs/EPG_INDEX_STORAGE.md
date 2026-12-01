@@ -136,6 +136,10 @@ longer empty, so nothing can change the page size back.
 It only runs when the file is absent. **There is no in-place route for an existing index** — not a
 Room migration, not a VACUUM, nothing.
 
+Since 2026-11-30 the other databases also open with Requery, and `BundledSqlite.createFile` seeds
+them the same way (4 KB pages, `auto_vacuum = FULL`), so they keep the header that the system
+SQLite gave them.
+
 ---
 
 ## 6. `mmap_size` Deliberately Not Restored

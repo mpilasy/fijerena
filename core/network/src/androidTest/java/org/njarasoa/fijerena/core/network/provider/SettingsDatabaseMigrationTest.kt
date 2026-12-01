@@ -11,6 +11,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.njarasoa.fijerena.core.network.BundledSqlite
 import org.njarasoa.fijerena.core.network.profile.ProfileEntity
 
 /**
@@ -43,7 +44,14 @@ class SettingsDatabaseMigrationTest {
 
     @Test
     fun migration10To15_createsDefaultProfileKeysProvidersAndSourcesAndKeepsThem() {
-        val seedDb = Room.databaseBuilder(context, SettingsDatabase::class.java, testDbName).build()
+        val seedDb =
+            Room
+                .databaseBuilder(
+                    context,
+                    SettingsDatabase::class.java,
+                    testDbName,
+                ).openHelperFactory(BundledSqlite.factory())
+                .build()
         val providerId =
             runBlocking {
                 seedDb.providerDao().insertProvider(
@@ -107,6 +115,7 @@ class SettingsDatabaseMigrationTest {
         val migratedDb =
             Room
                 .databaseBuilder(context, SettingsDatabase::class.java, testDbName)
+                .openHelperFactory(BundledSqlite.factory())
                 .addMigrations(
                     SettingsDatabase.MIGRATION_10_11,
                     SettingsDatabase.MIGRATION_11_12,

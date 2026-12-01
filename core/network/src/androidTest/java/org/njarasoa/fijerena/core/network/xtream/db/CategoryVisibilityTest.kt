@@ -8,6 +8,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.njarasoa.fijerena.core.network.BundledSqlite
 
 /**
  * Streams and series follow their category's `excluded` flag at query time; their own flag is
@@ -19,7 +20,11 @@ class CategoryVisibilityTest {
 
     @Before
     fun setUp() {
-        db = Room.inMemoryDatabaseBuilder(InstrumentationRegistry.getInstrumentation().targetContext, XtreamDatabase::class.java).build()
+        db =
+            Room
+                .inMemoryDatabaseBuilder(InstrumentationRegistry.getInstrumentation().targetContext, XtreamDatabase::class.java)
+                .openHelperFactory(BundledSqlite.factory())
+                .build()
         db.categoryDao().insertAll(
             listOf(
                 XtreamCategoryEntity("shown", P, "News", type = XtreamCategoryEntity.TYPE_VOD),

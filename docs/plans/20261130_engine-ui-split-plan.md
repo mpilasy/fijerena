@@ -1,7 +1,8 @@
 # Engine and UI split plan
 
 **Status:** Planned 2026-11-30. Phase 1 not started. Phase 2 optional: do it only if the engine
-must build without Compose. Phase 3 (one SQLite for every database) added 2026-11-30, not started.
+must build without Compose. Phase 3 (one SQLite for every database) done 2026-11-30 (code and
+tests); its emulator walk (step 7) and the nightly instrumented run are still to do.
 
 ## Goal
 
@@ -27,7 +28,7 @@ A check on 2026-11-30 found the split clean except for two leaks, both in `core:
 |---|---|---|
 | 1 | Move `PlaybackViewModel` to `core:ui` | Planned |
 | 2 | Drop Compose from `core:player`; keep the 6 classes stable with a stability configuration file | Optional, not planned |
-| 3 | Every database on the bundled SQLite (3.49), not only the guide | Planned |
+| 3 | Every database on the bundled SQLite (3.49), not only the guide | Done (HASH); walk to do |
 
 ### Phase 1: move `PlaybackViewModel` (about 30 minutes)
 
@@ -104,6 +105,42 @@ already, so this adds no size. Users see no change.
    "lower `minSdk`" note: the SQLite blocker is gone), `docs/DESIGN.md` if it names the SQLite.
 
 One commit: `refactor(db): open every database with the bundled SQLite`.
+
+#### Phase 3 result (2026-11-30)
+
+- `BundledSqlite` (`core:network`) is the one place that picks the SQLite: `factory()` (requery),
+  `version(path)` (reads `user_version` read-only), `createFile(file)`. `XtreamDatabase.build`,
+  `SettingsDatabase.build` (new, `getInstance` calls it) and `ChannelIndexDatabase` use it;
+  `ProvidersDbGuard` and `XtreamDatabase.setAsideIfNewer` read the version through it.
+  `EpgIndexDatabase` is unchanged.
+- **Found: requery gives every new file 1 KB pages.** Its `SQLiteGlobal.getDefaultPageSize()`
+  returns 1024 (see `docs/EPG_INDEX_STORAGE.md` §5), and a file that requery creates may also get
+  no `auto_vacuum`, which `xtream_v2.db` needs. `BundledSqlite.createFile` writes the header of a
+  new file first with the framework SQLite (4 KB pages, `auto_vacuum = FULL`, as installs have
+  today), as `EpgIndexDatabase.seedPageSize` does. Files that exist are not changed.
+- **Changed from step 2:** `ChannelIndexDatabase` is a `SupportSQLiteOpenHelper.Callback` on
+  `BundledSqlite.factory()`, not a subclass of requery's `SQLiteOpenHelper`. Requery's native
+  library does not load under Robolectric, and the channel index tests run there.
+- **Robolectric:** requery cannot load on the JVM, so on the JVM (VM name not `Dalvik`)
+  `BundledSqlite` gives the framework SQLite. On a device (ART) it always gives requery. So step 5 applies to the instrumented tests only: `XtreamDatabaseMigrationTest`,
+  `SettingsDatabaseMigrationTest`, `XtreamDatabaseUpgradeTest` (its `MigrationTestHelper`) and
+  `CategoryVisibilityTest` now use `BundledSqlite.factory()`. The JVM migration tests are unchanged.
+- **FriendlyError:** requery has no exception classes of its own; its native code throws the
+  framework `android.database.sqlite.SQLiteFullException` for SQLITE_FULL (the class names are in
+  `libsqlite3x.so`). No code change; `BundledSqliteDiskFullTest` (instrumented) fills a requery
+  database to its `max_page_count` and checks the class, `isDiskFull` and `STORAGE_LOW`.
+- **No-data-loss test:** `BundledSqliteUpgradeTest` (instrumented) writes `xtream_v2.db` (watch
+  state, favourites) and `providers.db` (a profile, two sources, a guide source) with the framework
+  factory, then opens each with the app's `build`, checks that it runs SQLite 3.49, and compares
+  every row of every table (FTS tables too) with what was written; also `PRAGMA integrity_check`
+  and the upsert. It also checks that a new file gets 4 KB pages and `auto_vacuum = FULL`.
+- Checks: `:core:network:testDebugUnitTest` 1496 tests, 0 failed (2 skipped); the tv and mobile
+  tests that open the real databases (`SettingsFocusTest`, `GuideSourcesFocusTest`,
+  `SettingsAdminTest`) pass; `ktlintCheck` and `lintDebug` (0 errors) on `core:network`; `:tv` and
+  `:mobile` compile; the static check scripts pass. The instrumented tests compile; they run in the
+  next nightly instrumented run. A plain JVM test (`ProviderSyncRunnerRunningTest`) first failed:
+  requery throws `UnsatisfiedLinkError`, an `Error` that no `catch (e: Exception)` stops, so the JVM
+  is found by the VM name, not by the Robolectric fingerprint.
 
 ## Not in scope
 

@@ -60,7 +60,7 @@ Examples: `fix(sports): show a game's result as soon as its competition has it`,
 - Robolectric Compose tests use the v2 `createComposeRule` (`androidx.compose.ui.test.junit4.v2`): with the old rule and a dispatcher of its own, focus retries no longer run.
 - Material 3 is pinned `strictly`, so the compile and runtime classpaths agree.
 - `androidx.tv:tv-material` no longer brings `tv-foundation`. A selectable TV surface is `Surface(selected, onClick)` with `SelectableSurfaceDefaults` (tv-material 1.1.0 removed the toggleable one).
-- Room runs on a bundled requery SQLite (FTS5 capable; the app's indexes use FTS4).
+- Every database runs on the bundled requery SQLite 3.49 (`BundledSqlite`; FTS5 capable, the app's indexes use FTS4), never the system SQLite: open a new one through `BundledSqlite.factory()` and `BundledSqlite.createFile`.
 - The Jellyfin FFmpeg decoder stays on the same Media3 release as the player: no decoder is published for a later Media3 yet.
 - Theming: `CinemaThemeHolder` + `CinemaThemePalette` (colour); `UiStyleHolder` + `UiStyle` (look and feel).
 

@@ -1,9 +1,9 @@
 package org.njarasoa.fijerena.core.network.channelindex
 
-import android.content.ContentValues
 import android.content.Context
-import android.database.sqlite.SQLiteDatabase
-import android.database.sqlite.SQLiteOpenHelper
+import androidx.sqlite.db.SupportSQLiteDatabase
+import androidx.sqlite.db.SupportSQLiteOpenHelper
+import org.njarasoa.fijerena.core.network.BundledSqlite
 import org.njarasoa.fijerena.core.network.xmltv.ChannelNameNormalizer
 
 /** A channel found in the index: its source, its place in the source's list, its stream id. */
@@ -18,12 +18,13 @@ internal data class IndexedChannel(
  * database of its own (`channel_index.db`, not the catalogue database). It is derived data: it is
  * built again from the catalogue whenever a source's signature changes, and a new version of this
  * file simply starts empty. One row per key: (kind, key, source, place in the list, stream id),
- * stored as a WITHOUT ROWID table, so the key order is the only index.
+ * stored as a WITHOUT ROWID table, so the key order is the only index. It opens with the bundled
+ * SQLite ([BundledSqlite]), as the other databases do; a null [name] gives a database in memory.
  */
 internal class ChannelIndexDatabase(
     context: Context,
     name: String? = NAME,
-) : SQLiteOpenHelper(context.applicationContext, name, null, VERSION) {
+) : SupportSQLiteOpenHelper.Callback(VERSION) {
     companion object {
         const val NAME = "channel_index.db"
         const val VERSION = 1
@@ -32,11 +33,29 @@ internal class ChannelIndexDatabase(
         private const val MAX_ARGS = 900
     }
 
-    override fun onConfigure(db: SQLiteDatabase) {
+    private val helper: SupportSQLiteOpenHelper =
+        context.applicationContext.let { appContext ->
+            if (name != null) BundledSqlite.createFile(appContext.getDatabasePath(name))
+            BundledSqlite.factory().create(
+                SupportSQLiteOpenHelper.Configuration
+                    .builder(appContext)
+                    .name(name)
+                    .callback(this)
+                    .build(),
+            )
+        }
+
+    private val readableDatabase: SupportSQLiteDatabase get() = helper.readableDatabase
+
+    private val writableDatabase: SupportSQLiteDatabase get() = helper.writableDatabase
+
+    fun close() = helper.close()
+
+    override fun onConfigure(db: SupportSQLiteDatabase) {
         db.enableWriteAheadLogging()
     }
 
-    override fun onCreate(db: SQLiteDatabase) {
+    override fun onCreate(db: SupportSQLiteDatabase) {
         db.execSQL(
             "CREATE TABLE channel_key (kind INTEGER NOT NULL, key TEXT NOT NULL, provider_id INTEGER NOT NULL, " +
                 "ord INTEGER NOT NULL, stream_id INTEGER NOT NULL, " +
@@ -46,19 +65,19 @@ internal class ChannelIndexDatabase(
     }
 
     override fun onUpgrade(
-        db: SQLiteDatabase,
+        db: SupportSQLiteDatabase,
         oldVersion: Int,
         newVersion: Int,
     ) = rebuild(db)
 
     override fun onDowngrade(
-        db: SQLiteDatabase,
+        db: SupportSQLiteDatabase,
         oldVersion: Int,
         newVersion: Int,
     ) = rebuild(db)
 
     // Derived data: an old layout is dropped and built again from the catalogue.
-    private fun rebuild(db: SQLiteDatabase) {
+    private fun rebuild(db: SupportSQLiteDatabase) {
         db.execSQL("DROP TABLE IF EXISTS channel_key")
         db.execSQL("DROP TABLE IF EXISTS channel_index_state")
         onCreate(db)
@@ -67,7 +86,7 @@ internal class ChannelIndexDatabase(
     /** The signature [providerId]'s keys were built for, or null when they were never built. */
     fun signature(providerId: Long): String? =
         readableDatabase
-            .rawQuery("SELECT signature FROM channel_index_state WHERE provider_id = ?", arrayOf(providerId.toString()))
+            .query("SELECT signature FROM channel_index_state WHERE provider_id = ?", arrayOf(providerId.toString()))
             .use { if (it.moveToFirst()) it.getString(0) else null }
 
     /**
@@ -101,14 +120,9 @@ internal class ChannelIndexDatabase(
                     },
                 )
             }
-            db.insertWithOnConflict(
-                "channel_index_state",
-                null,
-                ContentValues().apply {
-                    put("provider_id", providerId)
-                    put("signature", signature)
-                },
-                SQLiteDatabase.CONFLICT_REPLACE,
+            db.execSQL(
+                "INSERT OR REPLACE INTO channel_index_state (provider_id, signature) VALUES (?, ?)",
+                arrayOf<Any>(providerId, signature),
             )
             db.setTransactionSuccessful()
         } finally {
@@ -120,7 +134,7 @@ internal class ChannelIndexDatabase(
     fun keepOnly(providerIds: Collection<Long>) {
         val db = writableDatabase
         val stale =
-            db.rawQuery("SELECT provider_id FROM channel_index_state", null).use { c ->
+            db.query("SELECT provider_id FROM channel_index_state").use { c ->
                 buildList { while (c.moveToNext()) add(c.getLong(0)) }
             } - providerIds.toSet()
         for (id in stale) {
@@ -150,7 +164,7 @@ internal class ChannelIndexDatabase(
         for (chunk in keys.distinct().chunked(MAX_ARGS)) {
             val marks = chunk.joinToString(",") { "?" }
             readableDatabase
-                .rawQuery(
+                .query(
                     "SELECT provider_id, ord, stream_id FROM channel_key " +
                         "WHERE kind = $kind AND key IN ($marks) AND provider_id IN ($providers)",
                     chunk.toTypedArray(),
@@ -173,7 +187,7 @@ internal class ChannelIndexDatabase(
         providerId: Long,
     ): IndexedChannel? =
         readableDatabase
-            .rawQuery(
+            .query(
                 "SELECT ord, stream_id FROM channel_key WHERE kind = $kind AND key = ? AND provider_id = ? ORDER BY ord LIMIT 1",
                 arrayOf(key, providerId.toString()),
             ).use { if (it.moveToFirst()) IndexedChannel(providerId, it.getInt(0), it.getInt(1)) else null }
@@ -188,7 +202,7 @@ internal class ChannelIndexDatabase(
         providerId: Long,
     ): IndexedChannel? =
         readableDatabase
-            .rawQuery(
+            .query(
                 "SELECT ord, stream_id, key FROM channel_key WHERE kind = ${ChannelKeyKind.NORM} AND provider_id = ?2 " +
                     "AND length(key) >= 4 AND ((length(?1) >= length(key) AND instr(?1, key) > 0) " +
                     "OR (length(?1) < length(key) AND instr(key, ?1) > 0)) ORDER BY ord",
