@@ -91,6 +91,9 @@ already, so this adds no size. Users see no change.
 5. Migration tests (`XtreamDatabaseMigration*Test`, `SettingsDatabaseMigration*Test`,
    `XtreamDatabaseUpgradeTest`): give `MigrationTestHelper` the same requery factory, so the tests
    run the SQLite the app runs.
+   A new test proves no data is lost: it writes `xtream_v2.db` and `providers.db` with the
+   framework SQLite (as installs do today), with watch state, favourites and sources, then opens
+   them with the requery factory and reads every row back.
 6. Checks: `ktlintCheck` (main and test) and the unit tests of `core:network`; `lintDebug` with 0
    errors; the static check scripts; the nightly instrumented tests on the next run.
 7. Walk: install over an existing install on the TV and phone emulators (with data), then open
