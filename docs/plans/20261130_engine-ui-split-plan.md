@@ -1,8 +1,8 @@
 # Engine and UI split plan
 
 **Status:** Phase 1 done 2026-11-30 (`92f0d10fe`). Phase 3 done 2026-11-30 (`f6463ad52`), walked
-2026-12-01 (upgrade on three emulators with data, and a clean install); left: the nightly
-instrumented run (its two new tests). Phase 2 optional: do it only if the engine must build without
+2026-12-01 (upgrade on three emulators with data, and a clean install); its two new instrumented
+tests passed on CI on 2026-12-01 (run 46699694645). Phase 2 optional: do it only if the engine must build without
 Compose.
 
 ## Goal
