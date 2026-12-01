@@ -1,6 +1,6 @@
 # Release Notes
 
-## Unreleased
+## Version: 0.9.20261201150042
 
 - **The phone app runs on Android 9 and 10:** phones such as the Sony Xperia XZ1 Compact and XZ2 can now install it on their own Android. On these versions, Diagnostics shows no list of why the app last closed, because Android 9 and 10 do not record it. The TV app still needs Android 11.
 
