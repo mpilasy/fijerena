@@ -1071,7 +1071,7 @@
     <string name="player_stats_speed">Voaray</string>
     <string name="player_stats_bandwidth">Hafainganan\'ny fifandraisana</string>
     <string name="player_stats_buffer">Buffer</string>
-    <string name="player_stats_buffered">Voatahiry mialoha</string>
+    <string name="player_stats_buffer_value_format">%1$s (hatramin\'ny %2$s)</string>
     <string name="player_stats_rebuffers">Fitohanana</string>
     <string name="player_stats_rebuf_time">Faharetan\'ny fitohanana</string>
     <string name="player_stats_abr_switches">Fiovana ABR</string>

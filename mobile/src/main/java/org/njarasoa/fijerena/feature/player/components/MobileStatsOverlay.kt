@@ -419,8 +419,15 @@ fun MobileStatsOverlay(
                     stringResource(if (keepingUp) R.string.device_info_yes else R.string.device_info_no),
                     if (keepingUp) TextTone.Success else TextTone.Danger,
                 )
-                StatRow(stringResource(R.string.player_stats_buffer), "${bufferHealth}s")
-                StatRow(stringResource(R.string.player_stats_buffered), formatTime(bufferedPosition))
+                // One line: the seconds ahead, then the position they reach ("41s (to 1:00)").
+                StatRow(
+                    stringResource(R.string.player_stats_buffer),
+                    stringResource(
+                        R.string.player_stats_buffer_value_format,
+                        stringResource(R.string.player_stats_seconds_unit, bufferHealth),
+                        formatTime(bufferedPosition),
+                    ),
+                )
                 val rebuffers = serviceRebufferCount
                 val rebufferTimeMs = serviceRebufferTimeMs
                 val rebufferColor =

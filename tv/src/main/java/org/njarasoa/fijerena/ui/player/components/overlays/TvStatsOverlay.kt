@@ -507,11 +507,15 @@ fun TvStatsOverlay(
                                 stringResource(if (keepingUp) R.string.device_info_yes else R.string.device_info_no),
                                 if (keepingUp) TextTone.Success else TextTone.Danger,
                             )
+                            // One line: the seconds ahead, then the position they reach ("41s (to 1:00)").
                             CompactStatRow(
                                 stringResource(R.string.player_stats_buffer),
-                                stringResource(R.string.player_stats_seconds_unit, stats.bufferHealth),
+                                stringResource(
+                                    R.string.player_stats_buffer_value_format,
+                                    stringResource(R.string.player_stats_seconds_unit, stats.bufferHealth),
+                                    formatTime(stats.bufferedPosition),
+                                ),
                             )
-                            CompactStatRow(stringResource(R.string.player_stats_buffered), formatTime(stats.bufferedPosition))
                             val rebuffers = serviceRebufferCount
                             val rebufferTimeMs = serviceRebufferTimeMs
                             val rebufferColor =

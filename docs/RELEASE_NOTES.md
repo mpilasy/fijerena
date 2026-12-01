@@ -1,5 +1,9 @@
 # Release Notes
 
+## Unreleased
+
+- **One buffer line in Stats for Nerds:** "Buffer" and "Buffered" are now one line, such as "41s (to 1:00)": the seconds of video downloaded ahead, then the point they reach. TV and phone.
+
 ## Version: 0.9.20261201020712
 
 - **Fewer catalogue downloads:** after a catalogue sync, opening a category no longer starts the full channel, film or show list download again. The app now uses the stored list until it is due for a refresh. TV and phone.

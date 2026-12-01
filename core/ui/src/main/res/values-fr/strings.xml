@@ -601,7 +601,7 @@
     <string name="player_stats_speed">Réception</string>
     <string name="player_stats_bandwidth">Débit de la connexion</string>
     <string name="player_stats_buffer">Tampon</string>
-    <string name="player_stats_buffered">Mis en tampon</string>
+    <string name="player_stats_buffer_value_format">%1$s (jusqu’à %2$s)</string>
     <string name="player_stats_rebuffers">Recalages</string>
     <string name="player_stats_rebuf_time">Temps de recalage</string>
     <string name="player_stats_abr_switches">Changements ABR</string>
