@@ -205,6 +205,30 @@ class CutOffListSyncTest {
     }
 
     @Test
+    fun `a small first category with other primary categories is not the full list`() {
+        // Items with more than one category: category "1" is the second category of 1 and 2, whose
+        // category_id is "2". The full list is cut after 5 items, more than category "1" has.
+        val all = (category1 + category2).map { stream(it, "2") }
+        val manager =
+            manager { params ->
+                when {
+                    params["action"] == "get_vod_categories" -> Answer.Items(categories)
+                    params["category_id"] == "1" -> Answer.Items(listOf(stream(1, "2"), stream(2, "2")))
+                    params["category_id"] == "2" -> Answer.Items(listOf(3, 4, 5, 8).map { stream(it, "2") })
+                    else -> Answer.CutOff(all, keep = 5)
+                }
+            }
+
+        runBlocking { withTimeout(TIMEOUT_MS) { manager.syncStreams(VOD).await() } }
+
+        assertEquals(listOf(1, 2, 3, 4, 5, 8), storedStreamIds().sorted())
+        val read = panel!!.requests.filter { it["action"] == "get_vod_streams" }.map { it["category_id"] }
+        assertEquals(listOf(null, "1", "2"), read)
+        // Category-scoped: 7 is in no category read, so it stays.
+        verify(exactly = 1) { streamDao.deleteByIds(P, VOD, listOf(6)) }
+    }
+
+    @Test
     fun `a refused login fails as before, with no read by category`() {
         val manager = manager { Answer.Status(401, "Unauthorized") }
 

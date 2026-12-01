@@ -63,10 +63,12 @@ internal fun isCutOffList(
  * The read by category stops at the first category that fails.
  *
  * Some panels ignore `category_id` and send the full list for each category. When the first
- * category's list has an item of another category ([categoryOf] not blank and not that category),
- * the read by category stops there: a complete list is the full list ([ListRead.Full]), and a
- * cut-off list is [ListRead.Partial]. So such a panel does not send the full list once for each
- * category.
+ * category's list is complete, has an item of another category ([categoryOf] not blank and not
+ * that category), and has at least as many different items as the cut-off full list gave, it is
+ * the full list: the read stops there with [ListRead.Full]. So such a panel does not send the full
+ * list once for each category. A smaller list is not the full list: a panel that gives items
+ * more than one category filters by a second category, and the item keeps its first category.
+ * Then the read by category goes on.
  *
  * @param readList reads the list of one category, or the full list for a null category
  */
@@ -75,6 +77,7 @@ internal suspend fun <T> readListOrByCategory(
     readList: suspend (categoryId: String?, onItem: suspend (T) -> Unit) -> Unit,
     categoryIds: suspend () -> List<String>,
     isSeen: (T) -> Boolean,
+    idOf: (T) -> Int,
     categoryOf: (T) -> String?,
     onItem: suspend (T) -> Unit,
 ): ListRead {
@@ -103,17 +106,21 @@ internal suspend fun <T> readListOrByCategory(
             return partial(action, failure.apply { addSuppressed(cut) })
         }
     if (ids.isEmpty()) return partial(action, cut)
-    var ignoresFilter = false
+    var otherCategory = false
+    val firstIds = HashSet<Int>()
     ids.forEachIndexed { index, id ->
         try {
             readList(id) {
-                if (index == 0 && !categoryOf(it).isNullOrBlank() && categoryOf(it) != id) ignoresFilter = true
+                if (index == 0) {
+                    firstIds += idOf(it)
+                    if (!categoryOf(it).isNullOrBlank() && categoryOf(it) != id) otherCategory = true
+                }
                 if (!isSeen(it)) onItem(it)
             }
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            val ignores = if (ignoresFilter) " (panel ignores category_id)" else ""
+            val ignores = if (otherCategory) " (items of other categories)" else ""
             val failure =
                 CutOffListException(
                     "$action cut off after $itemsRead items; by category, category $id (${index + 1} of ${ids.size}) " +
@@ -122,11 +129,20 @@ internal suspend fun <T> readListOrByCategory(
                 )
             return partial(action, failure.apply { addSuppressed(cut) })
         }
-        if (ignoresFilter) {
-            val message = "$action cut off after $itemsRead items; panel ignores category_id, its first category list was the full list"
-            Log.w(TAG, message)
-            CrashLog.note("catalogue sync: $action panel ignores category_id", message)
-            return ListRead.Full
+        if (index == 0 && otherCategory) {
+            if (firstIds.size >= itemsRead) {
+                val message =
+                    "$action cut off after $itemsRead items; panel ignores category_id, " +
+                        "its first category list (${firstIds.size} items) was the full list"
+                Log.w(TAG, message)
+                CrashLog.note("catalogue sync: $action panel ignores category_id", message)
+                return ListRead.Full
+            }
+            Log.w(
+                TAG,
+                "$action: category $id has items of other categories but only ${firstIds.size} of $itemsRead items, " +
+                    "so it is not the full list (items with more than one category); reading on by category",
+            )
         }
     }
     val message = "$action cut off after $itemsRead items; fetched by category, all ${ids.size} categories complete"
