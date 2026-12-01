@@ -9,6 +9,18 @@ Unified guide for building, installing, and deploying Fijerena across both **And
 - **JDK:** OpenJDK 21
 - **Android SDK:** Command-line tools or Android Studio
 - **API Targets:** `minSdk = 30` (Android 11+), `targetSdk = 35`, `compileSdk = 37`
+  - **A lower `minSdk` was measured and not done (2026-11-30).** Lint at each level (errors to fix):
+    29 (Android 10): 6 calls in 1 file (`ProcessExits`). 28 (Android 9): also
+    `MediaCodecInfo.isHardwareAccelerated`/`isAlias` in `DecoderInfo`, `DeviceCapabilities` and
+    `MediaInfo` (4 files). 26 (Android 8): 18 calls in 9 files. Every library still builds at 26.
+    Lint does not check SQL: `xtream_v2.db` and `providers.db` use the system SQLite (only
+    `epg_index.db` bundles 3.49), and `WatchStateDao` uses upsert (`ON CONFLICT … DO UPDATE`,
+    SQLite 3.24) in 3 queries and `ROW_NUMBER() OVER` (3.25) in 2. Android 11 has 3.28; Android 9
+    and 10 have 3.22, Android 8 has 3.18. Any lower level needs those databases on the bundled
+    SQLite too, or those queries rewritten.
+    A lower level also adds a test pass on that Android in every release. Devices this leaves out:
+    Fire OS 7, Android 8 to 10 boxes, and phones and tablets on Android 10 or older (Sony Xperia
+    XZ2, XZ2 Compact, XZ1 Compact, Z4 Tablet).
 - **Gradle:** 9.8.2 via the `./gradlew` wrapper (AGP 9.4.1); sources compile to Java 21
 - **Host tools:** `adb`; `sqlite3` for the backup/restore scripts and `deploy-tv-ip.sh`; `python3` for the focus walks
 - **TMDB key (optional, entered in the app):** release builds carry no key. Debug builds seed it once from `TMDB_API_KEY` in `local.properties` on a device that has never had a key set or removed (not synced; a key entered or removed in Settings wins). Otherwise enter your own in the running app: Settings → Sources & Guide → Film and Show Details (TMDB) → paste the key (v3 API key or v4 read access token) → Test → Save. On an emulator, typing it is easiest over adb while the field is open for editing: `adb shell input text <key>`. With a sync group it reaches the group's other devices on its own. Without a key TMDB lookups are skipped. A git worktree has no `local.properties` of its own — copy or symlink the main checkout's (the SDK path).

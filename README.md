@@ -104,7 +104,10 @@ Send to TV and backups.
 - **Tested on:** Android phones, NVIDIA Shield TV and Shield TV Pro, Chromecast with Google TV HD,
   and Sony Bravia Android TVs.
 - **Will not install on:** many low-cost TV boxes that still run Android 9 or 10, Amazon Fire TV
-  devices on Fire OS 7 or older, and Fire TV devices on Vega OS (they are not Android).
+  devices on Fire OS 7 or older (Fire TV Cube 2nd and 3rd gen, Fire TV Stick 3rd gen and Lite, and
+  Fire TV Stick 4K Max 1st gen without the Fire OS 8 update), Fire TV devices on Vega OS (they are
+  not Android), and phones and tablets whose last update is Android 10 or older, such as the Sony
+  Xperia XZ2, XZ2 Compact, XZ1 Compact and Z4 Tablet on their own Android.
 - With less than 2 GB of memory the app works, but a large guide loads more slowly, and Android
   closes the app in the background sooner. A large guide or catalogue is smoother with 3 GB or
   more.
