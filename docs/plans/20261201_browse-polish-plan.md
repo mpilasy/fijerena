@@ -65,6 +65,16 @@ Watching), not "4 min left"; the phone Home card has its bar under the logo, as 
 and the phone's resume bars do, not under the Now line; a row shows no bar when the programme has
 no valid start and end. The emulator walk is still to do.
 
+**Fix 2026-12-01 (walk finding).** In the preview's narrow channel panel, "Now: City News at 16:00 ·
+29m left" was cut, so the time left never showed. Now `LiveProgrammeBar` (`LiveNowLine.kt`) draws
+the bar with the time left at its right ("29m left", secondary tone, one line, never cut; the bar
+takes the width left): in the TV and phone list rows, under the TV preview's Now line and in the
+phone dock. The Now line is "Now: <title>" again; the row's one accessibility node reads the time
+left after it. `liveNowLine` is gone; `liveTimeLeft` gives "29m left". Home's channel cards keep
+the bar under the logo: it runs to the card's edges, as the resume bars of Continue Watching do, so
+no text fits beside it. Their line puts the time left first instead ("29m left • Now: City News"),
+so a long title cannot cut it (phone cards are 160 dp wide, TV cards 280 dp).
+
 ### Phase 2: counts on source rows
 
 Today: "Xtream IPTV · Expires 31 Dec 2098 · Max connections 1" (`sourceStatusLine`, `core:ui`

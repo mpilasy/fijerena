@@ -47,7 +47,7 @@ import org.njarasoa.fijerena.core.ui.components.SourceBadge
 import org.njarasoa.fijerena.core.ui.components.TextRole
 import org.njarasoa.fijerena.core.ui.components.TextTone
 import org.njarasoa.fijerena.core.ui.components.ThumbnailContentType
-import org.njarasoa.fijerena.core.ui.components.liveNowLine
+import org.njarasoa.fijerena.core.ui.components.liveTimeLeft
 import org.njarasoa.fijerena.core.ui.components.rememberBadgeHeight
 import org.njarasoa.fijerena.core.ui.components.rememberNowEpochSecondsState
 import org.njarasoa.fijerena.core.ui.home.LiveRowEntry
@@ -176,7 +176,11 @@ private fun TvLiveChannelCard(
                     if (isFocused && onOpenActions != null) RowActionsHint()
                 }
                 val lastWatched = if (entry.lastWatched) stringResource(R.string.home_live_last_watched) else null
-                val nowLine = now?.let { liveNowLine(it, nowEpochSec) }
+                val nowLine = now?.let { stringResource(R.string.epg_now_prefix, it.title) }
+                // The bar runs to the card's edges under the thumbnail, as the resume bars of Continue
+                // Watching do, so no text fits beside it. The time left goes before the title instead,
+                // so a long title cannot cut it off.
+                val timeLeft = now?.let { liveTimeLeft(it, nowEpochSec) }
                 // One line: Home shows no title tags.
                 CardBadgeLine(
                     parsed = null,
@@ -184,7 +188,7 @@ private fun TvLiveChannelCard(
                 ) {
                     CinemaText(
                         // A line even when empty, so cards in the row line up.
-                        text = listOfNotNull(status, lastWatched, nowLine).joinToString(" • "),
+                        text = listOfNotNull(status, lastWatched, timeLeft, nowLine).joinToString(" • "),
                         role = TextRole.BodySmall,
                         tone = TextTone.Secondary,
                         maxLines = 1,

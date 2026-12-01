@@ -74,7 +74,6 @@ import org.njarasoa.fijerena.core.player.domain.rowDisplayTitle
 import org.njarasoa.fijerena.core.player.domain.showSeriesId
 import org.njarasoa.fijerena.core.player.domain.sourceKey
 import org.njarasoa.fijerena.core.player.model.EpgProgram
-import org.njarasoa.fijerena.core.player.model.elapsedFraction
 import org.njarasoa.fijerena.core.player.model.extractYear
 import org.njarasoa.fijerena.core.player.model.formatDuration
 import org.njarasoa.fijerena.core.player.model.formatRating
@@ -89,6 +88,7 @@ import org.njarasoa.fijerena.core.ui.components.ImmutableNowPlaying
 import org.njarasoa.fijerena.core.ui.components.ImmutableStringSet
 import org.njarasoa.fijerena.core.ui.components.ImmutableWatchProgress
 import org.njarasoa.fijerena.core.ui.components.LanguageBadge
+import org.njarasoa.fijerena.core.ui.components.LiveProgrammeBar
 import org.njarasoa.fijerena.core.ui.components.MenuAction
 import org.njarasoa.fijerena.core.ui.components.PanelCorner
 import org.njarasoa.fijerena.core.ui.components.PanelFill
@@ -99,7 +99,7 @@ import org.njarasoa.fijerena.core.ui.components.TextTone
 import org.njarasoa.fijerena.core.ui.components.ThumbnailContentType
 import org.njarasoa.fijerena.core.ui.components.TitleBadges
 import org.njarasoa.fijerena.core.ui.components.bounceMarquee
-import org.njarasoa.fijerena.core.ui.components.liveNowLine
+import org.njarasoa.fijerena.core.ui.components.liveTimeLeft
 import org.njarasoa.fijerena.core.ui.components.panel
 import org.njarasoa.fijerena.core.ui.components.rememberNowEpochSecondsState
 import org.njarasoa.fijerena.core.ui.components.staggeredEntrance
@@ -852,7 +852,10 @@ internal fun StreamItem(
                         ?.let(::formatRating),
                 ).joinToString(" · ")
             }
-        val nowLine = nowPlayingProgram?.let { liveNowLine(it, nowEpochSec) }
+        val nowLine = nowPlayingProgram?.let { stringResource(R.string.epg_now_prefix, it.title) }
+        // The time left shows beside the bar, not after the title: in the preview's narrow panel a long
+        // title cut it off.
+        val timeLeft = nowPlayingProgram?.takeIf { it.duration > 0L }?.let { liveTimeLeft(it, nowEpochSec) }
         // A category named by one tag ("en", "4k") shows as a badge, as a title's tags do.
         val categoryTag = remember(categoryName) { categoryNameAsTag(categoryName) }
         val categoryText = categoryName.takeIf { categoryTag == null }
@@ -892,6 +895,7 @@ internal fun StreamItem(
                 categoryTag,
                 if (sourceLine != null) sourceLineText else metaLine.ifEmpty { null },
                 nowLine.takeIf { sourceLine == null },
+                timeLeft,
                 when {
                     isFocused && editMode -> stringResource(R.string.edit_remove_row)
                     isFocused && !tmdbOnly -> stringResource(R.string.row_actions_hint)
@@ -1017,15 +1021,13 @@ internal fun StreamItem(
                         modifier = if (isFocused) Modifier.bounceMarquee() else Modifier,
                     )
                 }
-                // Under the Now line: how much of the programme has played.
+                // Under the Now line: how much of the programme has played, and the time left.
                 nowPlayingProgram?.takeIf { it.duration > 0L }?.let { program ->
-                    CinemaProgressBar(
-                        progress = { program.elapsedFraction(nowEpochSec) },
-                        modifier =
-                            Modifier
-                                .padding(top = Spacing.xxs)
-                                .fillMaxWidth()
-                                .height(TvDimensions.resumeBarHeight),
+                    LiveProgrammeBar(
+                        program = program,
+                        nowEpochSec = nowEpochSec,
+                        modifier = Modifier.padding(top = Spacing.xxs).fillMaxWidth(),
+                        barModifier = Modifier.height(TvDimensions.resumeBarHeight),
                     )
                 }
             }

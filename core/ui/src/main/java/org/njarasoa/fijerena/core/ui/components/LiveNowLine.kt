@@ -1,10 +1,17 @@
 package org.njarasoa.fijerena.core.ui.components
 
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import org.njarasoa.fijerena.core.player.model.EpgProgram
+import org.njarasoa.fijerena.core.player.model.elapsedFraction
 import org.njarasoa.fijerena.core.player.model.formatDuration
 import org.njarasoa.fijerena.core.ui.R
+import org.njarasoa.fijerena.core.ui.theme.CinemaSpacing
 
 /**
  * The time [program] has left at [nowEpochSec], as "4m" or "1h 5m". The minutes are rounded up, so
@@ -21,18 +28,48 @@ fun programmeTimeLeft(
     return formatDuration((minutesLeft * SECONDS_PER_MINUTE).toString())
 }
 
-/**
- * The Now line of a live channel row: "Now: The Core · 4m left". Only "Now: The Core" when the
- * programme has ended, until the list loads the next one.
- */
+/** "4m left" for [program] at [nowEpochSec], in the app language. Null when it has ended. */
 @Composable
-fun liveNowLine(
+fun liveTimeLeft(
     program: EpgProgram,
     nowEpochSec: Long,
-): String {
-    val now = stringResource(R.string.epg_now_prefix, program.title)
-    val left = programmeTimeLeft(program, nowEpochSec) ?: return now
-    return "$now · " + stringResource(R.string.tv_home_time_left_format, left)
+): String? = programmeTimeLeft(program, nowEpochSec)?.let { stringResource(R.string.tv_home_time_left_format, it) }
+
+/**
+ * The bar of the programme on air with its time left at its right: "[━━━━────] 29m left". The bar
+ * takes the width the text leaves, so the text is never cut. With no time left (ended, no end time),
+ * the bar only. [barModifier] sets the bar's height.
+ */
+@Composable
+fun LiveProgrammeBar(
+    program: EpgProgram,
+    nowEpochSec: Long,
+    modifier: Modifier = Modifier,
+    barModifier: Modifier = Modifier,
+    role: TextRole = TextRole.BodySmall,
+) {
+    Row(
+        modifier = modifier,
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(CinemaSpacing.xs),
+    ) {
+        CinemaProgressBar(
+            progress = { program.elapsedFraction(nowEpochSec) },
+            modifier = Modifier.weight(1f).then(barModifier),
+        )
+        liveTimeLeft(program, nowEpochSec)?.let { left ->
+            // Measured before the bar at its whole width, so the ellipsis shows only when the row is
+            // narrower than the text itself.
+            CinemaText(
+                text = left,
+                role = role,
+                tone = TextTone.Secondary,
+                maxLines = 1,
+                softWrap = false,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+    }
 }
 
 private const val SECONDS_PER_MINUTE = 60L

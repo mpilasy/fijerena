@@ -81,7 +81,7 @@ import org.njarasoa.fijerena.core.ui.components.ShimmerPlaceholder
 import org.njarasoa.fijerena.core.ui.components.TextRole
 import org.njarasoa.fijerena.core.ui.components.TextTone
 import org.njarasoa.fijerena.core.ui.components.ThumbnailContentType
-import org.njarasoa.fijerena.core.ui.components.liveNowLine
+import org.njarasoa.fijerena.core.ui.components.liveTimeLeft
 import org.njarasoa.fijerena.core.ui.components.rememberNowEpochSecondsState
 import org.njarasoa.fijerena.core.ui.history.MergedLists
 import org.njarasoa.fijerena.core.ui.home.ChartRows
@@ -1298,7 +1298,12 @@ private fun ChannelCard(
     val subtitle =
         listOfNotNull(
             status,
-            now?.let { liveNowLine(it, nowEpochSec) }
+            // The bar runs to the card's edges under the logo, so no text fits beside it. The time left
+            // goes before the title instead, so a long title cannot cut it off.
+            now?.let { program ->
+                listOfNotNull(liveTimeLeft(program, nowEpochSec), stringResource(R.string.epg_now_prefix, program.title))
+                    .joinToString(" • ")
+            }
                 ?: if (entry.lastWatched) stringResource(R.string.home_live_last_watched) else null,
         ).joinToString(" • ").ifEmpty { null }
     CinemaCard(modifier = Modifier.width(width).homeCardClicks(onClick, onLongClick)) {

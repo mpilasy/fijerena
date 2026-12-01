@@ -55,11 +55,9 @@ import org.njarasoa.fijerena.core.player.domain.sourceOr
 import org.njarasoa.fijerena.core.player.model.EpgProgram
 import org.njarasoa.fijerena.core.player.model.PlaybackState
 import org.njarasoa.fijerena.core.player.model.PlayerMetadata
-import org.njarasoa.fijerena.core.player.model.elapsedFraction
 import org.njarasoa.fijerena.core.player.service.StreamingPlaybackService
 import org.njarasoa.fijerena.core.ui.R
 import org.njarasoa.fijerena.core.ui.components.BadgedTitle
-import org.njarasoa.fijerena.core.ui.components.CinemaProgressBar
 import org.njarasoa.fijerena.core.ui.components.CinemaText
 import org.njarasoa.fijerena.core.ui.components.EmbeddedPlayerSurface
 import org.njarasoa.fijerena.core.ui.components.ImmutableCategoryList
@@ -67,6 +65,7 @@ import org.njarasoa.fijerena.core.ui.components.ImmutableMediaList
 import org.njarasoa.fijerena.core.ui.components.ImmutableNowPlaying
 import org.njarasoa.fijerena.core.ui.components.ImmutableStringSet
 import org.njarasoa.fijerena.core.ui.components.ImmutableWatchProgress
+import org.njarasoa.fijerena.core.ui.components.LiveProgrammeBar
 import org.njarasoa.fijerena.core.ui.components.PanelFill
 import org.njarasoa.fijerena.core.ui.components.TextRole
 import org.njarasoa.fijerena.core.ui.components.TextTone
@@ -834,9 +833,14 @@ internal fun LiveTvSplitLayout(
                                 maxLines = 2,
                                 overflow = TextOverflow.Ellipsis,
                             )
-                            // Read at draw time, so the bar moves each minute.
+                            // The bar and the time left move each minute.
                             val nowEpochSec = rememberNowEpochSecondsState()
-                            CinemaProgressBar(progress = { nowProg.elapsedFraction(nowEpochSec.value) }, modifier = Modifier.fillMaxWidth())
+                            LiveProgrammeBar(
+                                program = nowProg,
+                                nowEpochSec = nowEpochSec.value,
+                                modifier = Modifier.fillMaxWidth(),
+                                role = TextRole.Body,
+                            )
                         }
                         if (nextProg != null) {
                             CinemaText(

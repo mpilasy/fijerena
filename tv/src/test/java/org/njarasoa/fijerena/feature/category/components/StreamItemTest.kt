@@ -62,6 +62,22 @@ class StreamItemTest {
     }
 
     @Test
+    fun `the time left beside the bar is read after the Now line`() {
+        composeTestRule.setContent {
+            StreamItem(
+                item = channel,
+                nowPlayingProgram = EpgProgram(id = "p", title = "Jornal da Tarde", start = "0", end = "3600"),
+                nowEpochSec = 1_200L,
+                onClick = {},
+                onOpenActions = {},
+                cardStyle = streamCardStyle(),
+            )
+        }
+        composeTestRule.onNodeWithContentDescription("RTP 1, PT, HD, Now: Jornal da Tarde, 40m left").assertExists()
+        composeTestRule.onAllNodesWithText("40m left").assertCountEquals(0)
+    }
+
+    @Test
     fun `nothing inside the row adds a node`() {
         setRow()
         val described =

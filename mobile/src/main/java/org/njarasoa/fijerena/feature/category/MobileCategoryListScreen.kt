@@ -145,7 +145,6 @@ import org.njarasoa.fijerena.core.player.domain.sourceOr
 import org.njarasoa.fijerena.core.player.model.EpgProgram
 import org.njarasoa.fijerena.core.player.model.PlaybackState
 import org.njarasoa.fijerena.core.player.model.PlayerMetadata
-import org.njarasoa.fijerena.core.player.model.elapsedFraction
 import org.njarasoa.fijerena.core.player.model.extractYear
 import org.njarasoa.fijerena.core.player.model.formatDuration
 import org.njarasoa.fijerena.core.player.model.formatRating
@@ -166,6 +165,7 @@ import org.njarasoa.fijerena.core.ui.components.ImmutableNowPlaying
 import org.njarasoa.fijerena.core.ui.components.ImmutableStringSet
 import org.njarasoa.fijerena.core.ui.components.ImmutableWatchProgress
 import org.njarasoa.fijerena.core.ui.components.LanguageBadge
+import org.njarasoa.fijerena.core.ui.components.LiveProgrammeBar
 import org.njarasoa.fijerena.core.ui.components.MenuAction
 import org.njarasoa.fijerena.core.ui.components.PanelFill
 import org.njarasoa.fijerena.core.ui.components.RetryWhenOnline
@@ -177,7 +177,7 @@ import org.njarasoa.fijerena.core.ui.components.ThumbnailContentType
 import org.njarasoa.fijerena.core.ui.components.TitleBadges
 import org.njarasoa.fijerena.core.ui.components.WaitIndicator
 import org.njarasoa.fijerena.core.ui.components.WaitKind
-import org.njarasoa.fijerena.core.ui.components.liveNowLine
+import org.njarasoa.fijerena.core.ui.components.liveTimeLeft
 import org.njarasoa.fijerena.core.ui.components.panel
 import org.njarasoa.fijerena.core.ui.components.rememberNowEpochSecondsState
 import org.njarasoa.fijerena.core.ui.components.staggeredEntrance
@@ -1363,11 +1363,13 @@ fun MobileCategoryListScreen(
                                                     role = TextRole.Heading,
                                                     tone = TextTone.Primary,
                                                 )
-                                                // Read at draw time, so the bar moves each minute.
+                                                // The bar and the time left move each minute.
                                                 val nowEpochSec = rememberNowEpochSecondsState()
-                                                CinemaProgressBar(
-                                                    progress = { nowProg.elapsedFraction(nowEpochSec.value) },
+                                                LiveProgrammeBar(
+                                                    program = nowProg,
+                                                    nowEpochSec = nowEpochSec.value,
                                                     modifier = Modifier.fillMaxWidth(),
+                                                    role = TextRole.Body,
                                                 )
                                             }
                                             val nextProg = dockShown?.nextEpgProgram
@@ -2572,7 +2574,9 @@ internal fun StreamCard(
                 }
             }
         val nowPlayingText = stringResource(R.string.category_now_playing_badge).takeIf { isCurrentlyPlaying }
-        val nowLine = nowPlayingProgram?.let { liveNowLine(it, nowEpochSec) }
+        val nowLine = nowPlayingProgram?.let { stringResource(R.string.epg_now_prefix, it.title) }
+        // The time left shows beside the bar, not after the title, so a long title cannot cut it off.
+        val timeLeft = nowPlayingProgram?.takeIf { it.duration > 0L }?.let { liveTimeLeft(it, nowEpochSec) }
         // A category named by one tag ("en", "4k") shows as a badge, as a title's tags do (as on TV).
         val categoryTag = remember(categoryName) { categoryNameAsTag(categoryName) }
         val categoryText = categoryName.takeIf { categoryTag == null }
@@ -2604,6 +2608,7 @@ internal fun StreamCard(
                 categoryTag,
                 if (sourceLine != null) sourceLineText else metaLine.ifEmpty { null },
                 nowLine.takeIf { sourceLine == null },
+                timeLeft,
             ).joinToString(", ")
         Row(
             modifier =
@@ -2741,15 +2746,13 @@ internal fun StreamCard(
                         tone = TextTone.AccentSoft,
                     )
                 }
-                // Under the Now line: how much of the programme has played.
+                // Under the Now line: how much of the programme has played, and the time left.
                 nowPlayingProgram?.takeIf { it.duration > 0L }?.let { program ->
-                    CinemaProgressBar(
-                        progress = { program.elapsedFraction(nowEpochSec) },
-                        modifier =
-                            Modifier
-                                .padding(top = CinemaSpacing.xxs)
-                                .fillMaxWidth()
-                                .height(MobileDimensions.resumeBarHeight),
+                    LiveProgrammeBar(
+                        program = program,
+                        nowEpochSec = nowEpochSec,
+                        modifier = Modifier.padding(top = CinemaSpacing.xxs).fillMaxWidth(),
+                        barModifier = Modifier.height(MobileDimensions.resumeBarHeight),
                     )
                 }
             }
