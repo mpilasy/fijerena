@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -78,6 +77,7 @@ import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
@@ -177,6 +177,8 @@ import org.njarasoa.fijerena.feature.contentselection.components.openActionsOnMe
 import org.njarasoa.fijerena.ui.components.CinemaAlertDialog
 import org.njarasoa.fijerena.ui.components.IgnorePinnedHeader
 import org.njarasoa.fijerena.ui.components.KeepHeroInView
+import org.njarasoa.fijerena.ui.components.KeyHint
+import org.njarasoa.fijerena.ui.components.KeyLabel
 import org.njarasoa.fijerena.ui.components.RelatedTitlesRow
 import org.njarasoa.fijerena.ui.components.TvActionMenu
 import org.njarasoa.fijerena.ui.components.TvBackdropText
@@ -185,6 +187,7 @@ import org.njarasoa.fijerena.ui.components.TvDetailHero
 import org.njarasoa.fijerena.ui.components.TvDetailRow
 import org.njarasoa.fijerena.ui.components.TvErrorState
 import org.njarasoa.fijerena.ui.components.TvIcon
+import org.njarasoa.fijerena.ui.components.TvKeyHints
 import org.njarasoa.fijerena.ui.components.TvOtherCopiesList
 import org.njarasoa.fijerena.ui.components.TvPickerDialog
 import org.njarasoa.fijerena.ui.components.TvSectionTabs
@@ -1069,6 +1072,11 @@ internal fun EpisodeListContent(
                 onBack = closeEpisodePanel,
             )
         } else {
+            // The episode that has focus, for the key hints under the list; their height, measured.
+            var focusedEpisodeId by remember { mutableStateOf<String?>(null) }
+            var hintsHeight by remember { mutableStateOf(Spacing.none) }
+            val density = LocalDensity.current
+            val listBottom = hintsHeight + Spacing.tvSafeMarginVertical.scaled(scale)
             KeepHeroInView(scrollToTop = { listState.animateScrollToItem(0) }) { heroModifier ->
                 // The episodes header pins only once the list reaches it: without this, focus on
                 // episode 2 or 3 shook the list without end.
@@ -1076,14 +1084,14 @@ internal fun EpisodeListContent(
                     LazyColumn(
                         state = listState,
                         // No horizontal margin here: the hero backdrop below must run edge to edge. Every
-                        // other item applies Spacing.tvSafeMarginHorizontal to itself instead.
-                        contentPadding = PaddingValues(bottom = Spacing.tvSafeMarginVertical.scaled(scale)),
+                        // other item applies Spacing.tvSafeMarginHorizontal to itself instead. No bottom
+                        // padding: the list ends above the key hints and their margin (modifier below).
                         verticalArrangement = Arrangement.spacedBy(Spacing.sm.scaled(scale)),
                         // On a Shield the first Back press while a TV Button has focus never reaches the
                         // BackHandler(selectedEpisode == null) above. onPreviewKeyEvent runs top-down, before the focused
                         // Button, so it always wins. Same pattern as TvDpadEscape.kt.
                         modifier =
-                            listModifier.fillMaxSize().testTag("episode_list").onPreviewKeyEvent { event ->
+                            listModifier.fillMaxSize().padding(bottom = listBottom).testTag("episode_list").onPreviewKeyEvent { event ->
                                 if (event.type == KeyEventType.KeyDown && event.key != Key.Back) backLeavesAtOnce = false
                                 if (event.key == Key.Back && event.type == KeyEventType.KeyUp) {
                                     // Back from an open tab section goes to the tab row, not out of the screen.
@@ -1411,8 +1419,14 @@ internal fun EpisodeListContent(
                                                         }
                                                     }
                                                 }.padding(horizontal = Spacing.tvSafeMarginHorizontal.scaled(scale))
-                                                .onFocusChanged { if (it.hasFocus) focusInSection = true }
-                                                .then(
+                                                .onFocusChanged {
+                                                    if (it.hasFocus) {
+                                                        focusInSection = true
+                                                        focusedEpisodeId = episode.id
+                                                    } else if (focusedEpisodeId == episode.id) {
+                                                        focusedEpisodeId = null
+                                                    }
+                                                }.then(
                                                     if (episode.id == reopenedEpisodeId) {
                                                         Modifier.focusRequester(reopenedEpisodeFocusRequester)
                                                     } else {
@@ -1531,6 +1545,25 @@ internal fun EpisodeListContent(
                     }
                 }
             }
+            // The episodes' keys, at the bottom right, while an episode has focus (on the hero, OK
+            // plays). The list ends above them (hintsHeight), so they never cover a row. Hold OK only
+            // where an episode has its action menu.
+            TvKeyHints(
+                hints =
+                    listOfNotNull(
+                        KeyHint(KeyLabel.OK, R.string.key_hint_open),
+                        KeyHint(KeyLabel.HOLD_OK, R.string.key_hint_options).takeIf { mediaRepository.supportsMarkWatched },
+                    ),
+                visible = focusedEpisodeId != null,
+                modifier =
+                    Modifier
+                        .align(Alignment.BottomEnd)
+                        .padding(
+                            start = Spacing.tvSafeMarginHorizontal.scaled(scale),
+                            end = Spacing.tvSafeMarginHorizontal.scaled(scale),
+                            bottom = Spacing.tvSafeMarginVertical.scaled(scale),
+                        ).onSizeChanged { hintsHeight = with(density) { it.height.toDp() } },
+            )
         }
     }
 }

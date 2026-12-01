@@ -316,6 +316,7 @@ A 15-style scale (48 sp down to 14 sp): display and headline styles in Manrope, 
 - **Buttons** (`buttons/CinemaButton.kt`): `CinemaButton`, `CinemaPrimaryButton`, `CinemaSecondaryButton`, `CinemaIconButton`, `CinemaDangerButton`, `CinemaDangerIconButton`
 - **Detail screens:** `TvDetailHero`, `AmbientBackdrop`, `RelatedTitlesRow`, `TvSectionTabs`, `TvActionMenu`
 - **Input and focus** (`input/`): `TvPane`, `NavReturnFocus`, `FocusRetry`, `FocusReturn`, `TvSearchField`, `TvToggleRows` (`TvRadioRow` is the one single-choice row), `TvSelectableButton`, `TvInputListItem`
+- **Feedback and hints:** `TvNoticeHost` (the app's messages, bottom centre; `LocalTvNotice` tells the screens that one shows), `TvUndoBar`, `TvKeyHints` (one line of remote key hints at the bottom right: `KeyHint(KeyLabel, word)`, each key in a chip with the raised fill, the hairline outline and the control corner, its word in the secondary tone; never focusable, one description; it keeps its room while hidden and hides under a message or the Undo bar)
 - **Other:** `TvGlassPanel`, `TvErrorState`, `ReadOnlyFieldWithEdit`, `AccentBlock` (`cards/`), `modifiers/FocusModifiers`, `modifiers/TvDpadEscape`
 
 ---

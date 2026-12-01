@@ -205,9 +205,12 @@ import org.njarasoa.fijerena.feature.sports.GameSheetOverlay
 import org.njarasoa.fijerena.feature.sports.RETURN_SHEET_PREFIX
 import org.njarasoa.fijerena.feature.sports.TvGameBell
 import org.njarasoa.fijerena.ui.components.AmbientBackdrop
+import org.njarasoa.fijerena.ui.components.KeyHint
+import org.njarasoa.fijerena.ui.components.KeyLabel
 import org.njarasoa.fijerena.ui.components.TvActionMenu
 import org.njarasoa.fijerena.ui.components.TvEmptyState
 import org.njarasoa.fijerena.ui.components.TvIcon
+import org.njarasoa.fijerena.ui.components.TvKeyHints
 import org.njarasoa.fijerena.ui.components.TvUndoBar
 import org.njarasoa.fijerena.ui.components.buttons.CinemaIconButton
 import org.njarasoa.fijerena.ui.components.buttons.CinemaPrimaryButton
@@ -1925,6 +1928,15 @@ fun ContentTypeSelectionScreen(
                 }
                 // Under the rows, taking its own room, not over the bottom row's cards.
                 TvUndoBar(undoBar)
+                // The cards' keys, only while there are cards. A child's cards have no actions.
+                TvKeyHints(
+                    hints =
+                        listOfNotNull(
+                            KeyHint(KeyLabel.OK, R.string.key_hint_open),
+                            KeyHint(KeyLabel.HOLD_OK, R.string.key_hint_options).takeUnless { child },
+                        ),
+                    visible = loadedSections?.merged?.isEmpty() != true && rowsShown && firstRowFocus != null && !undoBar.isShowing,
+                )
             }
 
             if (showSourcesSheet) {

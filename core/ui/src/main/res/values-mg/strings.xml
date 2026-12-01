@@ -1022,7 +1022,17 @@
     <string name="live_channel_unavailable">Tsy azo jerena izao i %1$s</string>
     <string name="live_channel_next">Fantsona manaraka</string>
     <string name="live_preview_next_format">Manaraka: %1$s</string>
-    <string name="live_preview_hint">OK  Alefaso   ·   OK indray  Efijery feno   ·   Tazony ny OK  Safidy</string>
+    <string name="key_hint_ok">OK</string>
+    <string name="key_hint_ok_again">OK indray</string>
+    <string name="key_hint_hold_ok">Tazony ny OK</string>
+    <string name="key_hint_left">◀</string>
+    <string name="key_hint_channel_up_down">CH ▲▼</string>
+    <string name="key_hint_watch">Hijery</string>
+    <string name="key_hint_open">Sokafy</string>
+    <string name="key_hint_play">Alefaso</string>
+    <string name="key_hint_full_screen">Efijery feno</string>
+    <string name="key_hint_options">Safidy</string>
+    <string name="key_hint_page">Pejy</string>
     <!-- GD4 -->
     <plurals name="epg_guide_status_partial_format">
         <item quantity="one">%1$d amin\'ny %2$d fantsona voavaky no manana fandaharana · %3$d raha atambatra · %4$s · nohavaozina %5$s</item>

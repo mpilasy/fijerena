@@ -7,6 +7,7 @@
 - **Search in Settings:** type a setting's name in the new search field at the top of Settings to find it, such as "Night Audio · This Device". Select a result to open its page; Admin pages still ask the PIN. Accents and capitals do not matter. TV and phone.
 - **The TV app runs on Android 9 and 10:** TV boxes on Android 9 or 10 and Amazon Fire TV devices on Fire OS 7 can now install it. These devices are not tested. TV and phone now both need Android 9 or later.
 - **A larger clock with the date:** with Show Clock on, the clock at the top right is now larger and in the theme's accent colour, with the date under it, such as "Tue 1 Dec", in the app language. The player's controls still show the time only. TV and phone.
+- **Remote key hints on TV:** the bottom right of the main TV screens now shows the remote keys that do something there, such as "[OK] Watch [◀] Categories [Hold OK] Options" in Live TV, with "Open" in the film and show lists, Home, Search's results and Episodes, and "[CH ▲▼] Page" in the TV Guide. The Live TV preview's key line now has the same look. The hints hide while a removal's Undo or a message shows. TV only.
 
 ## Version: 0.9.20261201150042
 

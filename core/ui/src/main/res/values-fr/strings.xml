@@ -1358,7 +1358,17 @@
     <string name="live_channel_unavailable">%1$s n’est pas disponible pour le moment</string>
     <string name="live_channel_next">Chaîne suivante</string>
     <string name="live_preview_next_format">Ensuite : %1$s</string>
-    <string name="live_preview_hint">OK  Lire   ·   OK à nouveau  Plein écran   ·   OK maintenu  Options</string>
+    <string name="key_hint_ok">OK</string>
+    <string name="key_hint_ok_again">OK à nouveau</string>
+    <string name="key_hint_hold_ok">OK maintenu</string>
+    <string name="key_hint_left">◀</string>
+    <string name="key_hint_channel_up_down">CH ▲▼</string>
+    <string name="key_hint_watch">Regarder</string>
+    <string name="key_hint_open">Ouvrir</string>
+    <string name="key_hint_play">Lire</string>
+    <string name="key_hint_full_screen">Plein écran</string>
+    <string name="key_hint_options">Options</string>
+    <string name="key_hint_page">Page</string>
     <!-- GD4 -->
     <plurals name="epg_guide_status_partial_format">
         <item quantity="one">%1$d chaîne chargée sur %2$d a un programme · %3$d en tout · %4$s · mis à jour %5$s</item>

@@ -109,10 +109,12 @@ import org.njarasoa.fijerena.feature.sports.TvRemindersScreen
 import org.njarasoa.fijerena.feature.wanted.TmdbTitleScreen
 import org.njarasoa.fijerena.ui.components.KeyInputOverlay
 import org.njarasoa.fijerena.ui.components.LocalTvClock
+import org.njarasoa.fijerena.ui.components.LocalTvNotice
 import org.njarasoa.fijerena.ui.components.TvClockOverlay
 import org.njarasoa.fijerena.ui.components.TvClockState
 import org.njarasoa.fijerena.ui.components.TvGameReminderBanner
 import org.njarasoa.fijerena.ui.components.TvNoticeHost
+import org.njarasoa.fijerena.ui.components.TvNoticeState
 import org.njarasoa.fijerena.ui.components.TvPanel
 import org.njarasoa.fijerena.ui.components.TvPinDialog
 import org.njarasoa.fijerena.ui.components.input.NavReturnFocus
@@ -205,6 +207,8 @@ fun TvNavHost(
     val clock = remember { TvClockState() }
     val showClock by remember { appSettings.observeShowClock() }.collectAsStateWithLifecycle(initialValue = appSettings.showClock)
     LaunchedEffect(showClock) { clock.off = !showClock }
+    // The message that TvNoticeHost shows now: the screens' key hints hide under it.
+    val notice = remember { TvNoticeState() }
     val coroutineScope = rememberCoroutineScope()
 
     var hasProvider by remember { mutableStateOf<Boolean?>(null) }
@@ -558,6 +562,7 @@ fun TvNavHost(
             CompositionLocalProvider(
                 LocalTvNavRail provides rail,
                 LocalTvClock provides clock,
+                LocalTvNotice provides notice,
                 LocalOpenWanted provides { navController.navigateOnce(it) },
             ) {
                 val reminderBanner = rememberReminderBannerState()

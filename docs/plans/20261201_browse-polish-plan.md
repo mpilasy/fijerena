@@ -22,7 +22,7 @@ Five small changes, ideas taken from another IPTV app's screenshots (Product X i
 | 1 | Time left and a bar on live channel rows | TV, phone | Small | Done |
 | 2 | Counts on source rows | TV, phone | Small | Done |
 | 3 | Clock: larger, accent colour, date line | TV, phone | Small | Done |
-| 4 | Key hints at the bottom of TV screens | TV | Medium | In progress (look approved) |
+| 4 | Key hints at the bottom of TV screens | TV | Medium | Done |
 | 5 | Search in Settings | TV, phone | Medium to large | Done |
 
 One commit per phase. Phases 1 and 2 can run in parallel; 3 and 4 after the mock-ups are approved;
@@ -138,6 +138,23 @@ Options", `live_preview_hint`); rows show a "⋮" when focused.
 - Not on the player (its controls show their own buttons) or in Settings.
 - Keep clear of `TvNoticeHost` (bottom centre) and the undo bar.
 - Walk: each screen above, English and Malagasy (Malagasy words are longer).
+
+**Done 2026-12-01.** `TvKeyHints(hints, visible)` with `KeyHint(KeyLabel, word)` (`TvKeyHints.kt`):
+each key in a chip (`PanelFill.Raised`, `PanelOutline.Hairline`, `PanelCorner.Control`), its word
+in `TextRole.Label`, `TextTone.Secondary`; one description, no focus. It goes in the screen's
+column under the list, after the Undo bar, so it never covers a row, and keeps its room while
+hidden, so the list does not move. It hides while the Undo bar shows (Hold OK undoes then) and
+while `TvNoticeHost` shows a message: the host's state is now `TvNoticeState`, which the nav host
+gives to the screens (`LocalTvNotice`). Each screen shows its hints only while there is something
+to act on (rows, cards, the grid, results); Hold OK is left out where it opens nothing (a child's
+profile; episodes where the source keeps watched state on its server). The preview's hints are at
+the bottom of the preview column, right next to the channel panel; `live_preview_hint` is gone.
+Episodes: the hero goes to the edges, so the hints are at the bottom end of the screen with the
+safe margins, the list ends above them (their measured height), and they show only while an
+episode has focus. Test: `TvKeyHintsTest`. Deviations: the Guide and Episodes say "Open", not
+"Watch" and "Play" (OK opens a programme's details panel and an episode's panel there); no "▶"
+or "Menu" chip (no screen needs one: the design gate fails a "▶" in strings, and Hold OK covers
+Menu); an "OK again" chip for the preview. The emulator walk is still to do.
 
 ### Phase 5: search in Settings
 

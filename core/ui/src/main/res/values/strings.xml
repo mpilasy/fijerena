@@ -1400,7 +1400,18 @@
     <string name="live_channel_unavailable">%1$s is not available right now</string>
     <string name="live_channel_next">Next channel</string>
     <string name="live_preview_next_format">Next: %1$s</string>
-    <string name="live_preview_hint">OK  Play   ·   OK again  Full screen   ·   Hold OK  Options</string>
+    <!-- TV key hints (TvKeyHints): a key's chip, then its word -->
+    <string name="key_hint_ok">OK</string>
+    <string name="key_hint_ok_again">OK again</string>
+    <string name="key_hint_hold_ok">Hold OK</string>
+    <string name="key_hint_left">◀</string>
+    <string name="key_hint_channel_up_down">CH ▲▼</string>
+    <string name="key_hint_watch">Watch</string>
+    <string name="key_hint_open">Open</string>
+    <string name="key_hint_play">Play</string>
+    <string name="key_hint_full_screen">Full screen</string>
+    <string name="key_hint_options">Options</string>
+    <string name="key_hint_page">Page</string>
     <!-- GD4 -->
     <plurals name="epg_guide_status_partial_format">
         <item quantity="one">%1$d of %2$d loaded channels has listings · %3$d in all · %4$s · updated %5$s</item>

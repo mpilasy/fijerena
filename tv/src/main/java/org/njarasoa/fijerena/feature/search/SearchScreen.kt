@@ -154,10 +154,13 @@ import org.njarasoa.fijerena.core.ui.wanted.label
 import org.njarasoa.fijerena.feature.category.components.FavoriteContextMenuDialog
 import org.njarasoa.fijerena.feature.epgbrowser.TvGuideSearchPane
 import org.njarasoa.fijerena.ui.components.ClearSearchHistoryDialog
+import org.njarasoa.fijerena.ui.components.KeyHint
+import org.njarasoa.fijerena.ui.components.KeyLabel
 import org.njarasoa.fijerena.ui.components.TvActionMenu
 import org.njarasoa.fijerena.ui.components.TvEmptyState
 import org.njarasoa.fijerena.ui.components.TvErrorState
 import org.njarasoa.fijerena.ui.components.TvIcon
+import org.njarasoa.fijerena.ui.components.TvKeyHints
 import org.njarasoa.fijerena.ui.components.TvLoadingState
 import org.njarasoa.fijerena.ui.components.TvPanel
 import org.njarasoa.fijerena.ui.components.TvScreenHeader
@@ -629,6 +632,20 @@ fun SearchScreen(
             }
             // Under the results, taking its own room.
             TvUndoBar(undoBar)
+            // The results' keys, on the catalogue's results only. A child's results have no actions.
+            val searched = uiState as? SearchViewModel.UiState.Success
+            val catalogueResults =
+                activeTab == SearchTab.CATALOGUE &&
+                    searched != null &&
+                    (searched.filteredResults.isNotEmpty() || searched.categoryResults.isNotEmpty())
+            TvKeyHints(
+                hints =
+                    listOfNotNull(
+                        KeyHint(KeyLabel.OK, R.string.key_hint_open),
+                        KeyHint(KeyLabel.HOLD_OK, R.string.key_hint_options).takeUnless { child },
+                    ),
+                visible = catalogueResults && !undoBar.isShowing,
+            )
         }
     }
 }

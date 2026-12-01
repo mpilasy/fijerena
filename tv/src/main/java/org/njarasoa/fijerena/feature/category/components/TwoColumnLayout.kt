@@ -62,6 +62,9 @@ import org.njarasoa.fijerena.core.ui.theme.CinemaTheme
 import org.njarasoa.fijerena.core.ui.viewmodels.CategoryViewModel
 import org.njarasoa.fijerena.core.ui.viewmodels.partitionVirtual
 import org.njarasoa.fijerena.ui.components.CinemaAlertDialog
+import org.njarasoa.fijerena.ui.components.KeyHint
+import org.njarasoa.fijerena.ui.components.KeyLabel
+import org.njarasoa.fijerena.ui.components.TvKeyHints
 import org.njarasoa.fijerena.ui.components.TvScreenHeader
 import org.njarasoa.fijerena.ui.components.TvUndoBar
 import org.njarasoa.fijerena.ui.components.buttons.CinemaButton
@@ -420,6 +423,17 @@ internal fun TwoColumnLayout(
                 )
             }
             TvUndoBar(undoBar)
+            // The rows' keys. Not while there is no row, in edit mode (OK removes a row then) or
+            // while the Undo bar takes Hold OK.
+            TvKeyHints(
+                hints =
+                    listOf(
+                        KeyHint(KeyLabel.OK, if (contentType == ContentType.LIVE_TV) R.string.key_hint_watch else R.string.key_hint_open),
+                        KeyHint(KeyLabel.LEFT, R.string.search_tab_categories),
+                        KeyHint(KeyLabel.HOLD_OK, R.string.key_hint_options),
+                    ),
+                visible = !streams.isNullOrEmpty() && !editMode && !undoBar.isShowing,
+            )
         }
     }
 }

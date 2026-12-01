@@ -153,7 +153,10 @@ import org.njarasoa.fijerena.core.ui.viewmodels.guideListingsEnded
 import org.njarasoa.fijerena.feature.category.components.FavoriteContextMenuDialog
 import org.njarasoa.fijerena.feature.category.components.RowActionsHint
 import org.njarasoa.fijerena.ui.components.CinemaAlertDialog
+import org.njarasoa.fijerena.ui.components.KeyHint
+import org.njarasoa.fijerena.ui.components.KeyLabel
 import org.njarasoa.fijerena.ui.components.TvIcon
+import org.njarasoa.fijerena.ui.components.TvKeyHints
 import org.njarasoa.fijerena.ui.components.TvScreenHeader
 import org.njarasoa.fijerena.ui.components.TvUndoBar
 import org.njarasoa.fijerena.ui.components.buttons.CinemaButton
@@ -467,6 +470,16 @@ fun TvGuideGrid(
             }
             // Under the grid, taking its own room.
             TvUndoBar(undoBar)
+            // The cells' keys, while the grid shows. OK opens: a channel's preview, a programme's details.
+            TvKeyHints(
+                hints =
+                    listOf(
+                        KeyHint(KeyLabel.OK, R.string.key_hint_open),
+                        KeyHint(KeyLabel.CHANNEL_UP_DOWN, R.string.key_hint_page),
+                        KeyHint(KeyLabel.HOLD_OK, R.string.key_hint_options),
+                    ),
+                visible = state is EpgViewModel.UiState.Ready && !undoBar.isShowing,
+            )
         }
     }
 }

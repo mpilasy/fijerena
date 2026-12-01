@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -89,6 +90,9 @@ import org.njarasoa.fijerena.core.ui.viewmodels.finalizeSessionAndAwait
 import org.njarasoa.fijerena.core.ui.viewmodels.isSameChannel
 import org.njarasoa.fijerena.core.ui.viewmodels.withCurrentChannel
 import org.njarasoa.fijerena.ui.components.AmbientBackdrop
+import org.njarasoa.fijerena.ui.components.KeyHint
+import org.njarasoa.fijerena.ui.components.KeyLabel
+import org.njarasoa.fijerena.ui.components.TvKeyHints
 import org.njarasoa.fijerena.ui.components.belowTvClock
 import org.njarasoa.fijerena.ui.player.PlayerScreen
 import org.njarasoa.fijerena.ui.player.components.overlays.TvTuningOverlay
@@ -854,11 +858,16 @@ internal fun LiveTvSplitLayout(
                     }
                 }
 
-                CinemaText(
-                    text = stringResource(R.string.live_preview_hint),
-                    tone = TextTone.Secondary,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
+                // The panel's keys, at the bottom of the column, right next to the panel. A child's
+                // rows have no actions, so no Hold OK.
+                Spacer(modifier = Modifier.weight(1f))
+                TvKeyHints(
+                    hints =
+                        listOfNotNull(
+                            KeyHint(KeyLabel.OK, R.string.key_hint_play),
+                            KeyHint(KeyLabel.OK_AGAIN, R.string.key_hint_full_screen),
+                            KeyHint(KeyLabel.HOLD_OK, R.string.key_hint_options).takeUnless { favoritesOnly },
+                        ),
                 )
             }
 
