@@ -8,7 +8,7 @@ import androidx.compose.ui.input.key.type
 import org.njarasoa.fijerena.core.player.model.PlaybackState
 import org.njarasoa.fijerena.core.player.model.PlayerMetadata
 import org.njarasoa.fijerena.core.player.service.StreamingPlaybackService
-import org.njarasoa.fijerena.core.player.viewmodel.PlaybackViewModel
+import org.njarasoa.fijerena.core.ui.viewmodel.PlaybackViewModel
 import android.view.KeyEvent as AndroidKeyEvent
 
 fun handlePlayerKeyEvent(

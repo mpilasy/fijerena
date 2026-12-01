@@ -1,4 +1,4 @@
-package org.njarasoa.fijerena.core.player.viewmodel
+package org.njarasoa.fijerena.core.ui.viewmodel
 
 import org.junit.Assert.assertEquals
 import org.junit.Test

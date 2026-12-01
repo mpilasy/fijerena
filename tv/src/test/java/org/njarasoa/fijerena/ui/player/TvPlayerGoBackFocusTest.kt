@@ -11,7 +11,7 @@ import org.junit.runner.RunWith
 import org.njarasoa.fijerena.core.player.model.PlaybackState
 import org.njarasoa.fijerena.core.player.model.PlayerMetadata
 import org.njarasoa.fijerena.core.player.service.StreamingPlaybackService
-import org.njarasoa.fijerena.core.player.viewmodel.PlaybackViewModel
+import org.njarasoa.fijerena.core.ui.viewmodel.PlaybackViewModel
 import org.njarasoa.fijerena.testing.FocusWalk
 import org.njarasoa.fijerena.testing.left
 import org.njarasoa.fijerena.testing.right

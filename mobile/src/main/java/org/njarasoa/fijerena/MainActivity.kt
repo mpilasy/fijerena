@@ -13,11 +13,11 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.njarasoa.fijerena.core.network.AppSettings
 import org.njarasoa.fijerena.core.network.sports.GameReminderAlerts
 import org.njarasoa.fijerena.core.network.sports.GameReminderNotifications
-import org.njarasoa.fijerena.core.player.viewmodel.PlaybackViewModel
 import org.njarasoa.fijerena.core.ui.history.ProvideSourceBadges
 import org.njarasoa.fijerena.core.ui.theme.LocalPosterBackdrop
 import org.njarasoa.fijerena.core.ui.trailer.TrailerHost
 import org.njarasoa.fijerena.core.ui.utils.LocaleManager
+import org.njarasoa.fijerena.core.ui.viewmodel.PlaybackViewModel
 import org.njarasoa.fijerena.navigation.MobileNavHost
 import org.njarasoa.fijerena.ui.components.PinRequestHost
 import org.njarasoa.fijerena.ui.theme.FirstVideoPlayerTheme

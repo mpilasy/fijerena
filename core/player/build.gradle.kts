@@ -64,7 +64,6 @@ dependencies {
     // DNS over HTTPS (Settings → This Device): SecureDns.
     implementation(libs.okhttp.dnsoverhttps)
 
-    implementation(libs.androidx.lifecycle.viewmodel.ktx)
     implementation(libs.androidx.core.ktx)
 
     testImplementation(libs.junit)

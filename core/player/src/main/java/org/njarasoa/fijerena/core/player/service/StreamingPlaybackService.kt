@@ -420,7 +420,7 @@ class StreamingPlaybackService : MediaSessionService() {
     }
 
     /**
-     * The app's own start ([PlaybackViewModel][org.njarasoa.fijerena.core.player.viewmodel.PlaybackViewModel]
+     * The app's own start (the app's player view model, `PlaybackViewModel` in `core:ui`,
      * sends an intent with no action) after [stopAndRelease]. Android can keep this service alive
      * after [stopSelf] (seen on a Chromecast with Google TV), so [onCreate] does not run again. Set
      * the player up again here: without it, [onGetSession] returns null and the session rejects

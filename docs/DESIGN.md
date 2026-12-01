@@ -135,7 +135,6 @@ source/
   StreamingMediaSourceFactory  HLS / DASH / progressive detection, timeouts, auth headers
   AdaptiveLoadErrorPolicy      retries: Wi-Fi 5, cellular 8, exponential backoff 0.5–5 s
 device/DeviceCapabilities.kt   DeviceDetector: device type, hardware HEVC/AV1/4K decoders, preferred codecs
-viewmodel/PlaybackViewModel    UI-facing playback control and track queries
 model/                         PlaybackState, PlayerMetadata, track info, EpgModels, PositionSave, NowPlayingSnapshot
 api/XtreamApiService           Xtream API client (Ktor)
 diagnostics/                   CrashLog, ProcessExits, LaunchCounter, SafeMode, Redact
@@ -341,7 +340,7 @@ Both apps share these. Several have a `…ViewModelFactory` for manual injection
 | `DiagnosticsViewModel` | Crash log and process-exit history |
 | `DeviceInfoViewModel` | Device info sections (`core/ui/.../deviceinfo/`), Share text |
 | `SafeModeViewModel` | Safe mode's Clear caches |
-| `PlaybackViewModel` (core:player) | Playback control over `StreamingPlaybackService` |
+| `PlaybackViewModel` | Playback control over `StreamingPlaybackService` |
 
 ---
 

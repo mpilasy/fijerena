@@ -1,4 +1,8 @@
-package org.njarasoa.fijerena.core.player.viewmodel
+// Media3 marks parts of its player API unstable; this view model drives the player directly, as
+// core:player does (which turns the check off for the whole module).
+@file:androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
+
+package org.njarasoa.fijerena.core.ui.viewmodel
 import android.app.Application
 import android.content.Intent
 import android.util.Log
