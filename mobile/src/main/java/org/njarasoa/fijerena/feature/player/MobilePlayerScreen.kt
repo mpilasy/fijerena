@@ -332,6 +332,8 @@ fun MobilePlayerContent(
     onSendToTv: (() -> Unit)? = null,
     // Live TV: the controls' Start over, the programme on air from its start. Null leaves it out.
     onStartOver: (() -> Unit)? = null,
+    // Live TV: the controls' Go back 30 minutes (catch-up). Null leaves it out.
+    onGoBack: (() -> Unit)? = null,
     // True once the player has been handed to another screen (Watch live, Start over): leaving
     // this one must then not pause or stop it.
     handedOff: () -> Boolean = { false },
@@ -1017,6 +1019,7 @@ fun MobilePlayerContent(
                             onWatchLive = onWatchLive,
                             onSendToTv = onSendToTv,
                             onStartOver = onStartOver,
+                            onGoBack = onGoBack,
                             nextEpisode = state.nextEpisode,
                             onPlayNextEpisode = { nextEp ->
                                 // Awaited: playNextEpisode() sets the loader's state to Loading in

@@ -68,6 +68,8 @@
     <string name="player_catchup">Averina</string>
     <string name="player_osd_watch_live">Hijery mivantana</string>
     <string name="player_osd_start_over">Averina hatrany am-piandohana</string>
+    <string name="player_osd_go_back_30">Hiverina 30 minitra</string>
+    <string name="catchup_last_30_minutes">Ny 30 minitra farany</string>
     <string name="player_error">Nisy fahadisoana ny famakiana</string>
     <string name="player_retry">Andramo indray</string>
     <string name="player_back">Miverena</string>

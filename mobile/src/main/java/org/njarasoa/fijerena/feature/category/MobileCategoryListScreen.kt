@@ -267,6 +267,11 @@ fun MobileCategoryListScreen(
     onEpgClick: (categoryId: String, categoryName: String, providerId: Long) -> Unit = { _, _, _ -> },
     /** Live TV full screen: Start over, the programme on air from the channel's archive (catch-up). */
     onStartOver: ((program: EpgProgram, channel: MediaItem) -> Unit)? = null,
+    /**
+     * Live TV full screen: Go back 30 minutes, the channel's archive from 30 minutes ago, for a
+     * channel with an archive whose guide has no programme on air.
+     */
+    onGoBack: ((channel: MediaItem) -> Unit)? = null,
     onBack: () -> Unit,
     /** Leaves for the Live TV tab's root — after a remote Stop of the Live TV dock. */
     onHome: () -> Unit = {},
@@ -770,6 +775,22 @@ fun MobileCategoryListScreen(
                                 start(program, target.copy(providerId = target.sourceOr(viewModel.sourceId)))
                             }
                             startOver
+                        }
+                },
+            // Go back 30 minutes: the same hand-off as Start over, on a channel with an archive whose
+            // guide has no programme on air to replay.
+            onGoBack =
+                onGoBack?.let { goBack ->
+                    dockSuccess
+                        ?.takeIf {
+                            CatchupAvailability.offersGoBack(it.archiveDays, it.currentEpgProgram, System.currentTimeMillis() / 1000)
+                        }?.let {
+                            val goBackNow: () -> Unit = {
+                                StreamingPlaybackService.getInstance()?.stop()
+                                handedOff = true
+                                goBack(target.copy(providerId = target.sourceOr(viewModel.sourceId)))
+                            }
+                            goBackNow
                         }
                 },
         )

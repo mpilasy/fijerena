@@ -96,6 +96,7 @@ import org.njarasoa.fijerena.core.ui.theme.CinemaSurface
 import org.njarasoa.fijerena.core.ui.theme.CinemaTheme
 import org.njarasoa.fijerena.core.ui.theme.WaitStyle
 import org.njarasoa.fijerena.ui.components.CinemaSlider
+import org.njarasoa.fijerena.ui.components.CinemaTooltip
 import org.njarasoa.fijerena.ui.components.MobileClockText
 import org.njarasoa.fijerena.ui.components.buttons.CinemaIconButton
 import org.njarasoa.fijerena.ui.components.buttons.IconAction
@@ -134,6 +135,9 @@ fun MobileControlsOverlay(
     onWatchLive: (() -> Unit)? = null,
     // Live TV: Start over, the programme on air from its start (catch-up). Null leaves it out.
     onStartOver: (() -> Unit)? = null,
+    // Live TV: Go back 30 minutes, from the channel's archive when the guide has no programme on
+    // air (catch-up). Null leaves it out. Never offered with [onStartOver].
+    onGoBack: (() -> Unit)? = null,
     // Send this item to a TV of the sync group. Null leaves it out (catch-up, or no TV).
     onSendToTv: (() -> Unit)? = null,
     // The bottom panel's height in px, for the player to lift the subtitles above it.
@@ -585,6 +589,17 @@ fun MobileControlsOverlay(
                                     )
                                 },
                             )
+                        }
+
+                        // Go back 30 minutes: in Start over's place, when the guide has no programme on air.
+                        if (onGoBack != null) {
+                            val goBackLabel = stringResource(R.string.player_osd_go_back_30)
+                            CinemaTooltip(label = goBackLabel) {
+                                CinemaIconButton(
+                                    onClick = onGoBack,
+                                    icon = { CinemaIcon(CinemaIcons.Replay30, goBackLabel, tone = TextTone.Primary) },
+                                )
+                            }
                         }
 
                         if (onSendToTv != null) {

@@ -73,6 +73,7 @@ import androidx.compose.material.icons.outlined.RadioButtonChecked
 import androidx.compose.material.icons.outlined.RadioButtonUnchecked
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.Replay
+import androidx.compose.material.icons.outlined.Replay30
 import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Sell
@@ -137,6 +138,7 @@ import androidx.compose.material.icons.rounded.RadioButtonChecked
 import androidx.compose.material.icons.rounded.RadioButtonUnchecked
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Replay
+import androidx.compose.material.icons.rounded.Replay30
 import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Sell
@@ -201,6 +203,7 @@ import androidx.compose.material.icons.sharp.RadioButtonChecked
 import androidx.compose.material.icons.sharp.RadioButtonUnchecked
 import androidx.compose.material.icons.sharp.Refresh
 import androidx.compose.material.icons.sharp.Replay
+import androidx.compose.material.icons.sharp.Replay30
 import androidx.compose.material.icons.sharp.Schedule
 import androidx.compose.material.icons.sharp.Search
 import androidx.compose.material.icons.sharp.Sell
@@ -560,6 +563,11 @@ object CinemaIcons {
     val Replay: ImageVector
         @Composable @ReadOnlyComposable
         get() = pick(Icons.Rounded.Replay, Icons.Outlined.Replay, Icons.Sharp.Replay)
+
+    /** A replay arrow with "30" in it: go back 30 minutes in a live channel's archive. */
+    val Replay30: ImageVector
+        @Composable @ReadOnlyComposable
+        get() = pick(Icons.Rounded.Replay30, Icons.Outlined.Replay30, Icons.Sharp.Replay30)
 
     val SkipNext: ImageVector
         @Composable @ReadOnlyComposable

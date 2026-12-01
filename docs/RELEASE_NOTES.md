@@ -3,6 +3,7 @@
 ## Unreleased
 
 - **One buffer line in Stats for Nerds:** "Buffer" and "Buffered" are now one line, such as "41s (to 1:00)": the seconds of video downloaded ahead, then the point they reach. TV and phone.
+- **Go back 30 minutes:** on a live channel that keeps an archive but has no programme in the guide, the player controls now show "Go back 30 minutes" where "Start over" usually is. It plays the channel from 30 minutes ago, and "Watch live" takes you back to the channel. TV and phone.
 
 ## Version: 0.9.20261201020712
 

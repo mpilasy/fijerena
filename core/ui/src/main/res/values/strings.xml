@@ -68,6 +68,8 @@
     <string name="player_catchup">CATCH-UP</string>
     <string name="player_osd_watch_live">Watch live</string>
     <string name="player_osd_start_over">Start over</string>
+    <string name="player_osd_go_back_30">Go back 30 minutes</string>
+    <string name="catchup_last_30_minutes">Last 30 minutes</string>
     <string name="player_error">Playback error</string>
     <string name="player_retry">Retry</string>
     <string name="player_back">Back</string>

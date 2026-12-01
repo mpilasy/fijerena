@@ -99,6 +99,8 @@ fun TvCategoryGridScreen(
     onEpgClick: (categoryId: String, categoryName: String, focusChannelId: String?, providerId: Long) -> Unit = { _, _, _, _ -> },
     /** Live TV: the full-screen OSD's Start over, the programme on air from the channel's archive. */
     onStartOver: ((program: EpgProgram, channel: MediaItem) -> Unit)? = null,
+    /** Live TV: the full-screen OSD's Go back 30 minutes, from the channel's archive. */
+    onGoBack: ((channel: MediaItem) -> Unit)? = null,
     onBack: () -> Unit = {},
     /** Leaves for Home — after a remote Stop of the Live TV preview (see LiveTvSplitLayout). */
     onHome: () -> Unit = {},
@@ -182,6 +184,10 @@ fun TvCategoryGridScreen(
             onStartOver?.let { startOver ->
                 { program, channel -> startOver(program, channel.copy(providerId = channel.sourceOr(viewModel.sourceId))) }
             },
+        onGoBack =
+            onGoBack?.let { goBack ->
+                { channel -> goBack(channel.copy(providerId = channel.sourceOr(viewModel.sourceId))) }
+            },
         onBack = onBack,
         onHome = onHome,
         contentType = contentType,
@@ -208,6 +214,7 @@ private fun CategoryGridContent(
     onStreamSelected: (streamId: String, streamName: String, categoryId: String, target: BrowseTarget, providerId: Long) -> Unit,
     onEpgClick: (categoryId: String, categoryName: String, focusChannelId: String?, providerId: Long) -> Unit,
     onStartOver: ((program: EpgProgram, channel: MediaItem) -> Unit)?,
+    onGoBack: ((channel: MediaItem) -> Unit)?,
     onBack: () -> Unit,
     onHome: () -> Unit,
     contentType: String,
@@ -396,6 +403,7 @@ private fun CategoryGridContent(
                                                 (supportsNativeEpg || epgIndexState is EpgIndexState.Indexed)
                                         },
                                     onStartOver = onStartOver,
+                                    onGoBack = onGoBack,
                                     favoritesOnly = child,
                                 )
                             }

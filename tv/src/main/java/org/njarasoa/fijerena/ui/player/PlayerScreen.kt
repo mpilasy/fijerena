@@ -141,6 +141,8 @@ fun PlayerScreen(
     onWatchLive: (() -> Unit)? = null,
     // Live TV: the OSD's Start over, the programme on air from its start. Null leaves it out.
     onStartOver: (() -> Unit)? = null,
+    // Live TV: the OSD's Go back 30 minutes (catch-up). Null leaves the button out.
+    onGoBack: (() -> Unit)? = null,
 ) {
     // Full screen: the controls have their own clock, so the screens' clock goes.
     HideTvClock()
@@ -584,6 +586,7 @@ fun PlayerScreen(
                     onShowGuide = onShowGuide,
                     onWatchLive = onWatchLive,
                     onStartOver = onStartOver,
+                    onGoBack = onGoBack,
                     onShowAudioTrackSelector = { state.showAudioTrackSelector = true },
                     onShowSubtitleSelector = { state.showSubtitleSelector = true },
                     onShowQualitySelector = { state.showQualitySelector = true },

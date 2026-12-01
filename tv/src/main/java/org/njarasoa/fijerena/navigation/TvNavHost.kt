@@ -60,6 +60,7 @@ import org.njarasoa.fijerena.core.player.domain.MediaItem
 import org.njarasoa.fijerena.core.player.domain.sourceOr
 import org.njarasoa.fijerena.core.ui.R
 import org.njarasoa.fijerena.core.ui.catchup.catchupRoute
+import org.njarasoa.fijerena.core.ui.catchup.goBackRoute
 import org.njarasoa.fijerena.core.ui.catchup.guideChannelRoute
 import org.njarasoa.fijerena.core.ui.components.AppLoadingScreen
 import org.njarasoa.fijerena.core.ui.components.PanelFill
@@ -377,6 +378,7 @@ fun TvNavHost(
         // initialStreamId's source when it isn't the list's (0 = the list's).
         initialStreamSource: Long = 0L,
     ) {
+        val lastMinutesTitle = stringResource(R.string.catchup_last_30_minutes)
         TvCategoryGridScreen(
             contentType = contentType,
             initialCategoryId = initialCategoryId,
@@ -477,6 +479,17 @@ fun TvNavHost(
             // channel's own source. Back returns to the Live TV preview.
             onStartOver = { program, channel ->
                 navController.navigateOnce(catchupRoute(program, channel, channel.providerId.takeIf { it != 0L } ?: providerId))
+            },
+            // Go back 30 minutes (catch-up): the channel's archive from 30 minutes ago, full screen,
+            // for a channel whose guide has no programme on air. Back returns to the Live TV preview.
+            onGoBack = { channel ->
+                val route =
+                    goBackRoute(
+                        channel,
+                        channel.providerId.takeIf { it != 0L } ?: providerId,
+                        lastMinutesTitle,
+                    )
+                navController.navigateOnce(route)
             },
             onBack = {
                 // A single pop lands on what pushed this entry: Home under a section's browse, or the search/EPG

@@ -68,6 +68,8 @@
     <string name="player_catchup">REPLAY</string>
     <string name="player_osd_watch_live">Regarder en direct</string>
     <string name="player_osd_start_over">Recommencer au début</string>
+    <string name="player_osd_go_back_30">Revenir 30 minutes en arrière</string>
+    <string name="catchup_last_30_minutes">Les 30 dernières minutes</string>
     <string name="player_error">Erreur de lecture</string>
     <string name="player_retry">Réessayer</string>
     <string name="player_back">Retour</string>

@@ -30,6 +30,9 @@ object CatchupAvailability {
     private const val LEAD_IN_SEC = 2 * SECONDS_PER_MINUTE
     private const val LEAD_OUT_SEC = 5 * SECONDS_PER_MINUTE
 
+    /** How far "Go back 30 minutes" goes back. */
+    const val GO_BACK_MINUTES = 30
+
     /**
      * Whether [program] can be played from the archive of a channel that keeps [archiveDays] days
      * (0 for none) at [nowEpochSec]: one that has ended and is still in the archive, or the one on
@@ -67,6 +70,36 @@ object CatchupAvailability {
             startEpochSec = start,
             durationSec = minutes * SECONDS_PER_MINUTE,
             programOffsetSec = program.startTime - start,
+        )
+    }
+
+    /**
+     * Whether a live channel that keeps [archiveDays] days offers "Go back 30 minutes" at
+     * [nowEpochSec]: it has an archive, and the guide gives no programme on air that it can
+     * replay ([onAir], null when the guide has none). When start over is offered, this is not.
+     */
+    fun offersGoBack(
+        archiveDays: Int,
+        onAir: EpgProgram?,
+        nowEpochSec: Long,
+    ): Boolean = archiveDays > 0 && (onAir == null || !isPlayable(archiveDays, onAir, nowEpochSec))
+
+    /**
+     * The archive window of the last [minutes] minutes before [nowEpochSec], for a channel with no
+     * programme in the guide: from that time (on a whole minute) to now, with the lead-out. It
+     * plays from its start, so it has no offset.
+     */
+    fun lastMinutes(
+        nowEpochSec: Long,
+        minutes: Int = GO_BACK_MINUTES,
+    ): CatchupWindow {
+        val start = (nowEpochSec - minutes * SECONDS_PER_MINUTE).floorToMinute()
+        val end = nowEpochSec + LEAD_OUT_SEC
+        val wholeMinutes = (end - start + SECONDS_PER_MINUTE - 1) / SECONDS_PER_MINUTE
+        return CatchupWindow(
+            startEpochSec = start,
+            durationSec = wholeMinutes * SECONDS_PER_MINUTE,
+            programOffsetSec = 0L,
         )
     }
 

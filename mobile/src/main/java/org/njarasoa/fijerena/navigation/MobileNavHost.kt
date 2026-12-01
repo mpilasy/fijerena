@@ -75,6 +75,7 @@ import org.njarasoa.fijerena.core.player.domain.SeriesId
 import org.njarasoa.fijerena.core.player.domain.sourceOr
 import org.njarasoa.fijerena.core.ui.R
 import org.njarasoa.fijerena.core.ui.catchup.catchupRoute
+import org.njarasoa.fijerena.core.ui.catchup.goBackRoute
 import org.njarasoa.fijerena.core.ui.catchup.guideChannelRoute
 import org.njarasoa.fijerena.core.ui.components.AppLoadingScreen
 import org.njarasoa.fijerena.core.ui.components.PanelFill
@@ -1533,6 +1534,7 @@ private fun CategoryListDestination(
     onDockChanged: (stopDock: (() -> Unit)?, coversScreen: Boolean) -> Unit = { _, _ -> },
     libraryLoading: Boolean = false,
 ) {
+    val lastMinutesTitle = stringResource(R.string.catchup_last_30_minutes)
     MobileCategoryListScreen(
         contentType = route.contentType,
         initialCategoryId = route.initialCategoryId,
@@ -1556,6 +1558,17 @@ private fun CategoryListDestination(
         // Start over (catch-up): the programme on air from its start, full screen, on the channel's source.
         onStartOver = { program, channel ->
             navController.navigateOnce(catchupRoute(program, channel, channel.providerId.takeIf { it != 0L } ?: route.providerId))
+        },
+        // Go back 30 minutes (catch-up): the channel's archive from 30 minutes ago, full screen, for a
+        // channel whose guide has no programme on air.
+        onGoBack = { channel ->
+            val playerRoute =
+                goBackRoute(
+                    channel,
+                    channel.providerId.takeIf { it != 0L } ?: route.providerId,
+                    lastMinutesTitle,
+                )
+            navController.navigateOnce(playerRoute)
         },
         onBack = {
             navController.navigateUp()

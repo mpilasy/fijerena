@@ -72,4 +72,34 @@ class CatchupAvailabilityTest {
         assertEquals(150L, window.programOffsetSec)
         assertEquals(37 * 60L, window.durationSec) // 15:13 to 15:50
     }
+
+    @Test
+    fun `the last 30 minutes start on a whole minute and end five minutes after now`() {
+        // now is 4 s past a whole minute: the start goes back to the minute, 30 min 4 s before now.
+        val window = CatchupAvailability.lastMinutes(now)
+        assertEquals(1_791_650_700L, window.startEpochSec)
+        assertEquals(0L, window.programOffsetSec)
+        // 30 min 4 s back to now, then the 5 min lead-out, up to a whole minute: 36 min.
+        assertEquals(36 * 60L, window.durationSec)
+        assertTrue(window.startEpochSec + window.durationSec >= now + 5 * 60)
+    }
+
+    @Test
+    fun `the last 30 minutes on a whole minute take 35 minutes`() {
+        val onMinute = 1_791_652_500L
+        val window = CatchupAvailability.lastMinutes(onMinute)
+        assertEquals(onMinute - 30 * 60, window.startEpochSec)
+        assertEquals(35 * 60L, window.durationSec)
+    }
+
+    @Test
+    fun `go back is offered only on a channel with an archive and no programme on air to replay`() {
+        val onAir = program(now - 20 * 60, now + 40 * 60)
+        assertTrue(CatchupAvailability.offersGoBack(3, null, now))
+        assertFalse(CatchupAvailability.offersGoBack(0, null, now))
+        // Start over is offered instead.
+        assertFalse(CatchupAvailability.offersGoBack(3, onAir, now))
+        // A guide entry with no times cannot be replayed.
+        assertTrue(CatchupAvailability.offersGoBack(3, program(0, 0), now))
+    }
 }

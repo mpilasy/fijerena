@@ -149,6 +149,12 @@ internal fun LiveTvSplitLayout(
      */
     onStartOver: ((program: EpgProgram, channel: MediaItem) -> Unit)? = null,
     /**
+     * The full-screen OSD's Go back 30 minutes: the channel's archive from 30 minutes ago, for a
+     * channel with an archive whose guide has no programme on air (start over is not offered).
+     * Null leaves the button out.
+     */
+    onGoBack: ((channel: MediaItem) -> Unit)? = null,
+    /**
      * A child profile's (the kids' Home plan, Phase 2): the Favourites list only, no Recent or
      * category tab, no row menu.
      */
@@ -662,6 +668,22 @@ internal fun LiveTvSplitLayout(
                                     start(program, target)
                                 }
                                 startOver
+                            }
+                    },
+                // Go back 30 minutes: the same hand-off as Start over, on a channel with an archive
+                // whose guide has no programme on air to replay.
+                onGoBack =
+                    onGoBack?.let { goBack ->
+                        success
+                            ?.takeIf {
+                                CatchupAvailability.offersGoBack(it.archiveDays, it.currentEpgProgram, System.currentTimeMillis() / 1000)
+                            }?.let {
+                                val goBackNow: () -> Unit = {
+                                    StreamingPlaybackService.getInstance()?.stop()
+                                    handedOff = true
+                                    goBack(target)
+                                }
+                                goBackNow
                             }
                     },
                 // The same panel as the split's, over the video (LT3): same tabs, rows and row

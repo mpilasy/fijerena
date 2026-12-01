@@ -145,6 +145,9 @@ fun TvPlayerControlsOverlay(
     onWatchLive: (() -> Unit)? = null,
     // Live TV: Start over, the programme on air from its start (catch-up). Null leaves it out.
     onStartOver: (() -> Unit)? = null,
+    // Live TV: Go back 30 minutes, from the channel's archive when the guide has no programme on
+    // air (catch-up). Null leaves it out. Never offered with [onStartOver].
+    onGoBack: (() -> Unit)? = null,
     onShowAudioTrackSelector: () -> Unit,
     onShowSubtitleSelector: () -> Unit,
     onShowQualitySelector: () -> Unit,
@@ -711,6 +714,15 @@ fun TvPlayerControlsOverlay(
                                 icon = CinemaIcons.Replay,
                                 label = stringResource(R.string.player_osd_start_over),
                                 onClick = onStartOver,
+                            )
+                        }
+
+                        // Go back 30 minutes: in Start over's place, when the guide has no programme on air.
+                        if (onGoBack != null) {
+                            OsdButton(
+                                icon = CinemaIcons.Replay30,
+                                label = stringResource(R.string.player_osd_go_back_30),
+                                onClick = onGoBack,
                             )
                         }
 
