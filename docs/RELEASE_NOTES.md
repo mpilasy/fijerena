@@ -1,6 +1,6 @@
 # Release Notes
 
-## Unreleased
+## Version: 0.9.20261201052148
 
 - **No more stuck Settings after joining live sync:** on a new install, joining a sync group (or restoring a backup) from Settings left the app on Settings with Back doing nothing, until a force stop. Now the app leaves Settings as soon as the household's sources arrive and asks who is watching when there is more than one profile. TV and phone.
 
