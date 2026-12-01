@@ -28,7 +28,7 @@ A check on 2026-11-30 found the split clean except for two leaks, both in `core:
 |---|---|---|
 | 1 | Move `PlaybackViewModel` to `core:ui` | Planned |
 | 2 | Drop Compose from `core:player`; keep the 6 classes stable with a stability configuration file | Optional, not planned |
-| 3 | Every database on the bundled SQLite (3.49), not only the guide | Done (HASH); walk to do |
+| 3 | Every database on the bundled SQLite (3.49), not only the guide | Done (745179f8e); walk to do |
 
 ### Phase 1: move `PlaybackViewModel` (about 30 minutes)
 
