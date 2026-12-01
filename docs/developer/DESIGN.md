@@ -57,6 +57,8 @@ core:player, core:navigation  → no project dependencies
 
 ViewModels start their repositories asynchronously (no `runBlocking` during composition).
 
+**Live sync records.** Besides the data tables, live sync carries shared settings per device: `device_name:<deviceId>`, `device_build:<deviceId>` (sent at sync start, only when changed; the build type comes from the manifest's `fijerena.buildType`) and `device_report:<deviceId>` (a `DeviceReport`, masked by `Redact.report`, at most 12,000 characters, oldest entries dropped first; a receiver drops a value over 16,000; sent on return to the foreground when changed or 24 h old). Volatile, end-to-end encrypted requests with a one-use id: `pin_request` / `pin_answer` (`PinRequests`, `PinOnPhone`) and `play_request` / `play_answer` (`PlayRequests`); request age uses `ServerClock`, not the device clock. Send to TV shows only for TVs that list the feature in `DeviceBuild.features`. A build that keeps a record kind the last full pull did not know (`SyncKind.KEPT`) does one full pull at its first sync, because older builds skip unknown kinds. Now playing is refreshed on the sender every 10 s and re-sent every 60 s. A pull downloads the next page while it applies the current one, applies pages in order and saves its place after each; a pass over 10 s goes into the diagnostics log. While the socket is down in the foreground, a pass runs every minute instead of waiting for the 5-minute reconnect delay.
+
 ---
 
 ## Multi-Provider Architecture
@@ -95,6 +97,12 @@ IDs are `String` throughout (Jellyfin UUIDs, SMB paths, file URIs).
 | `remote/RemoteM3uMediaProvider.kt`, `BaseM3uMediaProvider.kt` | Remote M3U (fetched, parsed, cached) |
 | `tmdb/` | TMDB synopses, logos, backdrops, title matching |
 
+**Xtream catch-up.** A channel's archive comes from `tv_archive` (1–7 days); rows get their badge from `MediaRepository.getCatchupDaysForRows` through `CatchupBadge` (`core:ui`). The app sends the start time in the panel's own clock, which it measures at each login. Some panels stamp their own guide in local time as UTC; `PanelGuideTimes` finds this by a comparison with the panel's `xmltv.php` in the index, and then reads the guide in the panel's zone. When the path form fails, the app tries the query form `…/streaming/timeshift.php?username=…&stream=…&start=…&duration=…` one time, then shows the "not available to replay" message. "Go back 30 minutes" starts on a whole minute (`CatchupAvailability.lastMinutes`).
+
+**Catalogue sync failures.** A failed Xtream download deletes nothing. A failure counts as a network failure when one of its causes is a network error (a list read cut short by a timeout shows as a JSON error), and so does a 408, 429 or 5xx answer (Cloudflare's 521: the panel behind it is down). After a server answer the next try waits for its `Retry-After`, else 2 minutes, at most 5. A refused login does not retry. **Cut-off lists** (`ProviderSyncRunner`): when the full list of channels, films or shows stops after some items (dropped connection, read timeout, JSON cut in the middle), the sync keeps the items read and reads the list again per category (`&category_id=`), one request at a time. When every category is complete, it deletes missing items only in the categories read (an item with no category stays). When a category fails, nothing is deleted and the sync fails. A panel that ignores `category_id` sends the full list for the first category: a complete list with items of other categories and at least as many items as the cut-off list counts as the full list, so the full list is not downloaded once per category. A refused login, an HTTP error or a cut before the first item is not a cut-off list.
+
+**TMDB calls and charts.** Every TMDB call goes through `TmdbRateLimiter`: at most 20 calls a second and 4 at once; on HTTP 429 it waits for `Retry-After` (2 s when missing, 10 s at most) and tries once more. Charts read 20 titles a page, in English, and stop when 20 titles match the profile's Xtream sources, at the last page or after page 25; each page stays a day in the app's cache. Popular needs 500 votes (films) or 200 (shows); Top Rated 5,000 (films) or 2,000 (shows). Kids' Popular needs 200 votes (films) or 50 (shows). Related titles are looked up in English because they are matched against the source's catalogue.
+
 ### Storage
 
 | Store | Contents | Classes |
@@ -108,6 +116,10 @@ IDs are `String` throughout (Jellyfin UUIDs, SMB paths, file URIs).
 | `app_settings` SharedPreferences | Device, per-profile and synced settings | `AppSettings` |
 
 The database versions, every table and the migrations are in [DATABASE_SCHEMA.md](DATABASE_SCHEMA.md). Watch position, completion and favourites are durable Room rows that are never truncated; see [DATABASE_SCHEMA.md](DATABASE_SCHEMA.md) §3; the SharedPreferences stores are §4–§6.
+
+**Episode lists and TMDB people.** An Xtream show's episode list stays on the device until the series' `last_modified` in the catalogue changes (panels change it when they add episodes), the user refreshes the show, or 30 days pass. A refetch keeps the stored TMDB synopses, and the app asks TMDB only for seasons with no synopsis. TMDB people and their credits (`TmdbPeople`) are cached in `cacheDir/tmdb_people/` for one week; Refresh Charts clears them. A show's Cast tab puts an actor in Show Cast when TMDB's season credits (read with the show's details, up to 20 seasons for each request) list them in a season's main cast; without season credits, it uses the series regulars (`credits`) or a share of at least a quarter of the top actor's episodes (and 3 or more).
+
+**Free space before a write** (`StorageSpace.shortfall`, `SpaceNeed`, with a 50 MB margin): the guide needs are in [EPG_INDEX_STORAGE.md](EPG_INDEX_STORAGE.md); a catalogue sync needs 25 % of the catalogue database (at least 100 MB) and a Remote M3U download 2 × its size; a guide download its size, else the last download's, else 50 MB. A full disk (ENOSPC or `SQLITE_FULL`, `isDiskFull`) never retries: no in-run retries and no `Result.retry()` in the guide workers. A failed catalogue compact never fails the sync.
 
 ---
 
@@ -343,6 +355,8 @@ Both apps share these. Several have a `…ViewModelFactory` for manual injection
 | `SafeModeViewModel` | Safe mode's Clear caches |
 | `PlaybackViewModel` | Playback control over `StreamingPlaybackService` |
 
+**Profile rules and PIN.** `ProfilesViewModel` enforces the profile rules through `ProfileRules` (child, grown-up, admin; Nerd); `SettingsViewModel` also checks the device-wide settings. Do not rely on hidden controls alone. `PinSession` holds the unlocked state in memory only; it locks after an hour or more in the background and when the profile in use changes. Screens with `isPinGuarded` ask the PIN when reached by another route. `ProfilePins` stores a salted hash. The child lock is off in code (`SwitchLock.ON = false`); `ProfileRepository.needsAdminPinToSwitch` applies when it is on. A profile switch is fast because only category rows carry the exclusion flag; streams and series follow their category at query time. Recent, Favourites, Recent Categories and Continue watching merge across the profile's sources in `MergedLists` (core:ui); source short names come from `SourceShortNames` and are stored by `ProviderRepository.setShortName`.
+
 ---
 
 ## Screen Inventory
@@ -437,3 +451,5 @@ Building, installing and device discovery: [RUN_GUIDE.md](RUN_GUIDE.md).
 - **Encryption:** `androidx.security:security-crypto` (EncryptedSharedPreferences)
 - **Background:** WorkManager (guide refresh, FTS rebuild, catalogue sync)
 - **Lint:** ktlint (`./gradlew ktlintCheck`)
+
+**Open-source licences:** the AboutLibraries Gradle plugin builds the list at build time from the real dependencies, offline (`offlineMode`); the fonts and every licence text are in `config/aboutlibraries/`. `config/aboutlibraries/libraries/` adds what the plugin cannot see (FFmpeg in Jellyfin's decoder, OkHttp's Public Suffix List) and licence corrections tagged `licence-override` (an MIT or BSD library with its own copyright line; CameraX with libyuv's BSD licence). A correction replaces the generic licence it duplicates; one for a library the app does not ship (no version) is left out.

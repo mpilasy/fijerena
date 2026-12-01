@@ -447,6 +447,8 @@ adb -s <device-id> shell run-as <pkg> cat files/crashlog/crashes.log
 The log is capped at 256 KB (oldest half dropped). "Clear log" clears only the app's own entries;
 Android's exit history stays.
 
+Mobile's Share writes the log to `cache/shared/` (only the last file stays) and passes it through the app's FileProvider: a large log as the share's text went over Android's 1 MB binder limit and closed the app. A failed server call keeps 40 lines of stack trace, not shown but part of a copy and of Share; `TraceCauses` (core/player) makes the one-line root cause and the cause chain.
+
 ### Crash-Loop Safe Mode
 
 Each process start appends a timestamp to `files/safemode/launches` (a plain file, not
