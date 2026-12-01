@@ -17,6 +17,32 @@ object AccountBusy {
 
     /** Longer than the ~5 minutes a provider can keep a stopped stream counted. */
     const val MAX_WAIT_MS = 6 * 60_000L
+
+    /** Which text the refusal message uses. */
+    enum class Message {
+        /** A source with one login: the account streams on another device. */
+        ACCOUNT,
+
+        /** The panel answered that the other logins are full: all logins stream elsewhere. */
+        ALL_LOGINS,
+
+        /**
+         * The panel gave no status for the other logins, or no other login was asked: the
+         * provider refused the stream, which it can do after the internet address changes.
+         */
+        REFUSED,
+    }
+
+    /** The message for a refusal on a source with [logins] logins; [othersFull] from [AlternateLogin.Answer]. */
+    fun message(
+        logins: Int,
+        othersFull: Boolean,
+    ): Message =
+        when {
+            logins <= 1 -> Message.ACCOUNT
+            othersFull -> Message.ALL_LOGINS
+            else -> Message.REFUSED
+        }
 }
 
 /**

@@ -1,5 +1,9 @@
 # Release Notes
 
+## Unreleased
+
+- **Refused streams with shared logins:** when the provider refuses a stream and gives no status for the other logins, the app tries another login, and the message no longer says that all logins are in use on other devices. TV and phone.
+
 ## Version: 0.9.20261201213600
 
 - **Search in Settings goes to the setting:** when you select a result, Settings opens its page at that setting, not at the top. On TV the setting has focus; on the phone the page scrolls to it. TV and phone.

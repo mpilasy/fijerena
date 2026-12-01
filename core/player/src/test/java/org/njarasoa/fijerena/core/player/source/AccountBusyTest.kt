@@ -63,6 +63,14 @@ class AccountBusyTest {
     }
 
     @Test
+    fun `the all logins message only when the panel answered that the others are full`() {
+        assertEquals(AccountBusy.Message.ALL_LOGINS, AccountBusy.message(logins = 2, othersFull = true))
+        assertEquals(AccountBusy.Message.REFUSED, AccountBusy.message(logins = 2, othersFull = false))
+        assertEquals(AccountBusy.Message.ACCOUNT, AccountBusy.message(logins = 1, othersFull = false))
+        assertEquals(AccountBusy.Message.ACCOUNT, AccountBusy.message(logins = 1, othersFull = true))
+    }
+
+    @Test
     fun `another login's URL is played at once`() {
         assertEquals(
             LoginSwitch.Decision.Switch(OTHER),

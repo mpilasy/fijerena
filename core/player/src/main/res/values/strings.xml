@@ -25,6 +25,9 @@
     <!-- Only shown for 2 logins or more, so never singular. -->
     <string name="player_error_account_busy_all_logins_waiting_format" tools:ignore="PluralsCandidate">All %1$d logins of this source are already streaming on other devices (HTTP %2$d). After a stream stops, the provider can keep it counted for a few minutes. Trying again every 20 seconds — playback starts by itself.</string>
     <string name="player_error_account_busy_all_logins_gave_up_format" tools:ignore="PluralsCandidate">All %1$d logins of this source are still streaming on other devices (HTTP %2$d). Stop playback on one of them, wait a few minutes, then press Retry.</string>
+    <!-- With several logins, when the panel gave no status for the other logins. -->
+    <string name="player_error_account_busy_refused_waiting_format">The provider refused this stream (HTTP %1$d). Providers can do this for a few minutes after your internet address changes, for example with a VPN or mobile data. Trying again every 20 seconds — playback starts by itself.</string>
+    <string name="player_error_account_busy_refused_gave_up_format">The provider still refuses this stream (HTTP %1$d). Providers can do this for a few minutes after your internet address changes, for example with a VPN or mobile data. Wait a few minutes, then press Retry.</string>
     <string name="player_error_http_server_unavailable_format">HTTP %1$d — Server unavailable. Try again shortly.</string>
     <string name="player_error_http_server_error_format">HTTP %1$d — Server error. Try again later.</string>
     <string name="player_error_server_down_retrying_format">The provider\'s server isn\'t responding (HTTP %1$d). Trying again — playback starts by itself.</string>

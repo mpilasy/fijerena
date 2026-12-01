@@ -9,11 +9,22 @@ package org.njarasoa.fijerena.core.player.source
  */
 interface AlternateLogin {
     /**
-     * The same stream as [refusedUri] on another free login of its source, or null when there is
-     * none (no extra logins, all busy, not an Xtream URL). Marks [refusedUri]'s login busy on this
-     * device, so it isn't offered again for a while.
+     * The answer to a refusal: [url] is the same stream on another login, or null when there is
+     * none. [othersFull] is true only when the panel answered that the other logins are full; false
+     * when their status checks failed or no other login was asked.
      */
-    suspend fun next(refusedUri: String): String?
+    data class Answer(
+        val url: String?,
+        val othersFull: Boolean,
+    )
+
+    /**
+     * The same stream as [refusedUri] on another login of its source: a free one, else one whose
+     * status the panel didn't give. No URL when there is none (no extra logins, all busy, not an
+     * Xtream URL). Marks [refusedUri]'s login busy on this device, so it isn't offered again for a
+     * while.
+     */
+    suspend fun next(refusedUri: String): Answer
 
     /** How many logins [uri]'s source has: 1 when it has no extra ones or isn't known. */
     fun loginCount(uri: String): Int

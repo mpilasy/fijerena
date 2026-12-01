@@ -26,8 +26,9 @@ import java.util.concurrent.ConcurrentHashMap
  * main login costs nothing: no panel request, the URL as built. With extra logins, every login's
  * `player_api.php` is asked in parallel (3 s each) and the first free one is taken, preferring the
  * one this device is playing on now (a channel change replaces its own stream) and then the one it
- * used last. Nothing free or nothing answers: the main login. Process-wide state, like the
- * player's. See the shared logins plan.
+ * used last. Nothing free: a login the panel didn't answer for and not refused lately ([guess]),
+ * because some providers hide the status after the internet address changes. Else the main login.
+ * Process-wide state, like the player's. See the shared logins plan.
  */
 object XtreamLoginPicker : AlternateLogin {
     private const val CHECK_TIMEOUT_MS = 3_000L
@@ -52,6 +53,15 @@ object XtreamLoginPicker : AlternateLogin {
     data class Candidate(
         val login: ProviderRepository.Login,
         val status: XtreamLoginCheck.Status?,
+    )
+
+    /**
+     * What to do after a refusal: the [login] to try (null: wait), and [othersFull], true only
+     * when the panel answered that every other login asked is active and full.
+     */
+    data class Refusal(
+        val login: ProviderRepository.Login?,
+        val othersFull: Boolean,
     )
 
     private data class Pick(
@@ -118,6 +128,38 @@ object XtreamLoginPicker : AlternateLogin {
             }?.login
     }
 
+    /**
+     * The first login among [candidates] that the panel didn't answer for (no answer in time, an
+     * error such as a 404 page) and that wasn't refused lately ([busy]): [lastUsed] first, then list
+     * order. A guess beats a wait. Null when there is none.
+     */
+    fun guess(
+        candidates: List<Candidate>,
+        lastUsed: String?,
+        busy: Set<String> = emptySet(),
+    ): ProviderRepository.Login? =
+        candidates
+            .filter { it.status == null && it.login.username !in busy }
+            .sortedBy { it.login.username != lastUsed }
+            .firstOrNull()
+            ?.login
+
+    /**
+     * The login to try after the panel refused [refused]: never [refused] and never one refused
+     * lately ([busy]); a free one first ([choose]), else one the panel didn't answer for ([guess]).
+     * A login the panel answered as not active or full is never taken.
+     */
+    fun afterRefusal(
+        candidates: List<Candidate>,
+        refused: String,
+        busy: Set<String> = emptySet(),
+    ): Refusal {
+        val others = candidates.filter { it.login.username != refused && it.login.username !in busy }
+        val login = choose(others, null, null) ?: guess(others, null)
+        val othersFull = login == null && others.isNotEmpty() && others.all { it.status?.active == true }
+        return Refusal(login, othersFull)
+    }
+
     /** [url] (built with the main login of source [providerId]) on the login this playback should use. */
     suspend fun forPlayback(
         providerId: Long,
@@ -132,32 +174,31 @@ object XtreamLoginPicker : AlternateLogin {
             } else {
                 // A channel change or replay while this device plays on one of the source's
                 // logins keeps it, unasked: it is this device's own stream, so nothing to check.
+                val busy = busyUsernames(entity.id)
                 playingLogin(entity.id, logins)
-                    ?: choose(
-                        statuses(entity, logins, skipBusy = false, useCache = true),
-                        null,
-                        lastUsed[entity.id],
-                        busyUsernames(entity.id),
-                    )
+                    ?: statuses(entity, logins, skipBusy = false, useCache = true).let { candidates ->
+                        choose(candidates, null, lastUsed[entity.id], busy) ?: guess(candidates, lastUsed[entity.id], busy)
+                    }
             }
         val login = chosen ?: logins?.main
         val result = if (entity != null && login != null) swap(entity, logins, url, login) else url
         return result
     }
 
-    override suspend fun next(refusedUri: String): String? {
+    override suspend fun next(refusedUri: String): AlternateLogin.Answer {
         val context = appContext
         val pick = picks[refusedUri]
         val refused = XtreamStreamUrl.username(refusedUri)
-        var result: String? = null
+        var result = AlternateLogin.Answer(null, othersFull = false)
         if (context != null && pick != null && refused != null && pick.count > 1) {
             busyUntil[pick.providerId to refused] = System.currentTimeMillis() + BUSY_MS
             val repository = ProviderRepository(context)
             val entity = repository.getProviderById(pick.providerId)
             val logins = entity?.let { withContext(Dispatchers.IO) { repository.getSourceLogins(it) } }
-            val chosen = if (entity != null && logins != null) choose(statuses(entity, logins), null, null) else null
-            if (entity != null && chosen != null && chosen.username != refused) {
-                result = swap(entity, logins, refusedUri, chosen)
+            if (entity != null && logins != null) {
+                val refusal = afterRefusal(statuses(entity, logins), refused, busyUsernames(entity.id))
+                val url = refusal.login?.let { swap(entity, logins, refusedUri, it) }
+                result = AlternateLogin.Answer(url, refusal.othersFull)
             }
         }
         return result

@@ -1203,7 +1203,7 @@ class StreamingPlaybackService : MediaSessionService() {
         val alternate = AlternateLogin.installed
         val scope = serviceScope
         if (alternate == null || scope == null) {
-            waitForAccount(metadata, httpStatus)
+            waitForAccount(metadata, httpStatus, othersFull = false)
             return
         }
         // Not over the busy message a wait already shows: only the first refusal's blank IDLE.
@@ -1211,26 +1211,26 @@ class StreamingPlaybackService : MediaSessionService() {
         val session = playSessionId.value
         val resumePosition = pendingResumePositionMs
         scope.launch {
-            val nextUrl =
+            val answer =
                 try {
                     withContext(Dispatchers.IO) { alternate.next(metadata.streamUrl) }
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {
                     Log.w(TAG, "Another login failed: ${Redact.text(e.toString())}")
-                    null
+                    AlternateLogin.Answer(null, othersFull = false)
                 }
             val current = _currentMetadata.value
             when (
                 val decision =
-                    LoginSwitch.decide(nextUrl, session, playSessionId.value, metadata.streamUrl, current.streamUrl, isReleased)
+                    LoginSwitch.decide(answer.url, session, playSessionId.value, metadata.streamUrl, current.streamUrl, isReleased)
             ) {
                 LoginSwitch.Decision.Drop -> {
                     Unit
                 }
 
                 LoginSwitch.Decision.Wait -> {
-                    waitForAccount(current, httpStatus)
+                    waitForAccount(current, httpStatus, answer.othersFull)
                 }
 
                 is LoginSwitch.Decision.Switch -> {
@@ -1248,19 +1248,32 @@ class StreamingPlaybackService : MediaSessionService() {
         }
     }
 
-    /** All logins busy: the message, and the refused stream tried again later (see [handleAccountBusy]). */
+    /**
+     * No other login to play on: the message, and the refused stream tried again later (see
+     * [handleAccountBusy]). [othersFull]: the panel answered that the other logins are full.
+     */
     private fun waitForAccount(
         metadata: PlayerMetadata,
         httpStatus: Int,
+        othersFull: Boolean,
     ) {
         val logins = AlternateLogin.installed?.loginCount(metadata.streamUrl) ?: 1
+        val message = AccountBusy.message(logins, othersFull)
         if (accountBusyWait.next(SystemClock.elapsedRealtime()) == AccountBusyWait.Decision.GiveUp) {
             _playbackState.value =
                 PlaybackState.Error(
-                    if (logins > 1) {
-                        getString(R.string.player_error_account_busy_all_logins_gave_up_format, logins, httpStatus)
-                    } else {
-                        getString(R.string.player_error_account_busy_gave_up_format, httpStatus)
+                    when (message) {
+                        AccountBusy.Message.ACCOUNT -> {
+                            getString(R.string.player_error_account_busy_gave_up_format, httpStatus)
+                        }
+
+                        AccountBusy.Message.ALL_LOGINS -> {
+                            getString(R.string.player_error_account_busy_all_logins_gave_up_format, logins, httpStatus)
+                        }
+
+                        AccountBusy.Message.REFUSED -> {
+                            getString(R.string.player_error_account_busy_refused_gave_up_format, httpStatus)
+                        }
                     },
                 )
             releaseWakeLock()
@@ -1268,10 +1281,18 @@ class StreamingPlaybackService : MediaSessionService() {
         }
         _playbackState.value =
             PlaybackState.Error(
-                if (logins > 1) {
-                    getString(R.string.player_error_account_busy_all_logins_waiting_format, logins, httpStatus)
-                } else {
-                    getString(R.string.player_error_account_busy_waiting_format, httpStatus)
+                when (message) {
+                    AccountBusy.Message.ACCOUNT -> {
+                        getString(R.string.player_error_account_busy_waiting_format, httpStatus)
+                    }
+
+                    AccountBusy.Message.ALL_LOGINS -> {
+                        getString(R.string.player_error_account_busy_all_logins_waiting_format, logins, httpStatus)
+                    }
+
+                    AccountBusy.Message.REFUSED -> {
+                        getString(R.string.player_error_account_busy_refused_waiting_format, httpStatus)
+                    }
                 },
             )
         val resumePosition = pendingResumePositionMs
