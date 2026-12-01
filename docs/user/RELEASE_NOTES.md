@@ -1,6 +1,6 @@
 # Release Notes
 
-## Unreleased
+## Version: 0.9.20261201213600
 
 - **Search in Settings goes to the setting:** when you select a result, Settings opens its page at that setting, not at the top. On TV the setting has focus; on the phone the page scrolls to it. TV and phone.
 - **Right from the side menu goes back to Sports:** after you follow your first team, Right from the side menu moves to the Sports page again. TV.
