@@ -35,7 +35,7 @@ class SettingsThisDeviceFocusTest : SettingsFocusTest() {
             down("Items in Recent / How many films, episodes or channels Recent shows / 25"),
             down("Add a Channel to Recent After / So a channel you only zap past isn't added / 10 s"),
             down("Reminder Time / How long before the start a reminder rings, on this device / 10 minutes before"),
-            down("Show Clock / The time at the top right of every screen"),
+            down("Show Clock / The time and date at the top right of every screen"),
             down("Night Audio / Quieter loud sounds, clearer speech"),
             down("$MATCH_FRAME_RATE / $MATCH_FRAME_RATE_DESC"),
             down("Show Key Input / The last 10 keys the app received"),
