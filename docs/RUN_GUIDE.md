@@ -8,16 +8,15 @@ Unified guide for building, installing, and deploying Fijerena across both **And
 
 - **JDK:** OpenJDK 21
 - **Android SDK:** Command-line tools or Android Studio
-- **API Targets:** `minSdk = 28` (Android 9+) for the phone app and the core modules, `minSdk = 30`
-  (Android 11+) for the TV app; `targetSdk = 35`, `compileSdk = 37`
-  - **Phone at 28 since 2026-12-01** (`docs/plans/20261201_minsdk-28-plan.md`), for phones such as
-    the Sony Xperia XZ1 Compact (Android 9) and XZ2 (Android 10). Code that calls an API newer than
-    28 needs a version check: lint finds it (`NewApi`). Lint does not check SQL, but every database
-    opens with the bundled SQLite 3.49 (`docs/DATABASE_SCHEMA.md` → Which SQLite), so the SQL is
-    the same on every Android version. Test the phone app on the `Phone_API28` emulator (Android 9)
-    when a change touches media codecs, diagnostics or system APIs.
-  - **TV stays at 30:** at 28 it would also install on Fire OS 7 devices and Android 9 boxes,
-    which nobody tests. Lint at 26 (measured 2026-11-30): 18 calls in 9 files.
+- **API Targets:** `minSdk = 28` (Android 9+), `targetSdk = 35`, `compileSdk = 37`
+  - **28 since 2026-12-01** (`docs/plans/20261201_minsdk-28-plan.md`): the phone app first, for
+    phones such as the Sony Xperia XZ1 Compact (Android 9) and XZ2 (Android 10), then the TV app.
+    At 28 the TV app also installs on Fire OS 7 devices and Android 9 and 10 boxes; nobody tests
+    those. Code that calls an API newer than 28 needs a version check: lint finds it (`NewApi`).
+    Lint does not check SQL, but every database opens with the bundled SQLite 3.49
+    (`docs/DATABASE_SCHEMA.md` → Which SQLite), so the SQL is the same on every Android version.
+    Test on the `Phone_API28` and `TV_API28` emulators (Android 9) when a change touches media
+    codecs, diagnostics or system APIs. Lint at 26 (measured 2026-11-30): 18 calls in 9 files.
 - **Gradle:** 9.8.2 via the `./gradlew` wrapper (AGP 9.4.1); sources compile to Java 21
 - **Host tools:** `adb`; `sqlite3` for the backup/restore scripts and `deploy-tv-ip.sh`; `python3` for the focus walks
 - **TMDB key (optional, entered in the app):** release builds carry no key. Debug builds seed it once from `TMDB_API_KEY` in `local.properties` on a device that has never had a key set or removed (not synced; a key entered or removed in Settings wins). Otherwise enter your own in the running app: Settings → Sources & Guide → Film and Show Details (TMDB) → paste the key (v3 API key or v4 read access token) → Test → Save. On an emulator, typing it is easiest over adb while the field is open for editing: `adb shell input text <key>`. With a sync group it reaches the group's other devices on its own. Without a key TMDB lookups are skipped. A git worktree has no `local.properties` of its own — copy or symlink the main checkout's (the SDK path).

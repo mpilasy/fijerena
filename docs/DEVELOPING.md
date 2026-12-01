@@ -96,8 +96,7 @@ CI runs on every push to `main` (and by hand); other branches run nothing until 
 | SMB Client | smbj (Hierynomus) | 0.15.0 |
 | Sync server | TypeScript on Cloudflare Workers / workerd | see `server/package.json` |
 
-`gradle/libs.versions.toml` is authoritative. Minimum SDK 28 (Android 9) for the phone app, 30 (Android 11) for the TV
-app; target SDK 35, compile SDK 37; release ABIs arm64-v8a and armeabi-v7a.
+`gradle/libs.versions.toml` is authoritative. Minimum SDK 28 (Android 9), target SDK 35, compile SDK 37; release ABIs arm64-v8a and armeabi-v7a.
 
 Architecture in one line: multi-module MVVM (ViewModel + StateFlow), provider types mapped to shared
 domain models, one `MediaRepository` per source, manual DI through `AppContainer`. See

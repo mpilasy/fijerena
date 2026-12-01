@@ -1,5 +1,9 @@
 # Release Notes
 
+## Unreleased
+
+- **The TV app runs on Android 9 and 10:** TV boxes on Android 9 or 10 and Amazon Fire TV devices on Fire OS 7 can now install it. These devices are not tested. TV and phone now both need Android 9 or later.
+
 ## Version: 0.9.20261201150042
 
 - **The phone app runs on Android 9 and 10:** phones such as the Sony Xperia XZ1 Compact and XZ2 can now install it on their own Android. On these versions, Diagnostics shows no list of why the app last closed, because Android 9 and 10 do not record it. The TV app still needs Android 11.

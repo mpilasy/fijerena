@@ -9,7 +9,7 @@
 Free and open source. No ads, no tracking, no account.
 
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](LICENSE)
-[![Android 9+ phone, 11+ TV](https://img.shields.io/badge/Android-9%2B%20phone%20%C2%B7%2011%2B%20TV-green.svg)](#will-it-run-on-my-device)
+[![Android 9+](https://img.shields.io/badge/Android-9+-green.svg)](#will-it-run-on-my-device)
 [![Latest release](https://img.shields.io/github/v/release/mpilasy/fijerena)](https://github.com/mpilasy/fijerena/releases/latest)
 
 </div>
@@ -96,18 +96,19 @@ Send to TV and backups.
 
 | | Minimum | Recommended |
 |---|---|---|
-| **Android** | TV: 11. Phone: 9 | |
+| **Android** | 9 (TV and phone) | |
 | **Memory** | 1.5 GB | 2 GB; 3 GB or more for a large guide or catalogue |
 | **Free storage** | 1.5 GB | 3 GB or more |
 | **Network** | Wi-Fi 5 for HD | Ethernet or Wi-Fi 6 for 4K |
 
 - **Tested on:** Android phones, NVIDIA Shield TV and Shield TV Pro, Chromecast with Google TV HD,
   and Sony Bravia Android TVs.
-- **Will not install on:** many low-cost TV boxes that still run Android 9 or 10, Amazon Fire TV
-  devices on Fire OS 7 or older (Fire TV Cube 2nd and 3rd gen, Fire TV Stick 3rd gen and Lite, and
-  Fire TV Stick 4K Max 1st gen without the Fire OS 8 update), Fire TV devices on Vega OS (they are
-  not Android), and phones and tablets whose last update is Android 8 or older, such as the Sony
-  Xperia Z4 Tablet on its own Android.
+- **Installs on, not tested:** Amazon Fire TV devices on Fire OS 7 (Android 9), such as the Fire
+  TV Cube 2nd and 3rd gen, Fire TV Stick 3rd gen and Lite, and Fire TV Stick 4K Max 1st gen, and
+  TV boxes on Android 9 or 10.
+- **Will not install on:** TV boxes on Android 8 or older, Fire TV devices on Fire OS 6 or older,
+  Fire TV devices on Vega OS (they are not Android), and phones and tablets whose last update is
+  Android 8 or older, such as the Sony Xperia Z4 Tablet on its own Android.
 - With less than 2 GB of memory the app works, but a large guide loads more slowly, and Android
   closes the app in the background sooner. A large guide or catalogue is smoother with 3 GB or
   more.

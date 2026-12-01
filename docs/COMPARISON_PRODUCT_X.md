@@ -2,7 +2,7 @@
 
 **Result:** Product X is an open-source IPTV app for Android TV, Google TV, Fire OS and phones.
 It is stronger on playback options (two player engines, multiview, recording, downloads) and
-reaches more devices (Android 8, Fire OS 7, 26 languages). Fijerena is stronger on household
+reaches more devices (Android 8, 26 languages). Fijerena is stronger on household
 features (live sync, Jellyfin, sports reminders, wishlist, new episodes, roles). In a measured
 test (2026-11-30), Fijerena used less memory than Product X and about the same CPU.
 
@@ -31,7 +31,7 @@ Product X is a name for this document only.
 | Audio | Volume boost to 150% | Night Audio: compressor, limiter, speech lift at 2 kHz |
 | Remote keys | Keys can be changed | Fixed keys |
 | Look | Accent colours, frosted glass | Themes and Look and Feel |
-| Android | Android 8 and later; Fire OS 7 | Phone: Android 9 and later. TV: Android 11 and later; no Fire OS 7 |
+| Android | Android 8 and later; Fire OS 7 | Android 9 and later; Fire OS 7 installs but is not tested |
 | Languages | 26, with right-to-left layout | English, French, Malagasy |
 | Code | Engine, TV app, phone app and libmpv in separate repositories | One repository: `tv`, `mobile`, `core:*`, `server/` |
 
