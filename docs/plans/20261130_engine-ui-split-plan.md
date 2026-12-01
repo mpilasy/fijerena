@@ -8,7 +8,7 @@ Compose.
 ## Goal
 
 The engine modules (`core:network`, `core:player`) hold no UI-layer code, as in other IPTV apps
-that keep a UI-free core (for example Product X's `Product X_Core`: no Compose, no TV library, no
+that keep a UI-free core (for example Product X's engine repository: no Compose, no TV library, no
 navigation). Users see no change.
 
 ## Why

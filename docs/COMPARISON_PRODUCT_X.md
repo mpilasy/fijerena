@@ -1,0 +1,66 @@
+# Fijerena and Product X
+
+**Result:** Product X is an open-source IPTV app for Android TV, Google TV, Fire OS and phones.
+It is stronger on playback options (two player engines, multiview, recording, downloads) and
+reaches more devices (Android 8, Fire OS 7, 26 languages). Fijerena is stronger on household
+features (live sync, Jellyfin, sports reminders, wishlist, new episodes, roles). In a measured
+test (2026-11-30), Fijerena used less memory than Product X and about the same CPU.
+
+Product X is a name for this document only.
+
+## Feature Matrix
+
+| Area | Product X | Fijerena |
+|---|---|---|
+| Player | Two engines: libmpv (FFmpeg) for films and shows, Media3 (ExoPlayer) for live; per-channel choice | Media3 (ExoPlayer) with the Jellyfin FFmpeg decoder |
+| Multiview | Up to 4 live channels in a grid | No |
+| Downloads | Films and episodes to device storage | No: streaming only |
+| Recording (PVR) | Live channels to device storage | No: catch-up from the source's archive only |
+| Sources | Xtream, M3U/M3U8 (URL or file), Stalker/Ministra portals | Xtream, Jellyfin, Remote M3U |
+| Jellyfin | No | Yes: films, shows, Quick Connect, server search, watch progress |
+| Sports | Scores, calendar, league tables, channel finder | Team schedules, live scores, reminders, calendar export, channel matching across sources |
+| League tables | Yes, by sport (points, OTL, PCT, GB) | No: fixtures and results only |
+| Game reminders | No | Yes: TV banner and phone notification; every game of a team with one switch |
+| Wishlist | No | Yes: tells you when a source adds a title you want |
+| New episodes | No | Yes: Home shows new episodes of the shows you follow |
+| Sync between devices | Local Wi-Fi sync and a backup file | Self-hosted sync server, end-to-end encrypted (`server/`) |
+| Between devices | Phone pairs over local Wi-Fi to enter a source | Send to TV, stop a TV from the phone, Now Playing, PIN entry on the phone ("Use my phone") |
+| Profiles | Profiles with PIN, a simple kids mode, hidden categories | Roles (Admin, Child, Nerd) and Parental Controls with 5 word lists |
+| More than one source | Pick one source at a time | One catalogue across sources; a title watched on one source shows as watched on the others |
+| Logins on one panel | No | Picks a free login when a source has more than one |
+| Audio | Volume boost to 150% | Night Audio: compressor, limiter, speech lift at 2 kHz |
+| Remote keys | Keys can be changed | Fixed keys |
+| Look | Accent colours, frosted glass | Themes and Look and Feel |
+| Android | Android 8 and later; Fire OS 7 | Phone: Android 9 and later. TV: Android 11 and later; no Fire OS 7 |
+| Languages | 26, with right-to-left layout | English, French, Malagasy |
+| Code | Engine, TV app, phone app and libmpv in separate repositories | One repository: `tv`, `mobile`, `core:*`, `server/` |
+
+## Resource Use (Measured 2026-11-30)
+
+| Measure | Fijerena (`localRelease`) | Product X |
+|---|---|---|
+| Memory idle on Home (PSS) | **114 MB** (Java heap 9, native 74) | 151 MB (Java heap 77, native 44) |
+| Memory playing live (PSS) | **94 MB** | 101 MB |
+| CPU playing live (of 400%) | average 8%, peak 16% | average 7%, peak 12% |
+| Guide load (447,894 programmes) | About 7 s; starts by itself | About 8 s after you confirm "Sync now"; peak 335 MB resident |
+| Storage after the sync | 130 MB data, less than 1 MB cache | 226 MB data, of which 105 MB cache |
+| APK size (x86_64) | About 29 MB | 42 MB |
+| Slow frames, 40 rows scrolled | 2.8% of 686 frames | 38.6% of 114 frames |
+
+Setup:
+
+- Both apps on the same x86_64 Android TV emulator (2 GB of RAM, 4 cores), one at a time.
+- The same source for both: `tools/fake-xtream/server.py --scale 3000 --live-file <clip.ts>`
+  (3,006 channels, 3,008 films, 447,894 programmes).
+- CPU and resident memory: `top` every 3 s during 60 s. PSS: one `dumpsys meminfo` at the end
+  (it forces a garbage collection, so never poll it on a device in use). Slow frames:
+  `dumpsys gfxinfo` while 40 rows scroll.
+
+How to read it:
+
+- Both apps play live channels with Media3, so the playback rows compare like for like.
+- The scroll row is a rough sign only: Fijerena's list had the live preview playing beside it;
+  Product X's list was plain.
+- The peak memory of the guide load was measured for Product X only.
+- The numbers come from a fast PC. On a TV stick every row is slower, but the comparison holds.
+- A device with too little memory for Fijerena would also be too small for Product X.
