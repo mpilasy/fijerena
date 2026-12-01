@@ -8,7 +8,9 @@ import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -20,12 +22,14 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.withStyle
 import androidx.lifecycle.Lifecycle
@@ -40,6 +44,7 @@ import org.njarasoa.fijerena.core.network.friendlyErrorMessage
 import org.njarasoa.fijerena.core.network.provider.ProviderRepository
 import org.njarasoa.fijerena.core.network.sports.ReminderSchedule
 import org.njarasoa.fijerena.core.ui.R
+import org.njarasoa.fijerena.core.ui.components.CinemaIcon
 import org.njarasoa.fijerena.core.ui.components.CinemaSpinner
 import org.njarasoa.fijerena.core.ui.components.CinemaSwitch
 import org.njarasoa.fijerena.core.ui.components.CinemaText
@@ -54,6 +59,14 @@ import org.njarasoa.fijerena.core.ui.components.nightAudioDescription
 import org.njarasoa.fijerena.core.ui.components.rememberNightAudioOn
 import org.njarasoa.fijerena.core.ui.components.rememberPinPromptState
 import org.njarasoa.fijerena.core.ui.home.ChartRows
+import org.njarasoa.fijerena.core.ui.settings.SettingsApp
+import org.njarasoa.fijerena.core.ui.settings.SettingsCondition
+import org.njarasoa.fijerena.core.ui.settings.SettingsPage
+import org.njarasoa.fijerena.core.ui.settings.SettingsSearchEntry
+import org.njarasoa.fijerena.core.ui.settings.SettingsSearchGates
+import org.njarasoa.fijerena.core.ui.settings.SettingsSearchPicker
+import org.njarasoa.fijerena.core.ui.settings.searchSettings
+import org.njarasoa.fijerena.core.ui.settings.settingsSearchEntries
 import org.njarasoa.fijerena.core.ui.sports.reminderLeadLabel
 import org.njarasoa.fijerena.core.ui.sync.SyncManager
 import org.njarasoa.fijerena.core.ui.theme.AllPalettes
@@ -62,6 +75,7 @@ import org.njarasoa.fijerena.core.ui.theme.CinemaIcons
 import org.njarasoa.fijerena.core.ui.theme.CinemaTheme
 import org.njarasoa.fijerena.core.ui.utils.AppNotices
 import org.njarasoa.fijerena.core.ui.utils.NumberUtils
+import org.njarasoa.fijerena.core.ui.utils.isSubtitleLanguage
 import org.njarasoa.fijerena.core.ui.viewmodels.EpgManagementViewModel
 import org.njarasoa.fijerena.core.ui.viewmodels.ProfileUi
 import org.njarasoa.fijerena.core.ui.viewmodels.ProfilesViewModel
@@ -82,9 +96,12 @@ import org.njarasoa.fijerena.feature.settings.components.TmdbKeySettingsRow
 import org.njarasoa.fijerena.feature.settings.components.UserAgentSettingsRows
 import org.njarasoa.fijerena.navigation.LocalDockInset
 import org.njarasoa.fijerena.ui.components.CinemaAlertDialog
+import org.njarasoa.fijerena.ui.components.CinemaSearchField
 import org.njarasoa.fijerena.ui.components.CinemaSwitchRow
+import org.njarasoa.fijerena.ui.components.MobileEmptyState
 import org.njarasoa.fijerena.ui.components.MobileScreenHeader
 import org.njarasoa.fijerena.ui.components.PinDialog
+import org.njarasoa.fijerena.ui.components.buttons.IconAction
 import org.njarasoa.fijerena.ui.theme.MobileDimensions
 import org.njarasoa.fijerena.ui.theme.Spacing
 
@@ -347,6 +364,112 @@ fun MobileSettingsScreen(
     val sectionListState = key(adminSection) { rememberLazyListState() }
     val listState = if (adminSection == null) settingsListState else sectionListState
 
+    // Search (the browse polish plan, Phase 5): the field tops Settings' list, and the results take
+    // the place of the rows below it while the query is not blank. The query stays while a result's
+    // page is open, so Back comes back to the results.
+    var searchQuery by rememberSaveable { mutableStateOf("") }
+    val focusManager = LocalFocusManager.current
+    val quickImportReady = remember { exportManager.getQuickImportPath() != null }
+    val subtitleLanguage = inUse?.let { isSubtitleLanguage(profilesViewModel.trackLanguagesOf(it.id).subtitle) } == true
+    val searchGates =
+        SettingsSearchGates(
+            app = SettingsApp.PHONE,
+            admin = uiState.isAdmin,
+            nerd = uiState.isNerdMode,
+            conditions =
+                setOfNotNull(
+                    SettingsCondition.HAS_GUIDE_SOURCES.takeIf { uiState.hasGuideSources },
+                    SettingsCondition.TMDB_CHARTS.takeIf { uiState.showTmdbCharts },
+                    SettingsCondition.QUICK_IMPORT.takeIf { quickImportReady },
+                    SettingsCondition.SUBTITLE_LANGUAGE.takeIf { subtitleLanguage },
+                ),
+        )
+    val searchResults =
+        remember(searchQuery, searchGates, resources) {
+            searchSettings(searchQuery, settingsSearchEntries, searchGates, resources::getString)
+        }
+    // A tap on a result opens its page as its row does: an Admin page after the PIN, a screen of
+    // its own, or Settings' list at the row's section; then the row's choice dialog, when it has one.
+    val openSearchResult: (SettingsSearchEntry) -> Unit = { entry ->
+        val open: () -> Unit = {
+            focusManager.clearFocus()
+            when (entry.target) {
+                SettingsPage.YOUR_PROFILE, SettingsPage.ABOUT -> {
+                    searchQuery = ""
+                    // The field, Your Profile, the Admin sections (an Admin's), About.
+                    val index =
+                        if (entry.target == SettingsPage.YOUR_PROFILE) {
+                            0
+                        } else if (uiState.isAdmin) {
+                            ABOUT_ITEM_ADMIN
+                        } else {
+                            ABOUT_ITEM
+                        }
+                    coroutineScope.launch { settingsListState.scrollToItem(index) }
+                }
+
+                SettingsPage.ADMIN_PROFILES -> {
+                    adminSection = AdminGroup.PROFILES
+                }
+
+                SettingsPage.PARENTAL_CONTROLS -> {
+                    onParentalControls()
+                }
+
+                SettingsPage.THIS_DEVICE -> {
+                    adminSection = AdminGroup.THIS_DEVICE
+                }
+
+                SettingsPage.SOURCE_GUIDE -> {
+                    adminSection = AdminGroup.SOURCE_GUIDE
+                }
+
+                SettingsPage.SYNC_BACKUP -> {
+                    adminSection = AdminGroup.SYNC_BACKUP
+                }
+
+                SettingsPage.MANAGE_SOURCES -> {
+                    onManageProviders()
+                }
+
+                SettingsPage.GUIDE_SOURCES -> {
+                    onGuideSources()
+                }
+
+                SettingsPage.LIVE_SYNC -> {
+                    onLiveSync()
+                }
+
+                SettingsPage.ABOUT_APP -> {
+                    onAbout()
+                }
+
+                SettingsPage.DEVICE_INFO -> {
+                    onDeviceInfo()
+                }
+
+                SettingsPage.LOGS -> {
+                    onDiagnostics()
+                }
+            }
+            when (entry.picker) {
+                SettingsSearchPicker.LANGUAGE -> showLanguagePicker = true
+
+                SettingsSearchPicker.RECENT_SIZE -> showRecentSizePicker = true
+
+                SettingsSearchPicker.WATCH_DELAY -> showWatchDelayPicker = true
+
+                SettingsSearchPicker.REMINDER_TIME -> showReminderLeadPicker = true
+
+                SettingsSearchPicker.TMDB_KEY -> showTmdbKeyDialog = true
+
+                // The phone shows these in the row itself, or has no such row.
+                else -> Unit
+            }
+        }
+        if (entry.adminOnly) guarded(open) else open()
+    }
+
     Scaffold(
         topBar = {
             MobileScreenHeader(
@@ -364,6 +487,43 @@ fun MobileSettingsScreen(
             contentPadding = PaddingValues(bottom = Spacing.lg + LocalDockInset.current),
         ) {
             if (adminSection == null) {
+                item(key = "search") {
+                    CinemaSearchField(
+                        value = searchQuery,
+                        onValueChange = { searchQuery = it },
+                        placeholder = stringResource(R.string.settings_search_hint),
+                        modifier = Modifier.fillMaxWidth().padding(start = Spacing.md, top = Spacing.sm, end = Spacing.md),
+                        leadingIcon = { CinemaIcon(imageVector = CinemaIcons.Search, contentDescription = null) },
+                        trailingIcon = {
+                            if (searchQuery.isNotEmpty()) {
+                                IconAction(
+                                    onClick = { searchQuery = "" },
+                                    icon = CinemaIcons.Close,
+                                    label = stringResource(R.string.provider_clear_button),
+                                    tone = TextTone.Primary,
+                                )
+                            }
+                        },
+                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                        keyboardActions = KeyboardActions(onSearch = { focusManager.clearFocus() }),
+                    )
+                }
+            }
+            if (adminSection == null && searchQuery.isNotBlank()) {
+                // The results, one row each: the setting's name, and its page under it.
+                if (searchResults.isEmpty()) {
+                    item(key = "searchEmpty") {
+                        MobileEmptyState(message = stringResource(R.string.settings_search_no_results), icon = CinemaIcons.Search)
+                    }
+                }
+                items(searchResults) { entry ->
+                    SettingsListRow(
+                        title = stringResource(entry.titleRes),
+                        summary = stringResource(entry.page.titleRes).takeIf { entry.page.titleRes != entry.titleRes },
+                        onClick = { openSearchResult(entry) },
+                    )
+                }
+            } else if (adminSection == null) {
                 // === Your Profile === first, since it decides whose favourites and history the rest
                 // is about: the personal rows of the profile in use, in place, no PIN; Add Profile
                 // for a grown-up that is not an admin.
@@ -832,6 +992,10 @@ private const val WATCH_DELAY_CUSTOM = -1
 @Composable
 private fun manageSourcesSummary(uiState: SettingsUiState): String =
     uiState.profileSources.joinToString { it.second }.ifEmpty { stringResource(R.string.provider_none_label) }
+
+// The list's item of About, under the search field, Your Profile and (for an Admin) the Admin sections.
+private const val ABOUT_ITEM = 2
+private const val ABOUT_ITEM_ADMIN = 3
 
 // Display's Items in Recent presets, as on TV; 25 (AppSettings.DEFAULT_WATCH_HISTORY_SIZE) is one.
 private val RECENT_ROW_SIZES = listOf(5, 10, 15, 20, 25, 30, 40, 50, 75, 100)

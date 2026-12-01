@@ -193,6 +193,9 @@ A backup file holds your sources and their logins. Keep it private.
 
 ## Settings in Short
 
+To find a setting, type its name in **Search Settings** at the top of Settings (on TV, the first
+item on the left; press OK to type). Select a result to open its page.
+
 - **Your Profile:** your name, colour, PIN, look (theme and style), and playback choices (audio and
   subtitle language, play the next episode automatically).
 - **Profiles** (admin): add, change and remove profiles.

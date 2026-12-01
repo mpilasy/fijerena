@@ -84,6 +84,8 @@
 
     <!-- Settings -->
     <string name="settings_title">Fandrindrana</string>
+    <string name="settings_search_hint">Tadiavo ny fandrindrana</string>
+    <string name="settings_search_no_results">Tsy misy fandrindrana mifanaraka</string>
     <string name="settings_language">Fiteny</string>
     <string name="settings_language_en">English</string>
     <string name="settings_language_mg">Malagasy</string>

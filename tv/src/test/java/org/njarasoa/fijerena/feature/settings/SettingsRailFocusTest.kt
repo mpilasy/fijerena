@@ -9,8 +9,9 @@ import org.njarasoa.fijerena.testing.up
 import org.robolectric.RobolectricTestRunner
 
 /**
- * TV Settings → the rail of groups (`scripts/focus-walks/settings.txt`, its first lines): the groups
- * an Admin and a grown-up see, in order (a child has no Settings). Up and Down never leave the rail.
+ * TV Settings → the rail of groups (`scripts/focus-walks/settings.txt`, its first lines): the search
+ * field, then the groups an Admin and a grown-up see, in order (a child has no Settings). Settings
+ * opens on Your Profile. Up and Down never leave the rail.
  */
 @RunWith(RobolectricTestRunner::class)
 class SettingsRailFocusTest : SettingsFocusTest() {
@@ -34,8 +35,10 @@ class SettingsRailFocusTest : SettingsFocusTest() {
             up("Parental Controls"),
             up("Profiles"),
             up("Your Profile"),
-            // Up at the top of the rail stays put.
-            up("Your Profile"),
+            // Search tops the rail, above Your Profile; Up there stays put.
+            up("Search Settings"),
+            up("Search Settings"),
+            down("Your Profile"),
         )
     }
 
@@ -48,7 +51,8 @@ class SettingsRailFocusTest : SettingsFocusTest() {
             down("About"),
             down("About"),
             up("Your Profile"),
-            up("Your Profile"),
+            up("Search Settings"),
+            up("Search Settings"),
         )
     }
 }

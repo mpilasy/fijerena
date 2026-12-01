@@ -4,6 +4,7 @@
 
 - **Time left on live channels:** channel rows now show how long the programme on air has left, such as "Now: The Core · 4m left", with a thin bar of how much of it has played. They are in Live TV, Recent, Favourites, the channel list beside the preview and Home's channel cards. The minutes and the bar move each minute, and the list loads the next programme when one ends. TV and phone.
 - **Source sizes in Settings:** in Settings → Sources, each Xtream source now shows how many channels, films and shows it has, such as "3,006 channels · 3,008 films · 447 shows". The counts in the lists of channels, films and shows now also group their digits ("3,006 channels"). TV and phone.
+- **Search in Settings:** type a setting's name in the new search field at the top of Settings to find it, such as "Night Audio · This Device". Select a result to open its page; Admin pages still ask the PIN. Accents and capitals do not matter. TV and phone.
 - **The TV app runs on Android 9 and 10:** TV boxes on Android 9 or 10 and Amazon Fire TV devices on Fire OS 7 can now install it. These devices are not tested. TV and phone now both need Android 9 or later.
 - **A larger clock with the date:** with Show Clock on, the clock at the top right is now larger and in the theme's accent colour, with the date under it, such as "Tue 1 Dec", in the app language. The player's controls still show the time only. TV and phone.
 

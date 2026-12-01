@@ -84,6 +84,8 @@
 
     <!-- Settings -->
     <string name="settings_title">Settings</string>
+    <string name="settings_search_hint">Search Settings</string>
+    <string name="settings_search_no_results">No setting matches</string>
     <string name="settings_language">Language</string>
     <string name="settings_language_en">English</string>
     <string name="settings_language_mg">Malagasy</string>

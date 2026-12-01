@@ -23,7 +23,7 @@ Five small changes, ideas taken from another IPTV app's screenshots (Product X i
 | 2 | Counts on source rows | TV, phone | Small | Done |
 | 3 | Clock: larger, accent colour, date line | TV, phone | Small | Done |
 | 4 | Key hints at the bottom of TV screens | TV | Medium | In progress (look approved) |
-| 5 | Search in Settings | TV, phone | Medium to large | In progress |
+| 5 | Search in Settings | TV, phone | Medium to large | Done |
 
 One commit per phase. Phases 1 and 2 can run in parallel; 3 and 4 after the mock-ups are approved;
 5 last.
@@ -145,6 +145,13 @@ of them to search.
 - Matches ignore case and accents, in the app language.
 - TV focus: the field is the first item of the rail; focus tests (`SettingsFocusTest`) updated.
 - Walk: TV and phone, Admin and non-Admin profile, English and Malagasy.
+- Done 2026-12-01: `settingsSearchEntries` and `searchSettings` in core:ui
+  (`settings/SettingsSearchEntries.kt`), with `SettingsSearchTest` and the drift test
+  `SettingsSearchEntriesDriftTest`; TV field on the rail and results in the pane
+  (`SettingsSearchFocusTest`), phone field and results in the list. Simplified: Terms of Use and
+  Open-Source Licences are found as rows of About Fijerena (OK opens that page); the phone opens no
+  picker for Text & Grid Size, DNS over HTTPS, Guide Data Maintenance or Check a Source (it has no
+  such dialog). Emulator walk not yet done.
 
 ## Not in scope
 

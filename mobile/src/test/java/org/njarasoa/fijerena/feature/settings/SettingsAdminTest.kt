@@ -7,6 +7,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasImeAction
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
@@ -19,6 +20,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.text.input.ImeAction
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.ViewModelStoreOwner
 import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
@@ -150,7 +152,7 @@ class SettingsAdminTest {
         rule.waitForIdle()
         assertTrue(AppSettings(context).autoplayNextEpisode(GUEST))
 
-        rule.onNode(hasSetTextAction()).performTextReplacement("Gwen")
+        rule.onNode(nameField()).performTextReplacement("Gwen")
         rule.waitForIdle()
         assertEquals(
             "Guest",
@@ -261,7 +263,7 @@ class SettingsAdminTest {
     /** Settings' Your Profile: the personal rows of the profile in use, no Admin rows. */
     private fun assertOwnRows() {
         rule.onNodeWithText(text(R.string.profile_own_page_title)).assertExists()
-        rule.onNode(hasSetTextAction()).assertExists()
+        rule.onNode(nameField()).assertExists()
         rule.onNodeWithText(text(R.string.profile_pin_title)).assertExists()
         rule.onNodeWithText(text(R.string.profile_color_label)).assertExists()
         listOf(
@@ -339,6 +341,60 @@ class SettingsAdminTest {
 
         scrollTo(text(R.string.profile_child_title))
         rule.onNodeWithText(text(R.string.profile_nerd_title)).assertDoesNotExist()
+    }
+
+    /** Your Profile's name field: the text field that is not Settings' search field. */
+    private fun nameField() = hasSetTextAction() and !hasImeAction(ImeAction.Search)
+
+    /** Types [query] in Settings' search field (the one with the keyboard's Search action). */
+    private fun search(query: String) {
+        rule.onNode(hasSetTextAction() and hasImeAction(ImeAction.Search)).performTextReplacement(query)
+        rule.waitForIdle()
+    }
+
+    @Test
+    fun `an Admin finds a row of an Admin section, and a tap opens the section after the PIN`() {
+        showSettings(active = ADMIN, pins = setOf(ADMIN), locked = true)
+
+        search("NIGHT audio")
+        // The result: the setting's name and its page; the rows of Settings are gone.
+        rule.onNodeWithText(text(R.string.night_audio_title)).assertExists()
+        rule.onNodeWithText(text(R.string.settings_group_this_device)).assertExists()
+        rule.onNodeWithText(text(R.string.settings_about_section_title)).assertDoesNotExist()
+
+        rule.onNodeWithText(text(R.string.night_audio_title)).performClick()
+        rule.onNodeWithText(context.getString(R.string.pin_enter_for, "Ada")).assertExists()
+        rule.onNodeWithText(text(R.string.common_cancel)).performClick()
+        rule.waitForIdle()
+        // Cancel: still the results.
+        rule.onNodeWithText(text(R.string.night_audio_title)).assertExists()
+    }
+
+    @Test
+    fun `a tap on a result opens its section, and Back comes back to the results`() {
+        showSettings(active = ADMIN)
+
+        search("night audio")
+        rule.onNodeWithText(text(R.string.night_audio_title)).performClick()
+        rule.waitForIdle()
+        // This Device's page: its name in the top bar, its rows.
+        scrollTo(text(R.string.settings_language))
+        back()
+        rule.onNodeWithText(text(R.string.night_audio_title)).assertExists()
+    }
+
+    @Test
+    fun `a grown-up finds its own rows and no Admin row`() {
+        showSettings(active = GUEST)
+
+        search("night audio")
+        rule.onNodeWithText(text(R.string.settings_search_no_results)).assertExists()
+        search("poster")
+        rule.onNodeWithText(text(R.string.profile_poster_backdrop_title)).assertExists()
+        rule.onNodeWithText(text(R.string.profile_own_page_title)).assertExists()
+        // Clearing the field shows Settings' rows again.
+        search("")
+        scrollTo(text(R.string.settings_about_section_title))
     }
 
     /** Scrolls the screen's list or page to the node with [label], which must exist. */

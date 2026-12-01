@@ -9,6 +9,7 @@ import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.*
@@ -60,6 +61,14 @@ import org.njarasoa.fijerena.core.ui.components.nightAudioDescription
 import org.njarasoa.fijerena.core.ui.components.rememberNightAudioOn
 import org.njarasoa.fijerena.core.ui.components.rememberPinPromptState
 import org.njarasoa.fijerena.core.ui.home.ChartRows
+import org.njarasoa.fijerena.core.ui.settings.SettingsApp
+import org.njarasoa.fijerena.core.ui.settings.SettingsCondition
+import org.njarasoa.fijerena.core.ui.settings.SettingsPage
+import org.njarasoa.fijerena.core.ui.settings.SettingsSearchEntry
+import org.njarasoa.fijerena.core.ui.settings.SettingsSearchGates
+import org.njarasoa.fijerena.core.ui.settings.SettingsSearchPicker
+import org.njarasoa.fijerena.core.ui.settings.searchSettings
+import org.njarasoa.fijerena.core.ui.settings.settingsSearchEntries
 import org.njarasoa.fijerena.core.ui.theme.AllPalettes
 import org.njarasoa.fijerena.core.ui.theme.AllUiStyles
 import org.njarasoa.fijerena.core.ui.theme.CinemaAlpha
@@ -67,6 +76,7 @@ import org.njarasoa.fijerena.core.ui.theme.CinemaIcons
 import org.njarasoa.fijerena.core.ui.theme.CinemaTextSecondary
 import org.njarasoa.fijerena.core.ui.utils.AppNotices
 import org.njarasoa.fijerena.core.ui.utils.LocaleManager
+import org.njarasoa.fijerena.core.ui.utils.isSubtitleLanguage
 import org.njarasoa.fijerena.core.ui.viewmodels.EpgManagementViewModel
 import org.njarasoa.fijerena.core.ui.viewmodels.ProfileUi
 import org.njarasoa.fijerena.core.ui.viewmodels.ProfilesViewModel
@@ -87,6 +97,7 @@ import org.njarasoa.fijerena.ui.components.TvPinDialog
 import org.njarasoa.fijerena.ui.components.TvScreenHeader
 import org.njarasoa.fijerena.ui.components.input.NavReturnFocusEffect
 import org.njarasoa.fijerena.ui.components.input.TvInputListItem
+import org.njarasoa.fijerena.ui.components.input.TvSearchField
 import org.njarasoa.fijerena.ui.components.input.TvSwitchRow
 import org.njarasoa.fijerena.ui.components.input.navReturnFocusTarget
 import org.njarasoa.fijerena.ui.components.input.paneItem
@@ -265,6 +276,34 @@ fun SettingsScreen(
     // One list state per group: a group starts at the top, and the Back round trip restores the
     // scroll of the one it left.
     val listState = rememberSaveable(selectedGroup, saver = LazyListState.Saver) { LazyListState() }
+    // Search (the browse polish plan, Phase 5): the field is the rail's first item, and the pane
+    // shows the results in place of the group's rows while the query is not blank, until a group's
+    // rail row takes focus. The query is saveable, so Back from a screen a result opened comes back
+    // to the results.
+    var searchQuery by rememberSaveable { mutableStateOf("") }
+    var searchEditing by remember { mutableStateOf(false) }
+    var showSearchResults by rememberSaveable { mutableStateOf(false) }
+    val searchFocus = remember { FocusRequester() }
+    val searching = showSearchResults && searchQuery.isNotBlank()
+    val quickImportReady = remember { exportManager.getQuickImportPath() != null }
+    val subtitleLanguage = inUse?.let { isSubtitleLanguage(profilesViewModel.trackLanguagesOf(it.id).subtitle) } == true
+    val searchGates =
+        SettingsSearchGates(
+            app = SettingsApp.TV,
+            admin = uiState.isAdmin,
+            nerd = uiState.isNerdMode,
+            conditions =
+                setOfNotNull(
+                    SettingsCondition.HAS_GUIDE_SOURCES.takeIf { uiState.hasGuideSources },
+                    SettingsCondition.TMDB_CHARTS.takeIf { uiState.showTmdbCharts },
+                    SettingsCondition.QUICK_IMPORT.takeIf { quickImportReady },
+                    SettingsCondition.SUBTITLE_LANGUAGE.takeIf { subtitleLanguage },
+                ),
+        )
+    val searchResults =
+        remember(searchQuery, searchGates, resources) {
+            searchSettings(searchQuery, settingsSearchEntries, searchGates, resources::getString)
+        }
     railPane.bind(
         selectedKey = selectedGroup.name,
         firstKey = SettingsGroup.entries.first().name,
@@ -272,13 +311,20 @@ fun SettingsScreen(
         indexOf = { -1 },
     )
     // The pane's entry row is the group's first focusable (each card puts `paneItem` on it); the
-    // remembered row of a previous group is not in this one, so entry falls through to it.
+    // remembered row of a previous group is not in this one, so entry falls through to it. While
+    // searching, the entry row is the first result.
     val contentEntryKey = selectedGroup.entryKey
     contentPane.bind(
         selectedKey = null,
-        firstKey = contentEntryKey,
+        firstKey = if (searching) searchResultKey(0).takeIf { searchResults.isNotEmpty() } else contentEntryKey,
         listState = listState,
-        indexOf = { key -> if (key == contentEntryKey) 0 else -1 },
+        indexOf = { key ->
+            when {
+                searching -> searchResultIndex(key)?.takeIf { it in searchResults.indices } ?: -1
+                key == contentEntryKey -> 0
+                else -> -1
+            }
+        },
     )
 
     // Back from Manage Sources, Live sync, Diagnostics, EPG Management or Edit Source lands on
@@ -362,13 +408,25 @@ fun SettingsScreen(
     // only its own rows), without taking focus from the rail. The page takes its own Back (after the
     // name field, which keeps Back to cancel its edit) and leaves to the rail; a new key drops what
     // was left unsaved.
-    val ownProfilePage = picker == null && selectedGroup == SettingsGroup.PROFILES
+    val ownProfilePage = picker == null && selectedGroup == SettingsGroup.PROFILES && !searching
     var ownProfilePageKey by remember { mutableIntStateOf(0) }
     val leaveOwnProfilePage = {
         ownProfilePageKey++
         backToRail()
     }
-    val paneBack: () -> Unit = { backToRail() }
+    val clearSearch = {
+        searchQuery = ""
+        showSearchResults = false
+    }
+    // Back from the results clears the search and gives focus back to the field.
+    val paneBack: () -> Unit = {
+        if (searching) {
+            clearSearch()
+            coroutineScope.launch { searchFocus.requestFocusWithRetry() }
+        } else {
+            backToRail()
+        }
+    }
     BackHandler(enabled = paneHasFocus && picker == null && !ownProfilePage) { paneBack() }
 
     // An Admin section's pane is entered (Right or OK on its rail row) after the PIN of the profile
@@ -380,6 +438,50 @@ fun SettingsScreen(
     val enterGroup: (SettingsGroup) -> Unit = { group ->
         val enter = { coroutineScope.launch { contentPane.focusEntry() } }
         if (groupLocked(group)) guarded { enter() } else enter()
+    }
+    // OK on a result: a separate screen opens as from its row (Back comes back to the result); a
+    // group shows its rows, with focus on the first, or on the row's picker when it has one. An
+    // Admin page asks the PIN first, as its rail row does; Cancel keeps focus on the result.
+    var focusGroupEntry by remember { mutableStateOf(false) }
+    LaunchedEffect(focusGroupEntry, selectedGroup) {
+        if (focusGroupEntry) {
+            focusGroupEntry = false
+            // The group's first row, not the pane's memory: that is the result just left.
+            contentPane.focusKey(selectedGroup.entryKey)
+        }
+    }
+    val openSearchResult: (SettingsSearchEntry, String) -> Unit = { entry, resultKey ->
+        val open: () -> Unit = {
+            val group = SettingsGroup.of(entry.target)
+            if (group == null) {
+                returnFocus.leaveFrom(resultKey, listState)
+                when (entry.target) {
+                    SettingsPage.MANAGE_SOURCES -> onManageProviders()
+                    SettingsPage.GUIDE_SOURCES -> onGuideSources()
+                    SettingsPage.LIVE_SYNC -> onLiveSync()
+                    SettingsPage.ABOUT_APP -> onAbout()
+                    SettingsPage.DEVICE_INFO -> onDeviceInfo()
+                    else -> onDiagnostics()
+                }
+            } else {
+                clearSearch()
+                picker = null
+                editingProfileId = null
+                returnFocus.clear()
+                selectedGroup = group
+                // Left and Back from the group land on its rail row, not on the field.
+                railPane.rememberedKey = group.name
+                val opened = entry.picker?.let(SettingPicker::of)
+                if (opened != null) {
+                    // The picker closes onto its row, as when the row opened it.
+                    returnFocus.leaveFrom(opened.rowReturnKey)
+                    picker = opened
+                } else {
+                    focusGroupEntry = true
+                }
+            }
+        }
+        if (entry.adminOnly) guarded(open) else open()
     }
     // The session locked again (a long time in the background) while in an Admin section: back to
     // the rail, so its rows are not open without the PIN.
@@ -437,6 +539,35 @@ fun SettingsScreen(
                             .verticalScroll(rememberScrollState()),
                     verticalArrangement = Arrangement.spacedBy(Spacing.xs),
                 ) {
+                    // Search, above the groups: OK opens the keyboard, the results show in the
+                    // pane as the query is typed, Right enters them. Left goes to the navigation rail.
+                    TvSearchField(
+                        query = searchQuery,
+                        onQueryChange = { query ->
+                            searchQuery = query
+                            showSearchResults = query.isNotBlank()
+                            coroutineScope.launch { listState.scrollToItem(0) }
+                        },
+                        onSearchSubmit = {},
+                        onClear = clearSearch,
+                        placeholder = stringResource(R.string.settings_search_hint),
+                        focusRequester = searchFocus,
+                        editing = searchEditing,
+                        onEditingChange = { searchEditing = it },
+                        // The pane key on the whole field, so it stays while the text field takes
+                        // the resting field's place.
+                        modifier = Modifier.paneItem(railPane, SEARCH_FIELD_KEY),
+                        // Right from the field enters the results: no clear button beside it.
+                        showClearButton = false,
+                        restingFieldModifier =
+                            Modifier
+                                .onFocusChanged { if (it.isFocused) showSearchResults = searchQuery.isNotBlank() }
+                                .onKeyEvent { event ->
+                                    val isLeft = event.type == KeyEventType.KeyDown && event.key == Key.DirectionLeft
+                                    if (isLeft) focusManager.moveFocus(FocusDirection.Left)
+                                    isLeft
+                                }.leftToRail(),
+                    )
                     visibleGroups.forEach { group ->
                         // The Admin sections under a heading of their own (text only, not a focus
                         // stop), so Profiles does not read as part of Your Profile.
@@ -458,8 +589,12 @@ fun SettingsScreen(
                                 Modifier
                                     .fillMaxWidth()
                                     .paneItem(railPane, group.name)
-                                    .onFocusChanged { if (it.isFocused) selectedGroup = group }
-                                    .onKeyEvent { event ->
+                                    .onFocusChanged {
+                                        if (it.isFocused) {
+                                            selectedGroup = group
+                                            showSearchResults = false
+                                        }
+                                    }.onKeyEvent { event ->
                                         val keyDown = event.type == KeyEventType.KeyDown
                                         val isLeft = keyDown && event.key == Key.DirectionLeft
                                         // Right into a locked Admin asks the PIN first; else the pane
@@ -633,8 +768,35 @@ fun SettingsScreen(
                                         verticalArrangement = Arrangement.spacedBy(Spacing.lg),
                                         modifier = Modifier.fillMaxSize(),
                                     ) {
-                                        // A locked Admin section shows no rows, only that the PIN is needed (AD-D2).
-                                        if (selectedGroupLocked) {
+                                        // The search results, one row each: the setting's name and its page.
+                                        if (searching) {
+                                            if (searchResults.isEmpty()) {
+                                                item(key = "searchEmpty") {
+                                                    TvEmptyState(
+                                                        message = stringResource(R.string.settings_search_no_results),
+                                                        modifier = Modifier.fillParentMaxSize(),
+                                                        icon = CinemaIcons.Search,
+                                                        takeFocus = false,
+                                                    )
+                                                }
+                                            }
+                                            itemsIndexed(searchResults, key = { index, _ -> searchResultKey(index) }) { index, entry ->
+                                                val resultKey = searchResultKey(index)
+                                                SettingsRow(
+                                                    title = stringResource(entry.titleRes),
+                                                    description = null,
+                                                    value =
+                                                        stringResource(entry.page.titleRes).takeIf {
+                                                            entry.page.titleRes !=
+                                                                entry.titleRes
+                                                        },
+                                                    onClick = { openSearchResult(entry, resultKey) },
+                                                    modifier = Modifier.paneItem(contentPane, resultKey),
+                                                    focusRequester = returnFocus.requesterFor(resultKey),
+                                                )
+                                            }
+                                        } else if (selectedGroupLocked) {
+                                            // A locked Admin section shows no rows, only that the PIN is needed (AD-D2).
                                             item(key = "pinNeeded") {
                                                 TvEmptyState(
                                                     message = stringResource(R.string.settings_section_pin_needed),
@@ -1082,6 +1244,32 @@ enum class SettingsGroup(
     companion object {
         /** The groups the rail lists: for a profile that is not an Admin ([admin] false), no Admin section. */
         fun visibleFor(admin: Boolean): List<SettingsGroup> = entries.filter { admin || !it.adminOnly }
+
+        /** The group that shows a search result's [page]; null for a separate screen. */
+        fun of(page: SettingsPage): SettingsGroup? =
+            when (page) {
+                SettingsPage.YOUR_PROFILE -> PROFILES
+
+                SettingsPage.ADMIN_PROFILES -> ADMIN_PROFILES
+
+                SettingsPage.PARENTAL_CONTROLS -> PARENTAL_CONTROLS
+
+                SettingsPage.THIS_DEVICE -> THIS_DEVICE
+
+                SettingsPage.SOURCE_GUIDE -> SOURCE_GUIDE
+
+                SettingsPage.SYNC_BACKUP -> SYNC_BACKUP
+
+                SettingsPage.ABOUT -> ABOUT
+
+                SettingsPage.MANAGE_SOURCES,
+                SettingsPage.GUIDE_SOURCES,
+                SettingsPage.LIVE_SYNC,
+                SettingsPage.ABOUT_APP,
+                SettingsPage.DEVICE_INFO,
+                SettingsPage.LOGS,
+                -> null
+            }
     }
 }
 
@@ -1109,4 +1297,36 @@ enum class SettingPicker(
 
     /** A profile's page; its rows return focus by `profileReturnKey`, not by this key. */
     PROFILE("picker:profile"),
+    ;
+
+    /** The key of the row that opens this picker, for a picker opened from search. */
+    val rowReturnKey: String get() = if (this == PARENTAL_CHECK) PARENTAL_CHECK_RETURN_KEY else returnKey
+
+    companion object {
+        /** The picker a search result opens. */
+        fun of(picker: SettingsSearchPicker): SettingPicker =
+            when (picker) {
+                SettingsSearchPicker.LANGUAGE -> LANGUAGE
+                SettingsSearchPicker.TEXT_SIZE -> TEXT_SIZE
+                SettingsSearchPicker.RECENT_SIZE -> RECENT_SIZE
+                SettingsSearchPicker.WATCH_DELAY -> WATCH_DELAY
+                SettingsSearchPicker.REMINDER_TIME -> REMINDER_TIME
+                SettingsSearchPicker.DOH -> DOH
+                SettingsSearchPicker.GUIDE_MAINTENANCE -> GUIDE_MAINTENANCE
+                SettingsSearchPicker.TMDB_KEY -> TMDB_KEY
+                SettingsSearchPicker.PARENTAL_CHECK -> PARENTAL_CHECK
+            }
+    }
 }
+
+/** The pane key of the search result at [index]. */
+private fun searchResultKey(index: Int) = "$SEARCH_RESULT_KEY$index"
+
+/** The index in a pane key made by [searchResultKey], or null for another key. */
+private fun searchResultIndex(key: String): Int? =
+    key.takeIf { it.startsWith(SEARCH_RESULT_KEY) }?.removePrefix(SEARCH_RESULT_KEY)?.toIntOrNull()
+
+private const val SEARCH_RESULT_KEY = "search:"
+
+/** The rail key of the search field. */
+private const val SEARCH_FIELD_KEY = "searchField"

@@ -37,6 +37,9 @@
 # Admin sections on the rail (2026-11-11): an Admin's rail is Your Profile, an "Admin" heading over
 # Profiles, Parental Controls, This Device, Sources & Guide and Sync & Backup, then About. The start
 # focus is unchanged.
+# Settings search (2026-12-01, the browse polish plan, Phase 5): the search field is the rail's
+# first item, above Your Profile (Up from Your Profile reaches it); the start focus is unchanged.
+# SettingsRailFocusTest and SettingsSearchFocusTest check it.
 @start Your Profile
 # Back on the rail leaves Settings: Home again, focus on its content (recorded 2026-10-24).
 BACK	Breaking Bad
