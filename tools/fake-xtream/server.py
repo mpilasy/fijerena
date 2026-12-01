@@ -37,6 +37,10 @@ at the first request (made-up art: a colour from the title, and the title in it)
 show a full catalogue with no real artwork in them. Needs Pillow (python3-pil); the rest of the
 server stays stdlib only.
 
+Screenshots ("--showcase"): the Adult categories and their titles get neutral names (Sport,
+Documentary), so screenshots for the README and the store show nothing a reader could take for
+adult content. The walks keep the default data.
+
 Usage:
   python3 tools/fake-xtream/server.py [--port 8090] [--film-mbps 30]   serve until stopped
   python3 tools/fake-xtream/server.py --archive-channel 1002 --live-file clip.ts
@@ -107,6 +111,41 @@ EPISODES_PER_SEASON = 3
 SLOT_SECONDS = 30 * 60
 GUIDE_BEFORE_SECONDS = 2 * 3600
 GUIDE_AFTER_SECONDS = 12 * 3600
+
+
+def showcase():
+    """--showcase: neutral names for the Adult categories and their titles (same ids)."""
+    global LIVE_CATEGORIES, VOD_CATEGORIES, CHANNELS, FILMS
+    LIVE_CATEGORIES = [(cid, "Sport" if cid == "103" else name) for cid, name in LIVE_CATEGORIES]
+    VOD_CATEGORIES = [(cid, "Documentary" if cid == "203" else name) for cid, name in VOD_CATEGORIES]
+    names = {1005: ("Arena Sport", "arenasport.fake"), 1006: ("Racing Live", "racinglive.fake")}
+    CHANNELS = [(sid, names[sid][0], cat, names[sid][1]) if sid in names else (sid, name, cat, epg)
+                for sid, name, cat, epg in CHANNELS]
+    films = {2007: ("Deep Blue", "Documentary"), 2008: ("Mountain Voices", "Documentary")}
+    FILMS = [(sid, films[sid][0], cat, year, films[sid][1]) if sid in films else (sid, name, cat, year, genre)
+             for sid, name, cat, year, genre in FILMS]
+    SHOWCASE_SHOWS.update({
+        1001: ["World Today", "Business Hour", "The Interview", "Weather and Markets", "Global Desk"],
+        1002: ["City Tonight", "Traffic and Weather", "Local Stories", "The Mayor's Hour", "Night Desk"],
+        1003: ["Rocket Rabbits", "Doodle Town", "The Bubble Crew", "Paint Pals"],
+        1004: ["Bedtime Tales", "Story Garden", "Once Upon a Moon", "Little Library"],
+        1005: ["Match Day Live", "Goals of the Week", "Arena Talk", "Classic Finals"],
+        1006: ["Grand Prix Replay", "Pit Lane", "Rally Weekly", "Track Stories"],
+    })
+    SHOWCASE_PLOTS.update({
+        "The Quiet Harbour": "A fisherman's daughter comes home to a small harbour town and finds the family boat sold and her father gone.",
+        "Northern Lights": "Two strangers share a long winter drive to the far north, each running from a different mistake.",
+        "The Long Road Home": "After twenty years away, a retired soldier walks the length of the country to make peace with his brother.",
+        "Paper Boats": "A shy boy's paper boats carry messages across the city canals, until one of them is answered.",
+        "The Little Robot": "A small cleaning robot leaves the factory to find the inventor who once fixed its broken arm.",
+        "Forest Friends": "A badger, a fox and a very lost hedgehog must save their wood before the first snow.",
+        "Deep Blue": "A year under the ocean with the scientists who follow the great whales from pole to pole.",
+        "Mountain Voices": "The last shepherds of a high mountain valley tell how their songs have kept them alive.",
+        "Harbour Town": "Families, feuds and fishing boats in a coastal town where everybody knows everybody's business.",
+        "The Firm": "A young lawyer joins a small family firm and learns that its oldest client is its biggest problem.",
+        "Space Pals": "Three young astronauts and their talking ship explore a new planet in every episode.",
+        "Garden Gang": "The insects of one back garden solve small mysteries, one flower bed at a time.",
+    })
 
 
 def categories(items):
@@ -211,8 +250,14 @@ def live_streams(category_id):
     } for i, (sid, name, cat, epg_id) in enumerate(CHANNELS, 1) if not category_id or cat == category_id]
 
 
+# Set by --showcase: a made-up story for each title, so a details page reads like a real one.
+SHOWCASE_PLOTS = {}
+# Set by --showcase: programme names for each channel's guide, in turn, instead of "<channel> at <time>".
+SHOWCASE_SHOWS = {}
+
+
 def plot(name):
-    return f"{name} is a title of the fake test source."
+    return SHOWCASE_PLOTS.get(name, f"{name} is a title of the fake test source.")
 
 
 def vod_streams(category_id):
@@ -364,7 +409,9 @@ def programmes(now=None):
         while start < last:
             # The title follows the slot's clock time, so the same slot has the same title every day.
             slot = datetime.fromtimestamp(start, timezone.utc).strftime("%H:%M")
-            out.append((sid, epg_id, start, start + SLOT_SECONDS, f"{name} at {slot}"))
+            shows = SHOWCASE_SHOWS.get(sid)
+            title = shows[(start // SLOT_SECONDS) % len(shows)] if shows else f"{name} at {slot}"
+            out.append((sid, epg_id, start, start + SLOT_SECONDS, title))
             start += SLOT_SECONDS
     return out
 
@@ -720,6 +767,8 @@ def main():
     parser.add_argument("--live-file", help="an MPEG-TS file the live and catch-up URLs serve (else 404)")
     parser.add_argument("--art", action="store_true",
                         help="give every channel a logo and every film and show a poster and a backdrop (needs Pillow)")
+    parser.add_argument("--showcase", action="store_true",
+                        help="neutral names for the Adult categories and their titles (screenshots)")
     parser.add_argument("--scale", type=int, default=0,
                         help="add this many live channels and films and a 3-day guide (load tests)")
     args = parser.parse_args()
@@ -730,6 +779,8 @@ def main():
     LIVE_FILE = args.live_file
     global ART
     ART = args.art
+    if args.showcase:
+        showcase()
     if args.scale > 0:
         global XMLTV_CACHE
         scale(args.scale)
