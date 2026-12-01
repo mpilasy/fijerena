@@ -28,6 +28,10 @@ the app offers "Go back 30 minutes" on it. With --live-file <file.ts> too, the l
 catch-up URLs serve that MPEG-TS file's bytes (Range honoured), so the channel and its archive
 play: a live or catch-up .m3u8 gets a one-segment playlist of the file.
 
+Load tests ("--scale N"): N more live channels and N more films, 100 to a category, and a guide of
+2 hours before now to 3 days after, so two apps can be compared on the same large source. The
+XMLTV guide is made once at start in this mode.
+
 Usage:
   python3 tools/fake-xtream/server.py [--port 8090] [--film-mbps 30]   serve until stopped
   python3 tools/fake-xtream/server.py --archive-channel 1002 --live-file clip.ts
@@ -307,7 +311,26 @@ def epg_listings(stream_id, limit=None):
     } for sid, epg_id, start, stop, title in rows]}
 
 
+# Set by --scale: the XMLTV text, made once, because a large guide takes seconds to build.
+XMLTV_CACHE = None
+
+
+def scale(count):
+    """Adds [count] live channels and [count] films, 100 to a category, and a 3-day guide."""
+    global GUIDE_AFTER_SECONDS
+    for i in range(count):
+        cat = str(1100 + i // 100)
+        if i % 100 == 0:
+            LIVE_CATEGORIES.append((cat, f"Load Channels {i // 100 + 1}"))
+            VOD_CATEGORIES.append((str(1200 + i // 100), f"Load Films {i // 100 + 1}"))
+        CHANNELS.append((10000 + i, f"Load Channel {i + 1}", cat, f"load{i + 1}.fake"))
+        FILMS.append((20000 + i, f"Load Film {i + 1}", str(1200 + i // 100), 2000 + i % 25, "Drama"))
+    GUIDE_AFTER_SECONDS = 3 * 24 * 3600
+
+
 def xmltv():
+    if XMLTV_CACHE is not None:
+        return XMLTV_CACHE
     def fmt(t):
         return datetime.fromtimestamp(t, timezone.utc).strftime("%Y%m%d%H%M%S +0000")
 
@@ -603,12 +626,18 @@ def main():
     parser.add_argument("--archive-channel", type=int,
                         help="this live stream_id keeps a 3-day archive and has no guide (Go back 30 minutes)")
     parser.add_argument("--live-file", help="an MPEG-TS file the live and catch-up URLs serve (else 404)")
+    parser.add_argument("--scale", type=int, default=0,
+                        help="add this many live channels and films and a 3-day guide (load tests)")
     args = parser.parse_args()
     global FILM_MBPS, FILM_FILE, ARCHIVE_CHANNEL, LIVE_FILE
     FILM_MBPS = args.film_mbps
     FILM_FILE = args.film_file
     ARCHIVE_CHANNEL = args.archive_channel
     LIVE_FILE = args.live_file
+    if args.scale > 0:
+        global XMLTV_CACHE
+        scale(args.scale)
+        XMLTV_CACHE = xmltv()
     if args.self_test:
         sys.exit(self_test())
     print(f"Fake Xtream panel on :{args.port} (login {USERNAME}/{PASSWORD})", flush=True)
