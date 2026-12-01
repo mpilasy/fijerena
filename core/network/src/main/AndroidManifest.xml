@@ -5,8 +5,8 @@
     <!-- EpgSyncWorker waits on ConnectivityManager.activeNetwork before starting a sync. -->
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <!-- Game reminders (GameReminders): the alarm rings 10 minutes before the game only as an exact
-         alarm. The rules for this app (minSdk 30, targetSdk 35):
-         - Android 11: exact alarms need no permission.
+         alarm. The rules for this app (phone minSdk 28, TV minSdk 30, targetSdk 35):
+         - Android 9 to 11: exact alarms need no permission.
          - Android 12 and 12L: SCHEDULE_EXACT_ALARM, granted at install; the user can turn it off
            ("Alarms & reminders"), then the alarm rings 10 to 20 minutes before the game.
          - Android 13 and later: USE_EXACT_ALARM, granted at install and the user cannot turn it off.

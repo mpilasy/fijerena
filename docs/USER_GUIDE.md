@@ -32,7 +32,7 @@ separate, so you can have both on one device if you want.
 To pass the app to another person, open Settings → About → About Fijerena → Get the App: each
 badge shows a QR code to scan with a phone.
 
-You need Android 11 or later. See the README for the [devices it runs on](../README.md#will-it-run-on-my-device).
+You need Android 11 or later on a TV, Android 9 or later on a phone. See the README for the [devices it runs on](../README.md#will-it-run-on-my-device).
 
 ## Add Your First Source
 
@@ -205,7 +205,7 @@ A backup file holds your sources and their logins. Keep it private.
 ## Problems and Answers
 
 **The app does not install.**
-Your device needs Android 11 or later. Many low-cost TV boxes and older Fire TV devices have an
+A TV needs Android 11 or later; a phone needs Android 9 or later. Many low-cost TV boxes and older Fire TV devices have an
 older Android.
 
 **"Connection Failed" when I save a source.**
