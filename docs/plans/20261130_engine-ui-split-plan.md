@@ -1,8 +1,9 @@
 # Engine and UI split plan
 
-**Status:** Planned 2026-11-30. Phase 1 not started. Phase 2 optional: do it only if the engine
-must build without Compose. Phase 3 (one SQLite for every database) done 2026-11-30 (code and
-tests); its emulator walk (step 7) and the nightly instrumented run are still to do.
+**Status:** Phase 1 done 2026-11-30 (`92f0d10fe`). Phase 3 done 2026-11-30 (`f6463ad52`), walked
+2026-12-01 on three emulators upgraded with data; left: the clean-install walk and the nightly
+instrumented run (its two new tests). Phase 2 optional: do it only if the engine must build without
+Compose.
 
 ## Goal
 
@@ -26,9 +27,9 @@ A check on 2026-11-30 found the split clean except for two leaks, both in `core:
 
 | Phase | What | State |
 |---|---|---|
-| 1 | Move `PlaybackViewModel` to `core:ui` | Planned |
+| 1 | Move `PlaybackViewModel` to `core:ui` | **Done** (`92f0d10fe`): 20 imports, the generated phone baseline profile, the seek test moved with it; `@file:OptIn(UnstableApi)` in the file, where `core:player` turns the lint check off for the whole module; the lifecycle dependency left `core:player` |
 | 2 | Drop Compose from `core:player`; keep the 6 classes stable with a stability configuration file | Optional, not planned |
-| 3 | Every database on the bundled SQLite (3.49), not only the guide | Done (745179f8e); walk to do |
+| 3 | Every database on the bundled SQLite (3.49), not only the guide | **Done** (`f6463ad52`); upgrade walk done, clean-install walk left: see "Phase 3 result" |
 
 ### Phase 1: move `PlaybackViewModel` (about 30 minutes)
 
@@ -148,3 +149,16 @@ One commit: `refactor(db): open every database with the bundled SQLite`.
   team and one release.
 - Moving the 26 view models of `core:ui`: they are UI layer, shared by both apps, and are where
   they belong.
+
+#### Phase 3 walk (2026-12-01)
+
+Three emulators with data (TV x86_64, TV x86, phone), each backed up with
+`scripts/backup-app-data.sh`, then the new debug build installed over it:
+
+- Rows before and after: `watch_state` 301/301, 351/351, 351/351; `favorite_state` 80/80 on each;
+  8 sources and 4 profiles kept; `xtream_v2.db` keeps 4 KB pages; `PRAGMA quick_check` ok.
+- No `SQLiteException` and no crash in the logs. Home and Continue Watching, a film's resume point
+  (The Godfather opened at 778 s, its saved 12:58), a live sync pass and the phone's tabs work.
+- Left: the clean-install case (a new install with one source, its new files at 4 KB pages and
+  `auto_vacuum = FULL`). Clearing an emulator's data needs the user's yes.
+

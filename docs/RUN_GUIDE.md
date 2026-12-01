@@ -9,7 +9,8 @@ Unified guide for building, installing, and deploying Fijerena across both **And
 - **JDK:** OpenJDK 21
 - **Android SDK:** Command-line tools or Android Studio
 - **API Targets:** `minSdk = 30` (Android 11+), `targetSdk = 35`, `compileSdk = 37`
-  - **A lower `minSdk` was measured and not done (2026-11-30).** Lint at each level (errors to fix):
+  - **A lower `minSdk` was measured (2026-11-30); 28 is next on the roadmap** (`docs/plans/README.md`
+    → Next Up). Lint at each level (errors to fix):
     29 (Android 10): 6 calls in 1 file (`ProcessExits`). 28 (Android 9): also
     `MediaCodecInfo.isHardwareAccelerated`/`isAlias` in `DecoderInfo`, `DeviceCapabilities` and
     `MediaInfo` (4 files). 26 (Android 8): 18 calls in 9 files. Every library still builds at 26.
