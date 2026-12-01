@@ -105,14 +105,16 @@ class NowPlayingReloadTest {
     @Test
     fun `when the programme on air ends, the Now lines load again`() {
         val now = nowSec()
-        val ending = programme("a", now - 600, now + 2)
-        val next = programme("b", now + 2, now + 3_600)
+        // The end is 60 s away on the real clock, so a slow first load (a busy machine) still finds the
+        // programme on air; the test clock then moves past it.
+        val ending = programme("a", now - 600, now + 60)
+        val next = programme("b", now + 60, now + 3_600)
         coEvery { repo.getNowPlayingFromIndex(any()) } returnsMany listOf(mapOf("10" to ending), mapOf("10" to next))
         val vm = liveList()
         runBlocking { withTimeout(TIMEOUT_MS) { vm.nowPlaying.first { it.isNotEmpty() } } }
         assertEquals(ending, vm.nowPlaying.value["$A/10"])
 
-        main.scheduler.advanceTimeBy(5_000)
+        main.scheduler.advanceTimeBy(120_000)
         main.scheduler.runCurrent()
 
         coVerify(exactly = 2) { repo.getNowPlayingFromIndex(any()) }
