@@ -1,6 +1,6 @@
 # Release Notes
 
-## Unreleased
+## Version: 0.9.20261201231026
 
 - **Refused streams with shared logins:** when the provider refuses a stream and gives no status for the other logins, the app tries another login, and the message no longer says that all logins are in use on other devices. TV and phone.
 - **Streams refused with HTTP 403 or 405:** on a source with more than one login, the app now tries the stream once on another login. TV and phone.
