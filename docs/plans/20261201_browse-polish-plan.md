@@ -20,7 +20,7 @@ Five small changes, ideas taken from another IPTV app's screenshots (Product X i
 | Phase | What | Apps | Size | State |
 |---|---|---|---|---|
 | 1 | Time left and a bar on live channel rows | TV, phone | Small | In progress |
-| 2 | Counts on source rows | TV, phone | Small | In progress |
+| 2 | Counts on source rows | TV, phone | Small | Done |
 | 3 | Clock: larger, accent colour, date line | TV, phone | Small | In progress (look approved) |
 | 4 | Key hints at the bottom of TV screens | TV | Medium | After Phase 1 (look approved) |
 | 5 | Search in Settings | TV, phone | Medium to large | In progress |
@@ -67,6 +67,12 @@ Today: "Xtream IPTV · Expires 31 Dec 2098 · Max connections 1" (`sourceStatusL
 - Jellyfin and Remote M3U: no counts (they would need a server call or a playlist parse).
 - Tests: `sourceStatusLine` with counts, without counts, with a 0. Walk: Settings → Sources on
   both emulators.
+
+**Done 2026-12-01:** `sourceCountsLine` (`SourceStatusLine.kt`) gives the second line from the
+counts that `ProviderViewModel.loadProviders` reads on IO with the statuses (series count for
+shows, not episodes). The counts load again when the providers table changes, so also when a sync
+ends. The three plurals now take a grouped number (`%1$s`), so the category lists say "3,006
+channels" too. Tests: `SourceCountsLineTest` (all three, a 0 left out, all 0).
 
 ### Phase 3: the clock (mock-up first)
 

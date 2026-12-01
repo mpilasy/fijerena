@@ -8,6 +8,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.tv.material3.MaterialTheme
@@ -18,9 +19,11 @@ import org.njarasoa.fijerena.core.ui.components.CinemaText
 import org.njarasoa.fijerena.core.ui.components.SkeletonList
 import org.njarasoa.fijerena.core.ui.components.TextRole
 import org.njarasoa.fijerena.core.ui.components.TextTone
+import org.njarasoa.fijerena.core.ui.home.formatSyncCount
 import org.njarasoa.fijerena.core.ui.theme.CinemaAccent
 import org.njarasoa.fijerena.core.ui.theme.CinemaIcons
 import org.njarasoa.fijerena.core.ui.theme.CinemaTextSecondary
+import org.njarasoa.fijerena.core.ui.utils.appLocale
 import org.njarasoa.fijerena.ui.theme.Spacing
 import org.njarasoa.fijerena.ui.theme.TvDimensions
 
@@ -68,12 +71,14 @@ internal fun sectionIcon(contentType: String): ImageVector =
 internal fun itemCountText(
     contentType: String,
     count: Int,
-): String =
-    when (contentType) {
-        ContentType.MOVIES -> pluralStringResource(R.plurals.browse_film_count, count, count)
-        ContentType.TV_SHOWS -> pluralStringResource(R.plurals.browse_show_count, count, count)
-        else -> pluralStringResource(R.plurals.browse_channel_count, count, count)
+): String {
+    val number = formatSyncCount(count, LocalResources.current.appLocale())
+    return when (contentType) {
+        ContentType.MOVIES -> pluralStringResource(R.plurals.browse_film_count, count, number)
+        ContentType.TV_SHOWS -> pluralStringResource(R.plurals.browse_show_count, count, number)
+        else -> pluralStringResource(R.plurals.browse_channel_count, count, number)
     }
+}
 
 /** An empty category, in the section's words (TV UI audit X8). */
 @Composable

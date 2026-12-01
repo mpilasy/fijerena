@@ -24,6 +24,7 @@ import org.njarasoa.fijerena.core.network.provider.ProviderSettings
 import org.njarasoa.fijerena.core.network.xtream.ProviderSyncManager
 import org.njarasoa.fijerena.core.network.xtream.manager.AutoXmltvSources
 import org.njarasoa.fijerena.core.player.api.XtreamApiService
+import org.njarasoa.fijerena.core.player.domain.ProviderType
 import org.njarasoa.fijerena.core.ui.R
 import org.njarasoa.fijerena.core.ui.di.AppContainer
 import org.njarasoa.fijerena.core.ui.utils.launchGuarded
@@ -162,7 +163,8 @@ class ProviderViewModel(
     }
 
     /**
-     * Each source's kind, subscription and whether the profile in use has it: the Sources list's line.
+     * Each source's kind, subscription, catalogue counts and whether the profile in use has it: the
+     * Sources list's lines.
      * Declared before init: loadProviders() can run in init, before the fields below it are set.
      */
     private val _sourceStatuses = MutableStateFlow<Map<Long, SourceStatus>>(emptyMap())
@@ -182,7 +184,10 @@ class ProviderViewModel(
                 _sourceStatuses.value =
                     withContext(Dispatchers.IO) {
                         val inProfile = providerRepository.profileSourcesList().map { it.id }.toSet()
-                        providersList.associate { it.id to sourceStatus(context, it, it.id in inProfile) }
+                        providersList.associate { entity ->
+                            val status = sourceStatus(context, entity, entity.id in inProfile)
+                            entity.id to if (entity.type == ProviderType.XTREAM.name) status.withCounts(entity.id) else status
+                        }
                     }
 
                 _uiState.value =
@@ -193,6 +198,12 @@ class ProviderViewModel(
                     }
             }
         }
+    }
+
+    /** [providerId]'s catalogue size on this device: the counts the edit-source screen also shows. */
+    private suspend fun SourceStatus.withCounts(providerId: Long): SourceStatus {
+        val stats = providerRepository.getCacheStatsForProvider(providerId)
+        return copy(channels = stats.liveTv.itemsCount, films = stats.movies.itemsCount, shows = stats.tvShows.itemsCount)
     }
 
     /**

@@ -32,6 +32,7 @@ import org.njarasoa.fijerena.core.ui.components.GlassPanel
 import org.njarasoa.fijerena.core.ui.components.MenuAction
 import org.njarasoa.fijerena.core.ui.components.TextRole
 import org.njarasoa.fijerena.core.ui.components.TextTone
+import org.njarasoa.fijerena.core.ui.components.sourceCountsLine
 import org.njarasoa.fijerena.core.ui.components.sourceStatusLine
 import org.njarasoa.fijerena.core.ui.theme.ButtonKind
 import org.njarasoa.fijerena.core.ui.theme.CinemaAlpha
@@ -278,6 +279,15 @@ private fun MobileProviderRow(
                         role = TextRole.BodySmall,
                         tone = if (it.isExpired) TextTone.Danger else TextTone.Secondary,
                     )
+                    sourceCountsLine(it)?.let { counts ->
+                        CinemaText(
+                            counts,
+                            role = TextRole.BodySmall,
+                            tone = TextTone.Secondary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
                 }
             }
             IconAction(

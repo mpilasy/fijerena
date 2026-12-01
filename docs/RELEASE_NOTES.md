@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- **Source sizes in Settings:** in Settings → Sources, each Xtream source now shows how many channels, films and shows it has, such as "3,006 channels · 3,008 films · 447 shows". The counts in the lists of channels, films and shows now also group their digits ("3,006 channels"). TV and phone.
 - **The TV app runs on Android 9 and 10:** TV boxes on Android 9 or 10 and Amazon Fire TV devices on Fire OS 7 can now install it. These devices are not tested. TV and phone now both need Android 9 or later.
 
 ## Version: 0.9.20261201150042

@@ -1487,16 +1487,16 @@
         <item quantity="other">Azo averina jerena: %1$d andro</item>
     </plurals>
     <plurals name="browse_channel_count">
-        <item quantity="one">Fantsona %1$d</item>
-        <item quantity="other">Fantsona %1$d</item>
+        <item quantity="one">Fantsona %1$s</item>
+        <item quantity="other">Fantsona %1$s</item>
     </plurals>
     <plurals name="browse_film_count">
-        <item quantity="one">Sarimihetsika %1$d</item>
-        <item quantity="other">Sarimihetsika %1$d</item>
+        <item quantity="one">Sarimihetsika %1$s</item>
+        <item quantity="other">Sarimihetsika %1$s</item>
     </plurals>
     <plurals name="browse_show_count">
-        <item quantity="one">Andian-tantara %1$d</item>
-        <item quantity="other">Andian-tantara %1$d</item>
+        <item quantity="one">Andian-tantara %1$s</item>
+        <item quantity="other">Andian-tantara %1$s</item>
     </plurals>
     <string name="browse_no_films">Tsy misy sarimihetsika amin\'ity sokajy ity.</string>
     <string name="browse_recent_empty">Eto no miseho izay jerenao.</string>

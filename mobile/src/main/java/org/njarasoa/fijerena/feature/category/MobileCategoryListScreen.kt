@@ -181,6 +181,7 @@ import org.njarasoa.fijerena.core.ui.components.panel
 import org.njarasoa.fijerena.core.ui.components.staggeredEntrance
 import org.njarasoa.fijerena.core.ui.components.titleBadgesDescription
 import org.njarasoa.fijerena.core.ui.history.LocalNerd
+import org.njarasoa.fijerena.core.ui.home.formatSyncCount
 import org.njarasoa.fijerena.core.ui.model.FavoriteTagTarget
 import org.njarasoa.fijerena.core.ui.newepisodes.NewEpisodesBadge
 import org.njarasoa.fijerena.core.ui.sync.RemoteStopEffect
@@ -199,6 +200,7 @@ import org.njarasoa.fijerena.core.ui.theme.CinemaTextSecondary
 import org.njarasoa.fijerena.core.ui.theme.CinemaTheme
 import org.njarasoa.fijerena.core.ui.theme.LocalUiStyle
 import org.njarasoa.fijerena.core.ui.utils.AppNotices
+import org.njarasoa.fijerena.core.ui.utils.appLocale
 import org.njarasoa.fijerena.core.ui.viewmodel.PlaybackViewModel
 import org.njarasoa.fijerena.core.ui.viewmodels.CategoryViewModel
 import org.njarasoa.fijerena.core.ui.viewmodels.CategoryViewModelFactory
@@ -2448,12 +2450,14 @@ private fun sectionIcon(contentType: String): ImageVector =
 private fun itemCountText(
     contentType: String,
     count: Int,
-): String =
-    when (contentType) {
-        ContentType.MOVIES -> pluralStringResource(R.plurals.browse_film_count, count, count)
-        ContentType.TV_SHOWS -> pluralStringResource(R.plurals.browse_show_count, count, count)
-        else -> pluralStringResource(R.plurals.browse_channel_count, count, count)
+): String {
+    val number = formatSyncCount(count, LocalResources.current.appLocale())
+    return when (contentType) {
+        ContentType.MOVIES -> pluralStringResource(R.plurals.browse_film_count, count, number)
+        ContentType.TV_SHOWS -> pluralStringResource(R.plurals.browse_show_count, count, number)
+        else -> pluralStringResource(R.plurals.browse_channel_count, count, number)
     }
+}
 
 /** An empty list, in the section's words. */
 @Composable

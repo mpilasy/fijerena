@@ -1496,16 +1496,16 @@
         <item quantity="other">Replay : %1$d jours</item>
     </plurals>
     <plurals name="browse_channel_count">
-        <item quantity="one">%1$d chaîne</item>
-        <item quantity="other">%1$d chaînes</item>
+        <item quantity="one">%1$s chaîne</item>
+        <item quantity="other">%1$s chaînes</item>
     </plurals>
     <plurals name="browse_film_count">
-        <item quantity="one">%1$d film</item>
-        <item quantity="other">%1$d films</item>
+        <item quantity="one">%1$s film</item>
+        <item quantity="other">%1$s films</item>
     </plurals>
     <plurals name="browse_show_count">
-        <item quantity="one">%1$d série</item>
-        <item quantity="other">%1$d séries</item>
+        <item quantity="one">%1$s série</item>
+        <item quantity="other">%1$s séries</item>
     </plurals>
     <string name="browse_no_films">Aucun film dans cette catégorie.</string>
     <string name="browse_recent_empty">Ce que vous regardez s’affiche ici.</string>

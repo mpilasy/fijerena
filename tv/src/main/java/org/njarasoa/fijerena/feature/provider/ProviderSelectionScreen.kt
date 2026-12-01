@@ -38,6 +38,7 @@ import androidx.compose.ui.focus.focusRestorer
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.tv.material3.ExperimentalTvMaterial3Api
@@ -53,6 +54,7 @@ import org.njarasoa.fijerena.core.ui.components.CinemaText
 import org.njarasoa.fijerena.core.ui.components.DialogAction
 import org.njarasoa.fijerena.core.ui.components.TextRole
 import org.njarasoa.fijerena.core.ui.components.TextTone
+import org.njarasoa.fijerena.core.ui.components.sourceCountsLine
 import org.njarasoa.fijerena.core.ui.components.sourceStatusLine
 import org.njarasoa.fijerena.core.ui.theme.ButtonKind
 import org.njarasoa.fijerena.core.ui.theme.CinemaAlpha
@@ -331,6 +333,15 @@ private fun ProviderList(
                                     role = TextRole.Body,
                                     tone = if (it.isExpired) TextTone.Danger else TextTone.Secondary,
                                 )
+                                sourceCountsLine(it)?.let { counts ->
+                                    CinemaText(
+                                        counts,
+                                        role = TextRole.Body,
+                                        tone = TextTone.Secondary,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                }
                             }
                         }
                     },

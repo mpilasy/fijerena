@@ -12,7 +12,8 @@ import org.njarasoa.fijerena.core.ui.utils.nameRes
 /**
  * One source as the Sources list describes it under its name: its kind, and the subscription facts
  * an Xtream source reports at login (null / false when it reports none); [inProfile] whether the
- * profile in use has it.
+ * profile in use has it. [channels], [films] and [shows] are an Xtream source's catalogue size on
+ * this device (0 for other kinds).
  */
 data class SourceStatus(
     val type: String,
@@ -21,6 +22,9 @@ data class SourceStatus(
     val maxConnections: String? = null,
     val isTrial: Boolean = false,
     val inProfile: Boolean = true,
+    val channels: Int = 0,
+    val films: Int = 0,
+    val shows: Int = 0,
 )
 
 /** [entity]'s [SourceStatus], read from the login answer this device keeps (no network call). */

@@ -1494,16 +1494,16 @@
         <item quantity="other">Catch-up: %1$d days</item>
     </plurals>
     <plurals name="browse_channel_count">
-        <item quantity="one">%1$d channel</item>
-        <item quantity="other">%1$d channels</item>
+        <item quantity="one">%1$s channel</item>
+        <item quantity="other">%1$s channels</item>
     </plurals>
     <plurals name="browse_film_count">
-        <item quantity="one">%1$d film</item>
-        <item quantity="other">%1$d films</item>
+        <item quantity="one">%1$s film</item>
+        <item quantity="other">%1$s films</item>
     </plurals>
     <plurals name="browse_show_count">
-        <item quantity="one">%1$d show</item>
-        <item quantity="other">%1$d shows</item>
+        <item quantity="one">%1$s show</item>
+        <item quantity="other">%1$s shows</item>
     </plurals>
     <string name="browse_no_films">No films in this category.</string>
     <string name="browse_recent_empty">What you watch shows up here.</string>
