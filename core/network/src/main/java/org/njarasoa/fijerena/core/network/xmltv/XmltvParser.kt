@@ -7,9 +7,7 @@ import org.xmlpull.v1.XmlPullParser
 import org.xmlpull.v1.XmlPullParserException
 import org.xmlpull.v1.XmlPullParserFactory
 import java.io.InputStream
-import java.text.SimpleDateFormat
 import java.util.Locale
-import java.util.TimeZone
 
 object XmltvParser {
     private const val TAG = "XmltvParser"
@@ -311,17 +309,6 @@ object XmltvParser {
     }
 
     /**
-     * Cached SimpleDateFormat and TimeZone objects, for less GC: a large XMLTV file has 200,000+
-     * programmes with 2 times each.
-     */
-    private val dateFormatThreadLocal =
-        object : ThreadLocal<SimpleDateFormat>() {
-            override fun initialValue(): SimpleDateFormat = SimpleDateFormat("yyyyMMddHHmmss", Locale.US)
-        }
-
-    private val timeZoneCache = java.util.concurrent.ConcurrentHashMap<String, TimeZone>()
-
-    /**
      * The UTC offset, in minutes, of an XMLTV time's zone part ("+0800", "-05:30"): 0 for a time
      * with no zone part (read as UTC), null for a zone part it cannot read.
      */
@@ -347,40 +334,165 @@ object XmltvParser {
         return if (digits.length in 8..14) digits.padEnd(14, '0') to trimmed.substring(digits.length).trim() else null
     }
 
+    /**
+     * Reads an XMLTV time as Unix epoch seconds. It uses only arithmetic (no Date, Calendar or
+     * formatter, and no allocation), because one guide refresh reads about 800,000 times. The
+     * results are the same as the results of the SimpleDateFormat code that it replaces.
+     *
+     * Accepted forms:
+     * - Whitespace before and after the time is ignored.
+     * - 8 to 14 digits at the start: YYYYMMDD[hh[mm[ss]]]. Missing digits on the right are 0, so
+     *   9, 11 and 13 digits are also read. Digits of other scripts (Character.isDigit) are digits.
+     * - The fields are lenient (each field is 00 to 99): a value out of range moves into the next
+     *   field. Month 13 is January of the next year, month 00 is December of the year before, day
+     *   00 is the last day of the month before, February 30 is in March, hour 24 is the next day,
+     *   minute 60 and second 60 are the next hour and the next minute.
+     * - Dates before 15 October 1582 use the Julian calendar, as java.util.GregorianCalendar does.
+     * - An optional zone part after the digits, with or without whitespace before it: a sign and
+     *   1 to 4 ASCII digits (H, HH, HMM or HHMM). All colons are ignored, so "+01:00" is "+0100".
+     * - A zone part that it cannot read is UTC, not an error: hours more than 23, minutes more
+     *   than 59, 5 or more digits, other characters ("EST", "Z", "+01 00"). No zone part is UTC.
+     * - [timezoneOverrideHours] not 0 replaces the zone part: from -23 to 23 it is that offset in
+     *   hours, other values are UTC.
+     *
+     * Returns 0 without 8 to 14 digits at the start.
+     */
     fun parseTimestamp(
         ts: String,
         timezoneOverrideHours: Int = this.timezoneOverrideHours,
-    ): Long =
-        try {
-            val (datePart, zone) = requireNotNull(splitTimestamp(ts)) { "Not an XMLTV time" }
-            val tzPart = zone.ifEmpty { null }
-
-            val format = dateFormatThreadLocal.get()!!
-
-            // A timezone override replaces the XMLTV offset, for sources that label local times
-            // (UTC+8) as UTC (+0000).
-            val overrideHours = timezoneOverrideHours
-            val tzKey = if (overrideHours != 0) "OVERRIDE_$overrideHours" else tzPart ?: "UTC"
-
-            val timeZone =
-                timeZoneCache.getOrPut(tzKey) {
-                    if (overrideHours != 0) {
-                        val sign = if (overrideHours >= 0) "+" else "-"
-                        val absHours = kotlin.math.abs(overrideHours)
-                        TimeZone.getTimeZone("GMT${sign}${"%02d".format(absHours)}00")
-                    } else if (tzPart != null) {
-                        val normalizedTz = tzPart.replace(":", "")
-                        TimeZone.getTimeZone("GMT$normalizedTz")
-                    } else {
-                        TimeZone.getTimeZone("UTC")
-                    }
-                }
-            format.timeZone = timeZone
-
-            val date = format.parse(datePart)
-            (date?.time ?: 0L) / 1000L
-        } catch (e: Exception) {
-            Log.w(TAG, "Failed to parse XMLTV timestamp: $ts", e)
-            0L
+    ): Long {
+        var start = 0
+        var end = ts.length
+        while (start < end && ts[start].isWhitespace()) start++
+        while (end > start && ts[end - 1].isWhitespace()) end--
+        var digitsEnd = start
+        while (digitsEnd < end && ts[digitsEnd].isDigit()) digitsEnd++
+        if (digitsEnd - start !in 8..14) {
+            Log.w(TAG, "Failed to parse XMLTV timestamp: $ts")
+            return 0L
         }
+
+        val year = field(ts, start, 4, digitsEnd)
+        val month = field(ts, start + 4, 2, digitsEnd)
+        val day = field(ts, start + 6, 2, digitsEnd)
+        val hour = field(ts, start + 8, 2, digitsEnd)
+        val minute = field(ts, start + 10, 2, digitsEnd)
+        val second = field(ts, start + 12, 2, digitsEnd)
+
+        // Lenient month: month 00 is December of the year before, month 13 is January after.
+        val monthIndex = month - 1
+        val normalYear = year + Math.floorDiv(monthIndex, 12)
+        val normalMonth = Math.floorMod(monthIndex, 12) + 1
+        // Lenient time of day: up to 99:99:99, which is more than 4 days.
+        val timeSeconds = hour * SECONDS_PER_HOUR + minute * SECONDS_PER_MINUTE + second
+        val dayCarry = day - 1 + timeSeconds / SECONDS_PER_DAY
+
+        // GregorianCalendar uses the year field as written to select the calendar: Julian for a
+        // year before 1582, Gregorian from the cutover on.
+        val gregorianDay = gregorianEpochDay(normalYear, normalMonth) + dayCarry
+        val epochDay =
+            if (year >= CUTOVER_YEAR && gregorianDay >= CUTOVER_EPOCH_DAY) {
+                gregorianDay
+            } else {
+                julianEpochDay(normalYear, normalMonth) + dayCarry
+            }
+        val localSeconds = epochDay * SECONDS_PER_DAY + timeSeconds % SECONDS_PER_DAY
+        return localSeconds - zoneOffsetSeconds(ts, digitsEnd, end, timezoneOverrideHours)
+    }
+
+    private const val SECONDS_PER_MINUTE = 60
+    private const val SECONDS_PER_HOUR = 3_600
+    private const val SECONDS_PER_DAY = 86_400
+    private const val MAX_ZONE_HOURS = 23
+    private const val MAX_ZONE_MINUTES = 59
+    private const val MAX_ZONE_DIGITS = 4
+    private const val CUTOVER_YEAR = 1582
+
+    /** The epoch day of 15 October 1582, the first Gregorian day of GregorianCalendar. */
+    private const val CUTOVER_EPOCH_DAY = -141_427L
+
+    /** The value of [count] digits from [from]; a digit at or after [digitsEnd] is 0. */
+    private fun field(
+        ts: String,
+        from: Int,
+        count: Int,
+        digitsEnd: Int,
+    ): Int {
+        var value = 0
+        for (i in from until from + count) {
+            value = value * 10 + if (i < digitsEnd) Character.digit(ts[i], 10) else 0
+        }
+        return value
+    }
+
+    /**
+     * The epoch day of the first day of [month] in [year] (proleptic Gregorian calendar, year 0
+     * is 1 BC). This is the days-from-civil algorithm of Howard Hinnant.
+     */
+    private fun gregorianEpochDay(
+        year: Int,
+        month: Int,
+    ): Long {
+        val y = (if (month <= 2) year - 1 else year).toLong()
+        val era = Math.floorDiv(y, 400L)
+        val yearOfEra = y - era * 400
+        val dayOfYear = (153 * ((month + 9) % 12) + 2) / 5
+        val dayOfEra = yearOfEra * 365 + yearOfEra / 4 - yearOfEra / 100 + dayOfYear
+        return era * 146_097 + dayOfEra - 719_468
+    }
+
+    /** The epoch day of the first day of [month] in [year] (proleptic Julian calendar). */
+    private fun julianEpochDay(
+        year: Int,
+        month: Int,
+    ): Long {
+        val y = (if (month <= 2) year - 1 else year).toLong()
+        val cycle = Math.floorDiv(y, 4L)
+        val yearOfCycle = y - cycle * 4
+        val dayOfYear = (153 * ((month + 9) % 12) + 2) / 5
+        return cycle * 1_461 + yearOfCycle * 365 + dayOfYear - 719_470
+    }
+
+    /**
+     * The offset in seconds of the zone part from [from] to [end] of [ts], or of [overrideHours]
+     * when it is not 0. These are the rules of the Android TimeZone.getTimeZone("GMT" + zone)
+     * that the code used before (see [parseTimestamp]).
+     */
+    private fun zoneOffsetSeconds(
+        ts: String,
+        from: Int,
+        end: Int,
+        overrideHours: Int,
+    ): Int {
+        if (overrideHours != 0) {
+            return if (overrideHours in -MAX_ZONE_HOURS..MAX_ZONE_HOURS) overrideHours * SECONDS_PER_HOUR else 0
+        }
+        var start = from
+        while (start < end && ts[start].isWhitespace()) start++
+        var sign = 0
+        var digits = 0
+        var value = 0
+        for (i in start until end) {
+            val c = ts[i]
+            if (c == ':') continue
+            if (sign == 0) {
+                sign =
+                    when (c) {
+                        '+' -> 1
+                        '-' -> -1
+                        else -> return 0
+                    }
+            } else if (c in '0'..'9' && digits < MAX_ZONE_DIGITS) {
+                value = value * 10 + (c - '0')
+                digits++
+            } else {
+                return 0
+            }
+        }
+        if (digits == 0) return 0
+        val hours = if (digits <= 2) value else value / 100
+        val minutes = if (digits <= 2) 0 else value % 100
+        if (hours > MAX_ZONE_HOURS || minutes > MAX_ZONE_MINUTES) return 0
+        return sign * (hours * SECONDS_PER_HOUR + minutes * SECONDS_PER_MINUTE)
+    }
 }
