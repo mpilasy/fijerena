@@ -13,6 +13,7 @@ import io.mockk.mockkObject
 import io.mockk.unmockkAll
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.job
@@ -114,8 +115,17 @@ class NowPlayingReloadTest {
         runBlocking { withTimeout(TIMEOUT_MS) { vm.nowPlaying.first { it.isNotEmpty() } } }
         assertEquals(ending, vm.nowPlaying.value["$A/10"])
 
-        main.scheduler.advanceTimeBy(120_000)
-        main.scheduler.runCurrent()
+        // The wait starts after the first load returns from its own thread, so move the test clock
+        // in steps until the reload is done; a single step can come before the wait starts.
+        runBlocking {
+            withTimeout(TIMEOUT_MS) {
+                while (vm.nowPlaying.value["$A/10"] != next) {
+                    main.scheduler.advanceTimeBy(120_000)
+                    main.scheduler.runCurrent()
+                    delay(20)
+                }
+            }
+        }
 
         coVerify(exactly = 2) { repo.getNowPlayingFromIndex(any()) }
         assertEquals(next, vm.nowPlaying.value["$A/10"])
