@@ -156,6 +156,99 @@ Issues that are known and left alone on purpose. Each says how to see it and why
   every local FOX station of the source, by the matcher's rules. Capping or grouping them waits for
   a decision.
 
+## Background to the Rules
+
+Why some rules in [CONTRIBUTING.md](../../CONTRIBUTING.md) exist. The rules themselves are only in
+CONTRIBUTING.md; this section gives the reasons and the incidents behind them.
+
+### Libraries and Pins
+
+With the old `createComposeRule` and a dispatcher of its own, Robolectric Compose tests no longer
+run the focus retries, so they use the v2 rule. Material 3 is pinned `strictly` so that the compile
+and runtime classpaths agree. `tv-material` 1.1.0 removed the toggleable surface and no longer
+brings `tv-foundation`. `TvLazyColumn` and `TvLazyRow` come from `tv-foundation` 1.0.0-alpha10,
+which calls a prefetch API that Compose 1.9 removed, so they crash on scroll. The bundled requery
+SQLite (3.49, FTS5 capable; the app's indexes use FTS4) gives every device the same SQLite. No
+Jellyfin FFmpeg decoder exists yet for a Media3 release later than the player's. ktlint-gradle older
+than 14.1 lints nothing under AGP 9.
+
+### Scopes and Cancellation
+
+An exception that escapes a bare `CoroutineScope(...)` kills the process; `AppScopes` logs it and
+records it in `CrashLog`. A `catch (e: Exception)` around suspend code also catches
+`CancellationException`, so a cancelled job carries on and publishes stale state. The cancellation
+gate's allow-list holds legacy files.
+
+### Init Order
+
+Kotlin sets properties and runs `init` blocks in the order they are written. An `init` that starts a
+coroutine or collects a flow can read a property declared below it while that property is still
+null. Whether that crashes depends on timing: one case passed on a local run and failed on CI.
+
+### Focus Retry
+
+Since Compose 1.10, `requestFocus()` on a requester that is not attached returns `false` and does
+not throw. A `try`/`catch (IllegalStateException)` or a `runCatching` around it therefore retries
+nothing.
+
+### Player
+
+VOD keeps no back buffer because ExoPlayer counts it against the byte cap: on 4K it starved the
+forward buffer. Cellular uses the profile sizes as they are (the user multiplier is gone). TV images
+decode at 1080p at most because a 4K Shield lays out at 3840 px.
+
+Android destroys and recreates `StreamingPlaybackService` (TV `onStop`, a cold start), so a callback
+attached to one instance is lost; position saves go through the process-wide `positionSaves` flow.
+When a screen hands the player to the next one, `PlaybackViewModel.stop()` runs in a coroutine that
+can land after the next stream started, and `stopAndRelease()` ends the service that the next screen
+starts on. That is why the hand-over uses a synchronous `StreamingPlaybackService.getInstance()?.stop()`.
+
+### Watch State
+
+The old `watch_history_v3` SharedPreferences blob truncated to `watchHistorySize` on every write, so
+history was lost. Since `xtream_v2.db` v15 the `watch_state` table holds position and completion;
+the first `setProvider()` migrates the blob and deletes it. Favourites moved to `favorite_state` in
+the same way.
+
+### EPG
+
+On a Shield in Doze, work that runs outside the worker's wake lock can stop at any point, local
+SQLite work included. `EpgSyncWorker` runs the refresh inside `doWork()`, so the wake lock covers
+download, ingest, swap and FTS rebuild ([EPG_GUIDE.md](EPG_GUIDE.md) → "Background Work"). Clear All EPG Data with `DELETE FROM` took more than 10
+minutes for 4 million rows on a Shield's slow flash storage; destroying and recreating the database
+is fast, and the `_dbGeneration` counter moves the Room flows to the new instance.
+
+### Database Maintenance
+
+`auto_vacuum = FULL` already gives space back as rows go, and a `VACUUM` in WAL mode needs free
+space for a full copy of the database, so the app never runs one by itself. See
+[DATABASE_SCHEMA.md](DATABASE_SCHEMA.md) §3.
+
+### Performance Lessons
+
+- **SharedPreferences JSON:** the favourites getters read JSON from SharedPreferences on every
+  call with no cache, once for each chip in a `LazyRow`: more than 500 reads per recomposition on a
+  large source. Favourites and watch state now live in Room behind in-memory snapshots.
+- **Linear scans:** `getPlaybackPosition()` scanned the history blob for each stream, inside a loop
+  over every stream. `getPlaybackPositions(contentType)` now makes one indexed query into a map.
+- **Self-referential hash:** `hashCode()` of a data class that included its own `contentHash`
+  (default 0) never matched the stored row, so every sync wrote the rows again.
+- **Catalogue churn:** Xtream's `num` is a position in the provider's list, and it moves for tens of
+  thousands of rows when the provider adds one (38,888 of 47,513 series between two syncs 3 hours
+  apart). With `num` in the hash, each moved row was written again with `@Insert(REPLACE)`, which
+  cleared its detail cache (`episodesFetchedAt`, `detailFetchedAt`, `contentRating`, `posterPath`,
+  `containerExtension`).
+- **FTS count with an IN list:** Search waited about 45 s for "the" on a 250,000-row source.
+  `countExcludedByFts` let SQLite use the `(providerId, type, categoryId)` index and probe every
+  excluded category for every FTS row: 5 to 6 s per query on the host test database. With
+  `+s.categoryId` the FTS rows drive the lookup: 0.02 to 0.05 s, with the same counts.
+- **Compose allocations:** `collectAsState()` keeps flows active in the background; `Color.copy()`,
+  gradients, button and chip colours, and the current time made in a composable body allocate on
+  every frame; `AppSettings` read in a tight loop (`EpgFileManager`) deserialised each time.
+- **Category references:** virtual categories show their entries as `MediaItem`s with
+  `providerData["isCategoryRef"] = "true"`; long press made a stream favourite of every item, also
+  of a category.
+
 ## Contributing
 
 1. Read [CONTRIBUTING.md](../../CONTRIBUTING.md) for the coding rules (design tokens, TV focus, strings in English,
