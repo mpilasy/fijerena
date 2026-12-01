@@ -1,5 +1,9 @@
 # Release Notes
 
+## Unreleased
+
+- **Clearer names in Stats for Nerds:** "Speed" is now "Receiving" (what arrives now, lower while the buffer is full) and "Bandwidth" is now "Link Speed" (how fast the connection is while it downloads). TV and phone.
+
 ## Version: 0.9.20261201000201
 
 - **DNS over HTTPS:** some internet providers block IPTV servers through their DNS. In Settings → This Device → DNS over HTTPS you can now let the app ask Cloudflare, Google, Quad9 or a server you type for the servers' addresses instead, over an encrypted connection, so your internet provider cannot read or change the answers. It is off by default and is set for each device. It does not help when the provider blocks the server's address itself. If the chosen service cannot be reached, the app uses the device's usual DNS for that lookup. Device Info shows the choice in its Network section. TV and phone.

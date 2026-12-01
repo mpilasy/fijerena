@@ -1068,8 +1068,8 @@
     <string name="player_stats_bitrate">Tahan\'ny bit</string>
     <string name="player_stats_rate">Tahany</string>
     <string name="player_stats_ch">Làlana</string>
-    <string name="player_stats_speed">Hafainganana</string>
-    <string name="player_stats_bandwidth">Sakan\'ny tambajotra</string>
+    <string name="player_stats_speed">Voaray</string>
+    <string name="player_stats_bandwidth">Hafainganan\'ny fifandraisana</string>
     <string name="player_stats_buffer">Buffer</string>
     <string name="player_stats_buffered">Voatahiry mialoha</string>
     <string name="player_stats_rebuffers">Fitohanana</string>

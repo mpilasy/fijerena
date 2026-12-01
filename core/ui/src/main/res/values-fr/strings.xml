@@ -598,8 +598,8 @@
     <string name="player_stats_bitrate">Débit</string>
     <string name="player_stats_rate">Taux</string>
     <string name="player_stats_ch">Ch</string>
-    <string name="player_stats_speed">Vitesse</string>
-    <string name="player_stats_bandwidth">Bande passante</string>
+    <string name="player_stats_speed">Réception</string>
+    <string name="player_stats_bandwidth">Débit de la connexion</string>
     <string name="player_stats_buffer">Tampon</string>
     <string name="player_stats_buffered">Mis en tampon</string>
     <string name="player_stats_rebuffers">Recalages</string>

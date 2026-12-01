@@ -615,8 +615,8 @@
     <string name="player_stats_bitrate">Bitrate</string>
     <string name="player_stats_rate">Rate</string>
     <string name="player_stats_ch">Ch</string>
-    <string name="player_stats_speed">Speed</string>
-    <string name="player_stats_bandwidth">Bandwidth</string>
+    <string name="player_stats_speed">Receiving</string>
+    <string name="player_stats_bandwidth">Link Speed</string>
     <string name="player_stats_buffer">Buffer</string>
     <string name="player_stats_buffered">Buffered</string>
     <string name="player_stats_rebuffers">Rebuffers</string>
