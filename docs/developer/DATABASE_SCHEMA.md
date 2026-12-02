@@ -245,9 +245,11 @@ ignored.
 ---
 
 ## 2. EPG Index Database (`epg_index.db`)
-**Version:** 20
+**Version:** 21
 
-Indexed Electronic Program Guide data from XMLTV sources. Utilizes FTS4 for fast schedule searching. This database is considered transient and may be cleared during schema updates: `fallbackToDestructiveMigration(true)` rebuilds it empty for any version jump without a migration, and it re-syncs from the configured XMLTV sources on the next run (unlike `xtream_v2.db`, it holds no durable user data). Three migrations are registered, and all keep the guide: 17 → 18 drops four `epg_programme` indexes that no query used; 18 → 19 adds the match keys of each guide channel (`xmltv_id_lower`, `name_normalized`) to `epg_channel` and `epg_channel_staging`, calculates them for the rows already there, and adds their two indexes to `epg_channel`; 19 → 20 writes the match keys of every row of both tables again for the new `ChannelNameNormalizer` rules (letters and digits of every script, no accents), 5,000 rows at a time, with no change to a column. v17 added `source_id` indices to both staging tables. Each rebuild of the search index first deletes the programmes that ended more than 8 days ago (`EpgIndexer.KEEP_ENDED_SECONDS`), then merges the FTS index into one segment (`optimize`).
+Indexed Electronic Program Guide data from XMLTV sources. Utilizes FTS4 for fast schedule searching. This database is derived data (unlike `xtream_v2.db`, it holds no durable user data), so a schema change builds it again empty and every guide source downloads again; there is no migration. Before Room opens the file, `EpgIndexDatabase.deleteIfOlder` reads its version (framework SQLite, read-only) and deletes the file, its `-wal` first, when the version is older than 21; the new file then gets 4 KB pages (`seedPageSize`). `fallbackToDestructiveMigration(true)` covers any other version jump (Room drops every table, the unmanaged `epg_fts_progress` too). After either, `EpgIndexer.initialize` clears the stale flag and calls `EpgSourceDao.resetAllIngestionState`, as Clear All Data does, so every enabled guide source is due at once and no validator (ETag, content hash) skips its download (the guide database footprint plan, GD-Q3). Each rebuild of the search index, and each swap, first deletes the programmes that ended more than 8 days ago (`EpgIndexer.KEEP_ENDED_SECONDS`), then deletes the texts that no programme uses.
+
+v21 (the guide database footprint plan) stores the title, description and category of the airings once per guide source (`epg_text`, GD-Q4), and each airing keeps a text id and its channel's number instead of the text and the channel id. Programmes on a channel that the guide does not list are not stored. On a TV guide of 2 sources, 9,853 channels and 486,868 programmes, the file went from 238 MB to 129 MB (measured on the JVM; `docs/developer/EPG_INDEX_STORAGE.md` §11).
 
 Opened through Requery's SQLite, in WAL mode. Its PRAGMAs, page size and space reclaim are in
 `docs/developer/EPG_INDEX_STORAGE.md`; how the staging tables and the swap are used is in `docs/developer/EPG_GUIDE.md` →
@@ -260,41 +262,66 @@ Opened through Requery's SQLite, in WAL mode. Its PRAGMAs, page size and space r
 | `source_id` | INTEGER (PK) | Originating source ID (composite PK with `xmltv_id`) |
 | `display_name` | TEXT | Channel name |
 | `icon_url` | TEXT | URL to channel logo |
+| `channel_ref` | INTEGER | The channel's number in its guide source, which its programmes keep (added v21). The import gives it (`ChannelRefs`): a direct import keeps the numbers the table has for the source and gives the next free number to a new channel id; a staged import numbers its staging rows, and the swap moves channels and programmes together |
 | `xmltv_id_lower` | TEXT | `xmltv_id` in lower case (Kotlin `lowercase()`, so letters such as Ä too, which SQLite's `lower()` and `NOCASE` leave). Written when the guide is indexed (added v19) |
-| `name_normalized` | TEXT | `display_name` through `ChannelNameNormalizer` (no language prefix, quality word, country code, superscript or accent; NFKC, lower case, then the letters and digits of every script, `\p{L}` and `\p{N}`; can be empty). Written when the guide is indexed (added v19; the v20 rules since 19 → 20). A change to the normaliser needs a migration that writes it again, and a new channel index key rule (§7) |
+| `name_normalized` | TEXT | `display_name` through `ChannelNameNormalizer` (no language prefix, quality word, country code, superscript or accent; NFKC, lower case, then the letters and digits of every script, `\p{L}` and `\p{N}`; can be empty). Written when the guide is indexed (added v19). A change to the normaliser needs a new schema version (the guide downloads again), and a new channel index key rule (§7) |
 
-**Indices:** `idx_channel_source` on `(source_id)`; `idx_channel_id_lower` on `(xmltv_id_lower)` and `idx_channel_name_norm` on `(name_normalized, display_name)` (added v19). The last two serve the guide channel match (`GuideChannelLookup`: the TV Guide, now playing, Search the guide): each level is one lookup for the channels asked for, not a read of every guide channel. When several guide channels have the same key, the order `(source_id, rowid)` decides, as the in-memory maps before v19 did. The contains level scans `idx_channel_name_norm` (narrower than the table).
+**Indices:** `idx_channel_ref` on `(source_id, channel_ref)`, UNIQUE (added v21, in place of `idx_channel_source`: it leads with the source, so it also serves the per-source deletes); `idx_channel_id_lower` on `(xmltv_id_lower)` and `idx_channel_name_norm` on `(name_normalized, display_name)` (added v19). The last two serve the guide channel match (`GuideChannelLookup`: the TV Guide, now playing, Search the guide): each level is one lookup for the channels asked for, not a read of every guide channel. When several guide channels have the same key, the order `(source_id, rowid)` decides, as the in-memory maps before v19 did. The contains level scans `idx_channel_name_norm` (narrower than the table).
 
 ### Table: `epg_channel_staging`
-Mirrors `epg_channel` (same columns, `xmltv_id_lower` and `name_normalized` too since v19; the swap copies them; no match key index). Used as a write target during ingestion when staging is enabled, so the live `epg_channel` table stays queryable until the atomic swap (`swapAndRebuildFts()`, which rebuilds FTS in the same transaction) promotes staged rows.
+Mirrors `epg_channel` (same columns, `channel_ref` too; the swap copies them; no match key index). Used as a write target during ingestion when staging is enabled, so the live `epg_channel` table stays queryable until the swap promotes staged rows.
 
-**Index (added v17):** `idx_channel_staging_source` on `(source_id)` — backs `EpgIndexDao`'s per-source staging queries (`clearStagingChannelsForSources`, `transferChannelsFromStaging`); `source_id` is the second column of the primary key, not the leading one, so those queries had no usable index before this.
+**Index (added v17):** `idx_channel_staging_source` on `(source_id)` — backs `EpgIndexDao`'s per-source staging queries (`clearStagingChannelsForSources`, `transferChannelsFromStaging`, `getStagingChannelRefs`); `source_id` is the second column of the primary key, not the leading one.
 
 ### Table: `epg_programme`
+One airing. It stores no text and no channel id of its own (v21).
+
 | Column | Type | Description |
 |--------|------|-------------|
-| `id` | INTEGER (PK) | Auto-generated ID |
-| `channel_id` | TEXT | Reference to `epg_channel.xmltv_id` |
-| `title` | TEXT | Program title |
-| `title_lowercase` | TEXT | Lowercase title for fallback search |
-| `description` | TEXT | Program description |
-| `category` | TEXT | Program genre/category |
+| `id` | INTEGER (PK) | Auto-generated ID (`AUTOINCREMENT`: a direct import finds the rows it did not write again by id) |
+| `source_id` | INTEGER | Reference to `epg_source.id` in Settings DB |
+| `channel_ref` | INTEGER | The channel: the `epg_channel` row with the same `source_id` and `channel_ref` |
+| `text_id` | INTEGER | The title, description and category: `epg_text.id` |
 | `start_epoch` | INTEGER | Start time (Unix epoch) |
 | `end_epoch` | INTEGER | End time (Unix epoch) |
-| `source_id` | INTEGER | Reference to `epg_source.id` in Settings DB |
 
-**Indices (3):** `idx_programme_end` (end_epoch), `idx_programme_dedup` (channel_id, source_id, start_epoch — UNIQUE; it also serves every channel lookup), `idx_programme_source` (source_id). v18 dropped `idx_programme_start`, `idx_programme_time_range`, `idx_programme_channel` and `idx_programme_channel_source`: no query plan used them (the disk footprint plan → Phase 3).
+**Indices (3):** `idx_programme_dedup` (source_id, channel_ref, start_epoch — UNIQUE; it serves every channel lookup and, as it leads with the source, every per-source read and delete; v21 dropped `idx_programme_source`), `idx_programme_end` (end_epoch), `idx_programme_text` (text_id, added v21: from a text that the search index finds to its airings, and the check for unused texts). A direct import drops `idx_programme_end` for its run; the other two stay.
+
+Every read joins the channel (`c.source_id = p.source_id AND c.channel_ref = p.channel_ref`) and the text (`t.id = p.text_id`). `CROSS JOIN` fixes the order where SQLite could otherwise read every airing first: the TV Guide page, now and next and the sports lookup start from the asked channels (`SEARCH c USING INDEX sqlite_autoindex_epg_channel_1`, then `SEARCH p USING INDEX idx_programme_dedup (source_id=? AND channel_ref=? AND start_epoch<?)`); search starts from the search index (`SCAN f VIRTUAL TABLE`, then `SEARCH p2 USING INDEX idx_programme_text`). `GuideQueryPlanTest` checks that no guide query scans `epg_programme`.
 
 ### Table: `epg_programme_staging`
-Mirrors `epg_programme` (same columns). Same role as `epg_channel_staging` — write target during staged ingestion before the atomic swap.
+Mirrors `epg_programme` (same columns). A `text_id` above 0 is a live text; below 0 it is the staging text `-text_id` (`epg_text_staging`), which the swap gives a live id.
 
-**Indices:** `idx_programme_staging_dedup` (channel_id, source_id, start_epoch — UNIQUE), `idx_programme_staging_source` (source_id, added v17 — same rationale as `epg_channel_staging`'s, backing `clearStagingProgrammesForSources`/`transferProgrammesFromStaging`).
+**Index:** `idx_programme_staging_dedup` (source_id, channel_ref, start_epoch — UNIQUE; it leads with the source, so v21 dropped `idx_programme_staging_source`).
 
-### Virtual Table: `epg_programme_fts` (FTS4)
-Provides full-text search over `epg_programme`.
-- **Content Entity:** `EpgProgrammeEntity`
-- **Columns:** `title`, `description`
+### Table: `epg_text` (added v21)
+The title, description and category of airings, each distinct text once per guide source (GD-Q4: removing or clearing a source deletes its texts with it).
+
+| Column | Type | Description |
+|--------|------|-------------|
+| `id` | INTEGER (PK) | Auto-generated ID (`AUTOINCREMENT`: an id is never given twice, so an index entry left by a delete cannot match a new text) |
+| `source_id` | INTEGER | Reference to `epg_source.id` in Settings DB |
+| `hash` | INTEGER | `GuideTexts.hash(title, description, category)`, 32 bits: the lookup key. Two texts can have the same hash; a lookup also compares the three columns |
+| `title` | TEXT | Programme title |
+| `title_lowercase` | TEXT | Lowercase title (Kotlin `lowercase(Locale.ROOT)`), for the title search while the search index is stale |
+| `description` | TEXT | Programme description |
+| `category` | TEXT | Programme genre/category (the sports match and the search results read it) |
+
+**Index:** `idx_text_hash` on `(source_id, hash)`.
+
+An import finds each airing's text with `idx_text_hash` (`GuideTexts.idOf`): a text the source has already, live or staged, else a new one. A refresh therefore adds only the texts that changed. A text that no programme (live, or staged of its source) uses is deleted after each refresh: in batches with its search index entry (`IncrementalFts.cleanBatch`) on the incremental path, as rows only before a full rebuild (`EpgIndexDao.deleteUnusedTexts`). The texts of a source with staging programmes stay, as those can use a live text.
+
+### Table: `epg_text_staging` (added v21)
+Mirrors `epg_text`: the texts that a staged import found and its source does not have yet. The swap moves them to `epg_text` with the id `boundary + id`, where `boundary` is the highest text id given so far (`sqlite_sequence`), and turns the programmes' negative `text_id` into those ids.
+
+**Index:** `idx_text_staging_hash` on `(source_id, hash)`.
+
+### Virtual Table: `epg_text_fts` (FTS4, added v21)
+Full-text search over the texts: one entry per text, not per airing (it replaces `epg_programme_fts`).
+- **Content Entity:** `EpgTextEntity` (external content)
+- **Columns:** `title`, `description` (descriptions stay in the index, a user decision)
 - **Tokenizer:** `unicode61`
+- **Options:** `matchinfo=fts3`: no `_docsize` table, which only `matchinfo()` and ranking read; search uses neither. Prefix (`word*`) and phrase (`"two words"`) queries work as before
 
 ### Table: `epg_index_metadata`
 | Column | Type | Description |
@@ -309,11 +336,11 @@ Provides full-text search over `epg_programme`.
 
 ### Table: `epg_fts_progress`
 Room does not manage this table (`IncrementalFts`). It has one row (`id` = 1) while an incremental
-index update runs: `phase` (REMOVE, ADD or MERGE), `source_ids`, `cursor` (the last programme id
-done), `cutoff` and `boundary` (the highest programme id before the swap). Each batch commits its
-work and this row in one transaction, so a batch never runs twice: an FTS4 entry deleted twice
-damages the index. A staged refresh with a clean index updates the index in these batches
-(`swapAndIndexIncrementally`); only a stale index gets the full rebuild.
+index update runs: `phase` (ADD, CLEAN or MERGE), `source_ids`, `cursor` (the last text id done)
+and `boundary` (the highest text id before the swap). The swap writes it in its own transaction.
+Each batch commits its work and this row in one transaction, so a batch never runs twice: an FTS4
+entry added or deleted twice damages the index. A staged refresh with a clean index updates the
+index in these batches (`swapAndIndexIncrementally`); only a stale index gets the full rebuild.
 
 ---
 

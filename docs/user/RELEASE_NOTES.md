@@ -1,5 +1,9 @@
 # Release Notes
 
+## Unreleased
+
+- (TV, Phone) **Smaller guide:** the TV guide takes about half the space on the device. Each programme title and description is now stored once for each guide source, not once for each airing, and the search index has each text once. On a test TV guide with two sources (487,000 programmes) the guide went from 238 MB to 129 MB. The same channels, days and search results stay, descriptions included. After the update the guide downloads again one time, at once: until that refresh ends (some minutes on a TV), the programmes from your guide sources are missing in the TV Guide, in now and next and in Search the guide.
+
 ## Version: 0.10.20261202213628
 
 - (TV, Phone) **Jellyfin audio and subtitles on all your devices:** when you choose an audio or subtitle track for a Jellyfin film or episode, live sync now sends the choice to the other devices of your sync group. Play the title on another device and it starts with the same tracks. The choice still does not go to the Jellyfin server.

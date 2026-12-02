@@ -7,6 +7,22 @@ import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import androidx.room.Transaction
 
+// The columns of an EpgSearchResultRow: airing p, its channel c and its text t.
+private const val ROW_COLUMNS =
+    "p.id AS id, c.xmltv_id AS channel_id, t.title AS title, t.title_lowercase AS title_lowercase, " +
+        "t.description AS description, t.category AS category, p.start_epoch AS start_epoch, " +
+        "p.end_epoch AS end_epoch, p.source_id AS source_id, c.display_name AS channelDisplayName, " +
+        "c.icon_url AS channelIconUrl"
+
+// An airing's channel: the guide channel of the same source with the same number.
+private const val CHANNEL_OF_P = "c.source_id = p.source_id AND c.channel_ref = p.channel_ref"
+
+/**
+ * The guide queries. Since v21 an airing (`epg_programme`) keeps its channel's number
+ * (`channel_ref`) and its text's id (`text_id`), so each read joins `epg_channel` and `epg_text`.
+ * `CROSS JOIN` fixes the join order where SQLite could otherwise read every airing first: from the
+ * search index or the asked channels to their airings, never the other way.
+ */
 @Dao
 interface EpgIndexDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
@@ -27,16 +43,42 @@ interface EpgIndexDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertMetadata(metadata: EpgIndexMetadata)
 
+    /** [sourceId]'s channels and their numbers: the import goes on with the numbers already given. */
+    @Query("SELECT xmltv_id AS xmltvId, channel_ref AS channelRef FROM epg_channel WHERE source_id = :sourceId")
+    suspend fun getChannelRefs(sourceId: Long): List<ChannelRefRow>
+
+    /** [getChannelRefs] in the staging table. */
+    @Query("SELECT xmltv_id AS xmltvId, channel_ref AS channelRef FROM epg_channel_staging WHERE source_id = :sourceId")
+    suspend fun getStagingChannelRefs(sourceId: Long): List<ChannelRefRow>
+
+    /** Deletes [sourceId]'s airings on the channels [channelRefs], which have no channel row; returns how many. */
+    @Query("DELETE FROM epg_programme WHERE source_id = :sourceId AND channel_ref IN (:channelRefs)")
+    suspend fun deleteProgrammesOnChannels(
+        sourceId: Long,
+        channelRefs: List<Int>,
+    ): Int
+
+    /** [deleteProgrammesOnChannels] in the staging table. */
+    @Query("DELETE FROM epg_programme_staging WHERE source_id = :sourceId AND channel_ref IN (:channelRefs)")
+    suspend fun deleteStagingProgrammesOnChannels(
+        sourceId: Long,
+        channelRefs: List<Int>,
+    ): Int
+
     @Query("DELETE FROM epg_programme_staging")
     suspend fun clearStagingProgrammes()
 
     @Query("DELETE FROM epg_channel_staging")
     suspend fun clearStagingChannels()
 
+    @Query("DELETE FROM epg_text_staging")
+    suspend fun clearStagingTexts()
+
     @Transaction
     suspend fun clearStaging() {
         clearStagingProgrammes()
         clearStagingChannels()
+        clearStagingTexts()
     }
 
     @Query("DELETE FROM epg_programme_staging WHERE source_id IN (:sourceIds)")
@@ -45,41 +87,67 @@ interface EpgIndexDao {
     @Query("DELETE FROM epg_channel_staging WHERE source_id IN (:sourceIds)")
     suspend fun clearStagingChannelsForSources(sourceIds: List<Long>)
 
+    @Query("DELETE FROM epg_text_staging WHERE source_id IN (:sourceIds)")
+    suspend fun clearStagingTextsForSources(sourceIds: List<Long>)
+
     // clearStaging() for some sources only: a blanket DELETE would also wipe the staging rows of a
     // source in a parallel refresh or a pending retry.
     @Transaction
     suspend fun clearStagingForSources(sourceIds: List<Long>) {
         clearStagingProgrammesForSources(sourceIds)
         clearStagingChannelsForSources(sourceIds)
+        clearStagingTextsForSources(sourceIds)
     }
 
     // Scoped to :sourceIds: staging can hold the partial rows of a source that failed in this sync,
     // which must not reach primary beside its good rows there.
     @Query(
-        "INSERT INTO epg_channel (xmltv_id, display_name, icon_url, source_id, xmltv_id_lower, name_normalized) " +
-            "SELECT xmltv_id, display_name, icon_url, source_id, xmltv_id_lower, name_normalized " +
+        "INSERT INTO epg_channel (xmltv_id, display_name, icon_url, source_id, channel_ref, xmltv_id_lower, name_normalized) " +
+            "SELECT xmltv_id, display_name, icon_url, source_id, channel_ref, xmltv_id_lower, name_normalized " +
             "FROM epg_channel_staging WHERE source_id IN (:sourceIds)",
     )
     suspend fun transferChannelsFromStaging(sourceIds: List<Long>)
 
+    /** The staging texts of [sourceIds] become live texts, staging id k as live id [textBoundary] + k. */
     @Query(
-        "INSERT INTO epg_programme (channel_id, title, title_lowercase, description, category, start_epoch, end_epoch, source_id) " +
-            "SELECT channel_id, title, title_lowercase, description, category, start_epoch, end_epoch, source_id " +
+        "INSERT INTO epg_text (id, source_id, hash, title, title_lowercase, description, category) " +
+            "SELECT :textBoundary + id, source_id, hash, title, title_lowercase, description, category " +
+            "FROM epg_text_staging WHERE source_id IN (:sourceIds)",
+    )
+    suspend fun transferTextsFromStaging(
+        sourceIds: List<Long>,
+        textBoundary: Long,
+    )
+
+    /** The staging airings of [sourceIds]; a staging text -k becomes live text [textBoundary] + k, as [transferTextsFromStaging] gives. */
+    @Query(
+        "INSERT INTO epg_programme (source_id, channel_ref, text_id, start_epoch, end_epoch) " +
+            "SELECT source_id, channel_ref, CASE WHEN text_id < 0 THEN :textBoundary - text_id ELSE text_id END, start_epoch, end_epoch " +
             "FROM epg_programme_staging WHERE source_id IN (:sourceIds)",
     )
-    suspend fun transferProgrammesFromStaging(sourceIds: List<Long>)
+    suspend fun transferProgrammesFromStaging(
+        sourceIds: List<Long>,
+        textBoundary: Long,
+    )
 
     /**
      * Performs the atomic swap:
-     * 1. Deletes existing data for the specified sources in the primary tables.
-     * 2. Moves staging rows for those same sources to primary.
-     * 3. Clears staging.
+     * 1. Deletes the live channels and airings of the specified sources. Their texts stay: the new
+     *    airings use most of them again, and the clean-up after the refresh deletes the others.
+     * 2. Moves the staging rows of those sources to the live tables. [textBoundary] is the highest
+     *    text id given so far (`sqlite_sequence`), so the moved texts get new ids above it.
+     * 3. Clears their staging rows.
      */
     @Transaction
-    suspend fun executeSwap(sourceIds: List<Long>) {
-        deleteBySourceIds(sourceIds)
+    suspend fun executeSwap(
+        sourceIds: List<Long>,
+        textBoundary: Long,
+    ) {
+        deleteProgrammesBySourceIds(sourceIds)
+        deleteChannelsBySourceIds(sourceIds)
         transferChannelsFromStaging(sourceIds)
-        transferProgrammesFromStaging(sourceIds)
+        transferTextsFromStaging(sourceIds, textBoundary)
+        transferProgrammesFromStaging(sourceIds, textBoundary)
         clearStagingForSources(sourceIds)
     }
 
@@ -91,20 +159,32 @@ interface EpgIndexDao {
     @Query("SELECT COUNT(*) FROM epg_programme WHERE end_epoch < :cutoffEpoch")
     suspend fun countStaleProgrammes(cutoffEpoch: Long): Int
 
+    /**
+     * Deletes the texts that no airing uses, live or staged. The texts of a source with staging
+     * airings stay: those airings can use a live text. Rows only: for a rebuild of the search
+     * index that follows (see `IncrementalFts.cleanBatch` for the clean-up that keeps the index).
+     */
+    @Query(
+        "DELETE FROM epg_text WHERE source_id NOT IN (SELECT source_id FROM epg_programme_staging) " +
+            "AND NOT EXISTS (SELECT 1 FROM epg_programme p WHERE p.text_id = epg_text.id)",
+    )
+    suspend fun deleteUnusedTexts()
+
     @Query(
         """
-        SELECT p.*, c.display_name AS channelDisplayName, c.icon_url AS channelIconUrl
+        SELECT $ROW_COLUMNS
         FROM (
             SELECT p2.*
-            FROM epg_programme p2
-            INNER JOIN epg_programme_fts fts ON fts.rowid = p2.id
-            WHERE epg_programme_fts MATCH :query
+            FROM epg_text_fts f
+            CROSS JOIN epg_programme p2 ON p2.text_id = f.docid
+            WHERE epg_text_fts MATCH :query
               AND p2.source_id IN (:sourceIds)
               AND p2.end_epoch > :windowStart AND p2.start_epoch <= :windowEnd
             ORDER BY p2.start_epoch ASC
             LIMIT :maxResults
         ) p
-        INNER JOIN epg_channel c ON c.xmltv_id = p.channel_id AND c.source_id = p.source_id
+        CROSS JOIN epg_channel c ON $CHANNEL_OF_P
+        CROSS JOIN epg_text t ON t.id = p.text_id
         ORDER BY p.start_epoch ASC
         """,
     )
@@ -118,23 +198,25 @@ interface EpgIndexDao {
 
     /**
      * Title-only substring search that doesn't touch FTS, for when the FTS index is stale (a
-     * low-storage refresh writing straight into epg_programme, or an interrupted rebuild).
-     * A full scan — seconds, not milliseconds, on 2M+ rows. [pattern] must already be lowercased
-     * and have `\`, `%` and `_` escaped with `\`.
+     * low-storage refresh writing straight into the live tables, or an interrupted rebuild).
+     * A scan of the sources' texts, each stored once, then their airings. [pattern] must already
+     * be lowercased and have `\`, `%` and `_` escaped with `\`.
      */
     @Query(
         """
-        SELECT p.*, c.display_name AS channelDisplayName, c.icon_url AS channelIconUrl
+        SELECT $ROW_COLUMNS
         FROM (
             SELECT p2.*
-            FROM epg_programme p2
-            WHERE p2.title_lowercase LIKE '%' || :pattern || '%' ESCAPE '\'
-              AND p2.source_id IN (:sourceIds)
+            FROM epg_text t2
+            CROSS JOIN epg_programme p2 ON p2.text_id = t2.id
+            WHERE t2.title_lowercase LIKE '%' || :pattern || '%' ESCAPE '\'
+              AND t2.source_id IN (:sourceIds)
               AND p2.end_epoch > :windowStart AND p2.start_epoch <= :windowEnd
             ORDER BY p2.start_epoch ASC
             LIMIT :maxResults
         ) p
-        INNER JOIN epg_channel c ON c.xmltv_id = p.channel_id AND c.source_id = p.source_id
+        CROSS JOIN epg_channel c ON $CHANNEL_OF_P
+        CROSS JOIN epg_text t ON t.id = p.text_id
         ORDER BY p.start_epoch ASC
         """,
     )
@@ -149,22 +231,24 @@ interface EpgIndexDao {
     /**
      * Title and description substring search that doesn't touch FTS, for guide sources whose index
      * entries are still being written after a refresh (the pausable guide indexing plan).
-     * A scan of those sources' rows. [pattern] as in [searchByTitleLike].
+     * A scan of those sources' texts. [pattern] as in [searchByTitleLike].
      */
     @Query(
         """
-        SELECT p.*, c.display_name AS channelDisplayName, c.icon_url AS channelIconUrl
+        SELECT $ROW_COLUMNS
         FROM (
             SELECT p2.*
-            FROM epg_programme p2
-            WHERE (p2.title_lowercase LIKE '%' || :pattern || '%' ESCAPE '\'
-                   OR p2.description LIKE '%' || :pattern || '%' ESCAPE '\')
-              AND p2.source_id IN (:sourceIds)
+            FROM epg_text t2
+            CROSS JOIN epg_programme p2 ON p2.text_id = t2.id
+            WHERE (t2.title_lowercase LIKE '%' || :pattern || '%' ESCAPE '\'
+                   OR t2.description LIKE '%' || :pattern || '%' ESCAPE '\')
+              AND t2.source_id IN (:sourceIds)
               AND p2.end_epoch > :windowStart AND p2.start_epoch <= :windowEnd
             ORDER BY p2.start_epoch ASC
             LIMIT :maxResults
         ) p
-        INNER JOIN epg_channel c ON c.xmltv_id = p.channel_id AND c.source_id = p.source_id
+        CROSS JOIN epg_channel c ON $CHANNEL_OF_P
+        CROSS JOIN epg_text t ON t.id = p.text_id
         ORDER BY p.start_epoch ASC
         """,
     )
@@ -180,10 +264,11 @@ interface EpgIndexDao {
 
     @Query(
         """
-        SELECT p.*, c.display_name AS channelDisplayName, c.icon_url AS channelIconUrl
+        SELECT $ROW_COLUMNS
         FROM epg_programme p
-        INNER JOIN epg_channel c ON c.xmltv_id = p.channel_id AND c.source_id = p.source_id
-        WHERE p.source_id IN (:sourceIds)
+        INNER JOIN epg_channel c ON $CHANNEL_OF_P
+        INNER JOIN epg_text t ON t.id = p.text_id
+        WHERE p.source_id IN (:sourceIds) AND c.source_id IN (:sourceIds)
           AND p.start_epoch <= :nowEpoch AND p.end_epoch > :nowEpoch
         ORDER BY c.display_name ASC
         """,
@@ -195,11 +280,12 @@ interface EpgIndexDao {
 
     @Query(
         """
-        SELECT p.*, c.display_name AS channelDisplayName, c.icon_url AS channelIconUrl
-        FROM epg_programme p
-        INNER JOIN epg_programme_fts fts ON fts.rowid = p.id
-        INNER JOIN epg_channel c ON c.xmltv_id = p.channel_id AND c.source_id = p.source_id
-        WHERE epg_programme_fts MATCH :query
+        SELECT $ROW_COLUMNS
+        FROM epg_text_fts f
+        CROSS JOIN epg_programme p ON p.text_id = f.docid
+        INNER JOIN epg_channel c ON $CHANNEL_OF_P
+        INNER JOIN epg_text t ON t.id = p.text_id
+        WHERE epg_text_fts MATCH :query
           AND p.source_id IN (:sourceIds)
           AND p.end_epoch > :windowStart AND p.start_epoch <= :windowEnd
         ORDER BY p.start_epoch ASC
@@ -284,11 +370,12 @@ interface EpgIndexDao {
 
     @Query(
         """
-        SELECT p.*, c.display_name AS channelDisplayName, c.icon_url AS channelIconUrl
-        FROM epg_programme p
-        INNER JOIN epg_channel c ON c.xmltv_id = p.channel_id AND c.source_id = p.source_id
-        WHERE p.channel_id IN (:channelIds)
-          AND p.source_id IN (:sourceIds)
+        SELECT $ROW_COLUMNS
+        FROM epg_channel c
+        CROSS JOIN epg_programme p ON $CHANNEL_OF_P
+        INNER JOIN epg_text t ON t.id = p.text_id
+        WHERE c.xmltv_id IN (:channelIds)
+          AND c.source_id IN (:sourceIds)
           AND p.end_epoch > :windowStart AND p.start_epoch <= :windowEnd
         ORDER BY p.start_epoch ASC
         """,
@@ -303,18 +390,21 @@ interface EpgIndexDao {
     /**
      * The TV Guide's page query (GD4): the programmes of [channelIds] that overlap
      * [windowStart]..[windowEnd) — a programme straddling either edge is in, one ending exactly at
-     * the start or starting exactly at the end is out. No join, only the columns the grid draws.
-     * Plan: `SEARCH epg_programme USING INDEX idx_programme_dedup (channel_id=? AND source_id=? AND
-     * start_epoch<?)`, so no new index.
+     * the start or starting exactly at the end is out. Only the columns the grid draws. Plan: each
+     * asked channel by its primary key, then `SEARCH p USING INDEX idx_programme_dedup (source_id=?
+     * AND channel_ref=? AND start_epoch<?)`, then its text by id.
      */
     @Query(
         """
-        SELECT channel_id AS channelId, title, description, start_epoch AS startEpoch, end_epoch AS endEpoch
-        FROM epg_programme
-        WHERE channel_id IN (:channelIds)
-          AND source_id IN (:sourceIds)
-          AND end_epoch > :windowStart AND start_epoch < :windowEnd
-        ORDER BY channel_id, start_epoch
+        SELECT c.xmltv_id AS channelId, t.title AS title, t.description AS description,
+               p.start_epoch AS startEpoch, p.end_epoch AS endEpoch
+        FROM epg_channel c
+        CROSS JOIN epg_programme p ON $CHANNEL_OF_P
+        INNER JOIN epg_text t ON t.id = p.text_id
+        WHERE c.xmltv_id IN (:channelIds)
+          AND c.source_id IN (:sourceIds)
+          AND p.end_epoch > :windowStart AND p.start_epoch < :windowEnd
+        ORDER BY c.xmltv_id, p.start_epoch
         """,
     )
     suspend fun getProgrammesInWindow(
@@ -325,7 +415,10 @@ interface EpgIndexDao {
     ): List<EpgWindowRow>
 
     /** The last end time [channelIds] have in the index at all; null when they have no programme. */
-    @Query("SELECT MAX(end_epoch) FROM epg_programme WHERE channel_id IN (:channelIds) AND source_id IN (:sourceIds)")
+    @Query(
+        "SELECT MAX(p.end_epoch) FROM epg_channel c CROSS JOIN epg_programme p ON $CHANNEL_OF_P " +
+            "WHERE c.xmltv_id IN (:channelIds) AND c.source_id IN (:sourceIds)",
+    )
     suspend fun getLatestEndForChannels(
         channelIds: List<String>,
         sourceIds: List<Long>,
@@ -333,11 +426,12 @@ interface EpgIndexDao {
 
     @Query(
         """
-        SELECT p.*, c.display_name AS channelDisplayName, c.icon_url AS channelIconUrl
-        FROM epg_programme p
-        INNER JOIN epg_channel c ON c.xmltv_id = p.channel_id AND c.source_id = p.source_id
-        WHERE p.channel_id IN (:channelIds)
-          AND p.source_id IN (:sourceIds)
+        SELECT $ROW_COLUMNS
+        FROM epg_channel c
+        CROSS JOIN epg_programme p ON $CHANNEL_OF_P
+        INNER JOIN epg_text t ON t.id = p.text_id
+        WHERE c.xmltv_id IN (:channelIds)
+          AND c.source_id IN (:sourceIds)
           AND p.start_epoch <= :nowEpoch AND p.end_epoch > :nowEpoch
         """,
     )
@@ -363,6 +457,13 @@ interface EpgIndexDao {
         limit: Int,
     ): Int
 
+    /** Deletes up to [limit] of [sourceId]'s texts (with their search index entries); returns how many. See `EpgIndexer.clearSource`. */
+    @Query("DELETE FROM epg_text WHERE id IN (SELECT id FROM epg_text WHERE source_id = :sourceId LIMIT :limit)")
+    suspend fun deleteTextsOfSourceBatch(
+        sourceId: Long,
+        limit: Int,
+    ): Int
+
     /**
      * [sourceId]'s programmes that run past the next start on their channel end there instead —
      * guides list a live event until a fixed cut-off on top of the normal schedule (panel-a: 27 h NFL
@@ -372,12 +473,12 @@ interface EpgIndexDao {
         """
         UPDATE epg_programme SET end_epoch = (
             SELECT MIN(n.start_epoch) FROM epg_programme n
-            WHERE n.channel_id = epg_programme.channel_id AND n.source_id = epg_programme.source_id
+            WHERE n.source_id = epg_programme.source_id AND n.channel_ref = epg_programme.channel_ref
               AND n.start_epoch > epg_programme.start_epoch
         )
         WHERE source_id = :sourceId AND end_epoch > (
             SELECT MIN(n.start_epoch) FROM epg_programme n
-            WHERE n.channel_id = epg_programme.channel_id AND n.source_id = epg_programme.source_id
+            WHERE n.source_id = epg_programme.source_id AND n.channel_ref = epg_programme.channel_ref
               AND n.start_epoch > epg_programme.start_epoch
         )
         """,
@@ -389,12 +490,12 @@ interface EpgIndexDao {
         """
         UPDATE epg_programme_staging SET end_epoch = (
             SELECT MIN(n.start_epoch) FROM epg_programme_staging n
-            WHERE n.channel_id = epg_programme_staging.channel_id AND n.source_id = epg_programme_staging.source_id
+            WHERE n.source_id = epg_programme_staging.source_id AND n.channel_ref = epg_programme_staging.channel_ref
               AND n.start_epoch > epg_programme_staging.start_epoch
         )
         WHERE source_id = :sourceId AND end_epoch > (
             SELECT MIN(n.start_epoch) FROM epg_programme_staging n
-            WHERE n.channel_id = epg_programme_staging.channel_id AND n.source_id = epg_programme_staging.source_id
+            WHERE n.source_id = epg_programme_staging.source_id AND n.channel_ref = epg_programme_staging.channel_ref
               AND n.start_epoch > epg_programme_staging.start_epoch
         )
         """,
@@ -421,20 +522,40 @@ interface EpgIndexDao {
     @Query("DELETE FROM epg_channel WHERE source_id IN (:sourceIds)")
     suspend fun deleteChannelsBySourceIds(sourceIds: List<Long>)
 
+    /** Deletes the texts of [sourceIds]; with the index triggers in place, their search index entries too. */
+    @Query("DELETE FROM epg_text WHERE source_id IN (:sourceIds)")
+    suspend fun deleteTextsBySourceIds(sourceIds: List<Long>)
+
     @Transaction
     suspend fun deleteBySourceId(sourceId: Long) {
-        deleteProgrammesBySourceId(sourceId)
-        deleteChannelsBySourceId(sourceId)
+        deleteBySourceIds(listOf(sourceId))
     }
 
-    /** Every guide source with channels or programmes in the index. */
-    @Query("SELECT source_id FROM epg_channel UNION SELECT source_id FROM epg_programme")
+    /**
+     * Every guide source with channels, programmes or texts in the index. The sources of the
+     * airings and texts come one index seek each (ps, ts), not from a read of every row: this
+     * runs at each start.
+     */
+    @Query(
+        """
+        WITH RECURSIVE
+            ps(id) AS (SELECT MIN(source_id) FROM epg_programme
+                       UNION ALL SELECT (SELECT MIN(source_id) FROM epg_programme WHERE source_id > ps.id) FROM ps WHERE ps.id IS NOT NULL),
+            ts(id) AS (SELECT MIN(source_id) FROM epg_text
+                       UNION ALL SELECT (SELECT MIN(source_id) FROM epg_text WHERE source_id > ts.id) FROM ts WHERE ts.id IS NOT NULL)
+        SELECT source_id FROM epg_channel
+        UNION SELECT id FROM ps WHERE id IS NOT NULL
+        UNION SELECT id FROM ts WHERE id IS NOT NULL
+        """,
+    )
     suspend fun getIndexedSourceIds(): List<Long>
 
+    /** Deletes all the channels, airings and texts of [sourceIds]. */
     @Transaction
     suspend fun deleteBySourceIds(sourceIds: List<Long>) {
         deleteProgrammesBySourceIds(sourceIds)
         deleteChannelsBySourceIds(sourceIds)
+        deleteTextsBySourceIds(sourceIds)
     }
 
     @Query("SELECT * FROM epg_index_metadata WHERE id = 1")
@@ -454,6 +575,12 @@ interface EpgIndexDao {
 data class GuideChannelKeyRow(
     val matchKey: String,
     val xmltvId: String,
+)
+
+/** A guide channel's id and its number in its source ([EpgChannelEntity.channelRef]). */
+data class ChannelRefRow(
+    val xmltvId: String,
+    val channelRef: Int,
 )
 
 /** One programme of [EpgIndexDao.getProgrammesInWindow]: what a guide cell draws. */

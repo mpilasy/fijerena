@@ -72,7 +72,9 @@ class EpgFileManagerFullDiskTest {
     }
 
     private fun liveTitles(channelId: String): List<String> {
-        val sql = "SELECT title FROM epg_programme WHERE channel_id = '$channelId' AND source_id = ${source.id} ORDER BY start_epoch"
+        val sql =
+            "SELECT t.title FROM epg_programme p JOIN epg_channel c ON c.source_id = p.source_id AND c.channel_ref = p.channel_ref " +
+                "JOIN epg_text t ON t.id = p.text_id WHERE c.xmltv_id = '$channelId' AND p.source_id = ${source.id} ORDER BY p.start_epoch"
         return db.openHelper.writableDatabase.query(sql).use { cursor ->
             generateSequence { cursor.takeIf { it.moveToNext() }?.getString(0) }.toList()
         }

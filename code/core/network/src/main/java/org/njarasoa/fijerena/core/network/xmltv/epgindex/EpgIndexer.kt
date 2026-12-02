@@ -28,6 +28,7 @@ import org.njarasoa.fijerena.core.network.provider.EpgSourceEntity
 import org.njarasoa.fijerena.core.network.provider.SettingsDatabase
 import org.njarasoa.fijerena.core.network.xmltv.EpgOffsetShift
 import org.njarasoa.fijerena.core.network.xmltv.XmltvParser
+import org.njarasoa.fijerena.core.network.xmltv.XmltvProgramme
 import org.njarasoa.fijerena.core.player.diagnostics.CrashLog
 import org.njarasoa.fijerena.core.player.model.EpgResponse
 import org.xmlpull.v1.XmlPullParser
@@ -42,9 +43,13 @@ import java.util.concurrent.atomic.AtomicBoolean
  * Streaming parse with batch inserts ([BATCH_SIZE_MOBILE] or [BATCH_SIZE_TV] rows), each batch in
  * its own Room transaction: a network drop or a parse error rolls back only the current batch.
  *
- * Direct path: REPLACE on the unique (channel_id, source_id, start_epoch) index so the database
+ * Direct path: REPLACE on the unique (source_id, channel_ref, start_epoch) index so the database
  * stays searchable during sync, then [deleteProgrammesNotRewritten] drops what the new guide no
  * longer lists.
+ *
+ * Since v21 (the guide database footprint plan) an airing keeps its channel's number and the id of
+ * its text: each text (title, description, category) is stored once per guide source
+ * ([GuideTexts]), and the search index covers the texts only.
  */
 class EpgIndexer private constructor(
     private val context: Context,
@@ -104,39 +109,36 @@ class EpgIndexer private constructor(
             return if (isTv) BATCH_SIZE_TV else BATCH_SIZE_MOBILE
         }
 
-        // Room's FTS content-sync triggers for epg_programme_fts. Dropped before a bulk ingestion
-        // and created again after it: one rebuild() at the end is cheaper than millions of updates
-        // per row.
+        // Room's FTS content-sync triggers for epg_text_fts. Dropped before a bulk ingestion and
+        // created again after it: the swap's or the rebuild's index work is cheaper in batches than
+        // one index update for each new text.
         private val FTS_TRIGGER_NAMES =
             listOf(
-                "room_fts_content_sync_epg_programme_fts_BEFORE_UPDATE",
-                "room_fts_content_sync_epg_programme_fts_BEFORE_DELETE",
-                "room_fts_content_sync_epg_programme_fts_AFTER_UPDATE",
-                "room_fts_content_sync_epg_programme_fts_AFTER_INSERT",
+                "room_fts_content_sync_epg_text_fts_BEFORE_UPDATE",
+                "room_fts_content_sync_epg_text_fts_BEFORE_DELETE",
+                "room_fts_content_sync_epg_text_fts_AFTER_UPDATE",
+                "room_fts_content_sync_epg_text_fts_AFTER_INSERT",
             )
 
         // FTS4 (and FTS5) uses `docid` (or `rowid`) in content-table triggers.
         // Room FTS4 defaults to `docid`. Using `rowid` as target column can fail.
         private val FTS_TRIGGER_DDL =
             listOf(
-                "CREATE TRIGGER IF NOT EXISTS `room_fts_content_sync_epg_programme_fts_BEFORE_UPDATE` BEFORE UPDATE ON `epg_programme` BEGIN DELETE FROM `epg_programme_fts` WHERE `docid`=OLD.`id`; END",
-                "CREATE TRIGGER IF NOT EXISTS `room_fts_content_sync_epg_programme_fts_BEFORE_DELETE` BEFORE DELETE ON `epg_programme` BEGIN DELETE FROM `epg_programme_fts` WHERE `docid`=OLD.`id`; END",
-                "CREATE TRIGGER IF NOT EXISTS `room_fts_content_sync_epg_programme_fts_AFTER_UPDATE` AFTER UPDATE ON `epg_programme` BEGIN INSERT INTO `epg_programme_fts`(`docid`,`title`,`description`) VALUES (NEW.`id`,NEW.`title`,NEW.`description`); END",
-                "CREATE TRIGGER IF NOT EXISTS `room_fts_content_sync_epg_programme_fts_AFTER_INSERT` AFTER INSERT ON `epg_programme` BEGIN INSERT INTO `epg_programme_fts`(`docid`,`title`,`description`) VALUES (NEW.`id`,NEW.`title`,NEW.`description`); END",
+                "CREATE TRIGGER IF NOT EXISTS `room_fts_content_sync_epg_text_fts_BEFORE_UPDATE` BEFORE UPDATE ON `epg_text` BEGIN DELETE FROM `epg_text_fts` WHERE `docid`=OLD.`id`; END",
+                "CREATE TRIGGER IF NOT EXISTS `room_fts_content_sync_epg_text_fts_BEFORE_DELETE` BEFORE DELETE ON `epg_text` BEGIN DELETE FROM `epg_text_fts` WHERE `docid`=OLD.`id`; END",
+                "CREATE TRIGGER IF NOT EXISTS `room_fts_content_sync_epg_text_fts_AFTER_UPDATE` AFTER UPDATE ON `epg_text` BEGIN INSERT INTO `epg_text_fts`(`docid`,`title`,`description`) VALUES (NEW.`id`,NEW.`title`,NEW.`description`); END",
+                "CREATE TRIGGER IF NOT EXISTS `room_fts_content_sync_epg_text_fts_AFTER_INSERT` AFTER INSERT ON `epg_text` BEGIN INSERT INTO `epg_text_fts`(`docid`,`title`,`description`) VALUES (NEW.`id`,NEW.`title`,NEW.`description`); END",
             )
 
         // Query-only indexes on epg_programme, dropped during a bulk ingestion and rebuilt after
-        // it. The dedup unique index stays: INSERT … REPLACE needs it for conflict resolution.
-        private val BULK_DROP_INDEX_NAMES =
-            listOf(
-                "idx_programme_end",
-                "idx_programme_source",
-            )
-        internal val BULK_DROP_INDEX_DDL =
-            listOf(
-                "CREATE INDEX IF NOT EXISTS `idx_programme_end` ON `epg_programme` (`end_epoch`)",
-                "CREATE INDEX IF NOT EXISTS `idx_programme_source` ON `epg_programme` (`source_id`)",
-            )
+        // it. The dedup unique index stays: INSERT … REPLACE needs it for conflict resolution. So
+        // does idx_programme_text: the clean-up of unused texts before the rebuild (each text
+        // looks for an airing) and the search fallback while the index is stale read it.
+        private val BULK_DROP_INDEX_NAMES = listOf("idx_programme_end")
+        private val BULK_DROP_INDEX_DDL = listOf("CREATE INDEX IF NOT EXISTS `idx_programme_end` ON `epg_programme` (`end_epoch`)")
+
+        /** Airings per delete of the airings that have no channel row (a list in an `IN`). */
+        private const val ORPHAN_CHUNK = 500
 
         @Volatile
         private var instance: EpgIndexer? = null
@@ -178,6 +180,18 @@ class EpgIndexer private constructor(
      */
     suspend fun initialize(): Boolean =
         withContext(Dispatchers.IO) {
+            val metadata =
+                try {
+                    // The first read opens the file: an index of an older version is built again
+                    // empty there (EpgIndexDatabase.deleteIfOlder, or Room's destructive migration).
+                    EpgIndexDatabase.getInstance(context).epgIndexDao().getMetadata()
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    Log.w(TAG, "Failed to read the index metadata", e)
+                    null
+                }
+            if (EpgIndexDatabase.takeRebuilt()) onRebuilt()
             val wasStale = stalePrefs.getBoolean("fts_stale", false)
             if (wasStale) {
                 ftsStale.set(true)
@@ -185,7 +199,6 @@ class EpgIndexer private constructor(
             try {
                 val db = EpgIndexDatabase.getInstance(context)
                 val dao = db.epgIndexDao()
-                val metadata = dao.getMetadata()
 
                 if (metadata != null && metadata.programmeCount > 0) {
                     _state.value =
@@ -232,10 +245,27 @@ class EpgIndexer private constructor(
             wasStale || (progressChecked.compareAndSet(false, true) && restoreIncrementalProgress())
         }
 
+    /**
+     * The index was built again empty for a new version (GD-Q3): the old index's stale flag goes,
+     * and every guide source forgets its last import, as after Clear All Data. The sources are then
+     * due at once (`EpgRefreshSchedule.isDue`), so the guide downloads again at the next check
+     * and no validator (ETag, content hash) can skip it.
+     */
+    private suspend fun onRebuilt() {
+        Log.i(TAG, "initialize: the guide index was built again for a new version; every guide source downloads again")
+        markFtsClean()
+        try {
+            SettingsDatabase.getInstance(context).epgSourceDao().resetAllIngestionState()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.w(TAG, "Failed to reset the guide sources after the index rebuild", e)
+        }
+    }
+
     // An incremental index update a killed run left (the pausable guide indexing plan
-    // → IX2). Add or Merge unfinished: true, the worker continues it. Remove unfinished: the swap
-    // never happened and some entries are gone, so the index is marked stale for a full rebuild
-    // (true too); the next refresh imports those sources again.
+    // → IX2). Add, Clean or Merge unfinished: true, the worker continues it. A run killed before
+    // its swap committed left no progress: its swap rolled back with the index whole.
     private suspend fun restoreIncrementalProgress(): Boolean =
         try {
             val sdb = EpgIndexDatabase.getInstance(context).openHelper.writableDatabase
@@ -245,19 +275,12 @@ class EpgIndexer private constructor(
                     false
                 }
 
-                FtsProgress.Phase.REMOVE -> {
-                    Log.w(TAG, "initialize: an index update stopped before its swap; rebuilding the index")
-                    writeMutex.withLock { IncrementalFts.clear(sdb) }
-                    markFtsStale()
-                    true
-                }
-
                 FtsProgress.Phase.ADD -> {
                     pendingSourceIds = progress.sourceIds.toSet()
                     true
                 }
 
-                FtsProgress.Phase.MERGE -> {
+                FtsProgress.Phase.CLEAN, FtsProgress.Phase.MERGE -> {
                     true
                 }
             }
@@ -302,11 +325,31 @@ class EpgIndexer private constructor(
             // Every programme the source provides is kept, past or future — no date filter.
 
             try {
+                // The channel numbers the table this import writes has already given.
+                val refs = ChannelRefs(if (useStaging) dao.getStagingChannelRefs(sourceId) else dao.getChannelRefs(sourceId))
                 val channelBatch = mutableListOf<EpgChannelEntity>()
-                val programmeBatch = mutableListOf<EpgProgrammeEntity>()
-                val channelStagingBatch = mutableListOf<EpgChannelStagingEntity>()
-                val programmeStagingBatch = mutableListOf<EpgProgrammeStagingEntity>()
+                val programmeBatch = mutableListOf<XmltvProgramme>()
                 var itemsSinceLastProgressUpdate = 0
+
+                suspend fun flushChannels() {
+                    if (channelBatch.isEmpty()) return
+                    writeBatch(db) {
+                        if (useStaging) {
+                            dao.insertChannelsStagingIgnore(
+                                channelBatch.map { it.toStaging() },
+                            )
+                        } else {
+                            dao.insertChannelsIgnore(channelBatch)
+                        }
+                    }
+                    channelBatch.clear()
+                }
+
+                suspend fun flushProgrammes() {
+                    if (programmeBatch.isEmpty()) return
+                    writeProgrammes(db, sourceId, useStaging, refs, programmeBatch)
+                    programmeBatch.clear()
+                }
 
                 val factory = XmlPullParserFactory.newInstance()
                 factory.isNamespaceAware = false
@@ -324,22 +367,20 @@ class EpgIndexer private constructor(
                         if (eventType == XmlPullParser.START_TAG) {
                             when (parser.name) {
                                 "channel" -> {
-                                    XmltvParser.parseChannelForIndex(parser, sourceId)?.let {
-                                        if (useStaging) channelStagingBatch.add(it.toStaging()) else channelBatch.add(it)
+                                    XmltvParser.parseChannelForIndex(parser)?.let { channel ->
+                                        channelBatch.add(
+                                            EpgChannelEntity(
+                                                xmltvId = channel.id,
+                                                displayName = channel.displayName,
+                                                iconUrl = channel.iconUrl,
+                                                sourceId = sourceId,
+                                                channelRef = refs.ofChannel(channel.id),
+                                            ),
+                                        )
                                         channelCount++
 
-                                        if (channelBatch.size >= batchSize || channelStagingBatch.size >= batchSize) {
-                                            writeBatch(db) {
-                                                if (useStaging) {
-                                                    dao.insertChannelsStagingIgnore(
-                                                        channelStagingBatch,
-                                                    )
-                                                } else {
-                                                    dao.insertChannelsIgnore(channelBatch)
-                                                }
-                                            }
-                                            channelBatch.clear()
-                                            channelStagingBatch.clear()
+                                        if (channelBatch.size >= batchSize) {
+                                            flushChannels()
                                             // Yield CPU briefly only when video is actively decoding
                                             if (isPlaybackActive()) delay(5)
                                         }
@@ -348,19 +389,7 @@ class EpgIndexer private constructor(
 
                                 "programme" -> {
                                     // Flush any remaining channels before starting programmes
-                                    if (channelBatch.isNotEmpty() || channelStagingBatch.isNotEmpty()) {
-                                        writeBatch(db) {
-                                            if (useStaging) {
-                                                dao.insertChannelsStagingIgnore(
-                                                    channelStagingBatch,
-                                                )
-                                            } else {
-                                                dao.insertChannelsIgnore(channelBatch)
-                                            }
-                                        }
-                                        channelBatch.clear()
-                                        channelStagingBatch.clear()
-                                    }
+                                    flushChannels()
 
                                     val zone =
                                         parser
@@ -373,23 +402,13 @@ class EpgIndexer private constructor(
                                             mixedZones = true
                                         }
                                     }
-                                    XmltvParser.parseProgrammeForIndex(parser, sourceId, timezoneOverrideHours)?.let {
-                                        if (useStaging) programmeStagingBatch.add(it.toStaging()) else programmeBatch.add(it)
+                                    XmltvParser.parseProgrammeForIndex(parser, timezoneOverrideHours)?.let {
+                                        programmeBatch.add(it)
                                         programmeCount++
                                         itemsSinceLastProgressUpdate++
 
-                                        if (programmeBatch.size >= batchSize || programmeStagingBatch.size >= batchSize) {
-                                            writeBatch(db) {
-                                                if (useStaging) {
-                                                    dao.insertProgrammesStaging(
-                                                        programmeStagingBatch,
-                                                    )
-                                                } else {
-                                                    dao.insertProgrammes(programmeBatch)
-                                                }
-                                            }
-                                            programmeBatch.clear()
-                                            programmeStagingBatch.clear()
+                                        if (programmeBatch.size >= batchSize) {
+                                            flushProgrammes()
 
                                             // Throttled UI updates, less main thread work during playback.
                                             if (itemsSinceLastProgressUpdate >= 50000) {
@@ -421,15 +440,27 @@ class EpgIndexer private constructor(
                 }
                 if (skippedEntries > 0) Log.w(TAG, "Source $sourceId: skipped $skippedEntries guide entries the parser cannot read")
 
-                if (channelBatch.isNotEmpty() || channelStagingBatch.isNotEmpty()) {
-                    writeBatch(db) {
-                        if (useStaging) dao.insertChannelsStagingIgnore(channelStagingBatch) else dao.insertChannelsIgnore(channelBatch)
-                    }
-                }
-                if (programmeBatch.isNotEmpty() || programmeStagingBatch.isNotEmpty()) {
-                    writeBatch(db) {
-                        if (useStaging) dao.insertProgrammesStaging(programmeStagingBatch) else dao.insertProgrammes(programmeBatch)
-                    }
+                flushChannels()
+                flushProgrammes()
+                // Airings on a channel the file does not list: no screen can show them, so they go
+                // (the guide database footprint plan, Phase 1).
+                val orphans = refs.orphans()
+                if (orphans.isNotEmpty()) {
+                    val removed =
+                        orphans.chunked(ORPHAN_CHUNK).sumOf { chunk ->
+                            writeBatch(db) {
+                                if (useStaging) {
+                                    dao.deleteStagingProgrammesOnChannels(
+                                        sourceId,
+                                        chunk,
+                                    )
+                                } else {
+                                    dao.deleteProgrammesOnChannels(sourceId, chunk)
+                                }
+                            }
+                        }
+                    programmeCount -= removed
+                    Log.i(TAG, "Source $sourceId: dropped $removed programmes on ${orphans.size} channels the guide does not list")
                 }
 
                 val fileOffset = fileZone?.takeUnless { mixedZones }?.let { XmltvParser.zoneMinutes(it) }
@@ -460,13 +491,13 @@ class EpgIndexer private constructor(
      * the transaction then fails with "cannot rollback - no transaction is active", and that error
      * hid the full disk: the source showed a generic error. This throws the full disk instead.
      */
-    private suspend fun writeBatch(
+    private suspend fun <T> writeBatch(
         db: EpgIndexDatabase,
-        block: suspend () -> Unit,
-    ) {
+        block: suspend () -> T,
+    ): T {
         var diskFull: SQLiteFullException? = null
         try {
-            writeMutex.withLock {
+            return writeMutex.withLock {
                 db.withTransaction {
                     try {
                         block()
@@ -478,6 +509,47 @@ class EpgIndexer private constructor(
             }
         } catch (e: SQLiteException) {
             throw diskFull?.also { if (it !== e) it.addSuppressed(e) } ?: e
+        }
+    }
+
+    /**
+     * Writes one batch of [sourceId]'s airings, each with its channel's number ([refs]) and its
+     * text's id ([GuideTexts]: a text the source has already, or a new one), in one transaction.
+     */
+    private suspend fun writeProgrammes(
+        db: EpgIndexDatabase,
+        sourceId: Long,
+        useStaging: Boolean,
+        refs: ChannelRefs,
+        batch: List<XmltvProgramme>,
+    ) = writeBatch(db) {
+        val dao = db.epgIndexDao()
+        GuideTexts(db.openHelper.writableDatabase, sourceId, useStaging).use { texts ->
+            if (useStaging) {
+                dao.insertProgrammesStaging(
+                    batch.map {
+                        EpgProgrammeStagingEntity(
+                            sourceId = sourceId,
+                            channelRef = refs.ofAiring(it.channelId),
+                            textId = texts.idOf(it.title, it.description, it.category),
+                            startEpoch = it.startEpoch,
+                            endEpoch = it.endEpoch,
+                        )
+                    },
+                )
+            } else {
+                dao.insertProgrammes(
+                    batch.map {
+                        EpgProgrammeEntity(
+                            sourceId = sourceId,
+                            channelRef = refs.ofAiring(it.channelId),
+                            textId = texts.idOf(it.title, it.description, it.category),
+                            startEpoch = it.startEpoch,
+                            endEpoch = it.endEpoch,
+                        )
+                    },
+                )
+            }
         }
     }
 
@@ -583,11 +655,10 @@ class EpgIndexer private constructor(
 
                     try {
                         deleteExpiredProgrammes(dao)
+                        // Rows only: the rebuild below reads the texts that stay.
+                        dao.deleteUnusedTexts()
                         Log.d(TAG, "rebuildFtsAndUpdateState: executing FTS rebuild")
-                        // 'rebuild' fills FTS again from epg_programme. Needed after a bulk ingestion
-                        // because the FTS triggers were dropped; 'optimize' only merges segments.
-                        sdb.execSQL("INSERT INTO epg_programme_fts(epg_programme_fts) VALUES('rebuild')")
-                        optimizeFts(sdb)
+                        rebuildFts(sdb)
                     } finally {
                         // Room pools this connection, so a value left set here stays for the life of
                         // the process: reset even when the rebuild throws.
@@ -676,12 +747,12 @@ class EpgIndexer private constructor(
                 try {
                     Log.i(TAG, "swapAndRebuildFts: swapping and rebuilding FTS for sources: $sourceIds")
                     db.withTransaction {
-                        dao.executeSwap(sourceIds)
+                        dao.executeSwap(sourceIds, IncrementalFts.textBoundary(sdb))
                         deleteExpiredProgrammes(dao)
+                        dao.deleteUnusedTexts()
                         // Same connection and thread as the transaction (Room runs this block on
                         // its transaction thread), so the rebuild commits or rolls back with the swap.
-                        sdb.execSQL("INSERT INTO epg_programme_fts(epg_programme_fts) VALUES('rebuild')")
-                        optimizeFts(sdb)
+                        rebuildFts(sdb)
                         channelCount = dao.getChannelCount()
                         programmeCount = dao.getProgrammeCount()
                         dao.insertMetadata(
@@ -715,22 +786,23 @@ class EpgIndexer private constructor(
 
     /**
      * Moves [sourceIds]' staging rows into the primary tables and brings the search index up to
-     * date for them only, in batches that wait while video plays (the pausable guide indexing plan):
+     * date for them only, in batches that wait while video plays (the pausable guide indexing plan;
+     * on texts since the guide database footprint plan):
      *
-     * 1. Remove: the index entries of the rows the swap deletes (those sources' live rows and the
-     *    ended ones), while those rows still exist.
-     * 2. Swap: one short transaction, as [swapAndRebuildFts] without the rebuild; then [onSwapped].
-     * 3. Add: the index entries of the new rows.
-     * 4. Merge: the index's segments, a step at a time.
+     * 1. Swap: one short transaction, as [swapAndRebuildFts] without the rebuild; then [onSwapped].
+     *    The swap deletes no text, so the index loses no entry it needs.
+     * 2. Add: the index entries of the new texts (those above the text ids given before the swap).
+     * 3. Clean: the texts that no airing uses any more (the old guide's, the ended airings'), with
+     *    their index entries.
+     * 4. Merge: the index's segments, a step at a time, then one 'optimize'.
      *
      * Before each batch, [pause] waits while video plays; [onWaiting] is told when a wait starts
-     * and ends. From Remove to the end of Add, [pendingIndexSourceIds] has [sourceIds], and search
-     * reads their rows without FTS. Each batch commits with its progress, so a killed run continues
+     * and ends. From the swap to the end of Add, [pendingIndexSourceIds] has [sourceIds], and search
+     * reads their texts without FTS. Each batch commits with its progress, so a killed run continues
      * where it stopped ([resumeIncrementalIndex]). Returns the time spent indexing, waits left out.
      *
      * Call it with the FTS triggers dropped (during a refresh run) and the index not stale.
-     * Throws if a step fails; a failure before the swap leaves the previous guide live and marks
-     * the index stale, so the next start rebuilds it.
+     * Throws if a step fails; a failed swap leaves the previous guide live with its index whole.
      */
     suspend fun swapAndIndexIncrementally(
         sourceIds: List<Long>,
@@ -744,73 +816,53 @@ class EpgIndexer private constructor(
             val db = EpgIndexDatabase.getInstance(context)
             val sdb = db.openHelper.writableDatabase
             val cutoff = System.currentTimeMillis() / 1000 - KEEP_ENDED_SECONDS
-            var progress = FtsProgress(FtsProgress.Phase.REMOVE, sourceIds, cursor = 0, cutoff = cutoff, boundary = 0)
-            var waitedMs = 0L
             Log.i(TAG, "swapAndIndexIncrementally: sources $sourceIds")
             // The progress is this run's from now on, not a killed run's.
             progressChecked.set(true)
-            writeMutex.withLock { IncrementalFts.write(sdb, progress) }
+            // Before the swap commits: search reads these sources without FTS from then on.
             pendingSourceIds = sourceIds.toSet()
-            try {
-                while (true) {
-                    waitedMs += pause.await(onWaiting)
-                    progress = writeMutex.withLock { withBatchCache(sdb) { IncrementalFts.removeBatch(sdb, progress) } } ?: break
-                }
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                // The swap didn't happen and some entries are gone: only a full rebuild can tell.
-                Log.e(TAG, "swapAndIndexIncrementally: removing index entries failed: ${e.message}", e)
-                writeMutex.withLock { IncrementalFts.clear(sdb) }
-                pendingSourceIds = emptySet()
-                markFtsStale()
-                throw e
-            }
-
+            var progress: FtsProgress
             writeMutex.withLock {
                 val dao = db.epgIndexDao()
                 val previousState = _state.value
                 val now = System.currentTimeMillis()
                 var channelCount = 0
                 var programmeCount = 0
-                try {
-                    db.withTransaction {
-                        val boundary = dao.getMaxProgrammeId()
-                        dao.executeSwap(sourceIds)
-                        dao.deleteStaleProgrammes(cutoff)
-                        progress = progress.copy(phase = FtsProgress.Phase.ADD, cursor = boundary, boundary = boundary)
-                        IncrementalFts.write(sdb, progress)
-                        channelCount = dao.getChannelCount()
-                        programmeCount = dao.getProgrammeCount()
-                        dao.insertMetadata(
-                            EpgIndexMetadata(
-                                fileSizeBytes = 0,
-                                fileLastModifiedMs = 0,
-                                indexedAtMs = now,
-                                channelCount = channelCount,
-                                programmeCount = programmeCount,
-                                timezoneOffsetHours = 0,
-                            ),
-                        )
-                    }
-                } catch (e: Throwable) {
-                    // Rolled back: the previous guide is still live, but its removed entries are
-                    // gone. As a failed Remove.
-                    _state.value = previousState
-                    if (e !is CancellationException) {
-                        IncrementalFts.clear(sdb)
+                progress =
+                    try {
+                        db.withTransaction {
+                            val boundary = IncrementalFts.textBoundary(sdb)
+                            dao.executeSwap(sourceIds, boundary)
+                            dao.deleteStaleProgrammes(cutoff)
+                            val added = FtsProgress(FtsProgress.Phase.ADD, sourceIds, cursor = boundary, boundary = boundary)
+                            IncrementalFts.write(sdb, added)
+                            channelCount = dao.getChannelCount()
+                            programmeCount = dao.getProgrammeCount()
+                            dao.insertMetadata(
+                                EpgIndexMetadata(
+                                    fileSizeBytes = 0,
+                                    fileLastModifiedMs = 0,
+                                    indexedAtMs = now,
+                                    channelCount = channelCount,
+                                    programmeCount = programmeCount,
+                                    timezoneOffsetHours = 0,
+                                ),
+                            )
+                            added
+                        }
+                    } catch (e: Throwable) {
+                        // Rolled back: the previous guide is still live, and its index is whole.
+                        _state.value = previousState
                         pendingSourceIds = emptySet()
-                        markFtsStale()
+                        throw e
                     }
-                    throw e
-                }
                 // A new generation: the guide screens read the new listings now, before the index
                 // has them (search reads the pending sources without it).
                 _state.value = EpgIndexState.Indexed(channelCount, programmeCount, now)
             }
             onSwapped()
 
-            waitedMs += finishIncrementalIndex(sdb, progress, pause, onWaiting)
+            val waitedMs = finishIncrementalIndex(sdb, progress, pause, onWaiting)
             val indexMs = System.currentTimeMillis() - startMs - waitedMs
             Log.i(TAG, "swapAndIndexIncrementally: complete, ${indexMs}ms indexing, ${waitedMs}ms waiting for playback to stop")
             indexMs
@@ -818,7 +870,7 @@ class EpgIndexer private constructor(
 
     /**
      * Continues an incremental index update a killed run left (the pausable guide indexing plan,
-     * IX2): Add and Merge from where they stopped. False when there was nothing to continue.
+     * IX2): Add, Clean and Merge from where they stopped. False when there was nothing to continue.
      */
     suspend fun resumeIncrementalIndex(
         pause: PlaybackPause,
@@ -827,7 +879,6 @@ class EpgIndexer private constructor(
         withContext(Dispatchers.IO) {
             val sdb = EpgIndexDatabase.getInstance(context).openHelper.writableDatabase
             val progress = writeMutex.withLock { IncrementalFts.read(sdb) } ?: return@withContext false
-            if (progress.phase == FtsProgress.Phase.REMOVE) return@withContext false
             Log.i(TAG, "resumeIncrementalIndex: continuing ${progress.phase} after id ${progress.cursor} for ${progress.sourceIds}")
             if (progress.phase == FtsProgress.Phase.ADD) pendingSourceIds = progress.sourceIds.toSet()
             // The triggers are back after a restart: off while the batches write, as in a refresh run.
@@ -840,8 +891,8 @@ class EpgIndexer private constructor(
             true
         }
 
-    // Add (from [start]'s cursor, when it is Add) and Merge, then clears the progress. Returns the
-    // time spent waiting for playback to stop.
+    // Add, Clean and Merge from [start] (each phase from its cursor), then clears the progress.
+    // Returns the time spent waiting for playback to stop.
     private suspend fun finishIncrementalIndex(
         sdb: SupportSQLiteDatabase,
         start: FtsProgress,
@@ -856,6 +907,14 @@ class EpgIndexer private constructor(
                 progress = writeMutex.withLock { withBatchCache(sdb) { IncrementalFts.addBatch(sdb, progress) } } ?: break
             }
             pendingSourceIds = emptySet()
+            progress = progress.copy(phase = FtsProgress.Phase.CLEAN, cursor = 0)
+            writeMutex.withLock { IncrementalFts.write(sdb, progress) }
+        }
+        if (progress.phase == FtsProgress.Phase.CLEAN) {
+            while (true) {
+                waitedMs += pause.await(onWaiting)
+                progress = writeMutex.withLock { withBatchCache(sdb) { IncrementalFts.cleanBatch(sdb, progress) } } ?: break
+            }
             progress = progress.copy(phase = FtsProgress.Phase.MERGE)
             writeMutex.withLock { IncrementalFts.write(sdb, progress) }
         }
@@ -864,11 +923,10 @@ class EpgIndexer private constructor(
             if (!writeMutex.withLock { withBatchCache(sdb) { IncrementalFts.mergeStep(sdb) } }) break
         }
         // The merge steps leave several segments, and an FTS4 segment keeps the entries of removed
-        // programmes until a merge into one segment drops them. Each refresh removes and adds a whole
-        // source, so without this the index only grew: on darcy 1,662 MB of index for 86 MB of text
-        // (1,834 MB of database, 242 MB after one 'optimize' and a vacuum). The caller's incremental
-        // vacuum then gives the freed pages back. Before clear(): a stop here repeats it at the next
-        // start, which does no harm.
+        // texts until a merge into one segment drops them. Without this the index only grew: on
+        // darcy 1,662 MB of index for 86 MB of text (1,834 MB of database, 242 MB after one
+        // 'optimize' and a vacuum). The caller's incremental vacuum then gives the freed pages
+        // back. Before clear(): a stop here repeats it at the next start, which does no harm.
         waitedMs += pause.await(onWaiting)
         writeMutex.withLock { withBatchCache(sdb) { optimizeFts(sdb) } }
         writeMutex.withLock { IncrementalFts.clear(sdb) }
@@ -909,8 +967,8 @@ class EpgIndexer private constructor(
 
     /**
      * Prepares the database for a bulk ingestion session:
-     *  - Drop Room's per-row FTS sync triggers: one rebuild() at the end is far cheaper than an
-     *    FTS update for each of millions of inserts.
+     *  - Drop Room's FTS sync triggers on `epg_text`: one rebuild() at the end, or the index
+     *    batches after a swap, are far cheaper than an FTS update for each new text.
      *  - Keep synchronous=NORMAL (not OFF): under WAL it only syncs at checkpoints, and OFF
      *    risks a corrupt epg_index.db on a power cut (TV boxes get unplugged).
      *  - Drop the query-only indexes on `epg_programme`, only when [useStaging] is false: on the
@@ -933,7 +991,7 @@ class EpgIndexer private constructor(
                     }
 
                     if (!useStaging) {
-                        // The FTS triggers are dropped below, so direct writes to epg_programme no
+                        // The FTS triggers are dropped below, so direct writes to epg_text no
                         // longer update FTS. Marked stale now, so a search mid-ingest gets "still
                         // updating" and not a mismatched index. The staging path never marks stale
                         // (see swapAndRebuildFts()).
@@ -1059,10 +1117,9 @@ class EpgIndexer private constructor(
 
     /**
      * Moves every programme time of [sourceId] in the live guide by [deltaSeconds]: its offset
-     * changed (see `xmltv.EpgOffsetShift`). The search index holds titles and descriptions only, so
-     * its two update triggers are left out for the update, then put back if they were there. Two
-     * steps: moving the starts in place could meet the next programme's start on the same channel,
-     * which the unique dedup index refuses, so the starts first go negative, then back.
+     * changed (see `xmltv.EpgOffsetShift`). The search index covers the texts only, so it does not
+     * change. Two steps: moving the starts in place could meet the next programme's start on the
+     * same channel, which the unique dedup index refuses, so the starts first go negative, then back.
      */
     suspend fun shiftSourceTimes(
         sourceId: Long,
@@ -1072,12 +1129,6 @@ class EpgIndexer private constructor(
             val db = EpgIndexDatabase.getInstance(context)
             val sdb = db.openHelper.writableDatabase
             db.withTransaction {
-                val updateTriggers = FTS_TRIGGER_NAMES.filter { it.endsWith("_UPDATE") }
-                val present =
-                    updateTriggers.filter { name ->
-                        sdb.query("SELECT 1 FROM sqlite_master WHERE type = 'trigger' AND name = ?", arrayOf(name)).use { it.moveToFirst() }
-                    }
-                present.forEach { sdb.execSQL("DROP TRIGGER `$it`") }
                 sdb.execSQL(
                     "UPDATE epg_programme SET start_epoch = -(start_epoch + ?), end_epoch = end_epoch + ? WHERE source_id = ?",
                     arrayOf<Any>(deltaSeconds, deltaSeconds, sourceId),
@@ -1086,7 +1137,6 @@ class EpgIndexer private constructor(
                     "UPDATE epg_programme SET start_epoch = -start_epoch WHERE source_id = ? AND start_epoch < 0",
                     arrayOf<Any>(sourceId),
                 )
-                FTS_TRIGGER_DDL.filter { ddl -> present.any { ddl.contains("`$it`") } }.forEach { sdb.execSQL(it) }
             }
             // A new generation, as after an import: the listings caches keyed on it read the
             // moved times again, and the open guide screens reload. During an import its end does it.
@@ -1122,11 +1172,12 @@ class EpgIndexer private constructor(
         }
 
     /**
-     * Deletes all of guide source [sourceId]'s channels and programmes, and gives the freed space
-     * back to the device. The programmes go in batches: one delete of a guide of a million rows
-     * (the search index follows each row through its triggers) would need room for all of it in
-     * the write-ahead log, on a device that has little room left (a Chromecast HD). [onProgress]
-     * gets the programmes deleted so far after each batch, then [ClearProgress.FreeingSpace].
+     * Deletes all of guide source [sourceId]'s channels, programmes and texts, and gives the freed
+     * space back to the device. The programmes and the texts go in batches: one delete of a guide of
+     * a million rows (the search index follows each text through its triggers) would need room for
+     * all of it in the write-ahead log, on a device that has little room left (a Chromecast HD).
+     * [onProgress] gets the programmes deleted so far after each batch, then
+     * [ClearProgress.FreeingSpace].
      */
     suspend fun clearSource(
         sourceId: Long,
@@ -1144,6 +1195,9 @@ class EpgIndexer private constructor(
                 onProgress(ClearProgress.Deleting(done, total))
             } while (deleted > 0)
             dao.deleteChannelsBySourceId(sourceId)
+            while (dao.deleteTextsOfSourceBatch(sourceId, CLEAR_BATCH_ROWS) > 0) {
+                // The texts and their search index entries, a batch at a time.
+            }
             val channelCount = dao.getChannelCount()
             val programmeCount = dao.getProgrammeCount()
             // The totals Guide Data Maintenance shows, also after a restart.
@@ -1182,11 +1236,8 @@ class EpgIndexer private constructor(
                 writeMutex.withLock {
                     val countBefore = dao.getProgrammeCount()
                     dao.deleteStaleProgrammes(cutoffEpoch)
-
-                    db.openHelper.writableDatabase.execSQL(
-                        "INSERT INTO epg_programme_fts(epg_programme_fts) VALUES('rebuild')",
-                    )
-                    optimizeFts(db.openHelper.writableDatabase)
+                    dao.deleteUnusedTexts()
+                    rebuildFts(db.openHelper.writableDatabase)
 
                     val now = System.currentTimeMillis()
                     val channelCount = dao.getChannelCount()
@@ -1312,7 +1363,16 @@ class EpgIndexer private constructor(
      * plan → Phase 1.
      */
     private fun optimizeFts(sdb: SupportSQLiteDatabase) {
-        sdb.execSQL("INSERT INTO epg_programme_fts(epg_programme_fts) VALUES('optimize')")
+        sdb.execSQL("INSERT INTO epg_text_fts(epg_text_fts) VALUES('optimize')")
+    }
+
+    /**
+     * Fills the search index again from the texts ('rebuild'), then merges it ([optimizeFts]).
+     * Needed after a direct import, which writes texts with the index triggers dropped.
+     */
+    private fun rebuildFts(sdb: SupportSQLiteDatabase) {
+        sdb.execSQL("INSERT INTO epg_text_fts(epg_text_fts) VALUES('rebuild')")
+        optimizeFts(sdb)
     }
 
     /** One step of [VACUUM_CHUNK_PAGES] free pages; returns the free pages left. Under [writeMutex]. */

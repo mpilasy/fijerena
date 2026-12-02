@@ -147,11 +147,11 @@ class EpgOffsetShiftTest {
 
             setOffset(id, 8)
 
-            assertEquals(1, count("SELECT COUNT(*) FROM epg_programme_fts WHERE epg_programme_fts MATCH 'chelsea'"))
+            assertEquals(1, count("SELECT COUNT(*) FROM epg_text_fts WHERE epg_text_fts MATCH 'chelsea'"))
             assertEquals(
                 4,
                 count(
-                    "SELECT COUNT(*) FROM sqlite_master WHERE type = 'trigger' AND name LIKE 'room_fts_content_sync_epg_programme_fts_%'",
+                    "SELECT COUNT(*) FROM sqlite_master WHERE type = 'trigger' AND name LIKE 'room_fts_content_sync_epg_text_fts_%'",
                 ),
             )
         }

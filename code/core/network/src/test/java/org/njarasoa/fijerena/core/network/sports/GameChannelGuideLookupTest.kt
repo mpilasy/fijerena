@@ -11,9 +11,10 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.njarasoa.fijerena.core.network.sports.GameChannelFixtures.epoch
 import org.njarasoa.fijerena.core.network.xmltv.GuideScope
-import org.njarasoa.fijerena.core.network.xmltv.epgindex.EpgChannelEntity
 import org.njarasoa.fijerena.core.network.xmltv.epgindex.EpgIndexDatabase
-import org.njarasoa.fijerena.core.network.xmltv.epgindex.EpgProgrammeEntity
+import org.njarasoa.fijerena.core.network.xmltv.epgindex.TestAiring
+import org.njarasoa.fijerena.core.network.xmltv.epgindex.TestChannel
+import org.njarasoa.fijerena.core.network.xmltv.epgindex.writeGuide
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
@@ -30,29 +31,25 @@ class GameChannelGuideLookupTest {
     @Before
     fun setup() {
         db = Room.inMemoryDatabaseBuilder(context, EpgIndexDatabase::class.java).allowMainThreadQueries().build()
-        runBlocking {
-            val dao = db.epgIndexDao()
-            dao.insertChannels(
-                listOf(
-                    EpgChannelEntity("DAZN1.fr", "DAZN 1", sourceId = 11),
-                    EpgChannelEntity("CANAL+FOOT.fr", "CANAL+FOOT", sourceId = 11),
-                    EpgChannelEntity("Other.fr", "Other", sourceId = 99),
-                ),
-            )
-            dao.insertProgrammes(
-                listOf(
-                    row("DAZN1.fr", "Live: Ligue 1 – PSG / OM", "2026-11-08T19:30:00Z", "2026-11-08T22:00:00Z"),
-                    row("CANAL+FOOT.fr", "Paris FC / Paris-SG", "2026-11-08T19:00:00Z", "2026-11-08T21:00:00Z"),
-                    // Running at the window's start but started long before: not returned.
-                    row("CANAL+FOOT.fr", "Le Mag PSG", "2026-11-08T14:00:00Z", "2026-11-08T19:00:00Z"),
-                    // After the window.
-                    row("DAZN1.fr", "PSG / OM : le débrief", "2026-11-08T22:00:00Z", "2026-11-08T23:00:00Z"),
-                    // Not a guide source of the profile.
-                    row("Other.fr", "PSG / OM", "2026-11-08T19:30:00Z", "2026-11-08T22:00:00Z", sourceId = 99),
-                ),
-            )
-            db.openHelper.writableDatabase.execSQL("INSERT INTO epg_programme_fts(epg_programme_fts) VALUES('rebuild')")
-        }
+        db.writeGuide(
+            listOf(
+                TestChannel("DAZN1.fr", "DAZN 1", sourceId = 11),
+                TestChannel("CANAL+FOOT.fr", "CANAL+FOOT", sourceId = 11),
+                TestChannel("Other.fr", "Other", sourceId = 99),
+            ),
+            listOf(
+                row("DAZN1.fr", "Live: Ligue 1 – PSG / OM", "2026-11-08T19:30:00Z", "2026-11-08T22:00:00Z"),
+                row("CANAL+FOOT.fr", "Paris FC / Paris-SG", "2026-11-08T19:00:00Z", "2026-11-08T21:00:00Z"),
+                // Running at the window's start but started long before: not returned.
+                row("CANAL+FOOT.fr", "Le Mag PSG", "2026-11-08T14:00:00Z", "2026-11-08T19:00:00Z"),
+                // After the window.
+                row("DAZN1.fr", "PSG / OM : le débrief", "2026-11-08T22:00:00Z", "2026-11-08T23:00:00Z"),
+                // Not a guide source of the profile.
+                row("Other.fr", "PSG / OM", "2026-11-08T19:30:00Z", "2026-11-08T22:00:00Z", sourceId = 99),
+                // The team only in the description.
+                row("DAZN1.fr", "Ligue 1 Live", "2026-11-08T21:00:00Z", "2026-11-08T21:30:00Z", description = "Marseille at Lorient"),
+            ),
+        )
     }
 
     @After
@@ -66,13 +63,14 @@ class GameChannelGuideLookupTest {
         start: String,
         end: String,
         sourceId: Long = 11,
-    ) = EpgProgrammeEntity(
+        description: String? = null,
+    ) = TestAiring(
         channelId = channelId,
         title = title,
-        titleLowercase = title.lowercase(),
         startEpoch = epoch(start),
         endEpoch = epoch(end),
         sourceId = sourceId,
+        description = description,
     )
 
     private val from = epoch("2026-11-08T18:45:00Z")
@@ -109,11 +107,27 @@ class GameChannelGuideLookupTest {
         }
 
     @Test
+    fun `the FTS search finds a term that only the description has, in a past window`() =
+        runBlocking {
+            val lookup = EpgGuideLookup(db.epgIndexDao(), scope)
+            val found = lookup.searchTitles(listOf("Marseille"), from, to)
+            assertEquals(listOf("Ligue 1 Live"), found.map { it.title })
+            assertEquals("Marseille at Lorient", found.single().description)
+        }
+
+    @Test
+    fun `a source still being indexed is searched in titles and descriptions without FTS`() =
+        runBlocking {
+            val lookup = EpgGuideLookup(db.epgIndexDao(), scope, pendingSourceIds = { setOf(11L) })
+            assertEquals(listOf("Ligue 1 Live"), lookup.searchTitles(listOf("Marseille"), from, to).map { it.title })
+        }
+
+    @Test
     fun `programmes on channels keep the ones that start in the window`() =
         runBlocking {
             val lookup = EpgGuideLookup(db.epgIndexDao(), scope)
             val found = lookup.programmesOnChannels(listOf("DAZN1.fr", "CANAL+FOOT.fr"), from, to)
-            assertEquals(listOf("Paris FC / Paris-SG", "Live: Ligue 1 – PSG / OM"), found.map { it.title })
+            assertEquals(listOf("Paris FC / Paris-SG", "Live: Ligue 1 – PSG / OM", "Ligue 1 Live"), found.map { it.title })
         }
 
     @Test

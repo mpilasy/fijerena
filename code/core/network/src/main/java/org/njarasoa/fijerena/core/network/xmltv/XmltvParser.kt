@@ -1,13 +1,10 @@
 package org.njarasoa.fijerena.core.network.xmltv
 
 import android.util.Log
-import org.njarasoa.fijerena.core.network.xmltv.epgindex.EpgChannelEntity
-import org.njarasoa.fijerena.core.network.xmltv.epgindex.EpgProgrammeEntity
 import org.xmlpull.v1.XmlPullParser
 import org.xmlpull.v1.XmlPullParserException
 import org.xmlpull.v1.XmlPullParserFactory
 import java.io.InputStream
-import java.util.Locale
 
 object XmltvParser {
     private const val TAG = "XmltvParser"
@@ -270,43 +267,19 @@ object XmltvParser {
     }
 
     /**
-     * Parse a <channel> element and return a Room entity for indexing.
-     * Reuses the same parsing logic as [parseChannel].
+     * Parse a <channel> element for the guide index, with the same parsing logic as [parse]. The
+     * index gives the channel its number in the source (`EpgIndexer`).
      */
-    fun parseChannelForIndex(
-        parser: XmlPullParser,
-        sourceId: Long = 0,
-    ): EpgChannelEntity? {
-        val channel = parseChannel(parser) ?: return null
-        return EpgChannelEntity(
-            xmltvId = channel.id,
-            displayName = channel.displayName,
-            iconUrl = channel.iconUrl,
-            sourceId = sourceId,
-        )
-    }
+    fun parseChannelForIndex(parser: XmlPullParser): XmltvChannel? = parseChannel(parser)
 
     /**
-     * Parse a <programme> element and return a Room entity for indexing.
-     * Reuses the same parsing logic as [parseProgramme].
+     * Parse a <programme> element for the guide index, with the same parsing logic as [parse]. The
+     * index stores its texts once per guide source (`EpgIndexer`, `GuideTexts`).
      */
     fun parseProgrammeForIndex(
         parser: XmlPullParser,
-        sourceId: Long = 0,
         timezoneOverrideHours: Int = this.timezoneOverrideHours,
-    ): EpgProgrammeEntity? {
-        val programme = parseProgramme(parser, timezoneOverrideHours) ?: return null
-        return EpgProgrammeEntity(
-            channelId = programme.channelId,
-            title = programme.title,
-            titleLowercase = programme.title.lowercase(Locale.ROOT),
-            description = programme.description,
-            category = programme.category,
-            startEpoch = programme.startEpoch,
-            endEpoch = programme.endEpoch,
-            sourceId = sourceId,
-        )
-    }
+    ): XmltvProgramme? = parseProgramme(parser, timezoneOverrideHours)
 
     /**
      * The UTC offset, in minutes, of an XMLTV time's zone part ("+0800", "-05:30"): 0 for a time

@@ -76,7 +76,7 @@ class EpgIndexerFullDiskTest {
 
             assertSame(indexed, indexer.state.value)
             assertTrue(indexer.isFtsStale())
-            assertEquals(0, FullDiskGuide.count(db, "SELECT COUNT(*) FROM epg_programme_fts WHERE epg_programme_fts MATCH 'film'"))
+            assertEquals(0, FullDiskGuide.count(db, "SELECT COUNT(*) FROM epg_text_fts WHERE epg_text_fts MATCH 'film'"))
             assertEquals(3002, db.epgIndexDao().getProgrammeCount())
         }
 }

@@ -10,7 +10,8 @@ import org.njarasoa.fijerena.core.network.xmltv.ChannelNameNormalizer
     primaryKeys = ["xmltv_id", "source_id"],
     indices = [
         // Backs EpgIndexDao's per-source staging queries (clearStagingChannelsForSources,
-        // transferChannelsFromStaging): source_id is the second column of the primary key.
+        // transferChannelsFromStaging, getStagingChannelRefs): source_id is the second column of
+        // the primary key.
         Index(value = ["source_id"], name = "idx_channel_staging_source"),
     ],
 )
@@ -23,6 +24,8 @@ data class EpgChannelStagingEntity(
     val iconUrl: String? = null,
     @ColumnInfo(name = "source_id")
     val sourceId: Long = 0,
+    @ColumnInfo(name = "channel_ref")
+    val channelRef: Int,
     // The match keys of EpgChannelEntity; the swap copies them to epg_channel.
     @ColumnInfo(name = "xmltv_id_lower", defaultValue = "")
     val xmltvIdLower: String = xmltvId.lowercase(),
@@ -30,22 +33,13 @@ data class EpgChannelStagingEntity(
     val nameNormalized: String = ChannelNameNormalizer.normalize(displayName),
 )
 
-fun EpgChannelStagingEntity.toPrimary() =
-    EpgChannelEntity(
-        xmltvId = xmltvId,
-        displayName = displayName,
-        iconUrl = iconUrl,
-        sourceId = sourceId,
-        xmltvIdLower = xmltvIdLower,
-        nameNormalized = nameNormalized,
-    )
-
 fun EpgChannelEntity.toStaging() =
     EpgChannelStagingEntity(
         xmltvId = xmltvId,
         displayName = displayName,
         iconUrl = iconUrl,
         sourceId = sourceId,
+        channelRef = channelRef,
         xmltvIdLower = xmltvIdLower,
         nameNormalized = nameNormalized,
     )

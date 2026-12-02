@@ -57,7 +57,7 @@ class GuideChannelLookupParityTest {
     private fun oldRows(sourceIds: List<Long>): List<EpgChannelEntity> =
         db.openHelper.readableDatabase
             .query("SELECT xmltv_id, display_name FROM epg_channel WHERE source_id IN (${sourceIds.joinToString(",")})")
-            .use { c -> buildList { while (c.moveToNext()) add(EpgChannelEntity(c.getString(0), c.getString(1))) } }
+            .use { c -> buildList { while (c.moveToNext()) add(EpgChannelEntity(c.getString(0), c.getString(1), channelRef = 0)) } }
 
     private fun newMatch(
         sourceIds: List<Long>,
@@ -82,39 +82,48 @@ class GuideChannelLookupParityTest {
 
     private fun insert(vararg channels: EpgChannelEntity) = runBlocking { db.epgIndexDao().insertChannels(channels.toList()) }
 
+    private var nextRef = 1
+
+    // A guide channel with a number of its own, as the import gives.
+    private fun channel(
+        xmltvId: String,
+        displayName: String,
+        sourceId: Long,
+    ) = EpgChannelEntity(xmltvId, displayName, sourceId = sourceId, channelRef = nextRef++)
+
     private fun fixture() {
         // Source 2 first, so the row order and the source order differ.
         insert(
-            EpgChannelEntity("BBC1.uk", "BBC One", sourceId = 2),
-            EpgChannelEntity("bbc1.uk", "BBC One HD", sourceId = 2),
-            EpgChannelEntity("Sky.Sports.Main", "UK: Sky Sports Main Event FHD", sourceId = 2),
-            EpgChannelEntity("", "No Id Channel", sourceId = 2),
-            EpgChannelEntity("TF1.fr", "TF1", sourceId = 2),
-            EpgChannelEntity("arabic.1", "قناة الجزيرة", sourceId = 2),
+            channel("BBC1.uk", "BBC One", sourceId = 2),
+            channel("bbc1.uk", "BBC One HD", sourceId = 2),
+            channel("Sky.Sports.Main", "UK: Sky Sports Main Event FHD", sourceId = 2),
+            channel("", "No Id Channel", sourceId = 2),
+            channel("TF1.fr", "TF1", sourceId = 2),
+            channel("arabic.1", "قناة الجزيرة", sourceId = 2),
         )
         insert(
-            EpgChannelEntity("BBC1.UK", "BBC One", sourceId = 1),
-            EpgChannelEntity("CNN.us", "CNN [US]", sourceId = 1),
-            EpgChannelEntity("cnn.int", "CNN International", sourceId = 1),
-            EpgChannelEntity("Eurosport1.fr", "Eurosport 1 ᴴᴰ", sourceId = 1),
-            EpgChannelEntity("Eurosport2.fr", "Eurosport 2", sourceId = 1),
-            EpgChannelEntity("France2.fr", "FR: France 2 HEVC", sourceId = 1),
-            EpgChannelEntity("abc", "ABC", sourceId = 1),
-            EpgChannelEntity("arabic.2", "قناة الجزيرة", sourceId = 1),
-            EpgChannelEntity("Ä.Kanal", "Ärger Kanal", sourceId = 1),
+            channel("BBC1.UK", "BBC One", sourceId = 1),
+            channel("CNN.us", "CNN [US]", sourceId = 1),
+            channel("cnn.int", "CNN International", sourceId = 1),
+            channel("Eurosport1.fr", "Eurosport 1 ᴴᴰ", sourceId = 1),
+            channel("Eurosport2.fr", "Eurosport 2", sourceId = 1),
+            channel("France2.fr", "FR: France 2 HEVC", sourceId = 1),
+            channel("abc", "ABC", sourceId = 1),
+            channel("arabic.2", "قناة الجزيرة", sourceId = 1),
+            channel("Ä.Kanal", "Ärger Kanal", sourceId = 1),
         )
         // Not a guide source of this provider.
-        insert(EpgChannelEntity("Other.Sports", "Sky Sports Main Event", sourceId = 9))
+        insert(channel("Other.Sports", "Sky Sports Main Event", sourceId = 9))
         // A source refreshed later: its rows get higher row ids than source 1's.
         runBlocking { db.epgIndexDao().deleteChannelsBySourceId(2) }
         insert(
-            EpgChannelEntity("BBC1.uk", "BBC One", sourceId = 2),
-            EpgChannelEntity("bbc1.uk", "BBC One HD", sourceId = 2),
-            EpgChannelEntity("Sky.Sports.Main", "UK: Sky Sports Main Event FHD", sourceId = 2),
-            EpgChannelEntity("", "No Id Channel", sourceId = 2),
-            EpgChannelEntity("TF1.fr", "TF1", sourceId = 2),
-            EpgChannelEntity("arabic.1", "قناة الجزيرة", sourceId = 2),
-            EpgChannelEntity("sport.news", "Sports News Network", sourceId = 2),
+            channel("BBC1.uk", "BBC One", sourceId = 2),
+            channel("bbc1.uk", "BBC One HD", sourceId = 2),
+            channel("Sky.Sports.Main", "UK: Sky Sports Main Event FHD", sourceId = 2),
+            channel("", "No Id Channel", sourceId = 2),
+            channel("TF1.fr", "TF1", sourceId = 2),
+            channel("arabic.1", "قناة الجزيرة", sourceId = 2),
+            channel("sport.news", "Sports News Network", sourceId = 2),
         )
     }
 
@@ -205,7 +214,7 @@ class GuideChannelLookupParityTest {
         repeat(5) { round ->
             db.clearAllTables()
             for (source in listOf(3L, 1L, 2L, 1L)) {
-                val channels = List(60) { EpgChannelEntity(id(), name(), sourceId = source) }
+                val channels = List(60) { channel(id(), name(), sourceId = source) }
                 runBlocking { db.epgIndexDao().insertChannelsIgnore(channels) }
                 if (random.nextBoolean()) runBlocking { db.epgIndexDao().deleteChannelsBySourceId(3L - source) }
             }
@@ -218,11 +227,11 @@ class GuideChannelLookupParityTest {
     @Test
     fun realNamesMatchByTheContainsRule() {
         insert(
-            EpgChannelEntity("ESPN.us", "US: ESPN HD", sourceId = 1),
-            EpgChannelEntity("prime.hu", "ONE: PRIME ᴿᴬᵂ", sourceId = 1),
-            EpgChannelEntity("SkySports10.uk", "UK: Sky Sports 10 HD", sourceId = 1),
-            EpgChannelEntity("CRTV.cm", "FR: CRTV NEWS HD", sourceId = 1),
-            EpgChannelEntity("Skai.gr", "GR: ΣΚΑΪ HD", sourceId = 1),
+            channel("ESPN.us", "US: ESPN HD", sourceId = 1),
+            channel("prime.hu", "ONE: PRIME ᴿᴬᵂ", sourceId = 1),
+            channel("SkySports10.uk", "UK: Sky Sports 10 HD", sourceId = 1),
+            channel("CRTV.cm", "FR: CRTV NEWS HD", sourceId = 1),
+            channel("Skai.gr", "GR: ΣΚΑΪ HD", sourceId = 1),
         )
         val items =
             listOf(
@@ -239,8 +248,8 @@ class GuideChannelLookupParityTest {
     fun theSwapKeepsTheMatchKeys() {
         runBlocking {
             val dao = db.epgIndexDao()
-            dao.insertChannelsStagingIgnore(listOf(EpgChannelStagingEntity("CNN.us", "US: CNN HD", sourceId = 1)))
-            dao.executeSwap(listOf(1L))
+            dao.insertChannelsStagingIgnore(listOf(EpgChannelStagingEntity("CNN.us", "US: CNN HD", sourceId = 1, channelRef = 1)))
+            dao.executeSwap(listOf(1L), textBoundary = 0)
         }
         assertEquals(mapOf("1" to "CNN.us", "2" to "CNN.us"), assertParity(listOf(1L), listOf(item("1", "CNN"), item("2", "x", "cnn.US"))))
     }

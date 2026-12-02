@@ -89,7 +89,7 @@ class EpgIndexerClipOverlapsTest {
             val indexer = EpgIndexer.getInstance(context)
             indexer.ingestFromStream(guide.byteInputStream(), sourceId = 1, useStaging = true)
             assertEquals(1, indexer.clipOverlaps(1, useStaging = true))
-            db.epgIndexDao().executeSwap(listOf(1L))
+            db.epgIndexDao().executeSwap(listOf(1L), IncrementalFts.textBoundary(db.openHelper.writableDatabase))
             assertEquals(expected, ends())
         }
 }

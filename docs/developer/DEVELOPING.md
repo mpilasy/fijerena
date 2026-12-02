@@ -139,6 +139,11 @@ fijerena/
 
 Issues that are known and left alone on purpose. Each says how to see it and why it stays.
 
+- **TV Guide of a mixed list fails when one source's own EPG fails (seen 2026-12-02).** On the TV
+  emulator, the TV Guide of Recent showed "Couldn't load the guide" (Nerd: "Not authenticated"):
+  the guide index answered 14 channels, and the one channel of a source whose server was down
+  (ac5test) went to that source's own EPG, which failed. Seen during the guide database footprint
+  walk; that path did not change there. Not checked yet whether the page should show the 14.
 - **TV Edit Source: Down from the bottom buttons does nothing (seen 2026-12-02).** On the TV Edit
   Source screen, Down from Cancel or Save connection does not move focus; only Right from Save
   connection reaches the right column (Sync data now). Seen once on the TV emulator during the

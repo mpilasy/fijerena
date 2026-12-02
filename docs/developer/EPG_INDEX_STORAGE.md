@@ -25,7 +25,9 @@ All in `EpgIndexDatabase.kt` and `EpgIndexer.kt`.
 | A full disk during a write | `EpgFileManager.freeStagingAfterFullDisk`, `EpgIndexer.writeBatch` | Staging: the staging rows of the source (all of them when the swap fails) are deleted and `incrementalVacuum` runs at once, not at the next run. A batch keeps its `SQLiteFullException` when SQLite rolled the transaction back by itself and the closing ROLLBACK fails ("cannot rollback - no transaction is active"), so the source shows `STORAGE_LOW` |
 
 `mmap_size` is not set (§6). Clearing the guide (`EpgIndexer.clearAll()`) deletes the file and its
-`-wal`/`-shm` and lets Room recreate it, so a cleared index also gets a fresh 4 KB page size.
+`-wal`/`-shm` and lets Room recreate it, so a cleared index also gets a fresh 4 KB page size. So does
+a schema change: `EpgIndexDatabase.deleteIfOlder` deletes an index of an older version before Room
+opens it (§11).
 
 ---
 
@@ -164,7 +166,7 @@ creates. The mechanisms are version-independent instead.
 | WAL checkpoint before FTS rebuild | next FTS rebuild | yes |
 | `journal_size_limit` | next open | yes |
 | `auto_vacuum` at creation | no (already set on existing files) | yes |
-| 4 KB page size | **only via delete-and-rebuild** | yes |
+| 4 KB page size | **only via delete-and-rebuild** (v21 deletes every older index once, §11) | yes |
 
 The first sync after upgrading is slower than usual on a neglected index — it walks the whole
 accumulated freelist once. Every later sync is short.
@@ -230,3 +232,40 @@ can afford, and they are not derivable from the code.
   you whether GC is happening now.
 - Coil's memory cache was `maxSizePercent(0.25)`; with `largeHeap` on a 512 MB heap class that is a
   **128 MB** bitmap cache. It has since been lowered to `0.15` (`FijerenaApplication`).
+
+---
+
+## 11. Each Text Stored Once (v21, 2026-12-02)
+
+The guide database footprint plan. A TV guide copy (2 sources, 9,853 channels, 486,868
+programmes) imported on the JVM by `EpgIndexBenchmarkTest` into each schema, then `VACUUM INTO`
+and `dbstat`:
+
+| Part | v20 (MiB) | v21 (MiB) |
+|---|---|---|
+| `epg_programme` rows | 124.7 | 12.3 |
+| Search index segments (`epg_programme_fts`, then `epg_text_fts`) | 70.1 | 34.8 |
+| Search index `_docsize` | 5.1 | none (`matchinfo=fts3`) |
+| `epg_text` (189,114 texts) | none | 51.0 |
+| `idx_programme_dedup` | 13.8 | 8.2 |
+| `idx_programme_end` | 6.1 | 6.0 |
+| `idx_programme_source` | 4.7 | dropped |
+| `idx_programme_text` | none | 5.4 |
+| `idx_text_hash` | none | 2.7 |
+| `epg_channel` and its indexes | 2.2 | 2.2 |
+| File | 238.1 MB | 128.9 MB (−46%) |
+
+- Each airing keeps a channel number (`channel_ref`) and a text id (`text_id`) and no text.
+- Each distinct (title, description, category) is one `epg_text` row per guide source (GD-Q4);
+  the search index has one entry per text.
+- The 8,541 programmes on channels the guide does not list (1.75%) are not stored.
+- No migration: the file of an older version is deleted before Room opens it, and the guide
+  downloads again once (GD-Q3). The new file gets 4 KB pages, and the old file's space goes back
+  at once.
+
+The numbers come from Robolectric's SQLite, not Requery's on a device, and without `auto_vacuum`
+(the file was vacuumed before `dbstat`). On the TV emulator (Requery), the rebuilt file has
+version 21, 4 KB pages, `auto_vacuum = INCREMENTAL` and `matchinfo=fts3` (no `_docsize`), and
+Device Info shows `epg_index.db` at 66.5 MB for 227,211 programmes of one guide source, where the
+v20 file had 116.2 MB for 231,839.
+
