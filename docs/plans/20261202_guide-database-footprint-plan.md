@@ -1,6 +1,6 @@
 # Guide database footprint
 
-**Status:** Planned 2026-12-02; decisions taken the same day (GD-Q1 to GD-Q4). Not scheduled.
+**Status:** Planned 2026-12-02; decisions taken the same day (GD-Q1 to GD-Q4). Phases 1 and 2 built 2026-12-02 in one change (schema v21) and walked on the TV and phone emulators the same day.
 
 ## Goal
 
@@ -88,5 +88,70 @@ building, queries, clean-up, tests, a walk on the TV and phone emulators with th
 
 | Phase | Status |
 |---|---|
-| 1 | Not started |
-| 2 | Not started |
+| 1 | Done 2026-12-02 (with Phase 2, one schema change), walked on the emulators |
+| 2 | Done 2026-12-02, walked on the emulators |
+
+## Build notes (2026-12-02)
+
+- **Schema v21, no migration.** `EpgIndexDatabase.deleteIfOlder` deletes an older file (its WAL
+  first) before Room opens it; Room's destructive fallback covers any other jump. Then
+  `EpgIndexer.initialize` clears the stale flag and resets every guide source's import record
+  (as Clear All Data), so the guide downloads again at once and no ETag or hash skips it.
+- **Phase 1:** `epg_channel.channel_ref` (unique per source, `idx_channel_ref` in place of
+  `idx_channel_source`); each airing keeps `(source_id, channel_ref)`; `idx_programme_dedup` is
+  `(source_id, channel_ref, start_epoch)`; `idx_programme_source` and
+  `idx_programme_staging_source` are gone; FTS4 with `matchinfo=fts3`. A programme on a channel
+  the file does not list is deleted at the end of its import (an airing listed before its
+  channel stays). A direct import keeps the channel numbers it gave before.
+- **Phase 2:** `epg_text` (source, 32-bit hash, title, title_lowercase, description, category) and
+  `epg_text_staging`; each airing keeps `text_id`. `category` stays in the text (the sports match
+  and the search results read it). A lookup goes through `idx_text_hash` and compares the text, so
+  a hash collision costs a row read, never a wrong text. A staged import finds its source's live
+  texts and stages only new ones (negative ids); the swap gives them ids above the highest text id
+  given so far (`sqlite_sequence`). The search index covers `epg_text` only.
+- **Incremental index:** the swap deletes no text, so the Remove step is gone: swap, Add (new
+  texts), Clean (texts no airing uses, with their entries), Merge. A failed swap no longer marks
+  the index stale. `idx_programme_text` (5.4 MB) serves search (from a text to its airings) and the
+  unused-text check; it stays during a direct import (dropping it made the clean-up before the
+  rebuild check each text against every airing).
+- **Queries:** every read joins the channel and the text; `CROSS JOIN` fixes the order (asked
+  channels or the search index first). `GuideQueryPlanTest` runs each guide DAO query and fails on
+  any `SCAN` of `epg_programme`. Answers on the TV guide copy, old schema against new, are the same
+  rows for the grid (3 windows) and FTS (6 queries, now and a past window).
+
+| Measured on the JVM (TV guide copy, 2 sources, 486,868 programmes) | v20 | v21 |
+|---|---|---|
+| File after `VACUUM INTO` | 238.1 MB | 128.9 MB |
+| First import, staged (both sources, swap, index, vacuum) | 17.1 s | 17.1 s |
+| Second refresh, staged (same files) | 20.8 s | 6.6 s |
+| Third refresh, direct, with full rebuild | 13.8 s | 8.1 s |
+| Peak Java heap during the three imports | 129 MB | 129 MB |
+| TV Guide page (50 channels, 4 h) | 1.8 ms | 0.5 ms |
+| Now playing (200 channels) | 3.7 ms | 1.3 ms |
+| Search `news*` / `football*` / phrase | 24 / 7.3 / 5.2 ms | 15 / 3.3 / 2.3 ms |
+| Sports lookup, past window | 3.3 ms | 1.5 ms |
+| Title scan while the index is stale | 159 ms | 176 ms |
+| Title and description scan, source pending | 955 ms | 421 ms |
+
+Sizes per part: `docs/developer/EPG_INDEX_STORAGE.md` §11. The numbers come from Robolectric's
+SQLite on a PC, not Requery's on a TV: they compare the two schemas, not devices.
+
+**Walk (2026-12-02, TV emulator-5554 and phone emulator-5556, debug builds over the installed
+v20 app, no data cleared):** at the first start each app deleted the v20 index (log: "Guide index
+version 20 is older than 21"), reset its guide sources and enqueued the refresh 30 s later. The
+refresh of the guide source that answered (4,422 channels; the two on local test servers were
+down) dropped 4,193 programmes on 59 channels the guide does not list, swapped and indexed in
+6.4 s (TV) and 4.1 s (phone). On the device (Requery's SQLite): version 21, 4 KB pages,
+`auto_vacuum` incremental, `epg_text_fts` with `matchinfo=fts3` and no `_docsize` table.
+
+| TV emulator, Device Info → Storage, `epg_index.db` | Before (v20) | After (v21) |
+|---|---|---|
+| Size | 116.2 MB (121.8 million bytes) | 66.5 MB |
+| Programmes, same guide source | 231,839 | 227,211 |
+
+Search the guide found a word that only descriptions have ("archaeologist": 19 programmes, 21
+airings, under 0.1 s) on both apps, and a title word on the phone ("premier"). The TV Guide page
+of Recent read 14 channels from the index in 8 ms; its one channel of a source whose server was
+down failed on that source's own EPG (a side finding, in DEVELOPING.md Known Issues). Now and next
+on Live TV rows was not walked: opening Live TV tunes the last channel, a bears channel, which the
+walk must not play (the phone tuned it for a moment and it was stopped at once).
