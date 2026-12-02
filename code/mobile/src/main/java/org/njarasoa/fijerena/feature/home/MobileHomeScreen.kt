@@ -677,7 +677,7 @@ fun MobileHomeScreen(
                                     val repo = lists.repoFor(menu.providerId)
                                     val isFavorite = repo.isFavoriteSuspend(menu.itemId, menu.contentType)
                                     // The same watched actions as the card's row in the lists (consistency
-                                    // round 2, finding 24): none where the source keeps them on its server.
+                                    // round 2, finding 24); on Jellyfin the marks go to its server.
                                     val marks = repo.supportsMarkWatched
                                     val isShowWatched =
                                         menu.showSeriesId?.takeIf { marks }?.let { repo.episodesWatchState(it, null) == true }

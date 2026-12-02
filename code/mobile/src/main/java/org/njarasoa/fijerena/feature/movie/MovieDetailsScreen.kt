@@ -422,7 +422,7 @@ private fun MovieDetailsContent(
                             onClick = onToggleFavorite,
                             tone = if (isFavorite) TextTone.Accent else TextTone.Primary,
                         )
-                        // None where the source keeps watched state on its server (Jellyfin).
+                        // The watched mark; on Jellyfin it goes to its server.
                         if (onToggleWatched != null) {
                             DetailIconAction(
                                 icon = if (isWatched) CinemaIcons.CheckCircleFilled else CinemaIcons.CheckCircleOutline,

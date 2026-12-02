@@ -25,6 +25,7 @@ import kotlinx.coroutines.withTimeout
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.njarasoa.fijerena.core.network.ListMarks
@@ -166,6 +167,18 @@ class ServerListMarksTest {
         coVerify(timeout = TIMEOUT_MS) { jellyfin.getServerListMarks(listOf("20"), ContentType.MOVIES) }
         assertEquals(setOf("$X/10"), vm.watchProgress.value.keys)
         assertFalse("$J/20" in progress)
+    }
+
+    @Test
+    fun `Remove from Recent follows the row's source, not the list's`() {
+        // The list is built around the Jellyfin source here; an Xtream row in it can still leave Recent.
+        every { jellyfin.supportsRemoveFromRecent } returns false
+        every { xtream.supportsRemoveFromRecent } returns true
+        val vm = section()
+        vm.success { it.selectedCategoryId == CategoryViewModel.RECENT_CATEGORY_ID && !it.streamsLoading }
+
+        assertFalse(vm.canRemoveFromRecent(J))
+        assertTrue(vm.canRemoveFromRecent(X))
     }
 
     private companion object {

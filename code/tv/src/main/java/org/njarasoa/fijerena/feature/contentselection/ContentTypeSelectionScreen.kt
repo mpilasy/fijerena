@@ -1025,7 +1025,7 @@ fun ContentTypeSelectionScreen(
         mergedLists?.repoFor(ref.providerId)?.let { repo ->
             coroutineScope.launchGuarded("Home.openCardMenu") {
                 val isFavorite = shelf.isFavorites || repo.isFavoriteSuspend(ref.id, ref.contentType)
-                // Null hides "Mark watched", as on a source that keeps watched state on its server.
+                // Null hides "Mark watched" (a card with no film or episode to mark). Jellyfin reads it from its server.
                 val isWatched =
                     when {
                         ref.watchedItemId == null || !repo.supportsMarkWatched -> {
@@ -1042,7 +1042,7 @@ fun ContentTypeSelectionScreen(
                         }
                     }
                 // A show's "Mark show watched / unwatched" (the season show watched plan, Phase 3), on every card
-                // that stands for a show; null hides it, as on a source that keeps watched state on its server.
+                // that stands for a show (on Jellyfin each episode is marked on its server); null hides it.
                 val isShowWatched =
                     ref.showSeriesId?.takeIf { repo.supportsMarkWatched }?.let { seriesId ->
                         repo.episodesWatchState(seriesId, null) == true

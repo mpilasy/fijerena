@@ -1104,7 +1104,7 @@ private fun EpisodeListContent(
                         onEpisodeSelected(episode)
                     },
                     // A long press opens the episode's action menu, as on every other row.
-                    // Not where the source keeps watched state on its server (Jellyfin).
+                    // On Jellyfin the mark goes to its server.
                     onLongClick = if (mediaRepository.supportsMarkWatched) ({ episodeMenu = episode }) else null,
                 )
             }

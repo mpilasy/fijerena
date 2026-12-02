@@ -1445,8 +1445,8 @@ internal fun EpisodeListContent(
                                         onClick = {
                                             selectedEpisode = episode
                                         },
-                                        // Hold OK or Menu: the episode's action menu. Not where the source keeps watched state on its
-                                        // server (Jellyfin).
+                                        // Hold OK or Menu: the episode's action menu (on Jellyfin the mark goes to
+                                        // its server).
                                         onLongPress =
                                             if (mediaRepository.supportsMarkWatched) {
                                                 { episodeMenu = episode }

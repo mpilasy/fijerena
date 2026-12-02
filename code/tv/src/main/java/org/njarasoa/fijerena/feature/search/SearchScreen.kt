@@ -406,7 +406,7 @@ fun SearchScreen(
                 (target as? FavoriteMenuTarget.Stream)?.isWatched?.let { isWatched ->
                     { viewModel.toggleWatched(source, target.itemId, target.contentType, isWatched) }
                 },
-            // Null when the result isn't a show or its source keeps watched state on its server.
+            // Null when the result isn't a show. On Jellyfin the mark goes to its server.
             onToggleShowWatched =
                 (target as? FavoriteMenuTarget.Stream)?.isShowWatched?.let { isShowWatched ->
                     {

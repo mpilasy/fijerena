@@ -139,6 +139,14 @@ fijerena/
 
 Issues that are known and left alone on purpose. Each says how to see it and why it stays.
 
+- **Old Jellyfin history rows in `watch_state` (seen 2026-12-02).** Before 2026-12-02,
+  `saveLastPlayedItem` also wrote a `watch_state` row (play time and title, no position) for each
+  Jellyfin play; it now writes none for a server-backed source. The old rows stay. Only the settings
+  export shows them (and an import puts them back): Recent, Continue Watching and the progress marks
+  of a Jellyfin source read the server, the rows have no position or watched mark, and live sync
+  skips Jellyfin. Phase 3 of the Jellyfin merge plan must delete or remap them before it reads Jellyfin
+  rows from `watch_state`.
+
 - **TV Home kept the old backdrop after Back (seen once 2026-12-02, not seen again).** Back from a
   show page, Home showed the backdrop of the title opened before, not of the card that had focus,
   until focus moved. The trigger was not found again: 2026-12-02 walks on the TV emulator (film and

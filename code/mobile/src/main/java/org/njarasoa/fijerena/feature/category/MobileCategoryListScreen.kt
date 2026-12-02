@@ -1227,6 +1227,7 @@ fun MobileCategoryListScreen(
                                                             AppNotices.show(message)
                                                         }
                                                     },
+                                                    canRemoveRow = { item -> viewModel.canRemoveFromRecent(item.providerId) },
                                                     onRemoveItem =
                                                         if (viewModel.supportsRemoveFromRecent) {
                                                             { item ->
@@ -1981,14 +1982,16 @@ private fun StreamsList(
     onToggleWatched: (org.njarasoa.fijerena.core.player.domain.MediaItem) -> Unit = {},
     // A favourite row's Tags action in its menu (favourite tags plan, FT2); null where it has none.
     editTagsFor: (MediaItem) -> (() -> Unit)? = { null },
-    // Shows the swipe's "Mark watched / unwatched" (absent for a source that keeps watched state on
-    // its server). A show row's mark covers all its episodes (the season show watched plan, Phase
-    // 3), worded from showWatchState.
+    // Shows the swipe's "Mark watched / unwatched" (on Jellyfin the mark goes to its server). A show
+    // row's mark covers all its episodes (the season show watched plan, Phase 3), worded from
+    // showWatchState.
     showWatchedMark: Boolean = false,
     // A row's own source answers for it (a merged list's row; 0: the list's).
     showWatchState: suspend (seriesId: String, providerId: Long) -> Boolean? = { _, _ -> null },
     onSetShowWatched: (seriesId: String, watched: Boolean, providerId: Long) -> Unit = { _, _, _ -> },
     onRemoveItem: ((org.njarasoa.fijerena.core.player.domain.MediaItem) -> Unit)? = null,
+    // Whether a Recent row can leave Recent: by the row's own source (not a Jellyfin row).
+    canRemoveRow: (MediaItem) -> Boolean = { true },
     onRemoveFavorite: ((org.njarasoa.fijerena.core.player.domain.MediaItem) -> Unit)? = null,
     // A short state per row (by sourceKey), first on its second line: Available / Not available on a
     // Wanted row, Gone from source on a favourite (wanted titles plan, Phase 5).
@@ -2164,7 +2167,9 @@ private fun StreamsList(
                             return@itemsIndexed
                         }
 
-                        val canSwipeDismiss = (isRecentList && onRemoveItem != null) || (isFavoritesList && onRemoveFavorite != null)
+                        val canSwipeDismiss =
+                            (isRecentList && onRemoveItem != null && canRemoveRow(item)) ||
+                                (isFavoritesList && onRemoveFavorite != null)
                         val isFavorite = item.sourceKey in favoriteIds
                         val isWatchedItem = item.sourceKey in watchedIds
                         val showSeriesId = item.showSeriesId(contentType)
@@ -2337,7 +2342,7 @@ private fun StreamsList(
                             isShowRow = showSeriesId != null,
                             isWatchable = isWatchable,
                             showWatchedMark = showWatchedMark,
-                            canRemoveFromRecent = isRecentList && onRemoveItem != null,
+                            canRemoveFromRecent = isRecentList && onRemoveItem != null && canRemoveRow(item),
                         ).map { action ->
                             when (action) {
                                 RowMenuAction.MARK_WATCHED -> {
@@ -2395,8 +2400,8 @@ internal enum class RowMenuAction { MARK_WATCHED, MARK_SHOW_WATCHED, REMOVE_FROM
 
 /**
  * The long-press menu's actions, the same as the row's swipe offers: a show row's "Mark show
- * watched", a film's or an episode's "Mark watched" (neither where the source keeps watched state
- * on its server), and "Remove from Recent" on the Recent list, last (UX-D1). A favourite row's
+ * watched", a film's or an episode's "Mark watched" (on Jellyfin, on its server), and "Remove from
+ * Recent" on the Recent list, last (UX-D1). A favourite row's
  * "Remove from Favourites" comes after these (`ItemActionsDialog`).
  */
 internal fun rowMenuActions(

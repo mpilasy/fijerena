@@ -321,9 +321,11 @@ internal fun StreamList(
         val isFavorite =
             isFavoritesList || item.sourceKey in favoriteIds || categoryViewModel.isFavorite(item.id, contentType, item.providerId)
         // A show row (the season show watched plan, Phase 3) offers "Mark show watched / unwatched" for all
-        // its episodes instead of the one-item toggle, except where the source keeps watched state on its
-        // server. The menu opens once its wording is known.
+        // its episodes instead of the one-item toggle (on Jellyfin each episode is marked on its server).
+        // The menu opens once its wording is known.
         val showSeriesId = item.showSeriesId(contentType)
+        // The row's own source decides, not the list's: a Jellyfin row keeps its history on its server.
+        val canRemoveRow = canRemoveFromRecent && categoryViewModel.canRemoveFromRecent(item.providerId)
         val showMarkId = showSeriesId?.takeIf { categoryViewModel.supportsWatchedMark }
         val canMarkItem = isWatchable && showSeriesId == null && categoryViewModel.supportsWatchedMark
         var isShowWatched by remember(item) { mutableStateOf<Boolean?>(null) }
@@ -345,7 +347,7 @@ internal fun StreamList(
                         contentType = contentType,
                         isFavorite = isFavorite,
                         isWatched = if (canMarkItem) item.sourceKey in watchedIds else null,
-                        isInRecent = canRemoveFromRecent,
+                        isInRecent = canRemoveRow,
                         seriesId = item.seriesId,
                         isShowWatched = isShowWatched,
                     ),
@@ -367,7 +369,7 @@ internal fun StreamList(
                             }
                         }
                     },
-                onRemoveFromRecent = if (canRemoveFromRecent) ({ removeFromRecent(item) }) else null,
+                onRemoveFromRecent = if (canRemoveRow) ({ removeFromRecent(item) }) else null,
                 onEditTags =
                     if (item.target !is BrowseTarget.CategoryRef && categoryViewModel.supportsFavoriteTags(item.providerId)) {
                         {

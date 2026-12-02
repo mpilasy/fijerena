@@ -312,6 +312,14 @@ class CategoryViewModel(
     val supportsRemoveFromRecent: Boolean
         get() = repositoryOrNull?.supportsRemoveFromRecent ?: true
 
+    /**
+     * Whether a Recent row of [rowSource] (0: this list's source) offers Remove from Recent: not a row
+     * of a source that keeps its history on its server (Jellyfin), also in a list built around
+     * another source.
+     */
+    fun canRemoveFromRecent(rowSource: Long): Boolean =
+        (mergedSnapshot?.repoFor(rowSource) ?: repositoryOrNull)?.supportsRemoveFromRecent ?: true
+
     // Each source's name by id while the Recent and Favourites lists mix several (their rows show
     // it, SourceBadge); empty with one.
     private val _sourceNames = MutableStateFlow<Map<Long, String>>(emptyMap())

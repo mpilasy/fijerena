@@ -1168,6 +1168,9 @@ class MediaRepository(
             putString(KEY_LAST_CONTENT_TYPE, contentType)
         }
 
+        // A server-backed source (Jellyfin) keeps its history on its server: a row here would only
+        // go into the settings export, as history the server does not have.
+        if (usesServerUserData) return
         // Owns recency and metadata only (Phase 4, the watch state durable storage plan).
         // Must not name positionMs/durationMs/isCompleted, so a start write can never erase
         // progress a later progress write already stored.

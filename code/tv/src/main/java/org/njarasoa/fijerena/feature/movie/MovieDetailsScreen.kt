@@ -549,7 +549,7 @@ private fun MovieDetailsContent(
                             )
                         }
                         // Watched button (Phase 6, the watch state durable storage plan);
-                        // none where the source keeps watched state on its server (Jellyfin).
+                        // on Jellyfin the mark goes to its server.
                         if (onToggleWatched != null) {
                             TvIconAction(
                                 onClick = onToggleWatched,

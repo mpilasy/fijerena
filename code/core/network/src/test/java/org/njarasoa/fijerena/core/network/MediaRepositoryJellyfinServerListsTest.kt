@@ -291,6 +291,24 @@ class MediaRepositoryJellyfinServerListsTest {
             assertEquals(emptyList<Any>(), repo.getContinueWatchingItems())
         }
 
+    @Test
+    fun `a Jellyfin play writes no history row here, only the list's current marker`() =
+        runBlocking {
+            every { context.getSharedPreferences(any(), any()) } returns FakeSharedPreferences()
+            val watchState = FakeWatchStateDao()
+            val repo =
+                MediaRepository(context, P, GROWN_UP, watchStateDao = watchState, categoryDao = catalogue()).also {
+                    it.setProvider(JellyfinLike())
+                }
+
+            repo.saveLastPlayedItem(LIB_KIDS, "101", "Film 101", ContentType.MOVIES)
+            repo.awaitPendingWrites()
+
+            // The settings export reads watch_state: the server's history must not go there.
+            assertEquals(emptyList<Any>(), watchState.getAll(P, GROWN_UP))
+            assertEquals("101", repo.getLastItemId(ContentType.MOVIES))
+        }
+
     /** A server-backed source with a local catalogue: its lists and favourite writes, the rest a relaxed mock. */
     private class JellyfinLike(
         val favourites: List<MediaItem> = emptyList(),
