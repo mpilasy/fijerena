@@ -267,6 +267,7 @@ Commands, CI gates and workflows are in [DEVELOPING.md](docs/developer/DEVELOPIN
 A doc change goes in the same commit as the change it describes.
 
 - Update the user docs (`docs/user/FEATURES.md`, `docs/user/USER_GUIDE.md`, the release notes in `docs/user/RELEASE_NOTES.md`) only when behaviour that users see changes.
+- End each release-note bullet with the parts it changes, in brackets: `(TV)`, `(Phone)`, `(TV, Phone)` or `(Sync server)`.
 - Update a developer doc (`docs/developer/`, this file) only when what it describes changes.
 
 ### Schema Changes

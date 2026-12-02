@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- **Plain app name:** the app's name shows as Fijerena, without the trademark sign. TV and phone.
+- **Plain app name:** the app's name shows as Fijerena, without the trademark sign. (TV, Phone)
 
 ## Version: 0.9.20261201231026
 
