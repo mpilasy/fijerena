@@ -1,6 +1,6 @@
 # Release Notes
 
-## Unreleased
+## Version: 0.10.20261202222324
 
 - (TV, Phone) **Smaller guide:** the TV guide takes about half the space on the device. Each programme title and description is now stored once for each guide source, not once for each airing, and the search index has each text once. On a test TV guide with two sources (487,000 programmes) the guide went from 238 MB to 129 MB. The same channels, days and search results stay, descriptions included. After the update the guide downloads again one time, at once: until that refresh ends (some minutes on a TV), the programmes from your guide sources are missing in the TV Guide, in now and next and in Search the guide.
 - (TV, Phone) **Jellyfin in Continue Watching:** the Jellyfin films and shows that you are watching no longer go missing from the Continue Watching row on Home when the Jellyfin server is slow to answer. Home now shows the cards that the server gave last time at once, and changes them when the server answers, however long it takes. When the server is down, the row keeps the last cards. A title that you finish or mark as watched goes from the row.
