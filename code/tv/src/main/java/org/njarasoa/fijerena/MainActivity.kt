@@ -57,14 +57,14 @@ class MainActivity : ComponentActivity() {
         if (savedInstanceState == null) GameReminderAlerts.handleLaunchIntent(intent)
 
         val appSettings = AppSettings(applicationContext)
-        // The active profile's colour theme, Look and Feel and poster background: follows a profile switch,
-        // a change in Settings and one from another device. Before a profile is picked, the last one used.
+        // The active profile's colour theme, Look and Feel, poster background and accent colour: follows a profile
+        // switch, a change in Settings and one from another device. Before a profile is picked, the last one used.
         val look = appSettings.observeLook()
         val initialLook = appSettings.look(appSettings.activeProfileId)
         var uiScale by mutableStateOf(appSettings.uiScaleChoice ?: autoUiScale(this))
 
         setContent {
-            val (themeId, uiStyleId, posterBackdrop) = look.collectAsStateWithLifecycle(initialValue = initialLook).value
+            val (themeId, uiStyleId, posterBackdrop, accentId) = look.collectAsStateWithLifecycle(initialValue = initialLook).value
             val currentDensity = LocalDensity.current
             // Scale the base density by the user's choice, so every dp and sp scales. Not fontScale: that would
             // scale text twice.
@@ -83,7 +83,7 @@ class MainActivity : ComponentActivity() {
                 LocalDensity provides scaledDensity,
                 LocalPosterBackdrop provides posterBackdrop,
             ) {
-                FirstVideoPlayerTheme(themeId = themeId, styleId = uiStyleId) {
+                FirstVideoPlayerTheme(themeId = themeId, styleId = uiStyleId, accentId = accentId) {
                     ProvideSourceBadges {
                         TrailerHost {
                             TvNavHost(

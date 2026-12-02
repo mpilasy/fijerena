@@ -65,18 +65,18 @@ class MainActivity : ComponentActivity() {
         if (savedInstanceState == null) GameReminderNotifications.handleLaunchIntent(applicationContext, intent)
 
         val appSettings = AppSettings(applicationContext)
-        // The active profile's colour theme, Look and Feel and poster background: follows a profile switch, a change in
-        // Settings and one received from another device. Before a profile is picked, the last one used.
+        // The active profile's colour theme, Look and Feel, poster background and accent colour: follows a profile
+        // switch, a change in Settings and one received from another device. Before a profile is picked, the last one used.
         val look = appSettings.observeLook()
         val initialLook = appSettings.look(appSettings.activeProfileId)
 
         setContent {
-            val (themeId, uiStyleId, posterBackdrop) = look.collectAsStateWithLifecycle(initialValue = initialLook).value
+            val (themeId, uiStyleId, posterBackdrop, accentId) = look.collectAsStateWithLifecycle(initialValue = initialLook).value
             // The first composition is close enough to the first draw: the nav host shows
             // AppLoadingScreen at once, so the splash never lifts onto an empty window.
             LaunchedEffect(Unit) { contentReady = true }
 
-            FirstVideoPlayerTheme(themeId = themeId, styleId = uiStyleId) {
+            FirstVideoPlayerTheme(themeId = themeId, styleId = uiStyleId, accentId = accentId) {
                 CompositionLocalProvider(LocalPosterBackdrop provides posterBackdrop) {
                     ProvideSourceBadges {
                         TrailerHost {

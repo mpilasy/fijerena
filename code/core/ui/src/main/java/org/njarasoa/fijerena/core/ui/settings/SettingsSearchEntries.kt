@@ -167,6 +167,7 @@ val settingsSearchEntries: List<SettingsSearchEntry> =
         SettingsSearchEntry(R.string.profile_nerd_title, R.string.profile_nerd_desc, SettingsPage.YOUR_PROFILE),
         SettingsSearchEntry(R.string.ui_theme_title, R.string.ui_theme_desc, SettingsPage.YOUR_PROFILE),
         SettingsSearchEntry(R.string.settings_theme_section_title, R.string.settings_theme_desc, SettingsPage.YOUR_PROFILE),
+        SettingsSearchEntry(R.string.accent_colour_title, R.string.accent_colour_desc, SettingsPage.YOUR_PROFILE),
         SettingsSearchEntry(R.string.settings_ui_style_section_title, R.string.settings_ui_style_desc_tv, SettingsPage.YOUR_PROFILE),
         SettingsSearchEntry(R.string.profile_poster_backdrop_title, R.string.profile_poster_backdrop_desc, SettingsPage.YOUR_PROFILE),
         SettingsSearchEntry(

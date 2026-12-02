@@ -229,7 +229,56 @@ class AppSettingsLookTest {
         assertEquals(UiThemes.CUSTOM, settings.uiThemeId(OTHER))
     }
 
+    @Test
+    fun `the accent colour is the theme's own until picked, per profile`() {
+        assertEquals(AppSettings.DEFAULT_ACCENT_ID, settings.accentId(OTHER))
+        assertNull(settings.syncedSetting(ACCENT, OTHER))
+
+        settings.setAccentId(OTHER, "pink")
+
+        assertEquals("pink", settings.accentId(OTHER))
+        assertEquals("pink", settings.look(OTHER).accentId)
+        assertEquals(AppSettings.DEFAULT_ACCENT_ID, settings.accentId(ProfileEntity.DEFAULT_ID))
+    }
+
+    @Test
+    fun `the accent colour syncs per profile`() {
+        assertTrue(ACCENT in AppSettings.SYNCED_SETTING_KEYS && ACCENT in AppSettings.PER_PROFILE_SETTING_KEYS)
+        settings.setAccentId(OTHER, "cyan")
+
+        val otherDevice =
+            AppSettings(mockk<Context> { every { getSharedPreferences("app_settings", any()) } returns FakeSharedPreferences() })
+        otherDevice.applyRemoteSetting(ACCENT, OTHER, settings.syncedSetting(ACCENT, OTHER)!!)
+        // A blank value and a device-wide one from a bad record are dropped.
+        otherDevice.applyRemoteSetting(ACCENT, ProfileEntity.DEFAULT_ID, JsonPrimitive(" "))
+        otherDevice.applyRemoteSetting(ACCENT, SyncKind.SHARED, JsonPrimitive("red"))
+
+        assertEquals("cyan", otherDevice.accentId(OTHER))
+        assertEquals(AppSettings.DEFAULT_ACCENT_ID, otherDevice.accentId(ProfileEntity.DEFAULT_ID))
+    }
+
+    @Test
+    fun `a packaged UI theme keeps the profile's accent colour`() {
+        settings.setAccentId(OTHER, "gold")
+
+        settings.setUiThemeId(OTHER, "meadow")
+
+        assertEquals("gold", settings.look(OTHER).accentId)
+    }
+
+    @Test
+    fun `a new profile gets its maker's accent colour, and removing a look drops it`() {
+        settings.setAccentId(OTHER, "purple")
+
+        settings.copyLook(OTHER, NEW)
+        settings.removeLook(OTHER)
+
+        assertEquals("purple", settings.accentId(NEW))
+        assertEquals(AppSettings.DEFAULT_ACCENT_ID, settings.accentId(OTHER))
+    }
+
     private companion object {
+        const val ACCENT = "accent_id"
         const val THEME = "theme_id"
         const val STYLE = "ui_style_id"
         const val UI_THEME = "ui_theme_id"

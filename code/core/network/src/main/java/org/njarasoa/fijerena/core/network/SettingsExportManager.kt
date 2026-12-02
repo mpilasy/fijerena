@@ -35,7 +35,7 @@ import org.njarasoa.fijerena.core.network.xtream.manager.AutoXmltvSources
  * Export and import of the app settings as a JSON file.
  *
  * Exported data:
- * - The active profile's theme, Look and Feel, Admin and Nerd flags
+ * - The active profile's theme, Look and Feel, accent colour, Admin and Nerd flags
  * - Provider configurations (name, URL, username, type, config, per-provider settings)
  * - EPG sources (URL, label, timezone offset, enabled state), except an Xtream source's own
  *   `xmltv.php` guide, which carries its login: the source's next login adds it again
@@ -258,6 +258,10 @@ class SettingsExportManager(
         // the import then leaves it alone.
         @EncodeDefault(EncodeDefault.Mode.NEVER)
         val uiStyleId: String? = null,
+        // The exporting profile's accent colour; null in a file from before it was exported, and
+        // the import then leaves it alone. An older build ignores it (ignoreUnknownKeys).
+        @EncodeDefault(EncodeDefault.Mode.NEVER)
+        val accentId: String? = null,
         // Text & grid size is this device's, like the language: an older file's is read and
         // ignored, a new file leaves it out.
         @EncodeDefault(EncodeDefault.Mode.NEVER)
@@ -443,6 +447,7 @@ class SettingsExportManager(
                 GlobalSettings(
                     themeId = appSettings.themeId,
                     uiStyleId = appSettings.uiStyleId,
+                    accentId = appSettings.accentId(appSettings.activeProfileId),
                     isAdmin = appSettings.isAdmin,
                     isNerdMode = appSettings.isNerdMode,
                     cellularLiveMultiplier = appSettings.cellularLiveMultiplier,
@@ -712,6 +717,9 @@ class SettingsExportManager(
                     val appSettings = AppSettings(context)
                     appSettings.themeId = exported.global.themeId
                     exported.global.uiStyleId?.let { appSettings.uiStyleId = it }
+                    exported.global.accentId
+                        ?.takeIf { it.isNotBlank() }
+                        ?.let { appSettings.setAccentId(appSettings.activeProfileId, it) }
                     // A child is never Admin or Nerd, whatever the file says.
                     val child = appSettings.isChildProfile(appSettings.activeProfileId)
                     appSettings.isAdmin = exported.global.isAdmin && !child

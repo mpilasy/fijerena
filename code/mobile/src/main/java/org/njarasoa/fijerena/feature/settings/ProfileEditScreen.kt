@@ -32,6 +32,7 @@ import org.njarasoa.fijerena.core.network.UiThemes
 import org.njarasoa.fijerena.core.network.profile.SwitchLock
 import org.njarasoa.fijerena.core.network.provider.CategoryFilters
 import org.njarasoa.fijerena.core.ui.R
+import org.njarasoa.fijerena.core.ui.components.AccentSwatch
 import org.njarasoa.fijerena.core.ui.components.CinemaText
 import org.njarasoa.fijerena.core.ui.components.DialogAction
 import org.njarasoa.fijerena.core.ui.components.PaletteSwatches
@@ -42,6 +43,7 @@ import org.njarasoa.fijerena.core.ui.components.TextTone
 import org.njarasoa.fijerena.core.ui.components.rememberPinPromptState
 import org.njarasoa.fijerena.core.ui.components.rememberProfilePinFlow
 import org.njarasoa.fijerena.core.ui.home.SourceChoice
+import org.njarasoa.fijerena.core.ui.theme.AccentColours
 import org.njarasoa.fijerena.core.ui.theme.AllPalettes
 import org.njarasoa.fijerena.core.ui.theme.AllUiStyles
 import org.njarasoa.fijerena.core.ui.theme.ButtonKind
@@ -53,6 +55,7 @@ import org.njarasoa.fijerena.core.ui.theme.palettesFor
 import org.njarasoa.fijerena.core.ui.theme.sortedAsUiThemes
 import org.njarasoa.fijerena.core.ui.theme.styleById
 import org.njarasoa.fijerena.core.ui.theme.uiThemeNameRes
+import org.njarasoa.fijerena.core.ui.theme.withAccent
 import org.njarasoa.fijerena.core.ui.utils.audioLanguageChoices
 import org.njarasoa.fijerena.core.ui.utils.isSubtitleLanguage
 import org.njarasoa.fijerena.core.ui.utils.shownAudioLanguage
@@ -78,6 +81,7 @@ import org.njarasoa.fijerena.ui.components.PinDialog
 import org.njarasoa.fijerena.ui.components.buttons.CinemaButton
 import org.njarasoa.fijerena.ui.components.buttons.CinemaDialogActionButton
 import org.njarasoa.fijerena.ui.components.buttons.CinemaOutlinedButton
+import org.njarasoa.fijerena.ui.theme.MobileDimensions
 import org.njarasoa.fijerena.ui.theme.PreviewTheme
 import org.njarasoa.fijerena.ui.theme.ProvideLook
 import org.njarasoa.fijerena.ui.theme.ProvideLookAndAccent
@@ -419,6 +423,8 @@ internal fun ProfileOwnRows(
     var themeId by remember(profileId) { mutableStateOf(viewModel.themeOf(profileId)) }
     var uiStyleId by remember(profileId) { mutableStateOf(viewModel.uiStyleOf(profileId)) }
     var posterBackdrop by remember(profileId) { mutableStateOf(viewModel.posterBackdropOf(profileId)) }
+    // The profile's accent colour: its own, also under a packaged UI theme, like the poster background.
+    var accentId by remember(profileId) { mutableStateOf(viewModel.accentOf(profileId)) }
     // A packaged UI theme sets the colour theme and the Look and Feel (the UI themes plan).
     var uiThemeId by remember(profileId) { mutableStateOf(viewModel.uiThemeOf(profileId)) }
     val lookLocked = uiThemeId != UiThemes.CUSTOM
@@ -436,7 +442,7 @@ internal fun ProfileOwnRows(
             preview = { id -> looks[id]?.let { PaletteSwatches(paletteById(it.first)) } },
             inLook = { id, row -> looks[id]?.let { ProvideLookAndAccent(it.first, it.second, row) } ?: row() },
             // The dialog takes the marked theme; OK saves it.
-            previewIn = { id, dialog -> looks[id]?.let { PreviewTheme(it.first, it.second, dialog) } ?: dialog() },
+            previewIn = { id, dialog -> looks[id]?.let { PreviewTheme(it.first, it.second, accentId, dialog) } ?: dialog() },
             onSelect = { id ->
                 uiThemeId = id
                 viewModel.setUiTheme(profileId, id)
@@ -460,7 +466,7 @@ internal fun ProfileOwnRows(
                     }.sortedWith(compareBy(Collator.getInstance()) { it.first }),
             selected = themeId,
             preview = { id -> PaletteSwatches(paletteById(id)) },
-            previewIn = { id, dialog -> PreviewTheme(id, uiStyleId, dialog) },
+            previewIn = { id, dialog -> PreviewTheme(id, uiStyleId, accentId, dialog) },
             onSelect = { id ->
                 themeId = id
                 viewModel.setTheme(profileId, id)
@@ -482,13 +488,32 @@ internal fun ProfileOwnRows(
             selected = uiStyleId,
             // Each row drawn in its own Look: font, corners, focus.
             inLook = { id, row -> ProvideLook(styleById(id), row) },
-            previewIn = { id, dialog -> PreviewTheme(themeId, id, dialog) },
+            previewIn = { id, dialog -> PreviewTheme(themeId, id, accentId, dialog) },
             onSelect = { id ->
                 uiStyleId = id
                 viewModel.setUiStyle(profileId, id)
                 choosingLook = false
             },
             onDismiss = { choosingLook = false },
+        )
+    }
+    var choosingAccent by rememberSaveable { mutableStateOf(false) }
+    if (choosingAccent) {
+        SettingsPickerDialog(
+            title = stringResource(R.string.accent_colour_title),
+            options = AccentColours.ids.map { stringResource(AccentColours.nameRes(it)) to it },
+            selected = accentId,
+            // Each choice as a dot of the accent it gives on this theme; the chosen one has a check mark.
+            // A tap saves it at once, so the app shows it.
+            preview = { id ->
+                AccentSwatch(paletteById(themeId).withAccent(id), selected = id == accentId, size = MobileDimensions.iconLarge)
+            },
+            onSelect = { id ->
+                accentId = id
+                viewModel.setAccent(profileId, id)
+                choosingAccent = false
+            },
+            onDismiss = { choosingAccent = false },
         )
     }
     // The profile's track languages: saved as they are picked, like the theme.
@@ -611,6 +636,13 @@ internal fun ProfileOwnRows(
         summary = AllUiStyles.firstOrNull { it.id == uiStyleId }?.let { stringResource(it.nameRes) } ?: uiStyleId,
         onClick = { choosingLook = true },
         enabled = !lookLocked,
+    )
+    // Not locked by a packaged UI theme: the accent stays the profile's own.
+    SettingsListRow(
+        title = stringResource(R.string.accent_colour_title),
+        summary = stringResource(AccentColours.nameRes(accentId)) + " · " + stringResource(R.string.accent_colour_desc),
+        leading = { AccentSwatch(paletteById(themeId).withAccent(accentId), selected = false, size = MobileDimensions.iconMedium) },
+        onClick = { choosingAccent = true },
     )
     CinemaSwitchRow(
         label = stringResource(R.string.profile_poster_backdrop_title),

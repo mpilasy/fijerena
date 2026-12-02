@@ -1726,6 +1726,10 @@
     <string name="ui_theme_custom">Personnalisé</string>
     <string name="profile_poster_backdrop_title">Affiche en fond</string>
     <string name="profile_poster_backdrop_desc">Affiche l’image du titre sélectionné derrière l’accueil et les listes. Désactivé, l’app utilise moins de mémoire.</string>
+    <string name="accent_colour_title">Couleur d’accent</string>
+    <string name="accent_colour_desc">Colore les boutons principaux, les interrupteurs activés et les marques de sélection.</string>
+    <string name="accent_theme_default">Celle du thème</string>
+    <string name="accent_colour_gold">Or</string>
     <string name="profile_section_admin">Administration</string>
     <string name="provider_danger_zone_summary">Effacer les favoris, la progression ou le catalogue téléchargé de cette source</string>
     <string name="provider_clear_type_format">Seulement le catalogue %1$s</string>

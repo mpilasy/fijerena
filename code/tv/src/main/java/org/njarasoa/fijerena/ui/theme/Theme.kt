@@ -9,6 +9,7 @@ import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Shapes
 import androidx.tv.material3.Typography
 import androidx.tv.material3.darkColorScheme
+import org.njarasoa.fijerena.core.ui.theme.AccentColours
 import org.njarasoa.fijerena.core.ui.theme.CinemaBorders
 import org.njarasoa.fijerena.core.ui.theme.CinemaColorRoles
 import org.njarasoa.fijerena.core.ui.theme.CinemaShapeRoles
@@ -35,6 +36,7 @@ import org.njarasoa.fijerena.core.ui.theme.contentOn
 import org.njarasoa.fijerena.core.ui.theme.paletteById
 import org.njarasoa.fijerena.core.ui.theme.shape
 import org.njarasoa.fijerena.core.ui.theme.styleById
+import org.njarasoa.fijerena.core.ui.theme.withAccent
 
 private fun cinemaShapes(tokens: UiShapeTokens) =
     Shapes(
@@ -111,18 +113,19 @@ internal fun cinemaTvColorScheme(colors: CinemaColorRoles) =
 private const val CONTAINER_ALPHA = 0.2f
 
 /**
- * The TV's theme: [CinemaTheme] from the colour theme [themeId] and the Look and Feel [styleId];
- * TV Material and Material 3 (dialogs, text fields, selection controls inside TV screens) both
- * themed from it.
+ * The TV's theme: [CinemaTheme] from the colour theme [themeId] with the accent colour [accentId]
+ * and the Look and Feel [styleId]; TV Material and Material 3 (dialogs, text fields, selection
+ * controls inside TV screens) both themed from it.
  */
 @OptIn(ExperimentalTvMaterial3Api::class)
 @Composable
 fun FirstVideoPlayerTheme(
     themeId: String = "deep_night",
     styleId: String = "modern",
+    accentId: String = AccentColours.THEME_DEFAULT,
     content: @Composable () -> Unit,
 ) {
-    val palette = remember(themeId) { paletteById(themeId) }
+    val palette = remember(themeId, accentId) { paletteById(themeId).withAccent(accentId) }
     val style = remember(styleId) { tvStyle(styleId) }
 
     // Set the global holders, so code outside composition (the re-export vals) can read them.
@@ -135,16 +138,18 @@ fun FirstVideoPlayerTheme(
 }
 
 /**
- * [content] drawn in the colour theme [themeId] and the Look and Feel [styleId], as a whole screen
- * would be, without changing the theme in use (the global holders stay): a picker's preview.
+ * [content] drawn in the colour theme [themeId] with the accent colour [accentId] and the Look and
+ * Feel [styleId], as a whole screen would be, without changing the theme in use (the global holders
+ * stay): a picker's preview.
  */
 @Composable
 fun ThemePreview(
     themeId: String,
     styleId: String,
+    accentId: String = AccentColours.THEME_DEFAULT,
     content: @Composable () -> Unit,
 ) {
-    val palette = remember(themeId) { paletteById(themeId) }
+    val palette = remember(themeId, accentId) { paletteById(themeId).withAccent(accentId) }
     val style = remember(styleId) { tvStyle(styleId) }
     ProvideTvTheme(palette, style, content)
 }

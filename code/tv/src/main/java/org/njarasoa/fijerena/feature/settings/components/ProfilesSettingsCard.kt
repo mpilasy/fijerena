@@ -51,6 +51,7 @@ import org.njarasoa.fijerena.core.network.profile.ProfilePins
 import org.njarasoa.fijerena.core.network.profile.SwitchLock
 import org.njarasoa.fijerena.core.network.provider.CategoryFilters
 import org.njarasoa.fijerena.core.ui.R
+import org.njarasoa.fijerena.core.ui.components.AccentSwatch
 import org.njarasoa.fijerena.core.ui.components.CinemaText
 import org.njarasoa.fijerena.core.ui.components.DialogAction
 import org.njarasoa.fijerena.core.ui.components.FieldKeyboards
@@ -65,6 +66,7 @@ import org.njarasoa.fijerena.core.ui.components.profileColourName
 import org.njarasoa.fijerena.core.ui.components.rememberPinPromptState
 import org.njarasoa.fijerena.core.ui.components.rememberProfilePinFlow
 import org.njarasoa.fijerena.core.ui.home.SourceChoice
+import org.njarasoa.fijerena.core.ui.theme.AccentColours
 import org.njarasoa.fijerena.core.ui.theme.ButtonKind
 import org.njarasoa.fijerena.core.ui.theme.CinemaAccent
 import org.njarasoa.fijerena.core.ui.theme.CinemaAccentLight
@@ -79,6 +81,7 @@ import org.njarasoa.fijerena.core.ui.theme.packagedUiThemesFor
 import org.njarasoa.fijerena.core.ui.theme.paletteById
 import org.njarasoa.fijerena.core.ui.theme.sortedAsUiThemes
 import org.njarasoa.fijerena.core.ui.theme.uiThemeNameRes
+import org.njarasoa.fijerena.core.ui.theme.withAccent
 import org.njarasoa.fijerena.core.ui.utils.audioLanguageChoices
 import org.njarasoa.fijerena.core.ui.utils.isSubtitleLanguage
 import org.njarasoa.fijerena.core.ui.utils.shownAudioLanguage
@@ -298,6 +301,11 @@ fun ProfileEditPane(
     var themeId by remember(profile.id) { mutableStateOf(viewModel.themeOf(profile.id)) }
     var uiStyleId by remember(profile.id) { mutableStateOf(viewModel.uiStyleOf(profile.id)) }
     var posterBackdrop by remember(profile.id) { mutableStateOf(viewModel.posterBackdropOf(profile.id)) }
+    // The profile's accent colour: its own, also under a packaged UI theme, like the poster background.
+    var accentId by remember(profile.id) { mutableStateOf(viewModel.accentOf(profile.id)) }
+    var choosingAccent by rememberSaveable { mutableStateOf(false) }
+    var returnToAccent by remember { mutableStateOf(false) }
+    val accentFocus = remember { FocusRequester() }
     // The profile's track languages: saved as they are picked, like the theme.
     var trackLanguages by remember(profile.id) { mutableStateOf(viewModel.trackLanguagesOf(profile.id)) }
     var choosingAudioLanguage by rememberSaveable { mutableStateOf(false) }
@@ -432,7 +440,7 @@ fun ProfileEditPane(
                     }.sortedAsUiThemes({ it.value }, { it.label }),
             selectedValue = uiThemeId,
             // The pane previews the focused UI theme; the app's theme changes only on OK.
-            paneLook = { id, content -> looks[id]?.let { ThemePreview(it.first, it.second, content) } ?: content() },
+            paneLook = { id, content -> looks[id]?.let { ThemePreview(it.first, it.second, accentId, content) } ?: content() },
             onPick = {
                 uiThemeId = it
                 viewModel.setUiTheme(profile.id, it)
@@ -469,6 +477,36 @@ fun ProfileEditPane(
                 choosingLook = false
             },
         )
+    } else if (choosingAccent) {
+        SettingsPickerPane(
+            title = stringResource(R.string.accent_colour_title),
+            options =
+                AccentColours.ids.map { id ->
+                    // Each choice as a dot of the accent it gives on this theme; the chosen one has a check mark.
+                    PickerOption(
+                        stringResource(AccentColours.nameRes(id)),
+                        id,
+                        preview = {
+                            AccentSwatch(
+                                paletteById(themeId).withAccent(id),
+                                selected = id == accentId,
+                                size = TvDimensions.iconMedium.scaled(scale),
+                            )
+                        },
+                    )
+                },
+            selectedValue = accentId,
+            // The pane previews the focused accent; the app's theme changes only on OK.
+            paneLook = { id, content -> ThemePreview(themeId, uiStyleId, id, content) },
+            onPick = {
+                accentId = it
+                viewModel.setAccent(profile.id, it)
+            },
+            onBack = {
+                returnToAccent = true
+                choosingAccent = false
+            },
+        )
     } else if (choosingFavorites) {
         ProfileFavoritesPane(
             profile = profile,
@@ -497,6 +535,7 @@ fun ProfileEditPane(
                     returnToUiTheme -> uiThemeFocus
                     returnToTheme -> themeFocus
                     returnToLook -> lookFocus
+                    returnToAccent -> accentFocus
                     returnToSources -> sourcesFocus
                     returnToFavorites -> favoritesFocus
                     focusOnOpen -> if (showsNameAndPin) nameFocus else colourFocus
@@ -509,6 +548,7 @@ fun ProfileEditPane(
             returnToUiTheme = false
             returnToTheme = false
             returnToLook = false
+            returnToAccent = false
             returnToSources = false
             returnToFavorites = false
         }
@@ -627,6 +667,21 @@ fun ProfileEditPane(
                     themeRowFocusRequester = themeFocus,
                     uiStyleRowFocusRequester = lookFocus,
                     enabled = !lookLocked,
+                )
+                // Not locked by a packaged UI theme: the accent stays the profile's own.
+                SettingsRow(
+                    title = stringResource(R.string.accent_colour_title),
+                    description = stringResource(R.string.accent_colour_desc),
+                    value = stringResource(AccentColours.nameRes(accentId)),
+                    onClick = { choosingAccent = true },
+                    focusRequester = accentFocus,
+                    leading = {
+                        AccentSwatch(
+                            paletteById(themeId).withAccent(accentId),
+                            selected = false,
+                            size = TvDimensions.iconMedium.scaled(scale),
+                        )
+                    },
                 )
                 TvSwitchRow(
                     checked = posterBackdrop,

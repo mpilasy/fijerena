@@ -11,6 +11,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
+import org.njarasoa.fijerena.core.ui.theme.AccentColours
 import org.njarasoa.fijerena.core.ui.theme.CinemaBorders
 import org.njarasoa.fijerena.core.ui.theme.CinemaColorRoles
 import org.njarasoa.fijerena.core.ui.theme.CinemaShapeRoles
@@ -31,6 +32,7 @@ import org.njarasoa.fijerena.core.ui.theme.cinemaMaterialColorScheme
 import org.njarasoa.fijerena.core.ui.theme.cinemaMaterialShapes
 import org.njarasoa.fijerena.core.ui.theme.paletteById
 import org.njarasoa.fijerena.core.ui.theme.styleById
+import org.njarasoa.fijerena.core.ui.theme.withAccent
 
 /** [CinemaTheme]'s text roles from the phone's typography (which carries the Look and Feel). */
 private fun cinemaTypeRoles(typography: Typography) =
@@ -87,16 +89,17 @@ fun ProvideLookAndAccent(
 }
 
 /**
- * The phone's theme: [CinemaTheme] from the colour theme [themeId] and the Look and Feel [styleId],
- * and Material 3 themed from it, so its components follow too.
+ * The phone's theme: [CinemaTheme] from the colour theme [themeId] with the accent colour [accentId]
+ * and the Look and Feel [styleId], and Material 3 themed from it, so its components follow too.
  */
 @Composable
 fun FirstVideoPlayerTheme(
     themeId: String = "deep_night",
     styleId: String = "modern",
+    accentId: String = AccentColours.THEME_DEFAULT,
     content: @Composable () -> Unit,
 ) {
-    val palette = remember(themeId) { paletteById(themeId) }
+    val palette = remember(themeId, accentId) { paletteById(themeId).withAccent(accentId) }
     val style = remember(styleId) { styleById(styleId) }
 
     // Global holders, so non-composable code (re-export vals) can read them.
@@ -124,16 +127,22 @@ fun FirstVideoPlayerTheme(
 }
 
 /**
- * [content] in the colour theme [themeId] and the Look and Feel [styleId], with no change to the app's
- * theme: a theme picker shows the chosen theme on itself before the user taps OK.
+ * [content] in the colour theme [themeId] with the accent colour [accentId] and the Look and Feel
+ * [styleId], with no change to the app's theme: a theme picker shows the chosen theme on itself
+ * before the user taps OK.
  */
 @Composable
 fun PreviewTheme(
     themeId: String,
     styleId: String,
+    accentId: String = AccentColours.THEME_DEFAULT,
     content: @Composable () -> Unit,
 ) {
-    ProvideFullTheme(remember(themeId) { paletteById(themeId) }, remember(styleId) { styleById(styleId) }, content)
+    ProvideFullTheme(
+        remember(themeId, accentId) { paletteById(themeId).withAccent(accentId) },
+        remember(styleId) { styleById(styleId) },
+        content,
+    )
 }
 
 @Composable

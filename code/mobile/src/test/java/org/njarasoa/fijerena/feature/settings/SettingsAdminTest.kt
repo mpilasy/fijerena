@@ -273,6 +273,7 @@ class SettingsAdminTest {
             R.string.ui_theme_title,
             R.string.settings_theme_section_title,
             R.string.settings_ui_style_section_title,
+            R.string.accent_colour_title,
             R.string.profile_poster_backdrop_title,
             R.string.settings_playback_section_title,
             R.string.settings_autoplay_next_episode_title,

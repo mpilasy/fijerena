@@ -29,6 +29,7 @@ import org.njarasoa.fijerena.core.ui.R
 import org.njarasoa.fijerena.core.ui.components.PinRequest
 import org.njarasoa.fijerena.core.ui.components.PinSession
 import org.njarasoa.fijerena.core.ui.di.AppContainer
+import org.njarasoa.fijerena.core.ui.theme.AccentColours
 import org.njarasoa.fijerena.core.ui.theme.CinemaProfileColors
 import org.njarasoa.fijerena.core.ui.theme.paletteById
 import org.njarasoa.fijerena.core.ui.theme.styleById
@@ -391,6 +392,17 @@ class ProfilesViewModel(
         styleId: String,
     ) {
         if (ProfileRules.changesLook(actor(), id)) appSettings.setUiStyleId(id, styleId)
+    }
+
+    /** [id]'s accent colour as applied: an unknown one reads as Theme Default, which is what shows. */
+    fun accentOf(id: String): String = appSettings.accentId(id).takeIf { AccentColours.byId(it) != null } ?: AccentColours.THEME_DEFAULT
+
+    /** Set at once, like the theme: a packaged UI theme does not lock it (it stays the profile's own). */
+    fun setAccent(
+        id: String,
+        accentId: String,
+    ) {
+        if (ProfileRules.changesLook(actor(), id)) appSettings.setAccentId(id, accentId)
     }
 
     /** Whether [id]'s Home and lists show the focused title's poster behind them. */

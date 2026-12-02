@@ -24,4 +24,11 @@ class UiThemesTest {
         assertNull(UiThemes.packaged("from-a-newer-build", packaged))
         assertEquals(own, UiThemes.resolveLook("from-a-newer-build", own, packaged))
     }
+
+    @Test
+    fun `a packaged UI theme keeps the profile's accent colour`() {
+        val withAccent = own.copy(accentId = "pink")
+
+        assertEquals("pink", UiThemes.resolveLook("meadow_dusk", withAccent, packaged).accentId)
+    }
 }

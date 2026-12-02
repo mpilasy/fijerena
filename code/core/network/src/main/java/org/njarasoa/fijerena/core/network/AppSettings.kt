@@ -86,6 +86,7 @@ class AppSettings(
         private const val KEY_UI_STYLE_ID = "ui_style_id"
         private const val KEY_UI_THEME_ID = "ui_theme_id"
         private const val KEY_POSTER_BACKDROP = "poster_backdrop"
+        private const val KEY_ACCENT_ID = "accent_id"
         private const val KEY_EPG_URL = "epg_url"
         private const val KEY_EPG_TIMEZONE_OFFSET = "epg_timezone_offset"
         private const val KEY_EPG_AUTO_REFRESH = "epg_auto_refresh"
@@ -138,6 +139,9 @@ class AppSettings(
         const val DEFAULT_THEME_ID = "deep_night"
         const val DEFAULT_UI_STYLE_ID = "modern"
 
+        /** The accent colour id for the colour theme's own accent: what every profile has until it picks one. */
+        const val DEFAULT_ACCENT_ID = "theme"
+
         /**
          * The user's TMDB key: synced like a setting, but stored in [TmdbKeyStore]'s encrypted file,
          * not in these prefs. Sync records are end-to-end encrypted, so the server never sees it.
@@ -151,6 +155,7 @@ class AppSettings(
                 KEY_UI_STYLE_ID,
                 KEY_UI_THEME_ID,
                 KEY_POSTER_BACKDROP,
+                KEY_ACCENT_ID,
                 KEY_ADMIN,
                 KEY_AUTOPLAY_NEXT_EPISODE,
                 KEY_AUDIO_LANGUAGE,
@@ -168,6 +173,7 @@ class AppSettings(
                 KEY_UI_STYLE_ID,
                 KEY_UI_THEME_ID,
                 KEY_POSTER_BACKDROP,
+                KEY_ACCENT_ID,
                 KEY_ADMIN,
                 KEY_AUTOPLAY_NEXT_EPISODE,
                 KEY_AUDIO_LANGUAGE,
@@ -838,7 +844,7 @@ class AppSettings(
                 }
 
                 // A device-wide theme an older build sends (profile id SHARED) has no profile to go to: dropped.
-                KEY_THEME_ID, KEY_UI_STYLE_ID, KEY_UI_THEME_ID -> {
+                KEY_THEME_ID, KEY_UI_STYLE_ID, KEY_UI_THEME_ID, KEY_ACCENT_ID -> {
                     if (profileId != SyncKind.SHARED && value.isString && value.content.isNotBlank()) {
                         putString(profileKey(key, profileId), value.content)
                     }
@@ -897,7 +903,16 @@ class AppSettings(
                 kotlinx.serialization.json.JsonPrimitive(prefs.getBoolean(stored, false))
             }
 
-            key in setOf(KEY_THEME_ID, KEY_UI_STYLE_ID, KEY_UI_THEME_ID, KEY_PIN_HASH, KEY_AUDIO_LANGUAGE, KEY_SUBTITLE_LANGUAGE) ||
+            key in
+                setOf(
+                    KEY_THEME_ID,
+                    KEY_UI_STYLE_ID,
+                    KEY_UI_THEME_ID,
+                    KEY_ACCENT_ID,
+                    KEY_PIN_HASH,
+                    KEY_AUDIO_LANGUAGE,
+                    KEY_SUBTITLE_LANGUAGE,
+                ) ||
                 key in PARENTAL_KEYS -> {
                 kotlinx.serialization.json.JsonPrimitive(prefs.getString(stored, null))
             }
@@ -1123,6 +1138,21 @@ class AppSettings(
         SettingsSyncQueue.setting(context, KEY_POSTER_BACKDROP, profileId)
     }
 
+    /**
+     * [profileId]'s accent colour: [DEFAULT_ACCENT_ID] (the colour theme's own accent) or a preset's
+     * id. Per profile and synced, like [posterBackdrop]; a packaged UI theme does not change it. An
+     * id this build does not know shows the theme's own accent.
+     */
+    fun accentId(profileId: String): String = prefs.getString(profileKey(KEY_ACCENT_ID, profileId), null) ?: DEFAULT_ACCENT_ID
+
+    fun setAccentId(
+        profileId: String,
+        value: String,
+    ) {
+        prefs.edit { putString(profileKey(KEY_ACCENT_ID, profileId), value) }
+        SettingsSyncQueue.setting(context, KEY_ACCENT_ID, profileId)
+    }
+
     /** [profileId]'s look in use: its packaged UI theme's values, else its own. */
     fun look(profileId: String): ProfileLook =
         UiThemes.resolveLook(
@@ -1131,10 +1161,14 @@ class AppSettings(
                 storedThemeId(profileId),
                 storedUiStyleId(profileId),
                 posterBackdrop(profileId),
+                accentId(profileId),
             ),
         )
 
-    /** A new profile starts with [fromProfileId]'s UI theme, colour theme, Look and Feel and poster background (the profile that made it). */
+    /**
+     * A new profile starts with [fromProfileId]'s UI theme, colour theme, Look and Feel, poster
+     * background and accent colour (the profile that made it).
+     */
     fun copyLook(
         fromProfileId: String,
         toProfileId: String,
@@ -1142,6 +1176,7 @@ class AppSettings(
         setThemeId(toProfileId, themeId(fromProfileId))
         setUiStyleId(toProfileId, uiStyleId(fromProfileId))
         setPosterBackdrop(toProfileId, posterBackdrop(fromProfileId))
+        setAccentId(toProfileId, accentId(fromProfileId))
         setUiThemeId(toProfileId, uiThemeId(fromProfileId))
     }
 
@@ -1179,13 +1214,14 @@ class AppSettings(
             awaitClose { prefs.unregisterOnSharedPreferenceChangeListener(listener) }
         }.distinctUntilChanged()
 
-    /** Drops a deleted profile's colour theme and Look and Feel. */
+    /** Drops a deleted profile's colour theme, Look and Feel, UI theme, poster background and accent colour. */
     fun removeLook(profileId: String) =
         prefs.edit {
             remove(profileKey(KEY_THEME_ID, profileId))
             remove(profileKey(KEY_UI_STYLE_ID, profileId))
             remove(profileKey(KEY_UI_THEME_ID, profileId))
             remove(profileKey(KEY_POSTER_BACKDROP, profileId))
+            remove(profileKey(KEY_ACCENT_ID, profileId))
         }
 
     /** App language, an ISO 639-1 code: "en", "fr" or "mg". */

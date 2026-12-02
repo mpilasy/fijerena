@@ -1716,6 +1716,10 @@
     <string name="ui_theme_custom">Manokana</string>
     <string name="profile_poster_backdrop_title">Sary ao ambadika</string>
     <string name="profile_poster_backdrop_desc">Asehoy ao ambadiky ny Fandraisana sy ny lisitra ny sarin\'ilay lohateny voafidy. Raha maty, kely kokoa ny fitadidiana ampiasaina.</string>
+    <string name="accent_colour_title">Loko mibaribary</string>
+    <string name="accent_colour_desc">Ny lokon\'ny bokotra lehibe, ny bokotra mandeha ary ny marika fifantohana.</string>
+    <string name="accent_theme_default">Izay an\'ny endrika</string>
+    <string name="accent_colour_gold">Volamena</string>
     <string name="profile_section_admin">Mpitantana</string>
     <string name="provider_danger_zone_summary">Fafao ny ankafizina, ny fandrosoan\'ny fijerena na ny katalaogy nalain\'ity loharano ity</string>
     <string name="provider_clear_type_format">Ny katalaogy %1$s ihany</string>

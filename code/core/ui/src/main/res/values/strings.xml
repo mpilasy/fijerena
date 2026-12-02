@@ -1724,6 +1724,10 @@
     <string name="ui_theme_custom">Custom</string>
     <string name="profile_poster_backdrop_title">Poster in the Background</string>
     <string name="profile_poster_backdrop_desc">Shows the focused title’s picture behind Home and the lists. Off uses less memory.</string>
+    <string name="accent_colour_title">Accent Colour</string>
+    <string name="accent_colour_desc">Colours the main buttons, the switches that are on and the focus marks.</string>
+    <string name="accent_theme_default">Theme Default</string>
+    <string name="accent_colour_gold">Gold</string>
     <string name="profile_section_admin">Admin</string>
     <string name="provider_danger_zone_summary">Clear this source\'s favourites, watch progress or downloaded catalogue</string>
     <string name="provider_clear_type_format">Only the %1$s catalogue</string>

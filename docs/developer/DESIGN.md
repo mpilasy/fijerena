@@ -279,6 +279,14 @@ code/mobile/.../ui/theme/Color.kt        re-exports (computed get() properties)
 | Daylight (light, admin only) | `daylight` | `#1565C0` deep blue | `#F4F6F9` | `#FFFFFF` |
 | Meadow (light, admin only) | `meadow` | `#4E6E3A` moss green | `#E8F1E4` painted day sky | `#F7F1E1` cream |
 
+**Accent colour.** A profile can replace its theme's accent with a preset (`AccentColours`,
+`code/core/ui/.../theme/AccentColours.kt`; stored as `accent_id_<profileId>`, `theme` = the theme's
+own). Each app's theme applies it once to the palette (`paletteById(themeId).withAccent(accentId)`)
+before the roles are made, so `accent`, `accentStrong`, `accentSoft`, `onAccent`, the focus glow and
+an accent-tinted glass edge follow on every screen with no per-screen code. Each preset has a dark
+tone (bright, black text) and a light tone (deep, white text, also the soft accent); the text colour
+is stated, and `AccentColoursTest` checks 4.5:1 on the accent and on the grounds.
+
 Midnight, Ember, Aurora, Graphite, Amethyst, Indigo, Royal and Clay have a ground with depth (Teal, `teal`, went on 2026-10-19 and reads as Aurora, `paletteById`) (`groundGlow`, `groundEnd`): `Modifier.cinemaGround` draws the glow from the top right over the background fading to the far colour corner to corner, behind every screen that has the ambient backdrop. The secondary colour is `#FF6D00` in the older dark themes (`#D84315` in Daylight); Midnight, Ember and Aurora have their own. Each profile has its own theme (`theme_id_<profileId>`); `palettesFor(admin, current)` leaves Daylight and Meadow out of the picker for anyone but an admin.
 
 ### Look and Feel (`UiStyle`)

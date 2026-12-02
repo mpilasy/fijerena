@@ -1,19 +1,22 @@
 package org.njarasoa.fijerena.core.network
 
 /**
- * The look a profile uses: its colour theme, its Look and Feel, and whether a poster shows behind
- * Home and the lists (the blurred wash, and the title art on TV Home).
+ * The look a profile uses: its colour theme, its Look and Feel, whether a poster shows behind
+ * Home and the lists (the blurred wash, and the title art on TV Home), and its accent colour
+ * ([AppSettings.DEFAULT_ACCENT_ID]: the colour theme's own accent).
  */
 data class ProfileLook(
     val themeId: String,
     val uiStyleId: String,
     val posterBackdrop: Boolean,
+    val accentId: String = AppSettings.DEFAULT_ACCENT_ID,
 )
 
 /**
  * A packaged UI theme: it sets the colour theme and the Look and Feel together, and while a
- * profile uses it these cannot be changed one by one. The poster background stays the profile's own
- * (the UI themes plan). [adminOnly]: only an Admin can pick it (a light theme).
+ * profile uses it these cannot be changed one by one. The poster background and the accent colour
+ * stay the profile's own (the UI themes plan): "Theme Default" shows the packaged theme's accent.
+ * [adminOnly]: only an Admin can pick it (a light theme).
  */
 data class PackagedUiTheme(
     val id: String,

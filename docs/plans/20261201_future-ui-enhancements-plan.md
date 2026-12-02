@@ -16,6 +16,14 @@ are in the browse polish plan (archived); this file keeps the others.
 | Remote key hints at the bottom of TV screens | Phase 4 |
 | Search in Settings | Phase 5 |
 
+## Done
+
+- **Accent colour picker** (TV, phone; commit `feat(theme): let each profile choose an accent
+  colour`): an **Accent Colour** row after Look and Feel in each profile's Look rows. Theme Default
+  or 8 presets, each with a dark-theme and a light-theme tone and stated black or white text
+  (AccentColoursTest checks 4.5:1). Stored per profile in `accent_id_<profileId>`, synced and
+  exported; a packaged UI theme does not lock it, like the poster background.
+
 ## Not picked yet
 
 | Idea | App | Size | What it is |
@@ -27,7 +35,6 @@ are in the browse polish plan (archived); this file keeps the others.
 | "All versions" on a title | TV, phone | Medium | A button with the number of copies of a title across sources ("All versions 3"), to pick one |
 | Counts beside Settings sections | TV | Small | The number of items in each Settings section, and the number of entries beside Logs |
 | Pin a setting to a quick list | TV | Medium | Hold OK on a Settings row to put it in a short list at the top |
-| Accent colour picker | TV, phone | Small | An "Accent Colour" row in each profile's look, with about 8 preset swatches that replace the theme's accent; the text on the accent follows (white or black). Today each of the 15 themes has one fixed accent |
 | Real frosted glass | TV, phone | Medium | `GlassPanel` blurs only its own flat fill, so it shows a tint, not glass. Phone: blur what is behind it (player controls, bottom bar, sheets) with the Haze library on Android 12+; on Android 9–11, the still-image method below (frosts the backdrop, not the list passing under the panel). TV: Product X's still-image method, which works on every Android version (the Shields run Android 11) and costs no GPU time per frame. When the backdrop image changes (the poster backdrop on Home and the detail pages), shrink it to about 400 px wide, lower its contrast and blur it once on the CPU (a Kotlin stack blur, off the main thread). Each glass panel then draws the part of that blurred image that is under it, plus the tint. Limit: only the still backdrop frosts; video and moving lists behind a panel do not. Neither method can frost full-screen video: it draws on a SurfaceView, which the app cannot read, so the player controls, Up Next and channel toasts (most glass panels) keep the tint. Glass would show on the TV Settings, source and guide screens, and on the phone bottom bar and sheets over lists |
 
 ## Not proposed
