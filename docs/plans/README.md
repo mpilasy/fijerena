@@ -17,11 +17,11 @@ is active, partly done or deliberately deferred. When it is finished or dropped 
 
 ## Next Up
 
-1. **Jellyfin in the merged lists:** Phase 2 merged and walked 2026-12-02; the Quick Connect token sync
-   is in progress; then a release (JM-D6), then Phase 3.
-2. **Real frosted glass** (in progress 2026-12-02, the future UI enhancements plan): Haze on phones with
-   Android 12+, the still-image method on older phones and on TV; walk on the TV, Pixel and Android 9
-   emulators before a release.
+1. **Jellyfin in the merged lists:** Phases 1–2 and the Quick Connect token sync released in
+   v0.10.20261202134530 (2026-12-02). Use it for a while (JM-D6), then Phase 3.
+2. **Real frosted glass** (in progress 2026-12-02, the future UI enhancements plan): phone done on its
+   branch; now the TV surfaces over the poster backdrop (side menu, card strips, detail panels). Walk on
+   the TV, Pixel and Android 9 emulators before a release.
 
 ## Left Over From Finished Plans
 
@@ -46,6 +46,6 @@ or a device before it becomes work.
 | 2026-12-01 | [Future UI enhancements](20261201_future-ui-enhancements-plan.md) | UI ideas from another IPTV app's screenshots that are not planned yet (quality badges, resume chip, name tags as chips, chart rank, all versions, Settings counts and pins) | Accent picker done; frosted glass in progress; the other ideas not picked |
 | 2026-11-12 | [Catalogue footprint](20261112_catalogue-footprint-plan.md) | A smaller catalogue database (most of the app's footprint): drop indexes that repeat another, store each source's common image address start once | Parked 2026-11-12, not started; CF-Q1 to CF-Q3 open |
 | 2026-11-01 | [Home row order](20261101_home-row-order-plan.md) | Each profile orders (and may hide) its Home rows on TV and phone; the order syncs to every device of the profile | Planned 2026-11-01; open questions HO-Q1 to HO-Q3 |
-| 2026-10-31 | [Jellyfin in the merged lists](20261031_jellyfin-merge-plan.md) | A Jellyfin source's films and shows in the merged lists, Search and Home rows from a local copy of its library; watch history and favourites kept current with the Jellyfin server both ways | Phases 1–2 done (token sync in progress); release next; Phase 3 after it |
+| 2026-10-31 | [Jellyfin in the merged lists](20261031_jellyfin-merge-plan.md) | A Jellyfin source's films and shows in the merged lists, Search and Home rows from a local copy of its library; watch history and favourites kept current with the Jellyfin server both ways | Phases 1–2 released 2026-12-02 (v0.10.20261202134530); Phase 3 next |
 | 2026-10-24 | [Tablet layout](20261024_tablet-layout-plan.md) | The phone app as a good tablet app: both orientations, a navigation rail, wider grids, and list-and-details panes, without changing the phone | Shelved 2026-10-24; decisions taken, not started |
 | 2026-08-28 | [Secret store migration](20260828_secret-store-migration-plan.md) | Replace deprecated `EncryptedSharedPreferences` with an owned Keystore-backed `SecretStore` | All five phases; not started, deferred on purpose (the crash loop it cites is already handled) |
