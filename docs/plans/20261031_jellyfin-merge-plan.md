@@ -1,6 +1,6 @@
 # Jellyfin in the merged lists
 
-**Status:** Planned 2026-10-31, not started. Open questions JM-Q1 and JM-Q2 wait for the user.
+**Status:** Planned 2026-10-31; questions answered 2026-12-02 (JM-D4 to JM-D6). Not started.
 
 ## Goal
 
@@ -20,12 +20,13 @@ a Jellyfin source has only its own **Browse <source>** entry, and is read live f
 | JM-D2 | What is merged? | **Films and shows only.** The app does not use Jellyfin's Live TV. |
 | JM-D3 | Watch history and favourites? | The **Jellyfin server stays current**: every change in the app goes to the server at once (as today), and changes made on other Jellyfin clients come back to the app. The app keeps a local copy of the server's user state for the merged screens. |
 
-## Open questions
+## Decisions (user, 2026-12-02)
 
-| # | Question | Options |
-|---|----------|---------|
-| JM-Q1 | Where does the local copy live? | (a) **One shared catalogue** — the `xtream_*` tables take Jellyfin rows; their integer ids become text ids (a migration of the biggest tables). Merged screens and search read one place. Recommended. (b) **New Jellyfin tables** next to the Xtream ones; no migration of the Xtream tables, but every merged query and the search index read two places. |
-| JM-Q2 | One Jellyfin login per household (the one Jellyfin login plan) means every profile shares one Jellyfin user's history and favourites. Merging makes this more visible (a film the Kid watches shows in the Admin's Continue Watching). | (a) Keep it, and say so in Edit Source. (b) A Jellyfin user per profile, as a later plan. |
+| # | Question | Decision |
+|---|----------|----------|
+| JM-D4 | Where does the local copy live? (was JM-Q1) | **The shared catalogue tables, with an id column.** Jellyfin rows go into `xtream_streams`, `xtream_series` and `xtream_episodes` with a local integer id, and a new nullable text column holds the Jellyfin item id. The migration only adds the column: no rewrite of the big tables, and no size growth for Xtream rows. Merged lists and search read one place. This replaces both options of the old JM-Q1. |
+| JM-D5 | One Jellyfin login per household (was JM-Q2) | **Keep it, and say so.** Edit Source says that all profiles share the Jellyfin login's history and favourites. Parental rules still hide libraries per profile. A Jellyfin user per profile can be a later plan. |
+| JM-D6 | How to ship? | **Release after Phase 2**, use it for a while, then do Phase 3. |
 
 ## What exists (survey 2026-10-31)
 
@@ -98,11 +99,12 @@ a Jellyfin source has only its own **Browse <source>** entry, and is read live f
 
 | Phase | What | Visible change |
 |---|---|---|
-| 1 | Storage (JM-Q1) and the Jellyfin catalogue sync, paged, with TMDB ids and `UserData` | None; Your Sources shows the Jellyfin sync |
+| 1 | Storage (JM-D4) and the Jellyfin catalogue sync, paged, with TMDB ids and `UserData` | None; Your Sources shows the Jellyfin sync |
 | 2 | Open the gates: Jellyfin films and shows in merged Movies, TV Shows, Search, Wishlist, charts, actor pages; Browse entry gone | Jellyfin titles merged |
 | 3 | Watch state and favourites: local copy, write-through to the server with retry, the changed-state check, Continue Watching and Mark watched for Jellyfin | Jellyfin titles in Continue Watching, Recent and Favourites, kept current both ways |
 
-Phase 2 gives most of the value. Phase 3 carries the most risk (two-way state).
+Phase 2 gives most of the value. Phase 3 carries the most risk (two-way state). A release follows
+Phase 2 (JM-D6).
 
 ## Progress
 
@@ -115,7 +117,7 @@ Phase 2 gives most of the value. Phase 3 carries the most risk (two-way state).
 ## Risks
 
 - A large library makes the first sync long; paging and the progress line keep it visible.
-- The `xtream_*` id migration (JM-Q1 a) touches the biggest tables; it needs the migration tests
-  and the rollback helpers in `XtreamDatabaseMigrationTest`, and docs/developer/DATABASE_SCHEMA.md.
+- The new id column (JM-D4) is a Room migration: it needs the migration tests, the rollback helpers
+  in `XtreamDatabaseMigrationTest`, and docs/developer/DATABASE_SCHEMA.md.
 - Two-way state can lose a change if both sides change the same item between checks; newest wins.
-- Shared Jellyfin login (JM-Q2) shows every profile's Jellyfin history to all profiles.
+- Shared Jellyfin login (JM-D5) shows every profile's Jellyfin history to all profiles.
