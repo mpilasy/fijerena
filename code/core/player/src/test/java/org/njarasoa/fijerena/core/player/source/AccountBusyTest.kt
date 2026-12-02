@@ -72,37 +72,58 @@ class AccountBusyTest {
     }
 
     @Test
-    fun `a 403 or 405 with two logins switches once, and a second refusal does not loop`() {
+    fun `a 403 or 405 with two logins switches once, then stops when both refused`() {
         listOf(403, 405).forEach { code ->
             val refusal = LoginRefusal()
             // The first login refused: the other one is asked and played.
-            assertTrue(refusal.shouldAsk(code, logins = 2, login = "main"))
+            assertEquals(LoginRefusal.Step.ASK, refusal.next(code, logins = 2, login = "main", served = false))
             assertEquals(OTHER, refusal.accept(OTHER, "two"))
-            // The other login refused too: asked once more, but the first one is never played again.
-            assertTrue(refusal.shouldAsk(code, logins = 2, login = "two"))
+            assertFalse(refusal.refusedEvery(logins = 2))
+            // The other login refused too: every login refused, so stop. No ask, no retry loop.
+            assertEquals(LoginRefusal.Step.STOP, refusal.next(code, logins = 2, login = "two", served = false))
+            assertTrue(refusal.refusedEvery(logins = 2))
             assertNull(refusal.accept(REFUSED, "main"))
-            // A further refusal of either login asks nothing: the usual error handling.
-            assertFalse(refusal.shouldAsk(code, logins = 2, login = "two"))
-            assertFalse(refusal.shouldAsk(code, logins = 2, login = "main"))
+            // A further refusal of either login stops too.
+            assertEquals(LoginRefusal.Step.STOP, refusal.next(code, logins = 2, login = "main", served = false))
         }
     }
 
     @Test
-    fun `a 403 or 405 with one login, or another code, asks no other login`() {
+    fun `a 403 or 405 after the first frame keeps the usual error handling once every login refused`() {
         val refusal = LoginRefusal()
-        assertFalse(refusal.shouldAsk(403, logins = 1, login = "main"))
-        assertFalse(refusal.shouldAsk(405, logins = 1, login = "main"))
-        assertFalse(refusal.shouldAsk(404, logins = 2, login = "main"))
-        assertFalse(refusal.shouldAsk(460, logins = 2, login = "main"))
-        assertFalse(refusal.shouldAsk(405, logins = 2, login = null))
+        // A stream that played, then was refused, still tries the other login once.
+        assertEquals(LoginRefusal.Step.ASK, refusal.next(403, logins = 2, login = "main", served = true))
+        assertEquals(LoginRefusal.Step.USUAL, refusal.next(403, logins = 2, login = "two", served = true))
+        // The usual retry on the same login, refused again before its first frame: stop.
+        assertEquals(LoginRefusal.Step.STOP, refusal.next(403, logins = 2, login = "two", served = false))
+    }
+
+    @Test
+    fun `a 403 or 405 with one login stops before the first frame, and retries after it`() {
+        val refusal = LoginRefusal()
+        assertEquals(LoginRefusal.Step.STOP, refusal.next(403, logins = 1, login = "main", served = false))
+        assertEquals(LoginRefusal.Step.STOP, refusal.next(405, logins = 1, login = null, served = false))
+        assertFalse(refusal.refusedEvery(logins = 1))
+        // A stream that played and then was refused (an expired HLS token) reconnects as before.
+        assertEquals(LoginRefusal.Step.USUAL, refusal.next(403, logins = 1, login = "main", served = true))
+    }
+
+    @Test
+    fun `another code is not a login refusal`() {
+        val refusal = LoginRefusal()
+        assertEquals(LoginRefusal.Step.USUAL, refusal.next(404, logins = 2, login = "main", served = false))
+        assertEquals(LoginRefusal.Step.USUAL, refusal.next(460, logins = 2, login = "main", served = false))
+        assertEquals(LoginRefusal.Step.USUAL, refusal.next(500, logins = 1, login = "main", served = false))
     }
 
     @Test
     fun `a new playback may try every login again`() {
         val refusal = LoginRefusal()
-        assertTrue(refusal.shouldAsk(405, logins = 2, login = "main"))
+        assertEquals(LoginRefusal.Step.ASK, refusal.next(405, logins = 2, login = "main", served = false))
+        assertEquals(LoginRefusal.Step.STOP, refusal.next(405, logins = 2, login = "two", served = false))
         refusal.reset()
-        assertTrue(refusal.shouldAsk(405, logins = 2, login = "main"))
+        assertFalse(refusal.refusedEvery(logins = 2))
+        assertEquals(LoginRefusal.Step.ASK, refusal.next(405, logins = 2, login = "main", served = false))
     }
 
     @Test

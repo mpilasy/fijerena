@@ -1,5 +1,9 @@
 # Release Notes
 
+## Unreleased
+
+- (TV, Phone) **Streams refused on every login:** when the provider refuses a stream with HTTP 403 or 405 on every login of a source (or on its one login), playback now stops at once with a clear message and Retry, and no longer tries the same login again and again.
+
 ## Version: 0.10.20261202025129
 
 - (TV, Phone) **Plain app name:** the app's name shows as Fijerena, without the trademark sign.

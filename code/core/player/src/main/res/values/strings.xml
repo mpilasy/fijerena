@@ -28,6 +28,9 @@
     <!-- With several logins, when the panel gave no status for the other logins. -->
     <string name="player_error_account_busy_refused_waiting_format">The provider refused this stream (HTTP %1$d). Providers can do this for a few minutes after your internet address changes, for example with a VPN or mobile data. Trying again every 20 seconds — playback starts by itself.</string>
     <string name="player_error_account_busy_refused_gave_up_format">The provider still refuses this stream (HTTP %1$d). Providers can do this for a few minutes after your internet address changes, for example with a VPN or mobile data. Wait a few minutes, then press Retry.</string>
+    <!-- HTTP 403 or 405 before the first frame, with no other login to try. -->
+    <string name="player_error_refused_every_login">The provider refused this stream on every login.</string>
+    <string name="player_error_refused_stream">The provider refused this stream. Your subscription may have expired.</string>
     <string name="player_error_http_server_unavailable_format">HTTP %1$d — Server unavailable. Try again shortly.</string>
     <string name="player_error_http_server_error_format">HTTP %1$d — Server error. Try again later.</string>
     <string name="player_error_server_down_retrying_format">The provider\'s server isn\'t responding (HTTP %1$d). Trying again — playback starts by itself.</string>

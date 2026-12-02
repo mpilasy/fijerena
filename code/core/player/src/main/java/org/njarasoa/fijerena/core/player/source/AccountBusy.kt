@@ -113,27 +113,53 @@ object LoginSwitch {
  * One playback's logins that the provider refused with [CODES] (403, 405: not an [AccountBusy]
  * code, but some providers refuse one login of a source this way and serve another). A source
  * with more than one login asks [AlternateLogin.next] once for each refused login. Each login is
- * tried at most once in a playback, so logins that all refuse cannot loop. Then the usual error
- * handling applies. No [AccountBusyWait] for these codes.
+ * tried at most once in a playback, so logins that all refuse cannot loop. A stream refused before
+ * its first frame with no other login to try stops: trying the same login again does not help.
+ * A stream that played, then was refused, gets the usual error handling. No [AccountBusyWait].
  */
 class LoginRefusal {
     private val refused = HashSet<String>()
 
+    /** What the player does after a refusal. */
+    enum class Step {
+        /** Ask [AlternateLogin.next] for another login. */
+        ASK,
+
+        /** Stop with the refused message, and no automatic retry. */
+        STOP,
+
+        /** Not a refusal for this class: the usual error handling. */
+        USUAL,
+    }
+
     /**
-     * Whether to ask another login after [login] was refused with [httpStatus], on a source with
-     * [logins] logins. Records [login] as refused for this playback.
+     * The step after [login] was refused with [httpStatus], on a source with [logins] logins.
+     * [served]: the refused attempt showed its first frame. Records [login] as refused for this
+     * playback.
      */
-    fun shouldAsk(
+    fun next(
         httpStatus: Int,
         logins: Int,
         login: String?,
-    ): Boolean = httpStatus in CODES && logins > 1 && login != null && refused.add(login)
+        served: Boolean,
+    ): Step {
+        if (httpStatus !in CODES) return Step.USUAL
+        val fresh = logins > 1 && login != null && refused.add(login)
+        return when {
+            fresh && refused.size < logins -> Step.ASK
+            served -> Step.USUAL
+            else -> Step.STOP
+        }
+    }
 
     /** [url] (the other login's stream, of [login]) when this playback didn't refuse that login; else null. */
     fun accept(
         url: String?,
         login: String?,
     ): String? = url?.takeIf { login != null && login !in refused }
+
+    /** True when this playback has a refusal from each of the source's [logins] logins (more than one). */
+    fun refusedEvery(logins: Int): Boolean = logins > 1 && refused.size >= logins
 
     fun reset() {
         refused.clear()

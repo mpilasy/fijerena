@@ -229,7 +229,9 @@ class StreamingPlaybackService : MediaSessionService() {
 
     // The bandwidth meter, behind a note of what data arrives when (stallWatchdog, throughputMeter).
     private var dataTransferListener: androidx.media3.datasource.TransferListener? = null
-    private var serviceScope: CoroutineScope? = null
+
+    // Internal for the tests: the scope that asks another login after a refusal.
+    internal var serviceScope: CoroutineScope? = null
     private var healthMonitor: org.njarasoa.fijerena.core.player.network.StreamHealthMonitor? = null
     private var lastHealthCheckPosition: Long = -1L
 
@@ -1255,19 +1257,40 @@ class StreamingPlaybackService : MediaSessionService() {
     /**
      * The provider refused the stream with 403 or 405 ([LoginRefusal]). A source with more than one
      * login plays the same stream on another login ([AlternateLogin]), each login at most once in
-     * a playback. False when it doesn't ask: the usual error handling applies. When no other login
-     * comes back, [message] goes to the usual error handling too. No [AccountBusyWait].
+     * a playback. When the stream did not show its first frame ([served] false) and no other login
+     * is left, playback stops with a message and Retry ([stopRefused]): trying the same login again
+     * does not help. A stream that played gets the usual error handling with [message]. False when
+     * the usual error handling applies. No [AccountBusyWait].
      */
-    private fun handleLoginRefused(
+    internal fun handleLoginRefused(
         httpStatus: Int,
         message: String,
+        error: Exception?,
+        served: Boolean,
     ): Boolean {
         val metadata = _currentMetadata.value
         val alternate = AlternateLogin.installed
         val scope = serviceScope
         val logins = alternate?.loginCount(metadata.streamUrl) ?: 1
-        val ask = loginRefusal.shouldAsk(httpStatus, logins, XtreamStreamUrl.username(metadata.streamUrl))
-        if (alternate == null || scope == null || !ask) return false
+        when (loginRefusal.next(httpStatus, logins, XtreamStreamUrl.username(metadata.streamUrl), served)) {
+            LoginRefusal.Step.USUAL -> {
+                return false
+            }
+
+            LoginRefusal.Step.STOP -> {
+                stopRefused(httpStatus, logins, error)
+                return true
+            }
+
+            LoginRefusal.Step.ASK -> {
+                Unit
+            }
+        }
+        if (alternate == null || scope == null) {
+            if (served) return false
+            stopRefused(httpStatus, logins, error)
+            return true
+        }
         cancelPendingRetry()
         pendingResumePositionMs = getPlayer()?.currentPosition?.coerceAtLeast(0L) ?: pendingResumePositionMs
         _playbackState.value = PlaybackState.Buffering
@@ -1294,7 +1317,7 @@ class StreamingPlaybackService : MediaSessionService() {
                 }
 
                 LoginSwitch.Decision.Wait -> {
-                    handleStreamEndedOrError(message, httpStatus)
+                    if (served) handleStreamEndedOrError(message, httpStatus) else stopRefused(httpStatus, logins, error)
                 }
 
                 is LoginSwitch.Decision.Switch -> {
@@ -1310,6 +1333,25 @@ class StreamingPlaybackService : MediaSessionService() {
             }
         }
         return true
+    }
+
+    /**
+     * A stream refused with 403 or 405 ([LoginRefusal]) and no other login to try: stops with the
+     * message and Retry, and no automatic retry. [error] holds the raw HTTP status for a Nerd.
+     */
+    private fun stopRefused(
+        httpStatus: Int,
+        logins: Int,
+        error: Exception?,
+    ) {
+        Log.w(TAG, "Refused (HTTP $httpStatus), no other login to try: not retrying.")
+        val text =
+            if (loginRefusal.refusedEvery(logins)) {
+                getString(R.string.player_error_refused_every_login)
+            } else {
+                getString(R.string.player_error_refused_stream)
+            }
+        handleFinalError(text, error)
     }
 
     /**
@@ -2118,8 +2160,12 @@ class StreamingPlaybackService : MediaSessionService() {
         private val onStreamEndedOrError: (errorMessage: String?, httpStatus: Int?) -> Unit = { _, _ -> },
         private val onFinalError: (message: String, exception: Exception?) -> Unit = { _, _ -> },
         private val onAccountBusy: (httpStatus: Int) -> Unit = {},
-        /** A stream refused with 403 or 405: true when another login is tried instead. */
-        private val onLoginRefused: (httpStatus: Int, message: String) -> Boolean = { _, _ -> false },
+        /**
+         * A stream refused with 403 or 405: true when the service handles it (another login, or a
+         * stop). The error holds the raw HTTP status; the flag is true after the first frame.
+         */
+        private val onLoginRefused: (httpStatus: Int, message: String, error: Exception, served: Boolean) -> Boolean =
+            { _, _, _, _ -> false },
         private val isCatchup: () -> Boolean = { false },
         // DIAGNOSTIC (temporary): the clock time of playStream()'s start, so the first STATE_READY
         // can log prepare-to-ready latency.
@@ -2261,7 +2307,7 @@ class StreamingPlaybackService : MediaSessionService() {
                 return
             }
             val errorMessage = parsePlaybackError(error)
-            if (httpStatus != null && onLoginRefused(httpStatus, errorMessage)) return
+            if (httpStatus != null && onLoginRefused(httpStatus, errorMessage, httpCause(error), renderedFirstFrame)) return
             val formatSupport = (error as? ExoPlaybackException)?.rendererFormatSupport ?: C.FORMAT_HANDLED
             if (isFinalCodecError(error.errorCode, formatSupport, renderedFirstFrame)) {
                 Log.w(TAG, "${error.errorCodeName} before the first frame, format support $formatSupport — not retrying.")
@@ -2366,6 +2412,13 @@ class StreamingPlaybackService : MediaSessionService() {
                     context.getString(R.string.player_error_generic_format, error.errorCodeName)
                 }
             }
+
+        /** The cause with the HTTP status ("Response code: 405"), for a Nerd's raw line; else [error]. */
+        private fun httpCause(error: PlaybackException): Exception =
+            generateSequence(error.cause) { it.cause }
+                .filterIsInstance<Exception>()
+                .firstOrNull { HTTP_STATUS_REGEX.containsMatchIn(it.message.orEmpty()) }
+                ?: error
 
         private fun extractHttpStatusCode(error: PlaybackException): Int? {
             var cause: Throwable? = error.cause
