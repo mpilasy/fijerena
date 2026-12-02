@@ -1,6 +1,6 @@
 # Release Notes
 
-## Unreleased
+## Version: 0.10.20261202213628
 
 - (TV, Phone) **Jellyfin audio and subtitles on all your devices:** when you choose an audio or subtitle track for a Jellyfin film or episode, live sync now sends the choice to the other devices of your sync group. Play the title on another device and it starts with the same tracks. The choice still does not go to the Jellyfin server.
 - (TV, Phone) **Danger Zone:** Admin → This Device now ends with a Danger Zone, with the actions that change the whole device. Each one asks first.
