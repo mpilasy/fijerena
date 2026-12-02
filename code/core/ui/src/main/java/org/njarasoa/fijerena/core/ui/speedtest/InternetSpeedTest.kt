@@ -1,8 +1,10 @@
 package org.njarasoa.fijerena.core.ui.speedtest
 
 import android.content.Context
+import android.content.res.Resources
 import android.net.ConnectivityManager
 import android.os.SystemClock
+import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
@@ -11,6 +13,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -23,6 +26,7 @@ import org.njarasoa.fijerena.core.player.model.formatBitrate
 import org.njarasoa.fijerena.core.player.network.NetworkModule
 import org.njarasoa.fijerena.core.ui.R
 import org.njarasoa.fijerena.core.ui.components.DialogAction
+import org.njarasoa.fijerena.core.ui.deviceinfo.currentConnectionLabel
 import org.njarasoa.fijerena.core.ui.history.LocalNerd
 import java.util.Locale
 
@@ -46,6 +50,8 @@ object InternetSpeedTest {
         val bytes: Long,
         val durationMs: Long,
         val firstByteMs: Long,
+        /** The connection when the test started, as Device Info names it; null when unknown. */
+        @param:StringRes val connection: Int? = null,
     )
 
     /** Downloads until the time or byte cap, calling [onProgress] with the last second's rate. */
@@ -55,6 +61,7 @@ object InternetSpeedTest {
     ): kotlin.Result<Result> =
         withContext(Dispatchers.IO) {
             val maxBytes = if (isMetered(context)) MAX_BYTES_METERED else MAX_BYTES
+            val connection = currentConnectionLabel(context)
             val buffer = ByteArray(BUFFER_BYTES)
             val sampler = ThroughputSampler()
             var firstByteMs = -1L
@@ -103,7 +110,7 @@ object InternetSpeedTest {
                         throw e
                     }
                 }
-                kotlin.Result.success(Result(sampler.result(), total, sampler.durationMs, firstByteMs))
+                kotlin.Result.success(Result(sampler.result(), total, sampler.durationMs, firstByteMs, connection))
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -196,12 +203,7 @@ fun speedTestDialogSpec(
 
         is SpeedTestState.Done -> {
             val r = state.result
-            val line =
-                stringResource(
-                    R.string.speed_test_result_format,
-                    mbps(r.rates.averageBps),
-                    stringResource(enoughFor(r.rates.slowestBps)),
-                )
+            val line = resultLine(LocalResources.current, r)
             val details =
                 if (!nerd) {
                     emptyList()
@@ -230,6 +232,36 @@ fun speedTestDialogSpec(
         }
     }
 }
+
+/** "Download: 177.3 Mbps on mobile data, enough for 4K." Without the connection when it is unknown. */
+internal fun resultLine(
+    resources: Resources,
+    result: InternetSpeedTest.Result,
+): String {
+    val speed = mbps(result.rates.averageBps)
+    val enough = resources.getString(enoughFor(result.rates.slowestBps))
+    val on = connectionPhrase(result.connection)
+    return if (on == null) {
+        resources.getString(R.string.speed_test_result_format, speed, enough)
+    } else {
+        resources.getString(R.string.speed_test_result_on_format, speed, resources.getString(on), enough)
+    }
+}
+
+/** "on Wi-Fi", "on mobile data"… for a Device Info connection label; null when not connected or unknown. */
+@StringRes
+internal fun connectionPhrase(
+    @StringRes label: Int?,
+): Int? =
+    when (label) {
+        R.string.device_info_transport_ethernet -> R.string.speed_test_on_ethernet
+        R.string.device_info_transport_wifi -> R.string.speed_test_on_wifi
+        R.string.device_info_transport_cellular -> R.string.speed_test_on_cellular
+        R.string.device_info_transport_bluetooth -> R.string.speed_test_on_bluetooth
+        R.string.device_info_transport_vpn -> R.string.speed_test_on_vpn
+        R.string.device_info_transport_other -> R.string.speed_test_on_other
+        else -> null
+    }
 
 /** "4K", "HD" or "SD only": what [bps] is enough for (see [SpeedVerdict]). */
 private fun enoughFor(bps: Long): Int =

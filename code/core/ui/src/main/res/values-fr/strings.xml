@@ -1931,6 +1931,13 @@
     <string name="speed_test_title">Test de débit internet</string>
     <string name="speed_test_running_format">Téléchargement depuis Cloudflare… %1$s</string>
     <string name="speed_test_result_format">Téléchargement : %1$s, suffit pour %2$s.</string>
+    <string name="speed_test_result_on_format">Téléchargement : %1$s %2$s, suffit pour %3$s.</string>
+    <string name="speed_test_on_ethernet">en Ethernet</string>
+    <string name="speed_test_on_wifi">en Wi-Fi</string>
+    <string name="speed_test_on_cellular">en données mobiles</string>
+    <string name="speed_test_on_bluetooth">en Bluetooth</string>
+    <string name="speed_test_on_vpn">via un VPN</string>
+    <string name="speed_test_on_other">sur une autre connexion</string>
     <string name="speed_test_details_format">Seconde la plus lente %1$s · la plus rapide %2$s · premier octet après %3$d ms · %4$d Mo en %5$s s</string>
     <string name="speed_test_failed">Le test n’a pas pu joindre Cloudflare.</string>
     <string name="speed_test_stop">Arrêter</string>
