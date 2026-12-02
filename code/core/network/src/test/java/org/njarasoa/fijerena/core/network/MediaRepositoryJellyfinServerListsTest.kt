@@ -22,12 +22,14 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.njarasoa.fijerena.core.network.catalogue.TmdbCatalogueFeatures
+import org.njarasoa.fijerena.core.network.fixtures.FakeSharedPreferences
 import org.njarasoa.fijerena.core.network.fixtures.FakeWatchStateDao
 import org.njarasoa.fijerena.core.network.xtream.db.XtreamCategoryDao
 import org.njarasoa.fijerena.core.network.xtream.db.XtreamDatabase
 import org.njarasoa.fijerena.core.player.domain.BrowseTarget
 import org.njarasoa.fijerena.core.player.domain.ContentType
 import org.njarasoa.fijerena.core.player.domain.ContinueWatchingItem
+import org.njarasoa.fijerena.core.player.domain.EpisodeId
 import org.njarasoa.fijerena.core.player.domain.EpisodeItem
 import org.njarasoa.fijerena.core.player.domain.MediaItem
 import org.njarasoa.fijerena.core.player.domain.MediaProvider
@@ -224,6 +226,71 @@ class MediaRepositoryJellyfinServerListsTest {
             assertEquals(emptyList<Any>(), repo.getContinueWatchingItems())
         }
 
+    @Test
+    fun `a Jellyfin film's track choice stays on the device and comes back with the server's position`() =
+        runBlocking {
+            every { context.getSharedPreferences(any(), any()) } returns FakeSharedPreferences()
+            val provider =
+                JellyfinLike(position = PlaybackStatus(positionMs = 10 * MINUTE, durationMs = 100 * MINUTE, isCompleted = false))
+            val repo = repository(GROWN_UP, provider)
+
+            repo.savePlaybackPosition("101", "Film 101", LIB_KIDS, ContentType.MOVIES, 10 * MINUTE, 100 * MINUTE, 2, 3)
+            repo.awaitPendingWrites()
+            val saved = repo.getPlaybackPositionSuspend("101", ContentType.MOVIES)!!
+            assertEquals(2, saved.audioTrackIndex)
+            assertEquals(3, saved.subtitleTrackIndex)
+            assertEquals(10 * MINUTE, saved.playbackPosition)
+
+            // A later save that names only the audio keeps the subtitle choice, as on Xtream.
+            repo.savePlaybackPosition("101", "Film 101", LIB_KIDS, ContentType.MOVIES, 20 * MINUTE, 100 * MINUTE, audioTrackIndex = 1)
+            repo.awaitPendingWrites()
+            val again = repo.getPlaybackPositionSuspend("101", ContentType.MOVIES)!!
+            assertEquals(1 to 3, again.audioTrackIndex to again.subtitleTrackIndex)
+        }
+
+    @Test
+    fun `a Jellyfin episode with no choice of its own takes its show's last choice`() =
+        runBlocking {
+            every { context.getSharedPreferences(any(), any()) } returns FakeSharedPreferences()
+            val repo = repository(GROWN_UP, JellyfinLike())
+
+            repo.savePlaybackPosition(
+                "401",
+                "Episode 401",
+                LIB_KIDS,
+                ContentType.TV_SHOWS,
+                5 * MINUTE,
+                40 * MINUTE,
+                audioTrackIndex = 1,
+                subtitleTrackIndex = 4,
+                episodeId = EpisodeId("401"),
+                seriesId = SeriesId("301"),
+            )
+            repo.awaitPendingWrites()
+
+            assertEquals(1 to 4, repo.getSeriesTrackPrefs(SeriesId("301"), ContentType.TV_SHOWS))
+            assertNull(repo.getPlaybackPositionSuspend("402", ContentType.TV_SHOWS)?.audioTrackIndex)
+            assertNull(repo.getSeriesTrackPrefs(SeriesId("302"), ContentType.TV_SHOWS))
+        }
+
+    @Test
+    fun `a Jellyfin track choice makes no progress row for Recent or Continue Watching`() =
+        runBlocking {
+            every { context.getSharedPreferences(any(), any()) } returns FakeSharedPreferences()
+            val watchState = FakeWatchStateDao()
+            val repo =
+                MediaRepository(context, P, GROWN_UP, watchStateDao = watchState, categoryDao = catalogue()).also {
+                    it.setProvider(JellyfinLike())
+                }
+
+            repo.savePlaybackPosition("101", "Film 101", LIB_KIDS, ContentType.MOVIES, 10 * MINUTE, 100 * MINUTE, 2, 3)
+            repo.awaitPendingWrites()
+
+            assertEquals(emptyList<Any>(), watchState.getByContentType(P, GROWN_UP, ContentType.MOVIES))
+            assertEquals(emptyList<Any>(), repo.getRecentItemsFromWatchState(ContentType.MOVIES))
+            assertEquals(emptyList<Any>(), repo.getContinueWatchingItems())
+        }
+
     /** A server-backed source with a local catalogue: its lists and favourite writes, the rest a relaxed mock. */
     private class JellyfinLike(
         val favourites: List<MediaItem> = emptyList(),
@@ -235,6 +302,7 @@ class MediaRepositoryJellyfinServerListsTest {
         val playedFails: Boolean = false,
         val continueWatching: List<ContinueWatchingItem> = emptyList(),
         val continueWatchingHangs: Boolean = false,
+        val position: PlaybackStatus? = null,
     ) : MediaProvider by mockk(relaxed = true),
         TmdbCatalogueFeatures by mockk(relaxed = true) {
         val writes = mutableListOf<Pair<String, Boolean>>()
@@ -273,6 +341,8 @@ class MediaRepositoryJellyfinServerListsTest {
 
         override suspend fun getSeriesDetail(seriesId: SeriesId): kotlin.Result<SeriesDetail> =
             detail?.let { kotlin.Result.success(it) } ?: kotlin.Result.failure(NoSuchElementException(seriesId.raw))
+
+        override suspend fun getPlaybackPosition(itemId: String): PlaybackStatus? = position
 
         override suspend fun getContinueWatching(): kotlin.Result<List<ContinueWatchingItem>> {
             if (continueWatchingHangs) awaitCancellation()

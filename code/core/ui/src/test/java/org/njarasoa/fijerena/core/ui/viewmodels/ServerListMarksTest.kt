@@ -136,7 +136,9 @@ class ServerListMarksTest {
 
         assertEquals(0.5f, await { vm.watchProgress.first { "$J/21" in it } }["$J/21"])
         assertEquals(setOf("$J/22"), await { vm.watchedIds.first { it.isNotEmpty() } })
-        coVerify(exactly = 1) { jellyfin.getServerListMarks(listOf("21", "22", "23"), ContentType.MOVIES) }
+        // One batched read for all the rows (a second refresh of the same list may read again), never one per row.
+        coVerify(atLeast = 1) { jellyfin.getServerListMarks(listOf("21", "22", "23"), ContentType.MOVIES) }
+        coVerify(exactly = 0) { jellyfin.getServerListMarks(match { it.size == 1 && it.first() in setOf("21", "22", "23") }, any()) }
         coVerify(exactly = 0) { xtream.getServerListMarks(any(), any()) }
     }
 

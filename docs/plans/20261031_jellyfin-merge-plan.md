@@ -255,6 +255,16 @@ Phase 3 notes:
   (the two resume lists, films and episodes, one card per show from its newest episode, with position
   and the source), read by `MediaRepository.getContinueWatchingItems` in at most 5 s and filtered by
   library; MergedLists merges it by last played. No "Up next" for Jellyfin cards yet (full Phase 3).
+- Track choice (user 2026-12-02, option 1): a Jellyfin film's or episode's audio and subtitle choice
+  stays on the device, as for the other sources; the server keeps position, watched state and
+  favourites. `MediaRepository.savePlaybackPosition` keeps only the track indexes for a
+  server-backed source, for the item and for its show, in the profile's `media_cache` preferences
+  (`server_tracks_item_*`, `server_tracks_series_*`), not in `watch_state`: Recent, Continue
+  Watching, the progress bars, resume points, watched marks, live sync and export read
+  `watch_state`, so a row there could leak; the preferences file is read by nothing else and goes
+  with the source when it is removed. `getPlaybackPositionSuspend` adds the choice to the server's
+  position; `getSeriesTrackPrefs` gives the show's last choice. The progress reports still send no
+  stream indexes to the server.
 
 ## Risks
 

@@ -9,6 +9,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -1244,9 +1245,13 @@ class CategoryViewModel(
                     for ((id, fraction) in marks.progress) progress[sourceKey(source, id)] = fraction
                     marks.watched.mapTo(watched) { sourceKey(source, it) }
                 }
+                // A read that a newer one cancelled after its answer came gives way to it.
+                val read = currentCoroutineContext()[Job]
                 publishMarks {
-                    serverProgress = progress
-                    serverWatched = watched
+                    if (read?.isActive != false) {
+                        serverProgress = progress
+                        serverWatched = watched
+                    }
                 }
             }
     }

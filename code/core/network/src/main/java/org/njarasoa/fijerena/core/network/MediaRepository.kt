@@ -1661,6 +1661,10 @@ class MediaRepository(
         seriesId: SeriesId? = null,
         seriesName: String? = null,
     ) {
+        // A server-backed source (Jellyfin) keeps only the track choice here, apart from watch_state.
+        if (usesServerUserData && contentType != ContentType.LIVE_TV) {
+            saveServerTrackChoice(itemId, contentType, seriesId, audioTrackIndex, subtitleTrackIndex)
+        }
         // Live TV never gets a resume point, server-backed providers own this state themselves,
         // and an empty session (left while idle or still buffering) carries no information —
         // writing it would overwrite a real resume point, and any completed mark, with zeroes.
@@ -2458,15 +2462,22 @@ class MediaRepository(
     ): WatchedItem? {
         val result =
             if (usesServerUserData) {
-                provider?.getPlaybackPosition(itemId)?.let { status ->
+                // The server's position and watched state, with the track choice this device keeps.
+                val tracks = serverTrackChoice(trackItemKey(contentType, itemId))
+                val status = provider?.getPlaybackPosition(itemId)
+                if (status == null && tracks == null) {
+                    null
+                } else {
                     WatchedItem(
                         itemId = itemId,
-                        itemName = status.itemName ?: "",
-                        categoryId = status.categoryId ?: "",
+                        itemName = status?.itemName ?: "",
+                        categoryId = status?.categoryId ?: "",
                         contentType = contentType,
-                        playbackPosition = status.positionMs,
-                        duration = status.durationMs,
-                        isCompleted = status.isCompleted,
+                        playbackPosition = status?.positionMs ?: 0L,
+                        duration = status?.durationMs ?: 0L,
+                        isCompleted = status?.isCompleted ?: false,
+                        audioTrackIndex = tracks?.first,
+                        subtitleTrackIndex = tracks?.second,
                     )
                 }
             } else {
@@ -2477,20 +2488,57 @@ class MediaRepository(
 
     /**
      * Track fallback for an episode with no saved audio or subtitle choice: the series' most
-     * recent choice, if any. Null on a server-backed provider, which owns this state.
+     * recent choice, if any. A server-backed provider (Jellyfin) reads the choice this device keeps
+     * ([saveServerTrackChoice]).
      */
     suspend fun getSeriesTrackPrefs(
         seriesId: SeriesId,
         contentType: String,
     ): Pair<Int?, Int?>? {
-        val row =
-            if (usesServerUserData) {
-                null
-            } else {
-                watchStateDao.getLatestSeriesTrackPrefs(providerId, profileId, seriesId.raw, contentType)
-            }
+        if (usesServerUserData) return serverTrackChoice(trackSeriesKey(contentType, seriesId.raw))
+        val row = watchStateDao.getLatestSeriesTrackPrefs(providerId, profileId, seriesId.raw, contentType)
         return row?.let { it.audioTrackIndex to it.subtitleTrackIndex }
     }
+
+    /**
+     * Keeps a server-backed source's (Jellyfin) audio and subtitle choice for [itemId], and for its
+     * show, on this device: the server keeps position, watched state and favourites, but not this.
+     * In [profileCache], not `watch_state`, so nothing that reads progress (Recent, Continue
+     * Watching, progress bars, resume points, watched marks, live sync, export) ever sees it. A
+     * choice this call leaves out keeps its saved value, as the `watch_state` upsert does.
+     */
+    private fun saveServerTrackChoice(
+        itemId: String,
+        contentType: String,
+        seriesId: SeriesId?,
+        audioTrackIndex: Int?,
+        subtitleTrackIndex: Int?,
+    ) {
+        if (audioTrackIndex == null && subtitleTrackIndex == null) return
+        val itemKey = trackItemKey(contentType, itemId)
+        val old = serverTrackChoice(itemKey)
+        val value = "${audioTrackIndex ?: old?.first ?: ""}|${subtitleTrackIndex ?: old?.second ?: ""}"
+        profileCache.commitAsync {
+            putString(itemKey, value)
+            seriesId?.let { putString(trackSeriesKey(contentType, it.raw), value) }
+        }
+    }
+
+    /** The track choice saved under [key] by [saveServerTrackChoice], as (audio, subtitle); null when none. */
+    private fun serverTrackChoice(key: String): Pair<Int?, Int?>? =
+        profileCache.getString(key, null)?.split('|')?.let { parts ->
+            parts.getOrNull(0)?.toIntOrNull() to parts.getOrNull(1)?.toIntOrNull()
+        }
+
+    private fun trackItemKey(
+        contentType: String,
+        itemId: String,
+    ) = "server_tracks_item_${contentType}_$itemId"
+
+    private fun trackSeriesKey(
+        contentType: String,
+        seriesId: String,
+    ) = "server_tracks_series_${contentType}_$seriesId"
 
     suspend fun getPlaybackPositionsSuspend(
         itemIds: List<String>,
