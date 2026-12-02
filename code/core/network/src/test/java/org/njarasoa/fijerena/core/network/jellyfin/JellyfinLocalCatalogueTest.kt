@@ -304,6 +304,66 @@ class JellyfinLocalCatalogueTest {
         }
 
     @Test
+    fun aFilmPlayedFromTheMergedListReportsItsSessionAndReadsItsResumePoint() =
+        runTest {
+            synced()
+            coEvery { api.getPlaybackInfo(FILM_A, "user", any()) } returns
+                Result.success(
+                    JellyfinPlaybackInfoResponse(
+                        mediaSources = listOf(JellyfinPlaybackMediaSource(id = "source-a", container = "mkv", supportsDirectPlay = true)),
+                        playSessionId = "session-a",
+                    ),
+                )
+            coEvery { api.getItemById(FILM_A) } returns
+                Result.success(
+                    JellyfinItem(
+                        id = FILM_A,
+                        name = "Harbour Lights",
+                        type = "Movie",
+                        runTimeTicks = 60_000_000_000L,
+                        userData = JellyfinUserData(playbackPositionTicks = 30_000_000_000L),
+                    ),
+                )
+            val provider = provider()
+            val film = filmA.toString()
+
+            // As the player calls it: the stream, then the reports, all under the local id.
+            assertTrue(provider.resolvePlayableStream(film, ContentType.MOVIES, null, null).isSuccess)
+            provider.onPlaybackStarted(film)
+            provider.onPlaybackProgress(film, 120_000L, 6_000_000L, isPaused = false)
+            provider.onPlaybackStopped(film, 130_000L, 6_000_000L)
+
+            coVerify { api.reportPlaybackStart(FILM_A, "session-a", "source-a", "DirectPlay") }
+            coVerify { api.reportPlaybackProgress(FILM_A, 1_200_000_000L, false, "session-a", "source-a", "DirectPlay") }
+            coVerify { api.reportPlaybackStopped(FILM_A, 1_300_000_000L, "session-a", "source-a", "DirectPlay") }
+            assertEquals(3_000_000L, provider.getPlaybackPosition(film)?.positionMs)
+        }
+
+    @Test
+    fun anEpisodePlayedFromTheMergedListReportsItsSession() =
+        runTest {
+            synced()
+            coEvery { api.getPlaybackInfo(EPISODE, "user", any()) } returns
+                Result.success(
+                    JellyfinPlaybackInfoResponse(
+                        mediaSources = listOf(JellyfinPlaybackMediaSource(id = "source-e", container = "mkv", supportsDirectPlay = true)),
+                        playSessionId = "session-e",
+                    ),
+                )
+            coEvery { api.getItemById(EPISODE) } returns Result.success(JellyfinItem(id = EPISODE, name = "Pilot", type = "Episode"))
+            val provider = provider()
+            val ep = episode.toString()
+
+            // The player passes the episode as the stream id and as the episode id.
+            assertTrue(provider.resolvePlayableStream(ep, ContentType.TV_SHOWS, ep, "mkv").isSuccess)
+            provider.onPlaybackProgress(ep, 60_000L, 2_000_000L, isPaused = true)
+            provider.onPlaybackStopped(ep, 70_000L, 2_000_000L)
+
+            coVerify { api.reportPlaybackProgress(EPISODE, 600_000_000L, true, "session-e", "source-e", "DirectPlay") }
+            coVerify { api.reportPlaybackStopped(EPISODE, 700_000_000L, "session-e", "source-e", "DirectPlay") }
+        }
+
+    @Test
     fun serverRecentAndFavouritesComeBackUnderLocalIds() =
         runTest {
             synced()

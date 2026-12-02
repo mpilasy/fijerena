@@ -210,6 +210,12 @@ Phase 2 notes:
 - Lane B done 2026-12-02 (b85c56ec7): `hasLocalCatalogue` includes Jellyfin; merged Films, TV Shows,
   Search, More Like This and profile content filters include Jellyfin libraries; Live TV and the guide
   stay live-only; Browse <source> only for sources without a local catalogue; Edit Source note reworded.
+- Resume point check 2026-12-02 (JM-D8): a Jellyfin film or episode opened under its local id
+  reports start, progress and stop to the server with its Jellyfin id, play session and media
+  source, and reads its resume point back (two new tests in JellyfinLocalCatalogueTest). A
+  reported "no resume point" for Robots was the bridge copy (badge JEL is the Xtream bridge, the
+  Jellyfin source has its own badge), stopped at 1.3 %: below `RESUME_MIN_PERCENT` (2 %), so no
+  Resume and no progress bar, as designed. At 3 min 27 s it shows Resume and resumes there.
 
 ## Risks
 
