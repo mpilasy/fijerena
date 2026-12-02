@@ -17,9 +17,9 @@ is active, partly done or deliberately deferred. When it is finished or dropped 
 
 ## Next Up
 
-1. **Walk the phone app on the Sony Xperia XZ1 Compact (Android 9) and XZ2 (Android 10).** Both
-   apps run on Android 9 since 0.9.20261201150042 (the minSdk 28 plan, archived); only the walk on
-   the real phones is left. The user connects them over adb, or installs from Obtainium and reports.
+Nothing queued. Done 2026-12-01: the phone app walked on a stock Sony Xperia XZ1 Compact
+(Android 9, release 0.9.20261201231026): start, Home, Live TV with guide data, live playback
+(about half a CPU core, 206 MB), the TV Guide and Sports all work.
 
 ## Left Over From Finished Plans
 
