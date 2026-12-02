@@ -17,8 +17,9 @@ is active, partly done or deliberately deferred. When it is finished or dropped 
 
 ## Next Up
 
-1. **Guide database footprint** (to plan, 2026-12-02): `epg_index.db` is about 245 MB on each real
-   TV, 2.5 times the catalogue.
+1. **Guide database footprint** (planned and decided 2026-12-02, not scheduled): each title and
+   description stored once per guide source, leaner rows; about 242 → 125–130 MB on each TV. One
+   guide rebuild after the update.
 
 ## Backlog
 
@@ -53,6 +54,7 @@ or a device before it becomes work.
 
 | Date | Plan | Goal | Left |
 |---|---|---|---|
+| 2026-12-02 | [Guide database footprint](20261202_guide-database-footprint-plan.md) | A smaller guide database: each text stored once per guide source, leaner rows, the search index over distinct texts; same channels, days and searchable descriptions | Decisions taken 2026-12-02 (GD-Q1 to GD-Q4); not scheduled |
 | 2026-12-02 | [M3U in the merged lists](20261202_m3u-merge-plan.md) | A Remote M3U source's channels and video files in the merged lists, Search and the guide from a local copy of its playlist; Browse goes | Decisions taken 2026-12-02 (M3U-D1 to M3U-D7); not scheduled |
 | 2026-12-01 | [Future UI enhancements](20261201_future-ui-enhancements-plan.md) | UI ideas from another IPTV app's screenshots that are not planned yet (quality badges, resume chip, name tags as chips, chart rank, all versions, Settings counts and pins) | Accent picker and frosted glass done 2026-12-02; the other ideas not picked |
 | 2026-11-12 | [Catalogue footprint](20261112_catalogue-footprint-plan.md) | A smaller catalogue database (most of the app's footprint): drop indexes that repeat another, store each source's common image address start once | Phases 1–2 done and released 2026-12-02 (about 13–15 MB on each real TV); archive after the release |
