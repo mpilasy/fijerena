@@ -1,6 +1,6 @@
 # Release Notes
 
-## Unreleased
+## Version: 0.10.20261202035210
 
 - (TV, Phone) **Accent colours:** each profile can pick an accent colour in its Look rows: Theme Default or one of 8 colours. The colour replaces the theme's accent on main buttons, switches, focus marks and the clock.
 - (TV, Phone) **Streams refused on every login:** when the provider refuses a stream with HTTP 403 or 405 on every login of a source (or on its one login), playback now stops at once with a clear message and Retry, and no longer tries the same login again and again.
