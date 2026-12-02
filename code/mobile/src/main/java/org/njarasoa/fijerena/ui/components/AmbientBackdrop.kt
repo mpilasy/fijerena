@@ -55,7 +55,9 @@ fun AmbientBackdrop(
     val crossfadeTarget = shownUrl.takeIf { !it.isNullOrBlank() && supportsBlur }
 
     Box(modifier = modifier.glassBackdrop(shownUrl).fillMaxSize().cinemaGround(palette, null)) {
-        if (!supportsBlur) GlassStillWash(alpha = imageAlpha, scrim = palette.clear)
+        // Before Android 12 the still image is the wash. It gets the TV's scrim: a light image (a
+        // white channel logo) otherwise makes the tabs and labels over it hard to read.
+        if (!supportsBlur) GlassStillWash(alpha = imageAlpha, scrim = palette.background.copy(alpha = STILL_WASH_SCRIM_ALPHA))
         Crossfade(
             targetState = crossfadeTarget,
             animationSpec = tween(600),
@@ -93,3 +95,6 @@ fun AmbientBackdrop(
         }
     }
 }
+
+/** The scrim over the still-image wash before Android 12; the same value as the TV backdrop's. */
+private const val STILL_WASH_SCRIM_ALPHA = 0.75f
