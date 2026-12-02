@@ -265,7 +265,20 @@ Like a real panel, a series' `last_modified` moves when episodes are added (Jell
 
 #### Test Source: Jellyfin Catalogue Sync
 
-A Jellyfin source syncs its films, shows and episodes into `xtream_v2.db` (the Jellyfin merge plan, Phase 1). Add a Jellyfin source with `http://10.0.2.2:8096` (password or Quick Connect): its first sync starts at once. Your Sources and Home's status line show "Loading films… N", then "Loading shows… N" (episodes count with the shows), then "Updated …"; Edit Source → Sync Now runs it again. Each Jellyfin row has its Jellyfin id in `serverItemId`; to look at them, copy the database off the device (see Backup & Restore) and run `SELECT streamId, name, categoryId, serverItemId FROM xtream_streams WHERE providerId = <id>`. A later sync asks only for the items saved since the last finished one, and a full sync runs weekly or after the server address or user changes. Logcat tag `JellyfinCatalogueSync` gives each sync's kind and its added, rewritten and deleted rows. Until Phase 2 the merged lists do not show these titles: Browse <source> still reads the server.
+A Jellyfin source syncs its films, shows and episodes into `xtream_v2.db` (the Jellyfin merge plan, Phase 1). Add a Jellyfin source with `http://10.0.2.2:8096` (password or Quick Connect): its first sync starts at once. Your Sources and Home's status line show "Loading films… N", then "Loading shows… N" (episodes count with the shows), then "Updated …"; Edit Source → Sync Now runs it again. Each Jellyfin row has its Jellyfin id in `serverItemId`; to look at them, copy the database off the device (see Backup & Restore) and run `SELECT streamId, name, categoryId, serverItemId FROM xtream_streams WHERE providerId = <id>`. A later sync asks only for the items saved since the last finished one, and a full sync runs weekly or after the server address or user changes. Logcat tag `JellyfinCatalogueSync` gives each sync's kind and its added, rewritten and deleted rows. From Phase 2 the merged lists show these titles (next recipe).
+
+#### Test Recipe: Jellyfin and the Bridge on the Same Library
+
+Two sources on one library show each title two times, so the merge is easy to see (the Jellyfin merge plan, Phase 2):
+
+1. Start the bridge with the host's LAN IP as `JELLYFIN_URL` (`JELLYFIN_URL=http://<host LAN IP>:8096 tools/jellyfin-xtream/restart.sh`), so the Xtream copies play on the emulator.
+2. On one emulator profile, add a Jellyfin source `http://10.0.2.2:8096` and an Xtream source `http://10.0.2.2:8080`, with the same Jellyfin user. Wait until both syncs end ("Updated …" on Home's status line).
+3. Check:
+   - Films, TV Shows and Search show every title two times, each with its source badge; Live TV and the TV guide list only the Xtream source's channels.
+   - The TV rail and the phone avatar menu have no **Browse <source>** entry for the Jellyfin source; an M3U source still has one.
+   - A film's **Stream Name** menu offers the copy on the other source; TMDB features (More Like This, cast, charts) match both copies.
+   - Recent and Favourites show the Jellyfin server's items next to the Xtream ones.
+   - A child profile whose content filters hide a Jellyfin library does not see its titles in the lists or Search.
 
 #### Test Source: Fake Xtream
 

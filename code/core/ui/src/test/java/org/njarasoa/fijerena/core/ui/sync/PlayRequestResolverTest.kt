@@ -7,6 +7,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.njarasoa.fijerena.core.network.provider.CategoryFilters
 import org.njarasoa.fijerena.core.network.provider.ParentalRules
+import org.njarasoa.fijerena.core.network.provider.ProviderEntity
 import org.njarasoa.fijerena.core.network.sync.SyncPayloads
 import org.njarasoa.fijerena.core.network.sync.SyncPayloads.PlayAnswer
 import org.njarasoa.fijerena.core.player.domain.ContentType
@@ -128,6 +129,27 @@ class PlayRequestResolverTest {
     fun `a child plays an exception from a category the filters hide`() {
         assertTrue(PlayRequestResolver.itemAllowed(childFilters, "drama", films = true, listOf("Pokemon"), knownCatalogue = true))
         assertFalse(PlayRequestResolver.itemAllowed(childFilters, "drama", films = true, listOf("Bluey"), knownCatalogue = true))
+    }
+
+    @Test
+    fun `a Jellyfin source's libraries are known categories, as an Xtream source's are`() {
+        fun source(type: String) = ProviderEntity(id = 7, name = "S", url = "", username = "", type = type)
+
+        assertTrue(PlayRequestResolver.knowsCatalogue(source("XTREAM")))
+        assertTrue(PlayRequestResolver.knowsCatalogue(source("JELLYFIN")))
+        assertFalse(PlayRequestResolver.knowsCatalogue(source("REMOTE_M3U")))
+        assertFalse(PlayRequestResolver.knowsCatalogue(source("SMB")))
+        assertFalse(PlayRequestResolver.knowsCatalogue(null))
+    }
+
+    @Test
+    fun `a child does not play a Jellyfin item of a library the filters hide`() {
+        val jellyfin = ProviderEntity(id = 7, name = "S", url = "", username = "", type = "JELLYFIN")
+        val knowsCatalogue = PlayRequestResolver.knowsCatalogue(jellyfin)
+
+        assertFalse(PlayRequestResolver.itemAllowed(childFilters, "drama", films = true, listOf("Bluey"), knowsCatalogue))
+        assertFalse(PlayRequestResolver.itemAllowed(childFilters, null, films = true, listOf("Bluey"), knowsCatalogue))
+        assertTrue(PlayRequestResolver.itemAllowed(childFilters, "kids", films = true, listOf("Bluey"), knowsCatalogue))
     }
 
     @Test

@@ -66,11 +66,15 @@ class CategoryViewModel(
     private val contentType: String,
     private val initialCategoryId: String? = null,
     // The source the list was opened on (a category from Search, a guide or another source's
-    // route); 0 = a section's list. Either way the list holds every Xtream source's categories of
-    // the profile (multi-source plan, Phase 6), [initialCategoryId] on this one.
+    // route); 0 = a section's list. Either way the list holds the categories of every source of the
+    // profile that merges (multi-source plan, Phase 6; [MergedLists.merges]), [initialCategoryId] on
+    // this one.
     val providerId: Long = 0L,
 ) : ViewModel() {
     private val appSettings = AppSettings(context.applicationContext)
+
+    // A Live TV list merges only the sources with live TV: a Jellyfin source has none (JM-D2).
+    private val liveList = contentType == ContentType.LIVE_TV
 
     companion object {
         const val RECENT_CATEGORY_ID = "recent"
@@ -180,8 +184,8 @@ class CategoryViewModel(
 
         /**
          * The lists a TV Guide of [categoryId] reads around [repo], the route's source: for Recent
-         * or Favourites every Xtream source of the profile's, as the lists show them; a category
-         * stays on [repo]'s own source.
+         * or Favourites every source of the profile's with live TV, as the lists show them; a
+         * category stays on [repo]'s own source.
          */
         suspend fun guideLists(
             container: AppContainer,
@@ -189,7 +193,7 @@ class CategoryViewModel(
             categoryId: String,
         ): MergedLists =
             if (isMergedList(categoryId)) {
-                MergedLists.withOthers(container, repo)
+                MergedLists.withOthers(container, repo, live = true)
             } else {
                 MergedLists(listOf(MergedLists.Source(repo.getProviderId(), "", repo)))
             }
@@ -452,13 +456,13 @@ class CategoryViewModel(
             )
         }
 
-    /** This list's own source (a section's: the profile's first Xtream source) once the repository is built. */
+    /** This list's own source (a section's: the profile's first merged source) once the repository is built. */
     val sourceId: Long
         get() = repositorySnapshot?.getProviderId() ?: providerId
 
     /**
      * Whether a row of [rowSource] is on a source this list doesn't hold (its route opens there).
-     * The list holds every Xtream source of the profile (Phase 6), so a Recent Categories row of
+     * The list holds every merged source of the profile (Phase 6), so a Recent Categories row of
      * any of them opens in place.
      */
     fun isOtherSource(rowSource: Long): Boolean =
@@ -516,7 +520,7 @@ class CategoryViewModel(
     @Volatile
     private var mergedDeferred = CompletableDeferred<MergedLists>()
 
-    // The profile's Xtream sources the list was last built on (null before the first build): a
+    // The profile's merged sources the list was last built on (null before the first build): a
     // change to them builds it again ([followProfileSources]).
     private val builtOn = MutableStateFlow<List<Long>?>(null)
 
@@ -583,10 +587,10 @@ class CategoryViewModel(
     private fun startRepository(): Job =
         viewModelScope.launchGuarded("CategoryViewModel.init", onError = ::showError) {
             val container = AppContainer.getInstance(context)
-            builtOn.value = MergedLists.xtreamSourceIds(container)
-            // A section's list is built around the profile's first Xtream source; with none there
-            // is nothing to list (the sections aren't offered then).
-            val ownId = MergedLists.browsingProviderId(container, providerId)
+            builtOn.value = MergedLists.sourceIds(container, liveList)
+            // A section's list is built around the profile's first merged source (for Live TV, the
+            // first with live TV); with none there is nothing to list (the sections aren't offered then).
+            val ownId = MergedLists.browsingProviderId(container, providerId, liveList)
             if (ownId == null) {
                 _uiState.value = UiState.Error(context.getString(R.string.home_no_sources))
                 return@launchGuarded
@@ -596,7 +600,7 @@ class CategoryViewModel(
             val repo = if (providerId == 0L) container.getStoredDataRepository(ownId) else container.getMediaRepository(ownId)
             repositorySnapshot = repo
             repositoryDeferred = repositoryDeferred.completedWith(repo)
-            val merged = MergedLists.withOthers(container, repo)
+            val merged = MergedLists.withOthers(container, repo, liveList)
             mergedSnapshot = merged
             mergedDeferred = mergedDeferred.completedWith(merged)
             _sourceNames.value = merged.sourceNames
@@ -644,7 +648,7 @@ class CategoryViewModel(
      */
     private suspend fun followProfileSources() {
         val container = AppContainer.getInstance(context)
-        MergedLists.xtreamSourceIdChanges(container, appSettings.activeProfileId).collect { ids ->
+        MergedLists.sourceIdChanges(container, appSettings.activeProfileId, liveList).collect { ids ->
             if (ids != builtOn.filterNotNull().first()) {
                 repositoryJob?.cancel()
                 repositoryJob = startRepository()
@@ -685,7 +689,7 @@ class CategoryViewModel(
 
         val merged = awaitMerged()
         val result = mergedCategories(repo)
-        // Every source of the list is Xtream, or the one Browse source: any with its own guide.
+        // Every merged source of the list, or the one Browse source: any with its own guide.
         _supportsNativeEpg.value = merged.inProfileOrder.any { it.repo.getCapabilities()?.supportsEpg == true }
         readLastPlayed()
 

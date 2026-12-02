@@ -59,14 +59,14 @@ class SearchViewModel(
 
     /**
      * The sources searched (the multi-source search history plan Phase 3): every
-     * Xtream source of the profile in use, each in its own cached catalogue. A profile with no Xtream
-     * source searches its other sources (Jellyfin, M3U…), each its own way; one with no source
-     * searches nothing.
+     * source of the profile in use with a local catalogue (Xtream, Jellyfin), each in its own
+     * cached catalogue, all ranked together. A profile with no such source searches its other
+     * sources (M3U, SMB…), each its own way; one with no source searches nothing.
      */
     private suspend fun ensureSources(): List<SearchSource> =
         sources ?: run {
             val profileSources = AppContainer.getInstance(context).providerRepository.profileSourcesList()
-            val searched = profileSources.filter { it.type == XTREAM_TYPE }.ifEmpty { profileSources }
+            val searched = profileSources.filter { MediaProviderFactory.hasLocalCatalogue(it) }.ifEmpty { profileSources }
             val named = searched.size > 1
             searched
                 .map { SearchSource(it.id, it.name.takeIf { named }) }
@@ -234,7 +234,6 @@ class SearchViewModel(
     companion object {
         private const val PARALLEL_BATCH_SIZE = 20
         private const val TARGET_RESULTS = 200
-        private const val XTREAM_TYPE = "XTREAM"
         const val CONTENT_TYPE_ALL = "ALL"
 
         /** TMDB is asked once typing pauses this long: never once per key. */

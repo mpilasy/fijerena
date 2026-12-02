@@ -74,7 +74,7 @@ class CategoryViewModelMultiSourceTest {
         coEvery { providers.profileSourcesList(any()) } returns
             listOf(
                 ProviderEntity(id = A, name = "Alpha", url = "", username = ""),
-                ProviderEntity(id = J, name = "Jelly", url = "", username = "", type = "JELLYFIN"),
+                ProviderEntity(id = M, name = "Playlist", url = "", username = "", type = "REMOTE_M3U"),
                 ProviderEntity(id = B, name = "Beta", url = "", username = ""),
             )
         coEvery { container.getMediaRepository(A) } returns repoA
@@ -117,15 +117,46 @@ class CategoryViewModelMultiSourceTest {
         await { uiState.first { it is CategoryViewModel.UiState.Success && predicate(it) } as CategoryViewModel.UiState.Success }
 
     @Test
-    fun `a section lists every Xtream source's categories by source, keyed by source and id`() {
+    fun `a section lists every catalogue source's categories by source, keyed by source and id`() {
         val state = section().success { it.categories.any { category -> !category.isVirtual } }
         val regular = state.categories.filterNot { it.isVirtual }
 
-        // The profile's order (Alpha, then Beta; the Jellyfin source is browsed on its own), then
+        // The profile's order (Alpha, then Beta; the M3U source is browsed on its own), then
         // each source's own order.
         assertEquals(listOf(A to "c1", A to "c2", B to "c1"), regular.map { it.providerId to it.id })
         assertEquals(regular.size, regular.map { it.key }.toSet().size)
         assertEquals(listOf("$A/c1", "$A/c2", "$B/c1"), regular.map { it.key })
+    }
+
+    @Test
+    fun `Movies lists a Jellyfin source's libraries with the Xtream categories, Live TV leaves it out`() {
+        val repoJ = repo(J)
+        coEvery { providers.profileSourcesList(any()) } returns
+            listOf(
+                ProviderEntity(id = J, name = "Jelly", url = "", username = "", type = "JELLYFIN"),
+                ProviderEntity(id = A, name = "Alpha", url = "", username = ""),
+                ProviderEntity(id = B, name = "Beta", url = "", username = ""),
+            )
+        coEvery { container.getStoredDataRepository(J) } returns repoJ
+        coEvery { repoJ.getFilteredCategories(ContentType.MOVIES) } returns Result.success(listOf(category("lib")))
+        coEvery { repoA.getFilteredCategories(ContentType.LIVE_TV) } returns Result.success(listOf(category("news")))
+        coEvery { repoB.getFilteredCategories(ContentType.LIVE_TV) } returns Result.success(listOf(category("sport")))
+
+        // The Jellyfin source is the profile's first: the Movies section is built around it.
+        val movies = section().success { it.categories.any { category -> !category.isVirtual } }
+        assertEquals(
+            listOf(J to "lib", A to "c1", A to "c2", B to "c1"),
+            movies.categories.filterNot { it.isVirtual }.map { it.providerId to it.id },
+        )
+
+        val liveTv =
+            ViewModelProvider
+                .create(store, CategoryViewModelFactory(context, ContentType.LIVE_TV))["live", CategoryViewModel::class]
+                .also { created += it }
+        val channels = liveTv.success { it.categories.any { category -> !category.isVirtual } }
+        assertEquals(listOf(A to "news", B to "sport"), channels.categories.filterNot { it.isVirtual }.map { it.providerId to it.id })
+        assertEquals(mapOf(A to "Alpha", B to "Beta"), liveTv.sourceNames.value)
+        coVerify(exactly = 0) { repoJ.getFilteredCategories(ContentType.LIVE_TV) }
     }
 
     @Test
@@ -330,7 +361,8 @@ class CategoryViewModelMultiSourceTest {
     private companion object {
         const val A = 1L
         const val B = 2L
-        const val J = 3L
+        const val M = 3L
+        const val J = 4L
         const val TIMEOUT_MS = 5_000L
     }
 }

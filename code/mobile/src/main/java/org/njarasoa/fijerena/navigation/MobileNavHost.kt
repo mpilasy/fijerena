@@ -169,7 +169,7 @@ fun MobileNavHost(navController: NavHostController = rememberNavController()) {
     // A source's first catalogue sync is running: an empty list says the library is still loading,
     // not that the category is empty.
     val firstSyncs by ProviderSyncRunner.firstSyncs.collectAsStateWithLifecycle()
-    val libraryLoading = profileSections?.xtreamIds.orEmpty().any { it in firstSyncs }
+    val libraryLoading = profileSections?.catalogueIds.orEmpty().any { it in firstSyncs }
     // The Sports tab (the sports teams plan, SP-D7): while Admin's Sports switch is on, for a
     // profile that is not a child and follows a team or a league ([showsSportsTab]).
     val sportsOn by remember { appSettings.observeShowSports() }.collectAsStateWithLifecycle(initialValue = appSettings.showSports)

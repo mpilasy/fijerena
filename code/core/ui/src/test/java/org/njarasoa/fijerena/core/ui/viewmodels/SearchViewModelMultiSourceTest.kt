@@ -39,9 +39,9 @@ import org.njarasoa.fijerena.core.player.domain.ProviderCapabilities
 import org.njarasoa.fijerena.core.ui.di.AppContainer
 
 /**
- * Search covers every Xtream source of the profile in use, one result per source, each tagged with
- * its source when there are several. See the multi-source search history plan →
- * Phase 3.
+ * Search covers every source of the profile in use with a local catalogue (Xtream, Jellyfin), one
+ * result per source, each tagged with its source when there are several. See the multi-source
+ * search history plan → Phase 3, and the Jellyfin merge plan → Phase 2.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class SearchViewModelMultiSourceTest {
@@ -183,8 +183,21 @@ class SearchViewModelMultiSourceTest {
     }
 
     @Test
-    fun `a Jellyfin or M3U source is left out while the profile has an Xtream one`() {
-        givenSources(ProviderEntity(id = A, name = "Jelly", url = "", username = "", type = "JELLYFIN"), xtream(B, "Beta"))
+    fun `a Jellyfin source is searched with the Xtream ones and ranked with them`() {
+        givenSources(jellyfin(A, "Jelly"), xtream(B, "Beta"))
+        source(A, items = listOf(movie("1", "Matrix Reloaded")))
+        source(B, items = listOf(movie("2", "Matrix")))
+
+        val state = search("matrix")
+
+        // One ranking over both sources: the exact name first, whatever its source.
+        assertEquals(listOf("Matrix" to B, "Matrix Reloaded" to A), state.filteredResults.map { it.streamName to it.providerId })
+        assertEquals(listOf("Beta", "Jelly"), state.filteredResults.map { it.sourceName })
+    }
+
+    @Test
+    fun `an M3U source is left out while the profile has a source with a local catalogue`() {
+        givenSources(m3u(A), jellyfin(B, "Jelly"))
         source(A, items = listOf(movie("1", "Matrix")))
         source(B, items = listOf(movie("2", "Matrix")))
 
@@ -195,8 +208,8 @@ class SearchViewModelMultiSourceTest {
     }
 
     @Test
-    fun `a profile with no Xtream source searches its other sources`() {
-        givenSources(ProviderEntity(id = A, name = "Jelly", url = "", username = "", type = "JELLYFIN"))
+    fun `a profile with no source with a local catalogue searches its other sources`() {
+        givenSources(m3u(A))
         source(A, items = listOf(movie("1", "Matrix")))
 
         val state = search("matrix")
@@ -254,6 +267,13 @@ class SearchViewModelMultiSourceTest {
         id: Long,
         name: String,
     ) = ProviderEntity(id = id, name = name, url = "", username = "", type = "XTREAM")
+
+    private fun jellyfin(
+        id: Long,
+        name: String,
+    ) = ProviderEntity(id = id, name = name, url = "", username = "", type = "JELLYFIN")
+
+    private fun m3u(id: Long) = ProviderEntity(id = id, name = "M3U", url = "", username = "", type = "REMOTE_M3U")
 
     private fun local(
         id: Long,

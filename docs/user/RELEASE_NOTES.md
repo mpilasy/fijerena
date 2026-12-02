@@ -2,7 +2,8 @@
 
 ## Unreleased
 
-- (TV, Phone) **Jellyfin library on the device:** a Jellyfin source now copies its films, shows and episodes to the device when you add it and at each scheduled update, also a source added with Quick Connect. Your Sources and the Home status line show its progress and its last update; the titles join the merged lists in a later version.
+- (TV, Phone) **Jellyfin in the merged lists:** a Jellyfin source's films and shows now show in Films, TV Shows, Search, Recent, Favourites and the Home rows next to your other sources, each with its source badge. The Browse entry for a Jellyfin source is gone.
+- (TV, Phone) **Jellyfin library on the device:** a Jellyfin source now copies its films, shows and episodes to the device when you add it and at each scheduled update, also a source added with Quick Connect. Your Sources and the Home status line show its progress and its last update.
 
 ## Version: 0.10.20261202035210
 

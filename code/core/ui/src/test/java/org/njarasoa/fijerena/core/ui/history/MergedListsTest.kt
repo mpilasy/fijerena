@@ -4,6 +4,7 @@ import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
+import io.mockk.verify
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -15,11 +16,14 @@ import org.junit.Test
 import org.njarasoa.fijerena.core.network.MediaRepository
 import org.njarasoa.fijerena.core.network.RecentCategory
 import org.njarasoa.fijerena.core.network.RecentRemoval
+import org.njarasoa.fijerena.core.network.provider.ProviderEntity
+import org.njarasoa.fijerena.core.network.provider.ProviderRepository
 import org.njarasoa.fijerena.core.player.domain.BrowseTarget
 import org.njarasoa.fijerena.core.player.domain.ContentType
 import org.njarasoa.fijerena.core.player.domain.ContinueWatchingItem
 import org.njarasoa.fijerena.core.player.domain.MediaItem
 import org.njarasoa.fijerena.core.player.domain.MediaType
+import org.njarasoa.fijerena.core.ui.di.AppContainer
 
 /**
  * Recent, Continue Watching, favourites and Recent Categories across the profile's sources
@@ -289,6 +293,85 @@ class MergedListsTest {
         val copies = runBlocking { lists(a, b).alternateStreams("7", TMDB, ContentType.TV_SHOWS) }
 
         assertEquals(listOf(B to "4"), copies.map { it.providerId to it.id })
+    }
+
+    // A container whose profile has [sources], in its order, each with a repository from [repos].
+    private fun container(
+        sources: List<ProviderEntity>,
+        repos: Map<Long, MediaRepository>,
+    ): AppContainer {
+        val providers = mockk<ProviderRepository>(relaxed = true)
+        coEvery { providers.profileSourcesList(any()) } returns sources
+        val container = mockk<AppContainer>()
+        every { container.providerRepository } returns providers
+        repos.forEach { (id, repo) -> coEvery { container.getStoredDataRepository(id) } returns repo }
+        return container
+    }
+
+    private fun entity(
+        id: Long,
+        type: String,
+    ) = ProviderEntity(id = id, name = "S$id", url = "", username = "", type = type)
+
+    @Test
+    fun `a Jellyfin source joins the catalogue lists, not the live ones, and may be the primary`() {
+        val jellyfin = repo(A)
+        val xtream = repo(B)
+        val m3u = repo(C)
+        val container =
+            container(
+                listOf(entity(A, "JELLYFIN"), entity(B, "XTREAM"), entity(C, "REMOTE_M3U")),
+                mapOf(A to jellyfin, B to xtream, C to m3u),
+            )
+
+        runBlocking {
+            assertEquals(listOf(A, B), MergedLists.sourceIds(container))
+            assertEquals(listOf(B), MergedLists.sourceIds(container, live = true))
+            assertEquals(A, MergedLists.browsingProviderId(container, 0L))
+            assertEquals(B, MergedLists.browsingProviderId(container, 0L, live = true))
+
+            val catalogue = MergedLists.withOthers(container, jellyfin)
+            assertEquals(listOf(A, B), catalogue.sources.map { it.providerId })
+            assertEquals(mapOf(A to "S$A", B to "S$B"), catalogue.sourceNames)
+
+            val live = MergedLists.withOthers(container, xtream, live = true)
+            assertEquals(listOf(B), live.sources.map { it.providerId })
+            assertTrue(live.sourceNames.isEmpty())
+        }
+    }
+
+    @Test
+    fun `a source without a local catalogue keeps its lists to itself`() {
+        val m3u = repo(C)
+        val container = container(listOf(entity(B, "XTREAM"), entity(C, "REMOTE_M3U")), mapOf(B to repo(B), C to m3u))
+
+        val lists = runBlocking { MergedLists.withOthers(container, m3u) }
+
+        assertEquals(listOf(C), lists.sources.map { it.providerId })
+    }
+
+    @Test
+    fun `channel lists leave out a source with no live TV, film lists keep it`() {
+        val jellyfin = repo(A)
+        val xtream = repo(B)
+        coEvery { jellyfin.getRecentItemsSuspend(any()) } returns listOf(row("j1", A, 90))
+        coEvery { xtream.getRecentItemsSuspend(any()) } returns listOf(row("x1", B, 10))
+        every { xtream.recentItems(ContentType.LIVE_TV) } returns MutableStateFlow(listOf(row("x1", B, 10)))
+        val lists =
+            MergedLists(
+                listOf(
+                    MergedLists.Source(A, "Jelly", jellyfin, hasLiveTv = false),
+                    MergedLists.Source(B, "Xtream", xtream),
+                ),
+            )
+
+        runBlocking {
+            assertEquals(listOf("j1", "x1"), lists.recent(ContentType.MOVIES).map { it.id })
+            assertEquals(listOf("x1"), lists.recent(ContentType.LIVE_TV).map { it.id })
+            assertEquals(listOf("x1"), lists.recentItems(ContentType.LIVE_TV).first { it != null }?.map { it.id })
+        }
+        coVerify(exactly = 0) { jellyfin.getRecentItemsSuspend(ContentType.LIVE_TV) }
+        verify(exactly = 0) { jellyfin.recentItems(ContentType.LIVE_TV) }
     }
 
     private companion object {

@@ -4,10 +4,12 @@ import android.content.Context
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.njarasoa.fijerena.core.navigation.Screen
+import org.njarasoa.fijerena.core.network.MediaProviderFactory
 import org.njarasoa.fijerena.core.network.profile.ProfileRepository
 import org.njarasoa.fijerena.core.network.profile.SwitchLock
 import org.njarasoa.fijerena.core.network.provider.CategoryFilters
 import org.njarasoa.fijerena.core.network.provider.CategoryFiltersStore
+import org.njarasoa.fijerena.core.network.provider.ProviderEntity
 import org.njarasoa.fijerena.core.network.provider.ProviderRepository
 import org.njarasoa.fijerena.core.network.provider.SettingsDatabase
 import org.njarasoa.fijerena.core.network.sync.SyncPayloads
@@ -127,6 +129,12 @@ class PlayRequestResolver(
             }
         }
 
+        /**
+         * Whether this TV keeps [provider]'s catalogue (Xtream, Jellyfin): its categories (Jellyfin
+         * libraries) are known, so the content filters apply to the item's category.
+         */
+        fun knowsCatalogue(provider: ProviderEntity?): Boolean = provider != null && MediaProviderFactory.hasLocalCatalogue(provider)
+
         /** The real checks, on this TV's databases. */
         fun forDevice(context: Context): PlayRequestResolver = PlayRequestResolver(DeviceFacts(context.applicationContext))
     }
@@ -161,7 +169,7 @@ private class DeviceFacts(
     ): Boolean {
         val provider = settingsDb.providerDao().getProviderById(providerId)
         val filters = CategoryFiltersStore(context).get(providerId, profileId)
-        val xtream = provider?.type == "XTREAM"
+        val catalogue = PlayRequestResolver.knowsCatalogue(provider)
         val titles = listOfNotNull(request.streamName, request.seriesName, request.title).filter { it.isNotBlank() }
         val type =
             when (request.contentType) {
@@ -169,13 +177,13 @@ private class DeviceFacts(
                 ContentType.TV_SHOWS -> XtreamCategoryEntity.TYPE_SERIES
                 else -> XtreamCategoryEntity.TYPE_LIVE
             }
-        val categoryName = if (xtream) categoryName(providerId, type, request) else null
+        val categoryName = if (catalogue) categoryName(providerId, type, request) else null
         return PlayRequestResolver.itemAllowed(
             filters,
             categoryName,
             films = type == XtreamCategoryEntity.TYPE_VOD,
             titles,
-            knownCatalogue = xtream,
+            knownCatalogue = catalogue,
         )
     }
 

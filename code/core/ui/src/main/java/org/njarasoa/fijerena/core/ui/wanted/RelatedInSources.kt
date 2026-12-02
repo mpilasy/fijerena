@@ -2,6 +2,7 @@ package org.njarasoa.fijerena.core.ui.wanted
 
 import android.content.Context
 import org.njarasoa.fijerena.core.network.AppSettings
+import org.njarasoa.fijerena.core.network.MediaProviderFactory
 import org.njarasoa.fijerena.core.network.provider.ParentalRules
 import org.njarasoa.fijerena.core.network.provider.ProviderRepository
 import org.njarasoa.fijerena.core.network.wanted.CatalogueLookup
@@ -10,11 +11,11 @@ import org.njarasoa.fijerena.core.network.xtream.db.XtreamDatabase
 import org.njarasoa.fijerena.core.player.domain.MediaItem
 import org.njarasoa.fijerena.core.player.domain.RelatedTitles
 
-/** The profile's Xtream sources: the ones a [CatalogueLookup] searches. */
-suspend fun profileXtreamSources(context: Context): List<Long> =
+/** The profile's sources with a local catalogue (Xtream, Jellyfin): the ones a [CatalogueLookup] searches. */
+suspend fun profileCatalogueSources(context: Context): List<Long> =
     ProviderRepository(context)
         .profileSourcesList()
-        .filter { it.type == "XTREAM" }
+        .filter { MediaProviderFactory.hasLocalCatalogue(it) }
         .map { it.id }
 
 /**
@@ -27,7 +28,7 @@ suspend fun relatedInSources(
     related: RelatedTitles,
     contentType: String,
 ): RelatedTitles {
-    val inSources = CatalogueLookup(XtreamDatabase.getInstance(context)).inSources(related, profileXtreamSources(context), contentType)
+    val inSources = CatalogueLookup(XtreamDatabase.getInstance(context)).inSources(related, profileCatalogueSources(context), contentType)
     val settings = AppSettings(context)
     return if (settings.isChildProfile(settings.activeProfileId)) inSources.forChild(settings.parentalRules()) else inSources
 }

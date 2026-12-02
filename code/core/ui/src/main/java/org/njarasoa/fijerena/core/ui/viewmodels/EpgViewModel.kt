@@ -114,10 +114,10 @@ class EpgViewModel(
     private lateinit var repository: MediaRepository
 
     // The sources the rows come from: the route's alone for a category; for Recent or Favourites
-    // every Xtream source of the profile, merged as the lists show them, each row on its own source.
+    // every source of the profile with live TV, merged as the lists show them, each row on its own source.
     private lateinit var merged: MergedLists
 
-    // The profile's Xtream sources [merged] was last built on: a change to them builds it again.
+    // The profile's live sources [merged] was last built on: a change to them builds it again.
     private val builtOn = MutableStateFlow<List<Long>?>(null)
 
     private var currentDate = LocalDate.now()
@@ -156,7 +156,7 @@ class EpgViewModel(
         val container = AppContainer.getInstance(context)
         if (!::repository.isInitialized) repository = container.getMediaRepository(providerId)
         if (rebuild || !::merged.isInitialized) {
-            builtOn.value = MergedLists.xtreamSourceIds(container)
+            builtOn.value = MergedLists.sourceIds(container, live = true)
             merged = CategoryViewModel.guideLists(container, repository, categoryId)
         }
     }
@@ -167,7 +167,7 @@ class EpgViewModel(
      */
     private suspend fun followProfileSources() {
         val container = AppContainer.getInstance(context)
-        MergedLists.xtreamSourceIdChanges(container, AppSettings(context).activeProfileId).collect { ids ->
+        MergedLists.sourceIdChanges(container, AppSettings(context).activeProfileId, live = true).collect { ids ->
             if (ids != builtOn.filterNotNull().first()) {
                 loadJob?.cancel()
                 loadJob =

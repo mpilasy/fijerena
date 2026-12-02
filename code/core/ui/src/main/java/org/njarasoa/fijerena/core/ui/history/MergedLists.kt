@@ -8,12 +8,15 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import org.njarasoa.fijerena.core.network.FavoriteTags
+import org.njarasoa.fijerena.core.network.MediaProviderFactory
 import org.njarasoa.fijerena.core.network.MediaRepository
 import org.njarasoa.fijerena.core.network.NewEpisodeFacts
 import org.njarasoa.fijerena.core.network.RecentCategory
 import org.njarasoa.fijerena.core.network.RecentRemoval
+import org.njarasoa.fijerena.core.network.provider.ProviderEntity
 import org.njarasoa.fijerena.core.network.suspendRunCatching
 import org.njarasoa.fijerena.core.player.domain.ContentType
 import org.njarasoa.fijerena.core.player.domain.ContinueWatchingItem
@@ -26,11 +29,12 @@ import org.njarasoa.fijerena.core.ui.di.AppContainer
  * one list each (the multi-source search history plan → Phase 4). Each source
  * keeps its own lists, its own Recent size (P4) included; only what is shown is merged, each row
  * carrying its source (`MediaItem.providerId`), and whatever acts on a row (a removal, its Undo)
- * goes to that row's source. Xtream sources only (Q6): when the screen's source is of another
- * kind, its lists are its own.
+ * goes to that row's source. Only sources with a local catalogue merge (Xtream and Jellyfin, the
+ * Jellyfin merge plan, Phase 2): when the screen's source is of another kind, its lists are its
+ * own. Channel lists (Live TV, the guide) take only the sources with live TV ([Source.hasLiveTv]).
  */
 class MergedLists(
-    /** The screen's source first, then the profile's other Xtream sources. */
+    /** The screen's source first, then the profile's other sources with a local catalogue. */
     val sources: List<Source>,
     /** [sources] in the profile's order: the merged category lists' order (Phase 6). */
     val inProfileOrder: List<Source> = sources,
@@ -40,6 +44,8 @@ class MergedLists(
         val providerId: Long,
         val name: String,
         val repo: MediaRepository,
+        /** The source has channels: its lists of Live TV merge. Jellyfin has none (JM-D2). */
+        val hasLiveTv: Boolean = true,
     )
 
     /** The screen's own source. */
@@ -52,19 +58,26 @@ class MergedLists(
     /** [providerId]'s repository; the screen's own for 0 or a source not among these. */
     fun repoFor(providerId: Long): MediaRepository = sources.firstOrNull { it.providerId == providerId }?.repo ?: primary
 
+    // The sources whose lists of [contentType] merge: for Live TV only the sources with channels.
+    private fun sourcesOf(contentType: String): List<Source> =
+        if (contentType == ContentType.LIVE_TV) sources.filter { it.hasLiveTv } else sources
+
     /**
      * Recent of [contentType], merged as each source publishes its own (a play, a removal, a live
      * sync change on any of them shows). Null until every source's list has loaded.
      */
-    fun recentItems(contentType: String): Flow<List<MediaItem>?> =
-        combine(sources.map { it.repo.recentItems(contentType) }) { lists ->
+    fun recentItems(contentType: String): Flow<List<MediaItem>?> {
+        val merged = sourcesOf(contentType)
+        if (merged.isEmpty()) return flowOf(emptyList())
+        return combine(merged.map { it.repo.recentItems(contentType) }) { lists ->
             if (lists.any { it == null }) null else mergeRecent(lists.map { it.orEmpty() })
         }
+    }
 
     /** Recent of [contentType] as the sources last published it, merged; empty where one hasn't yet. */
     fun publishedRecent(contentType: String): List<MediaItem> =
         mergeRecent(
-            sources.map {
+            sourcesOf(contentType).map {
                 it.repo
                     .recentItems(contentType)
                     .value
@@ -74,17 +87,19 @@ class MergedLists(
 
     /** Loads the Recent of each source that hasn't published one yet ([recentItems] waits for all). */
     suspend fun loadRecentItems(contentType: String) {
-        each { repo -> if (repo.recentItems(contentType).value == null) repo.refreshRecentItems(contentType) }
+        each(contentType) { repo -> if (repo.recentItems(contentType).value == null) repo.refreshRecentItems(contentType) }
     }
 
     /** Re-reads every source's Recent, publishing each, and returns them merged. */
-    suspend fun refreshRecentItems(contentType: String): List<MediaItem> = mergeRecent(each { it.refreshRecentItems(contentType) })
+    suspend fun refreshRecentItems(contentType: String): List<MediaItem> =
+        mergeRecent(each(contentType) { it.refreshRecentItems(contentType) })
 
     /** Recent of [contentType] read once, without publishing it (Home's rows). */
-    suspend fun recent(contentType: String): List<MediaItem> = mergeRecent(each { it.getRecentItemsSuspend(contentType) })
+    suspend fun recent(contentType: String): List<MediaItem> = mergeRecent(each(contentType) { it.getRecentItemsSuspend(contentType) })
 
     /** Favourites of [contentType], by name as each source sorts its own. */
-    suspend fun favorites(contentType: String): List<MediaItem> = mergeFavorites(each { it.getFavoritesForContentTypeSuspend(contentType) })
+    suspend fun favorites(contentType: String): List<MediaItem> =
+        mergeFavorites(each(contentType) { it.getFavoritesForContentTypeSuspend(contentType) })
 
     /** Favourites of [contentType] that have [tag] (all of them for null); see the favourite tags plan. */
     suspend fun favorites(
@@ -93,13 +108,13 @@ class MergedLists(
     ): List<MediaItem> {
         val all = favorites(contentType)
         if (tag == null) return all
-        val tagged = sources.associate { it.providerId to it.repo.getFavoriteItemIdsWithTag(contentType, tag) }
+        val tagged = sourcesOf(contentType).associate { it.providerId to it.repo.getFavoriteItemIdsWithTag(contentType, tag) }
         return all.filter { item -> item.id in tagged[item.providerId].orEmpty() }
     }
 
     /** The tags used by the favourites of [contentType] on every source, sorted. */
     fun favoriteTagsInUse(contentType: String): List<String> =
-        FavoriteTags.sorted(sources.flatMap { it.repo.getFavoriteTagsInUse(contentType) })
+        FavoriteTags.sorted(sourcesOf(contentType).flatMap { it.repo.getFavoriteTagsInUse(contentType) })
 
     /** The profile's tags, from its favourites of every kind on every source. */
     suspend fun profileFavoriteTags(): List<String> = primary.getProfileFavoriteTags()
@@ -146,7 +161,7 @@ class MergedLists(
 
     /** Recent Categories of [contentType], newest first, each with its source. */
     fun recentCategories(contentType: String): List<SourcedRecentCategory> =
-        mergeRecentCategories(sources.map { source -> source.providerId to source.repo.getRecentlyViewedCategories(contentType) })
+        mergeRecentCategories(sourcesOf(contentType).map { it.providerId to it.repo.getRecentlyViewedCategories(contentType) })
 
     /**
      * The last channel watched: the newest of each source's own; null when none is in its source's
@@ -159,15 +174,17 @@ class MergedLists(
      * marks as current (Phase 6): each source's own last item, the newest of them. With one source
      * its last item alone, without reading its Recent; null when there is none.
      */
-    suspend fun lastPlayed(contentType: String): Pair<Long, String>? =
-        if (sources.size == 1) {
-            sources.first().let { source -> source.repo.getLastItemId(contentType)?.let { source.providerId to it } }
+    suspend fun lastPlayed(contentType: String): Pair<Long, String>? {
+        val merged = sourcesOf(contentType)
+        return if (merged.size == 1) {
+            merged.first().let { source -> source.repo.getLastItemId(contentType)?.let { source.providerId to it } }
         } else {
             lastPlayedItem(contentType)?.let { it.providerId to it.id }
         }
+    }
 
     private suspend fun lastPlayedItem(contentType: String): MediaItem? =
-        newestLastWatched(each { repo -> repo.getLastItemId(contentType) to repo.getRecentItemsSuspend(contentType) })
+        newestLastWatched(each(contentType) { repo -> repo.getLastItemId(contentType) to repo.getRecentItemsSuspend(contentType) })
 
     /** Takes a row out of Recent on its own source; null where that source keeps its own history. */
     suspend fun removeFromRecent(
@@ -183,7 +200,7 @@ class MergedLists(
     }
 
     /** Clear Recent: every source's list of [contentType]; true when any had one to clear. */
-    suspend fun clearRecent(contentType: String): Boolean = each { it.clearRecent(contentType) }.any { it }
+    suspend fun clearRecent(contentType: String): Boolean = each(contentType) { it.clearRecent(contentType) }.any { it }
 
     /**
      * The other copies of the screen's title [itemId] (same [tmdbId]) on every source, the
@@ -196,10 +213,12 @@ class MergedLists(
         contentType: String,
     ): List<MediaItem> =
         coroutineScope {
-            sources
-                .mapIndexed { index, source ->
+            sourcesOf(contentType)
+                .map { source ->
                     async {
-                        suspendRunCatching { source.repo.getAlternateStreams(if (index == 0) itemId else "", tmdbId, contentType) }
+                        // The item itself is on the screen's own source only.
+                        val ownId = if (source.repo === primary) itemId else ""
+                        suspendRunCatching { source.repo.getAlternateStreams(ownId, tmdbId, contentType) }
                             .onFailure { Log.w(TAG, "Source ${source.providerId} left out of the other copies", it) }
                             .getOrDefault(emptyList())
                             .map { it.copy(providerId = source.providerId) }
@@ -210,14 +229,18 @@ class MergedLists(
                 .distinctBy { it.providerId to it.id }
         }
 
-    // Every source at once, in [sources] order. A source whose read fails leaves its part out
-    // rather than the whole list: the screen's own one is the only one allowed to fail it.
-    private suspend fun <T> each(read: suspend (MediaRepository) -> T): List<T> =
+    // Every source at once, in [sources] order ([contentType]'s sources only, when given). A source
+    // whose read fails leaves its part out rather than the whole list: the screen's own one is the
+    // only one allowed to fail it.
+    private suspend fun <T> each(
+        contentType: String? = null,
+        read: suspend (MediaRepository) -> T,
+    ): List<T> =
         coroutineScope {
-            sources
-                .mapIndexed { index, source ->
+            (contentType?.let { sourcesOf(it) } ?: sources)
+                .map { source ->
                     async {
-                        if (index == 0) {
+                        if (source.repo === primary) {
                             read(source.repo)
                         } else {
                             suspendRunCatching { read(source.repo) }
@@ -231,28 +254,40 @@ class MergedLists(
 
     companion object {
         private const val TAG = "MergedLists"
-        private const val XTREAM = "XTREAM"
         const val CONTINUE_WATCHING_LIMIT = 10
 
         /**
-         * The lists of the merged sections (Phase 6): the profile's Xtream sources, its first one
-         * first; null when it has none. Stored data only, so no source's session is waited for —
-         * one that is offline holds nothing up.
+         * Whether [entity]'s lists merge with the other sources' ([live]: its channel lists): a
+         * source with a local catalogue (Xtream, Jellyfin), and for channels one with live TV too.
          */
-        suspend fun forSections(context: Context): MergedLists? {
+        fun merges(
+            entity: ProviderEntity,
+            live: Boolean = false,
+        ): Boolean = MediaProviderFactory.hasLocalCatalogue(entity) && (!live || MediaProviderFactory.hasLiveTv(entity))
+
+        /**
+         * The lists of the merged sections (Phase 6): the profile's sources with a local catalogue
+         * ([live]: with live TV too), its first one first; null when it has none. Stored data only,
+         * so no source's session is waited for — one that is offline holds nothing up.
+         */
+        suspend fun forSections(
+            context: Context,
+            live: Boolean = false,
+        ): MergedLists? {
             val container = AppContainer.getInstance(context)
-            return browsingProviderId(container, 0L)?.let { withOthers(container, container.getStoredDataRepository(it)) }
+            return browsingProviderId(container, 0L, live)?.let { withOthers(container, container.getStoredDataRepository(it), live) }
         }
 
         /**
          * The lists of the profile in use around [primary], a repository the screen already holds:
-         * it first, then the profile's other Xtream sources' when it is one. The others'
-         * repositories don't wait for their session (only stored data is read here); one that can't
-         * be opened is left out.
+         * it first, then the profile's other sources that [merges] (with [live]) when it is one. The
+         * others' repositories don't wait for their session (only stored data is read here); one
+         * that can't be opened is left out.
          */
         suspend fun withOthers(
             container: AppContainer,
             primary: MediaRepository,
+            live: Boolean = false,
         ): MergedLists {
             val primaryId = primary.getProviderId()
             val profileSources =
@@ -262,18 +297,26 @@ class MergedLists(
                     .orEmpty()
             val primaryEntity = profileSources.firstOrNull { it.id == primaryId }
             val others =
-                if (primaryEntity?.type != XTREAM) {
+                if (primaryEntity == null || !merges(primaryEntity, live)) {
                     emptyList()
                 } else {
                     profileSources
-                        .filter { it.type == XTREAM && it.id != primaryId }
+                        .filter { it.id != primaryId && merges(it, live) }
                         .mapNotNull { entity ->
-                            suspendRunCatching { Source(entity.id, entity.name, container.getStoredDataRepository(entity.id)) }
-                                .onFailure { Log.w(TAG, "Source ${entity.id} left out of the merged lists", it) }
+                            suspendRunCatching {
+                                Source(
+                                    entity.id,
+                                    entity.name,
+                                    container.getStoredDataRepository(entity.id),
+                                    MediaProviderFactory.hasLiveTv(entity),
+                                )
+                            }.onFailure { Log.w(TAG, "Source ${entity.id} left out of the merged lists", it) }
                                 .getOrNull()
                         }
                 }
-            val sources = listOf(Source(primaryId, primaryEntity?.name.orEmpty(), primary)) + others
+            val primarySource =
+                Source(primaryId, primaryEntity?.name.orEmpty(), primary, primaryEntity?.let { MediaProviderFactory.hasLiveTv(it) } ?: true)
+            val sources = listOf(primarySource) + others
             return MergedLists(
                 sources,
                 profileSources
@@ -285,33 +328,38 @@ class MergedLists(
 
         /**
          * The source a list opened on [providerId] is built around: that one when given; for a
-         * section (0) the profile's first Xtream source, so Live TV, Movies and TV Shows list every
-         * Xtream source's categories (Phase 6). Null for a section when the profile has none (the
-         * sections aren't offered then).
+         * section (0) the profile's first source that [merges] (with [live]), so Movies and TV Shows
+         * list every catalogue source's categories and Live TV every live source's (Phase 6). Null
+         * for a section when the profile has none (the sections aren't offered then).
          */
         suspend fun browsingProviderId(
             container: AppContainer,
             providerId: Long,
-        ): Long? = if (providerId != 0L) providerId else xtreamSourceIds(container).firstOrNull()
+            live: Boolean = false,
+        ): Long? = if (providerId != 0L) providerId else sourceIds(container, live).firstOrNull()
 
-        /** The profile in use's Xtream sources, in its order: what the merged lists are built on. */
-        suspend fun xtreamSourceIds(container: AppContainer): List<Long> =
+        /** The profile in use's sources that [merges] (with [live]), in its order: what the merged lists are built on. */
+        suspend fun sourceIds(
+            container: AppContainer,
+            live: Boolean = false,
+        ): List<Long> =
             container.providerRepository
                 .profileSourcesList()
-                .filter { it.type == XTREAM }
+                .filter { merges(it, live) }
                 .map { it.id }
 
         /**
-         * [profileId]'s Xtream sources ([xtreamSourceIds]) now and each time they change — one
-         * turned on or off, added or deleted — and only then: a list built on them is built again.
+         * [profileId]'s merged sources ([sourceIds]) now and each time they change — one turned on
+         * or off, added or deleted — and only then: a list built on them is built again.
          */
-        fun xtreamSourceIdChanges(
+        fun sourceIdChanges(
             container: AppContainer,
             profileId: String,
+            live: Boolean = false,
         ): Flow<List<Long>> =
             container.providerRepository
                 .profileSourceSet(profileId)
-                .map { sources -> sources.filter { it.type == XTREAM }.map { it.id } }
+                .map { sources -> sources.filter { merges(it, live) }.map { it.id } }
                 .distinctUntilChanged()
 
         /**

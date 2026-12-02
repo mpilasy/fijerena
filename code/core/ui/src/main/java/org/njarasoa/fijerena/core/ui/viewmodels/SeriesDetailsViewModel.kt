@@ -119,7 +119,7 @@ class SeriesDetailsViewModel(
     private var tmdbTrailerUrl: String? = null
 
     /**
-     * Other local catalogue entries for the same TMDB id, on every Xtream source of the profile,
+     * Other local catalogue entries for the same TMDB id, on every catalogue source of the profile,
      * each with its source ([MediaItem.providerId]) — empty when there are none.
      */
     private val _alternateStreams = MutableStateFlow<List<MediaItem>>(emptyList())

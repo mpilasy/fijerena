@@ -416,7 +416,7 @@
     <string name="provider_or_separator">— or —</string>
     <string name="provider_enter_jellyfin_url_first">Enter the Jellyfin server URL first</string>
     <string name="provider_use_quick_connect">Use Quick Connect</string>
-    <string name="provider_jellyfin_household_login">One login for the whole household: every profile with this source shares its progress, watched marks and favourites.</string>
+    <string name="provider_jellyfin_household_login">One Jellyfin login for the whole household: every profile with this source shares the same watch history, watched marks and favourites.</string>
     <string name="provider_host_label">Host / IP</string>
     <string name="provider_host_placeholder">192.168.1.100</string>
     <string name="provider_share_label">Share name</string>

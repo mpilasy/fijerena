@@ -244,7 +244,7 @@ fun ContentTypeSelectionScreen(
     onLiveChannelSelected: (streamId: String, contextCategoryId: String, providerId: Long) -> Unit = { _, _, _ -> },
     // A favourite movie (ContentType.MOVIES) or show (ContentType.TV_SHOWS) from its Home row.
     onFavoriteSelected: (item: MediaItem, contentType: String) -> Unit = { _, _ -> },
-    // A "Browse <source>" entry of a profile with no Xtream source (O1): that source's sections.
+    // A "Browse <source>" entry of a profile with no catalogue source (O1): that source's sections.
     onBrowse: (BrowseSource) -> Unit = {},
     // A profile with no source: Add Source. Null for a profile that is not an Admin: it asks a grown-up.
     onAddSource: (() -> Unit)? = null,
@@ -269,7 +269,7 @@ fun ContentTypeSelectionScreen(
             .ProfileRepository(context.applicationContext)
             .observeProfiles()
     }.collectAsStateWithLifecycle(initialValue = emptyList())
-    // What the profile browses (multi-source plan, Phase 6): its Xtream sources' sections, merged, and
+    // What the profile browses (multi-source plan, Phase 6): its catalogue sources' sections, merged, and
     // a Browse entry per other source; null until read.
     var sections by remember { mutableStateOf<ProfileSections?>(null) }
     val supportedContentTypes = sections?.merged.orEmpty()
@@ -280,7 +280,7 @@ fun ContentTypeSelectionScreen(
     var showSourcesSheet by remember { mutableStateOf(false) }
     val firstSyncs by ProviderSyncRunner.firstSyncs.collectAsStateWithLifecycle()
 
-    // The rows' lists: every Xtream source of the profile's, merged (multi-source plan, Phases 4
+    // The rows' lists: every catalogue source of the profile's, merged (multi-source plan, Phases 4
     // and 6). Each card acts on, and opens on, its own source. Stored data only: an offline source
     // holds nothing up.
     var mergedLists by remember { mutableStateOf<MergedLists?>(null) }
@@ -406,7 +406,7 @@ fun ContentTypeSelectionScreen(
     }.collectAsStateWithLifecycle()
     val hasEpgData = epgIndexState is org.njarasoa.fijerena.core.network.xmltv.epgindex.EpgIndexState.Indexed
 
-    // A recently watched poster for the backdrop wash, from the profile's first Xtream source; else
+    // A recently watched poster for the backdrop wash, from the profile's first catalogue source; else
     // AmbientBackdrop's plain gradient.
     LaunchedEffect(mergedLists) {
         val mp = mergedLists?.primary?.getProvider() ?: return@LaunchedEffect
@@ -1539,7 +1539,7 @@ fun ContentTypeSelectionScreen(
 
                 val loadedSections = sections
                 if (loadedSections != null && loadedSections.merged.isEmpty()) {
-                    // No Xtream source: a Browse entry per source (O1); no source at all: Add Source,
+                    // No catalogue source: a Browse entry per source (O1); no source at all: Add Source,
                     // or for a profile that is not an Admin only the words, and focus stays on the rail.
                     HomeSourcesPanel(
                         message =
@@ -1565,7 +1565,7 @@ fun ContentTypeSelectionScreen(
                     )
                 } else if (!rowsShown) {
                     HomeRowsPlaceholder(rowTop = Spacing.xl.scaled(scale), modifier = Modifier.weight(1f))
-                } else if (firstRowFocus == null && loadedSections?.xtreamIds.orEmpty().any { it in firstSyncs }) {
+                } else if (firstRowFocus == null && loadedSections?.catalogueIds.orEmpty().any { it in firstSyncs }) {
                     // The source's first catalogue sync: nothing to show yet, and blank would read as
                     // an empty library. Not focusable; the sections stay on the navigation rail.
                     TvEmptyState(

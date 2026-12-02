@@ -14,6 +14,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import org.njarasoa.fijerena.core.network.AppSettings
+import org.njarasoa.fijerena.core.network.MediaProviderFactory
 import org.njarasoa.fijerena.core.network.UiThemes
 import org.njarasoa.fijerena.core.network.profile.ProfileFavorite
 import org.njarasoa.fijerena.core.network.profile.ProfileFavorites
@@ -73,7 +74,7 @@ data class ProfileSourceUi(
     val name: String,
     val isOn: Boolean,
     val canTurnOff: Boolean,
-    /** Content filters reach it (an Xtream source); the pane says so of the others. */
+    /** Content filters reach it (a source with a local catalogue: Xtream, Jellyfin); the pane says so of the others. */
     val filterable: Boolean = true,
 )
 
@@ -254,8 +255,8 @@ class ProfilesViewModel(
     }
 
     /**
-     * The sources whose content filters [profileId]'s page edits: its Xtream sources, in its order
-     * (filters only hide Xtream categories). With two or more the page asks which first (O4).
+     * The sources whose content filters [profileId]'s page edits: its sources with a local catalogue, in its order
+     * (filters hide only Xtream categories and Jellyfin libraries). With two or more the page asks which first (O4).
      * Re-emits when a source or the profile's sources change.
      */
     fun filterSources(profileId: String): Flow<List<FilterSource>> {
@@ -494,13 +495,13 @@ class ProfilesViewModel(
             val onCount = providers.count { keys?.contains(it.providerKey) == true }
             return providers.map { p ->
                 val isOn = keys?.contains(p.providerKey) == true
-                ProfileSourceUi(p.providerKey, p.name, isOn, isOn && onCount > 1, filterable = p.type == "XTREAM")
+                ProfileSourceUi(p.providerKey, p.name, isOn, isOn && onCount > 1, filterable = MediaProviderFactory.hasLocalCatalogue(p))
             }
         }
 
-        /** The content-filter sources among a profile's [sources]: its Xtream ones. */
+        /** The content-filter sources among a profile's [sources]: the ones with a local catalogue. */
         fun filterSourcesOf(sources: List<ProviderEntity>): List<FilterSource> =
-            sources.filter { it.type == "XTREAM" }.map { FilterSource(it.id, it.name) }
+            sources.filter { MediaProviderFactory.hasLocalCatalogue(it) }.map { FilterSource(it.id, it.name) }
 
         /**
          * The keys to store after turning [providerKey] on or off, or null to change nothing (a

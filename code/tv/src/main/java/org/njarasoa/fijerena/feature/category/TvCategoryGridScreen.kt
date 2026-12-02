@@ -104,7 +104,7 @@ fun TvCategoryGridScreen(
     onBack: () -> Unit = {},
     /** Leaves for Home — after a remote Stop of the Live TV preview (see LiveTvSplitLayout). */
     onHome: () -> Unit = {},
-    /** The source the list was opened on; 0 = a section's list, every Xtream source merged. */
+    /** The source the list was opened on; 0 = a section's list, every catalogue source merged. */
     providerId: Long = 0L,
     viewModel: CategoryViewModel =
         viewModel(

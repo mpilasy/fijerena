@@ -60,7 +60,7 @@ internal const val SPORTS_SECTION = "SPORTS"
 
 /**
  * The rail's items, top to bottom: the avatar, Home, Search, the sections [sections] names (the
- * profile's Xtream sources' content types, merged; none while unknown or with no Xtream source),
+ * profile's catalogue sources' content types, merged; none while unknown or with no catalogue source),
  * Sports while Admin's Sports switch is on ([sports], SP-D9), Settings. Search is directly below
  * Home, where focus usually enters the rail. The Browse entries go between Sports and Settings
  * (`TvNavRail`). A [child] profile has only the avatar, Home and Search: it never browses (the
@@ -146,7 +146,7 @@ private fun NavController.isOnBackStack(route: Screen): Boolean =
 
 /**
  * What the rail shows of the profile's sources (multi-source plan, Phase 6): the merged sections of
- * its Xtream sources and a Browse entry for each of its other sources (O1); null when the profile
+ * its catalogue sources and a Browse entry for each of its other sources (O1); null when the profile
  * has no source at all, where the rail stays hidden (Home offers Add Source).
  */
 private suspend fun loadRailSource(context: Context): ProfileSections? = ProfileSections.load(context).takeUnless { it.hasNoSources }
@@ -154,7 +154,7 @@ private suspend fun loadRailSource(context: Context): ProfileSections? = Profile
 /**
  * The Browse entry lit for a list on top of the back stack: the source of that list
  * ([categoryListSource], null when the top is not a list) when it is one of the rail's Browse
- * entries ([browseSources]). A section's own lists are of its Xtream sources, never a Browse
+ * entries ([browseSources]). A section's own lists are of its catalogue sources, never a Browse
  * entry's, so a section under the list does not matter.
  */
 internal fun litBrowse(

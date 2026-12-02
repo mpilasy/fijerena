@@ -237,7 +237,7 @@ fun TvNavHost(
         if (section == TvSection.LIVE_TV) {
             coroutineScope.launch {
                 // The newest of the profile's sources' last channels (multi-source plan, Phase 5).
-                liveTvOpenOn = MergedLists.forSections(context)?.lastWatchedChannel()
+                liveTvOpenOn = MergedLists.forSections(context, live = true)?.lastWatchedChannel()
                 navController.showSection(section)
             }
         } else {
@@ -248,7 +248,7 @@ fun TvNavHost(
     // The rail's picks (TvRailNavigation.kt).
     fun selectRailItem(item: RailItem) = navController.selectRailItem(item, rail.current, ::openSection)
 
-    // A Browse entry (O1): a Jellyfin or M3U source's own sections, on it alone — pushed over where
+    // A Browse entry (O1): an M3U, SMB or local source's own sections, on it alone — pushed over where
     // you are, as Search is, so Back returns there. With several sections, picked in a dialog.
     var browseChoice by remember { mutableStateOf<Pair<BrowseSource, List<String>>?>(null) }
 
@@ -401,7 +401,7 @@ fun TvNavHost(
         showPreviewPane: Boolean = true,
         closeSavedLivePreview: Boolean = false,
         openOnRecent: Boolean = false,
-        // The source the list was opened on (0: a section's, every Xtream source merged).
+        // The source the list was opened on (0: a section's, every catalogue source merged).
         providerId: Long = 0L,
         // initialStreamId's source when it isn't the list's (0 = the list's).
         initialStreamSource: Long = 0L,

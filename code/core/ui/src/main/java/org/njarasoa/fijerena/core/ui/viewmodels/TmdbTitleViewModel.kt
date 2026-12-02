@@ -30,7 +30,7 @@ import org.njarasoa.fijerena.core.player.domain.TitleFacts
 import org.njarasoa.fijerena.core.player.domain.trailerUrl
 import org.njarasoa.fijerena.core.ui.di.AppContainer
 import org.njarasoa.fijerena.core.ui.utils.launchGuarded
-import org.njarasoa.fijerena.core.ui.wanted.profileXtreamSources
+import org.njarasoa.fijerena.core.ui.wanted.profileCatalogueSources
 import org.njarasoa.fijerena.core.ui.wanted.relatedInSources
 
 /**
@@ -183,7 +183,7 @@ class TmdbTitleViewModel(
             .ifEmpty { null }
 
     private suspend fun loadRelated(): RelatedTitles {
-        val source = xtreamSources().firstOrNull() ?: return RelatedTitles()
+        val source = catalogueSources().firstOrNull() ?: return RelatedTitles()
         val related = AppContainer.getInstance(context).getMediaRepository(source).getRelatedTitles("", title.tmdbId, title.contentType)
 
         fun List<MediaItem>.onSource() = map { if (it.providerId == 0L) it.copy(providerId = source) else it }
@@ -191,10 +191,10 @@ class TmdbTitleViewModel(
         return relatedInSources(context, onSource, title.contentType)
     }
 
-    private suspend fun xtreamSources(): List<Long> = profileXtreamSources(context)
+    private suspend fun catalogueSources(): List<Long> = profileCatalogueSources(context)
 
     private suspend fun findCopy(): CatalogueHit? {
-        val sources = xtreamSources()
+        val sources = catalogueSources()
         return CatalogueLookup(XtreamDatabase.getInstance(context))
             .find(sources, title.contentType, title.tmdbId, listOfNotNull(title.title, title.originalTitle), title.year)
             .firstOrNull()

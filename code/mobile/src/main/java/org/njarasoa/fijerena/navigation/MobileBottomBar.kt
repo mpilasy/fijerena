@@ -114,9 +114,9 @@ fun hidesBottomBar(destination: NavDestination?): Boolean =
         )
 
 /**
- * The tabs the bar shows: Home, the profile's merged sections (its Xtream sources', multi-source
+ * The tabs the bar shows: Home, the profile's merged sections (its catalogue sources', multi-source
  * plan Phase 6), then Sports when [sports] (see [showsSportsTab]) — none, so no bar, when it has no
- * section (no Xtream source: the tab roots show the sources panel). [supportedTypes] is null until
+ * section (no catalogue source: the tab roots show the sources panel). [supportedTypes] is null until
  * the sources are read. A single section still shows the bar, for Home. Settings is never on it.
  */
 fun visibleTabs(

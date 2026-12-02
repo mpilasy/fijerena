@@ -54,10 +54,25 @@ class ProfileSourceRowsTest {
     }
 
     @Test
-    fun `content filters choose among the profile's Xtream sources`() {
+    fun `content filters choose among the profile's Xtream and Jellyfin sources`() {
         val jellyfin = c.copy(type = "JELLYFIN")
+        val m3u = c.copy(id = 4, name = "D", type = "REMOTE_M3U")
 
-        assertEquals(listOf(FilterSource(1, "A"), FilterSource(2, "B")), ProfilesViewModel.filterSourcesOf(listOf(a, b, jellyfin)))
-        assertTrue(ProfilesViewModel.filterSourcesOf(listOf(jellyfin)).isEmpty())
+        assertEquals(
+            listOf(FilterSource(1, "A"), FilterSource(2, "B"), FilterSource(3, "C")),
+            ProfilesViewModel.filterSourcesOf(listOf(a, b, jellyfin, m3u)),
+        )
+        assertTrue(ProfilesViewModel.filterSourcesOf(listOf(m3u)).isEmpty())
+    }
+
+    @Test
+    fun `a Jellyfin source's libraries can be hidden, an M3U source has no filters`() {
+        val rows =
+            ProfilesViewModel.profileSourceRows(
+                listOf(a, c.copy(type = "JELLYFIN"), c.copy(id = 4, providerKey = "d", type = "REMOTE_M3U")),
+                setOf("a", "c", "d"),
+            )
+
+        assertEquals(listOf(true, true, false), rows.map { it.filterable })
     }
 }

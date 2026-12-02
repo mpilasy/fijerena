@@ -37,18 +37,43 @@ class ProfileSectionsTest {
     }
 
     @Test
-    fun `the sections are the union of the Xtream sources', other sources are browsed on their own`() {
+    fun `the sections are the union of the catalogue sources', other sources are browsed on their own`() {
         val sections =
             ProfileSections.of(
-                listOf(source(1), source(2, "JELLYFIN"), source(3), source(4, "REMOTE_M3U")),
+                listOf(source(1), source(2, "JELLYFIN"), source(3), source(4, "REMOTE_M3U"), source(5, "SMB")),
                 emptySet(),
             )
 
         assertEquals(setOf(ContentType.LIVE_TV, ContentType.MOVIES, ContentType.TV_SHOWS), sections.merged)
-        // Every non-Xtream source, in the profile's order.
-        assertEquals(listOf(BrowseSource(2, "S2"), BrowseSource(4, "S4")), sections.browse)
-        assertEquals(listOf(1L, 3L), sections.xtreamIds)
+        // Every source without a local catalogue, in the profile's order: no Browse entry for Jellyfin.
+        assertEquals(listOf(BrowseSource(4, "S4"), BrowseSource(5, "S5")), sections.browse)
+        assertEquals(listOf(1L, 2L, 3L), sections.catalogueIds)
         assertFalse(sections.hasNoSources)
+    }
+
+    @Test
+    fun `a Jellyfin source alone gives Movies and TV Shows, no Live TV and no Browse entry`() {
+        val sections = ProfileSections.of(listOf(source(2, "JELLYFIN")), emptySet())
+
+        assertEquals(setOf(ContentType.MOVIES, ContentType.TV_SHOWS), sections.merged)
+        assertTrue(sections.browse.isEmpty())
+        assertEquals(listOf(2L), sections.catalogueIds)
+        assertFalse(sections.hasNoSources)
+    }
+
+    @Test
+    fun `a Jellyfin source with an M3U one gives merged Movies and TV Shows, Browse for the M3U only`() {
+        val sections = ProfileSections.of(listOf(source(2, "JELLYFIN"), source(4, "REMOTE_M3U")), emptySet())
+
+        assertEquals(setOf(ContentType.MOVIES, ContentType.TV_SHOWS), sections.merged)
+        assertEquals(listOf(BrowseSource(4, "S4")), sections.browse)
+    }
+
+    @Test
+    fun `Live TV stays out when the only live source has no channels, though Jellyfin has films`() {
+        val sections = ProfileSections.of(listOf(source(1), source(2, "JELLYFIN")), setOf(1))
+
+        assertEquals(setOf(ContentType.MOVIES, ContentType.TV_SHOWS), sections.merged)
     }
 
     @Test
@@ -63,11 +88,11 @@ class ProfileSectionsTest {
     }
 
     @Test
-    fun `with no Xtream source there are no sections, only a Browse entry per source`() {
-        val sections = ProfileSections.of(listOf(source(2, "JELLYFIN"), source(4, "REMOTE_M3U")), emptySet())
+    fun `with no catalogue source there are no sections, only a Browse entry per source`() {
+        val sections = ProfileSections.of(listOf(source(4, "REMOTE_M3U"), source(5, "SMB")), emptySet())
 
         assertTrue(sections.merged.isEmpty())
-        assertEquals(listOf(BrowseSource(2, "S2"), BrowseSource(4, "S4")), sections.browse)
+        assertEquals(listOf(BrowseSource(4, "S4"), BrowseSource(5, "S5")), sections.browse)
         assertFalse(sections.hasNoSources)
     }
 

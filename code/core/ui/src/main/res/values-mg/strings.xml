@@ -415,7 +415,7 @@
     <string name="provider_or_separator">— na —</string>
     <string name="provider_enter_jellyfin_url_first">Ampidiro aloha ny URL-n\'ny mpizara Jellyfin</string>
     <string name="provider_use_quick_connect">Ampiasao ny Quick Connect</string>
-    <string name="provider_jellyfin_household_login">Fidirana iray ho an\'ny ankohonana rehetra: mizara ny fandrosoana, ny efa hita ary ny ankafiziana ny mombamomba rehetra manana ity loharano ity.</string>
+    <string name="provider_jellyfin_household_login">Fidirana Jellyfin iray ho an\'ny ankohonana rehetra: mitovy ny tantaran\'ny fijerena, ny efa hita ary ny ankafizina ho an\'ny mombamomba rehetra manana ity loharano ity.</string>
     <string name="provider_host_label">Host / IP</string>
     <string name="provider_host_placeholder">192.168.1.100</string>
     <string name="provider_share_label">Lahatahiry iombonana</string>

@@ -54,6 +54,14 @@ Fijerena has no content of its own. It plays the sources that you add:
 You can add more sources later: **Settings → Sources & Guide → Manage Sources**. Home, Search and
 the lists show the content of all the sources of your profile together.
 
+**Jellyfin:** the films and shows of a Jellyfin source are in the Films and TV Shows lists, Search,
+Recent and Favourites, next to those of your other sources. When two sources have the same title, it
+shows two times, each with the name of its source. A Jellyfin source has no Live TV. All profiles use
+the same Jellyfin login, so they share its watch history, watched marks and favourites.
+
+**Remote M3U:** a playlist is not in the lists. It has its own **Browse <source>** item (TV: in the
+menu on the left; phone: in your profile picture's menu).
+
 **Jellyfin Quick Connect:** choose **Use Quick Connect** instead of a password. The app shows a
 6-digit code. Approve it in Jellyfin's web page or in another Jellyfin app.
 

@@ -24,7 +24,7 @@ import org.njarasoa.fijerena.ui.components.rail.TvNavRailState
 import org.robolectric.RobolectricTestRunner
 
 /**
- * A Jellyfin or M3U source's "Browse <source>" entry (the multi-source search history plan
+ * An M3U, SMB or local source's "Browse <source>" entry (the multi-source search history plan
  * → O1): on the rail below the sections, it calls back with its source; with several sections, a
  * dialog opens on the first and picks one.
  */
@@ -34,7 +34,7 @@ class BrowseEntryTest {
     @get:Rule
     val composeTestRule = createComposeRule()
 
-    private val jellyfin = BrowseSource(providerId = 9, name = "Jelly")
+    private val playlist = BrowseSource(providerId = 9, name = "Playlist")
 
     @Test
     fun `the rail's Browse entry opens its own source`() {
@@ -45,16 +45,16 @@ class BrowseEntryTest {
                 items = railItems(setOf(ContentType.LIVE_TV)),
                 profileFallbackName = "A",
                 onSelect = {},
-                browse = listOf(jellyfin),
+                browse = listOf(playlist),
                 onBrowse = { browsed += it },
             )
         }
 
-        composeTestRule.onNodeWithContentDescription("Browse Jelly").requestFocus()
+        composeTestRule.onNodeWithContentDescription("Browse Playlist").requestFocus()
         composeTestRule.onNode(isFocused()).performKeyInput { pressKey(Key.DirectionCenter) }
         composeTestRule.waitForIdle()
 
-        assertEquals(listOf(jellyfin), browsed)
+        assertEquals(listOf(playlist), browsed)
     }
 
     @Test
@@ -65,14 +65,14 @@ class BrowseEntryTest {
                 items = railItems(setOf(ContentType.LIVE_TV)),
                 profileFallbackName = "A",
                 onSelect = {},
-                browse = listOf(jellyfin),
+                browse = listOf(playlist),
             )
         }
 
         fun top(description: String) = composeTestRule.onNodeWithContentDescription(description).getUnclippedBoundsInRoot().top
         assertTrue(top("Home") < top("Search"))
-        assertTrue(top("Live TV") < top("Browse Jelly"))
-        assertTrue(top("Browse Jelly") < top("Settings"))
+        assertTrue(top("Live TV") < top("Browse Playlist"))
+        assertTrue(top("Browse Playlist") < top("Settings"))
     }
 
     @Test
@@ -80,7 +80,7 @@ class BrowseEntryTest {
         val picked = mutableListOf<String>()
         composeTestRule.setContent {
             BrowseSectionsDialog(
-                source = jellyfin,
+                source = playlist,
                 contentTypes = listOf(ContentType.MOVIES, ContentType.TV_SHOWS),
                 onPick = { picked += it },
                 onDismiss = {},
