@@ -37,8 +37,10 @@ are in the browse polish plan (archived); this file keeps the others.
 - **Frosted glass on more TV surfaces** (TV; commit `feat(tv): frost the rail, card strips and
   detail panels`): done 2026-12-02. The open navigation rail, the text strip of each Home shelf
   card and the detail pages' info panel are frosted glass; the detail art is the backdrop there.
-  The still-image tint is at least 0.85 opaque, so secondary text keeps 4.5:1. Screens without a
-  backdrop image, banners and panels over video stay plain.
+  The still-image tint is at most 0.6 opaque; each panel dims the image under it (dark themes keep
+  0.45 of each channel, light themes 0.4 of its distance from white), so secondary text keeps 4.5:1
+  and the backdrop's wash keeps its look (commit `feat(tv): dim the frost image, not the tint`).
+  Screens without a backdrop image, banners and panels over video stay plain.
 
 ## Not picked yet
 

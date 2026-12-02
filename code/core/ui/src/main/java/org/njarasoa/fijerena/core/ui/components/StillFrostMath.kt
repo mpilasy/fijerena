@@ -148,6 +148,56 @@ fun lowerContrast(
 }
 
 /**
+ * One colour channel of the still image as a glass panel draws it: dimmed, so the theme's text
+ * reads over it. In a dark theme ([light] false) it moves towards black, keeping [scale] of its
+ * value; in a light theme it moves towards white, keeping [scale] of its distance from white.
+ * [stillDimMatrix] does the same on the GPU.
+ */
+fun dimChannel(
+    value: Int,
+    scale: Float,
+    light: Boolean,
+): Int =
+    if (light) {
+        (CHANNEL_MAX - (CHANNEL_MAX - value) * scale).roundToInt()
+    } else {
+        (value * scale).roundToInt()
+    }.coerceIn(0, CHANNEL_MAX)
+
+/**
+ * The colour matrix of [dimChannel] (4 x 5, row by row, the offsets in 0 to 255): a glass panel
+ * draws the still image through it. Alpha stays.
+ */
+fun stillDimMatrix(
+    scale: Float,
+    light: Boolean,
+): FloatArray {
+    val offset = if (light) CHANNEL_MAX * (1f - scale) else 0f
+    return floatArrayOf(
+        scale,
+        0f,
+        0f,
+        0f,
+        offset,
+        0f,
+        scale,
+        0f,
+        0f,
+        offset,
+        0f,
+        0f,
+        scale,
+        0f,
+        offset,
+        0f,
+        0f,
+        0f,
+        1f,
+        0f,
+    )
+}
+
+/**
  * The part of a [sourceWidth] x [sourceHeight] image that shows in a [width] x [height] box when
  * the image fills the box and is cut at the centre (as `ContentScale.Crop` draws the backdrop).
  */

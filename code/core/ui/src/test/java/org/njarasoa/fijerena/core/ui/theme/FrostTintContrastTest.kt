@@ -6,11 +6,13 @@ import androidx.compose.ui.graphics.luminance
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.njarasoa.fijerena.core.ui.components.dimChannel
 
 /**
  * Text on frosted glass reads in every theme (WCAG 4.5:1): the theme's main and secondary text
  * over its still-image tint, over a mid-grey frost and over the lightest and darkest frost the
- * still image can give (its contrast is lowered to [CinemaGlass.STILL_CONTRAST]). A sheet frosted on the live blur, over
+ * still image can give (its contrast is lowered to [CinemaGlass.STILL_CONTRAST], then a panel dims
+ * it, [CinemaGlass.STILL_DIM_DARK] or [CinemaGlass.STILL_DIM_LIGHT]). A sheet frosted on the live blur, over
  * black and over white, too.
  */
 class FrostTintContrastTest {
@@ -29,17 +31,20 @@ class FrostTintContrastTest {
     private val stillDark = (128 - 128 * CinemaGlass.STILL_CONTRAST).toInt()
 
     @Test
-    fun `main and secondary text on a glass panel, a TV card strip or the open rail read over the still image`() {
+    fun `main and secondary text on a glass panel, a TV card strip or the open rail read over the dimmed still image`() {
         AllPalettes.forEach { palette ->
             val colors = CinemaColorRoles.from(palette)
+            val scale = if (colors.isLight) CinemaGlass.STILL_DIM_LIGHT else CinemaGlass.STILL_DIM_DARK
+            // The still image's lightest, darkest and mid-grey pixel, as a panel draws it: dimmed.
+            val pixels = listOf(stillLight, stillDark, 128).map { dimChannel(it, scale, colors.isLight) }
             // A glass panel's fill is the glass colour; a TV card strip's and the open rail's, the
             // theme's surface, opaque on the background.
             listOf(
                 "glass" to CinemaGlass.stillFrostTint(colors.glass, colors.glass),
                 "surface" to CinemaGlass.stillFrostTint(colors.surface.compositeOver(colors.background), colors.glass),
             ).forEach { (fill, tint) ->
-                assertTrue("${palette.id} $fill: ${tint.alpha}", tint.alpha >= CinemaGlass.STILL_FROST_ALPHA - ALPHA_STEP)
-                listOf(128, stillLight, stillDark).forEach { frost ->
+                assertTrue("${palette.id} $fill: ${tint.alpha}", tint.alpha <= CinemaGlass.STILL_FROST_ALPHA + ALPHA_STEP)
+                pixels.forEach { frost ->
                     val ground = tint.compositeOver(grey(frost))
                     listOf("main" to colors.textPrimary, "secondary" to colors.textSecondary).forEach { (what, text) ->
                         val ratio = contrast(text, ground)
@@ -47,6 +52,15 @@ class FrostTintContrastTest {
                     }
                 }
             }
+        }
+    }
+
+    @Test
+    fun `the still image tint is about 0_6 opaque, so the poster shows`() {
+        AllPalettes.forEach { palette ->
+            val colors = CinemaColorRoles.from(palette)
+            val tint = CinemaGlass.stillFrostTint(colors.surface, colors.glass)
+            assertEquals(palette.id, CinemaGlass.STILL_FROST_ALPHA, tint.alpha, ALPHA_STEP)
         }
     }
 

@@ -25,6 +25,8 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Outline
@@ -302,7 +304,16 @@ fun Modifier.glassFill(
         }
 
         still != null && over == GlassOver.Backdrop -> {
-            then(StillFrostElement(still, shape, fill, CinemaGlass.stillFrostTint(fill, CinemaTheme.colors.glass)))
+            val colors = CinemaTheme.colors
+            then(
+                StillFrostElement(
+                    still,
+                    shape,
+                    fill,
+                    CinemaGlass.stillFrostTint(fill, colors.glass),
+                    if (colors.isLight) StillDimLight else StillDimDark,
+                ),
+            )
         }
 
         else -> {
@@ -338,16 +349,23 @@ fun GlassStillWash(
     )
 }
 
+/** The still image dimmed under a panel in a dark theme ([CinemaGlass.STILL_DIM_DARK]); made once. */
+private val StillDimDark = ColorFilter.colorMatrix(ColorMatrix(stillDimMatrix(CinemaGlass.STILL_DIM_DARK, light = false)))
+
+/** The same in a light theme ([CinemaGlass.STILL_DIM_LIGHT]). */
+private val StillDimLight = ColorFilter.colorMatrix(ColorMatrix(stillDimMatrix(CinemaGlass.STILL_DIM_LIGHT, light = true)))
+
 private class StillFrostElement(
     val still: GlassStillImage,
     val shape: Shape,
     val fill: Color,
     val frost: Color,
+    val dim: ColorFilter,
 ) : ModifierNodeElement<StillFrostNode>() {
-    override fun create() = StillFrostNode(still, shape, fill, frost)
+    override fun create() = StillFrostNode(still, shape, fill, frost, dim)
 
     override fun update(node: StillFrostNode) {
-        node.update(still, shape, fill, frost)
+        node.update(still, shape, fill, frost, dim)
     }
 
     override fun InspectorInfo.inspectableProperties() {
@@ -359,13 +377,16 @@ private class StillFrostElement(
             other.still === still &&
             other.shape == shape &&
             other.fill == fill &&
-            other.frost == frost
+            other.frost == frost &&
+            other.dim === dim
 
-    override fun hashCode(): Int = ((still.hashCode() * 31 + shape.hashCode()) * 31 + fill.hashCode()) * 31 + frost.hashCode()
+    override fun hashCode(): Int =
+        (((still.hashCode() * 31 + shape.hashCode()) * 31 + fill.hashCode()) * 31 + frost.hashCode()) * 31 + dim.hashCode()
 }
 
 /**
- * Draws the part of the still image that is under this node, then [frost] over it, in [shape];
+ * Draws the part of the still image that is under this node, dimmed through [dim] so the text
+ * reads (the backdrop's own wash keeps the image as it is), then [frost] over it, in [shape];
  * without the image, or off the backdrop, [fill]. A part of the node off the backdrop takes the
  * image's edge, stretched, so the screen's own content never shows through it (the open TV rail
  * over a detail page's art) and no line shows where the backdrop ends.
@@ -380,6 +401,7 @@ private class StillFrostNode(
     private var shape: Shape,
     private var fill: Color,
     private var frost: Color,
+    private var dim: ColorFilter,
 ) : Modifier.Node(),
     DrawModifierNode,
     GlobalPositionAwareModifierNode {
@@ -396,12 +418,14 @@ private class StillFrostNode(
         shape: Shape,
         fill: Color,
         frost: Color,
+        dim: ColorFilter,
     ) {
         if (shape != this.shape) outline = null
         this.still = still
         this.shape = shape
         this.fill = fill
         this.frost = frost
+        this.dim = dim
         invalidateDraw()
     }
 
@@ -457,6 +481,7 @@ private class StillFrostNode(
             srcSize = IntSize(slice.srcWidth, slice.srcHeight),
             dstOffset = IntOffset(slice.dstX, slice.dstY),
             dstSize = IntSize(slice.dstWidth, slice.dstHeight),
+            colorFilter = dim,
             filterQuality = FilterQuality.Low,
         )
         if (!slice.whole) drawEdges(image)
@@ -524,6 +549,7 @@ private class StillFrostNode(
             srcSize = IntSize(srcWidth, srcHeight),
             dstOffset = IntOffset(dstX, dstY),
             dstSize = IntSize(dstWidth, dstHeight),
+            colorFilter = dim,
             filterQuality = FilterQuality.Low,
         )
     }

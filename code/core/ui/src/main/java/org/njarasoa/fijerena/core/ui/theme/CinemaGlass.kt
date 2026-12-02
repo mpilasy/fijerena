@@ -48,19 +48,33 @@ object CinemaGlass {
     ): Color = if (fill.alpha <= glass.alpha) fill else fill.copy(alpha = glass.alpha)
 
     /**
-     * The least opaque a tint over the still image may be: the theme's main and secondary text
-     * keep 4.5:1 on it over the lightest, the darkest and a mid-grey pixel of the still image, in
-     * every theme (Graphite sets it). FrostTintContrastTest checks it.
+     * The most opaque the tint over the still image may be, so the poster's colours show. The
+     * panels dim the image under it ([STILL_DIM_DARK], [STILL_DIM_LIGHT]), so the theme's main and
+     * secondary text keep 4.5:1 over its lightest and darkest pixel in every theme.
+     * FrostTintContrastTest checks it.
      */
-    const val STILL_FROST_ALPHA = 0.85f
+    const val STILL_FROST_ALPHA = 0.6f
 
-    /** The fill of a surface over the still image: [frostTint], at least [STILL_FROST_ALPHA] opaque. */
+    /**
+     * How much of its lightness the still image keeps under a panel in a dark theme: each colour
+     * channel is scaled towards black by this much (the lightest pixel, 232, becomes 104). Graphite
+     * sets it. The backdrop's own wash keeps the image as it is.
+     */
+    const val STILL_DIM_DARK = 0.45f
+
+    /**
+     * The same in a light theme, towards white (the darkest pixel, 23, becomes 162). Meadow sets
+     * it.
+     */
+    const val STILL_DIM_LIGHT = 0.4f
+
+    /** The fill of a surface over the still image: [frostTint], at most [STILL_FROST_ALPHA] opaque. */
     fun stillFrostTint(
         fill: Color,
         glass: Color,
     ): Color {
         val tint = frostTint(fill, glass)
-        return if (tint.alpha >= STILL_FROST_ALPHA) tint else tint.copy(alpha = STILL_FROST_ALPHA)
+        return if (tint.alpha <= STILL_FROST_ALPHA) tint else tint.copy(alpha = STILL_FROST_ALPHA)
     }
 
     /**

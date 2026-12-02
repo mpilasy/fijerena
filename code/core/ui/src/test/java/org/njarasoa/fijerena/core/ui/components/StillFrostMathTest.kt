@@ -7,6 +7,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.njarasoa.fijerena.core.ui.theme.CinemaGlass
 
 /**
  * Where a glass panel finds its part of the still image (panel bounds to image slice, the centre
@@ -28,6 +29,30 @@ class StillFrostMathTest {
         assertTrue(mapOnFullScreen(960f, 0f, 480f, 108f))
         assertEquals(listOf(200, 0, 100, 23), listOf(slice.srcX, slice.srcY, slice.srcWidth, slice.srcHeight))
         assertEquals(listOf(0, 0, 480, 108), listOf(slice.dstX, slice.dstY, slice.dstWidth, slice.dstHeight))
+    }
+
+    @Test
+    fun `a dark theme dims the still image towards black, a light theme towards white`() {
+        // The still image's lightest and darkest channel after its contrast is lowered: 232 and 23.
+        assertEquals(104, dimChannel(232, CinemaGlass.STILL_DIM_DARK, light = false))
+        assertEquals(10, dimChannel(23, CinemaGlass.STILL_DIM_DARK, light = false))
+        assertEquals(162, dimChannel(23, CinemaGlass.STILL_DIM_LIGHT, light = true))
+        assertEquals(246, dimChannel(232, CinemaGlass.STILL_DIM_LIGHT, light = true))
+        assertEquals(0, dimChannel(0, 0.5f, light = false))
+        assertEquals(255, dimChannel(255, 0.5f, light = true))
+    }
+
+    @Test
+    fun `the dim matrix does what dimChannel does, and keeps alpha`() {
+        listOf(false to CinemaGlass.STILL_DIM_DARK, true to CinemaGlass.STILL_DIM_LIGHT).forEach { (light, scale) ->
+            val m = stillDimMatrix(scale, light)
+            assertEquals(20, m.size)
+            listOf(0, 23, 128, 232, 255).forEach { v ->
+                val red = m[0] * v + m[1] * v + m[2] * v + m[3] * 255 + m[4]
+                assertEquals(dimChannel(v, scale, light).toFloat(), red, 0.51f)
+            }
+            assertEquals(listOf(0f, 0f, 0f, 1f, 0f), m.slice(15..19))
+        }
     }
 
     @Test
