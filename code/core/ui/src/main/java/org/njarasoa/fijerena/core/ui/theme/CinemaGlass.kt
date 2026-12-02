@@ -48,6 +48,22 @@ object CinemaGlass {
     ): Color = if (fill.alpha <= glass.alpha) fill else fill.copy(alpha = glass.alpha)
 
     /**
+     * The least opaque a tint over the still image may be: the theme's main and secondary text
+     * keep 4.5:1 on it over the lightest, the darkest and a mid-grey pixel of the still image, in
+     * every theme (Graphite sets it). FrostTintContrastTest checks it.
+     */
+    const val STILL_FROST_ALPHA = 0.85f
+
+    /** The fill of a surface over the still image: [frostTint], at least [STILL_FROST_ALPHA] opaque. */
+    fun stillFrostTint(
+        fill: Color,
+        glass: Color,
+    ): Color {
+        val tint = frostTint(fill, glass)
+        return if (tint.alpha >= STILL_FROST_ALPHA) tint else tint.copy(alpha = STILL_FROST_ALPHA)
+    }
+
+    /**
      * The most opaque the tint over the live blur may be on a sheet or a dialog, so the colours of
      * the list under it show: the lowest value at which the theme's secondary text keeps 4.5:1 on
      * it over mid-grey in every theme (Meadow sets it). FrostTintContrastTest checks it.

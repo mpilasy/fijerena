@@ -8,9 +8,9 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * Text on frosted glass reads in every theme (WCAG 4.5:1): the theme's text over its glass tint,
- * over a mid-grey frost and over the lightest and darkest frost the still image can give (its
- * contrast is lowered to [CinemaGlass.STILL_CONTRAST]). A sheet frosted on the live blur, over
+ * Text on frosted glass reads in every theme (WCAG 4.5:1): the theme's main and secondary text
+ * over its still-image tint, over a mid-grey frost and over the lightest and darkest frost the
+ * still image can give (its contrast is lowered to [CinemaGlass.STILL_CONTRAST]). A sheet frosted on the live blur, over
  * black and over white, too.
  */
 class FrostTintContrastTest {
@@ -29,13 +29,23 @@ class FrostTintContrastTest {
     private val stillDark = (128 - 128 * CinemaGlass.STILL_CONTRAST).toInt()
 
     @Test
-    fun `text on a glass panel reads over the still image`() {
+    fun `main and secondary text on a glass panel, a TV card strip or the open rail read over the still image`() {
         AllPalettes.forEach { palette ->
             val colors = CinemaColorRoles.from(palette)
-            val tint = CinemaGlass.frostTint(colors.glass, colors.glass)
-            listOf(128, stillLight, stillDark).forEach { frost ->
-                val ratio = contrast(colors.textPrimary, tint.compositeOver(grey(frost)))
-                assertTrue("${palette.id} over grey $frost: $ratio", ratio >= MIN_TEXT_CONTRAST)
+            // A glass panel's fill is the glass colour; a TV card strip's and the open rail's, the
+            // theme's surface, opaque on the background.
+            listOf(
+                "glass" to CinemaGlass.stillFrostTint(colors.glass, colors.glass),
+                "surface" to CinemaGlass.stillFrostTint(colors.surface.compositeOver(colors.background), colors.glass),
+            ).forEach { (fill, tint) ->
+                assertTrue("${palette.id} $fill: ${tint.alpha}", tint.alpha >= CinemaGlass.STILL_FROST_ALPHA - ALPHA_STEP)
+                listOf(128, stillLight, stillDark).forEach { frost ->
+                    val ground = tint.compositeOver(grey(frost))
+                    listOf("main" to colors.textPrimary, "secondary" to colors.textSecondary).forEach { (what, text) ->
+                        val ratio = contrast(text, ground)
+                        assertTrue("${palette.id} $fill, $what text over grey $frost: $ratio", ratio >= MIN_TEXT_CONTRAST)
+                    }
+                }
             }
         }
     }

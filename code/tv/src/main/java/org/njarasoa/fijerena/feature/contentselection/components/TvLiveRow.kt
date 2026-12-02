@@ -63,6 +63,7 @@ import org.njarasoa.fijerena.ui.components.cards.TvCard
 import org.njarasoa.fijerena.ui.components.cards.TvCardLook
 import org.njarasoa.fijerena.ui.components.cards.TvCardLooks
 import org.njarasoa.fijerena.ui.components.cards.TvRowTitle
+import org.njarasoa.fijerena.ui.components.glassStrip
 import org.njarasoa.fijerena.ui.theme.Spacing
 import org.njarasoa.fijerena.ui.theme.TvDimensions
 import org.njarasoa.fijerena.ui.theme.TvFocusTokens
@@ -147,14 +148,14 @@ private fun TvLiveChannelCard(
             )
             if (now == null) {
                 // No programme: no bar, but its height, so cards in the row line up.
-                Spacer(modifier = Modifier.height(TvDimensions.resumeBarHeight))
+                Spacer(modifier = Modifier.fillMaxWidth().height(TvDimensions.resumeBarHeight).glassStrip())
             } else {
                 CinemaProgressBar(
                     progress = { now.elapsedFraction(nowEpochSec) },
-                    modifier = Modifier.fillMaxWidth().height(TvDimensions.resumeBarHeight),
+                    modifier = Modifier.fillMaxWidth().height(TvDimensions.resumeBarHeight).glassStrip(),
                 )
             }
-            Column(modifier = Modifier.padding(Spacing.sm)) {
+            Column(modifier = Modifier.fillMaxWidth().glassStrip().padding(Spacing.sm)) {
                 val parsedTitle = remember(entry.item.name) { parseDisplayTitle(entry.item.name) }
                 Row(
                     horizontalArrangement = Arrangement.spacedBy(Spacing.xs),

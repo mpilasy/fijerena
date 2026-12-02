@@ -54,6 +54,7 @@ import org.njarasoa.fijerena.ui.components.cards.TvCard
 import org.njarasoa.fijerena.ui.components.cards.TvCardLook
 import org.njarasoa.fijerena.ui.components.cards.TvCardLooks
 import org.njarasoa.fijerena.ui.components.cards.TvRowTitle
+import org.njarasoa.fijerena.ui.components.glassStrip
 import org.njarasoa.fijerena.ui.theme.Spacing
 import org.njarasoa.fijerena.ui.theme.TvDimensions
 import org.njarasoa.fijerena.ui.theme.TvFocusTokens
@@ -162,7 +163,7 @@ private fun TvFavoriteCard(
                     NotAvailableMark(iconSize = TvDimensions.iconSmall, modifier = Modifier.align(Alignment.TopEnd).padding(Spacing.xxs))
                 }
             }
-            Column(modifier = Modifier.padding(Spacing.sm)) {
+            Column(modifier = Modifier.fillMaxWidth().glassStrip().padding(Spacing.sm)) {
                 // A TMDB list's card shows its TMDB title, without the tags (MediaItem.listTitle).
                 val parsedTitle = remember(item.name) { parseDisplayTitle(item.name) }
                 val listTitle = item.listTitle

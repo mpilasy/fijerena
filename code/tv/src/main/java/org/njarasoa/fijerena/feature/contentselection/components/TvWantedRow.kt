@@ -38,6 +38,7 @@ import org.njarasoa.fijerena.feature.category.components.RowActionsHint
 import org.njarasoa.fijerena.ui.components.TvIcon
 import org.njarasoa.fijerena.ui.components.cards.TvCard
 import org.njarasoa.fijerena.ui.components.cards.TvCardLooks
+import org.njarasoa.fijerena.ui.components.glassStrip
 import org.njarasoa.fijerena.ui.theme.Spacing
 import org.njarasoa.fijerena.ui.theme.TvDimensions
 
@@ -103,7 +104,7 @@ private fun TvWantedCard(
                 contentType = ThumbnailContentType.MOVIE,
                 modifier = Modifier.fillMaxWidth().aspectRatio(16f / 9f),
             )
-            Column(modifier = Modifier.padding(Spacing.sm)) {
+            Column(modifier = Modifier.fillMaxWidth().glassStrip().padding(Spacing.sm)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(Spacing.xs), verticalAlignment = Alignment.CenterVertically) {
                     CinemaText(
                         text = card.listTitle,

@@ -34,6 +34,16 @@ class StillFrostMathTest {
     fun `a full-screen panel takes the whole image`() {
         assertTrue(mapOnFullScreen(0f, 0f, 1920f, 1080f))
         assertEquals(listOf(0, 0, 400, 225), listOf(slice.srcX, slice.srcY, slice.srcWidth, slice.srcHeight))
+        assertTrue(slice.whole)
+    }
+
+    @Test
+    fun `a scaled-up card takes the pixels under its place on the screen, drawn in its own pixels`() {
+        // A 480 x 108 strip scaled by 1.1 about its centre covers 528 x 118.8 px on the screen.
+        assertTrue(slice.map(936f, 534.6f, 528f, 118.8f, 0f, 0f, 1920f, 1080f, 400, 225, ownWidth = 480f, ownHeight = 108f))
+        assertEquals(listOf(195, 111, 110, 26), listOf(slice.srcX, slice.srcY, slice.srcWidth, slice.srcHeight))
+        assertEquals(listOf(0, 0, 480, 108), listOf(slice.dstX, slice.dstY, slice.dstWidth, slice.dstHeight))
+        assertTrue(slice.whole)
     }
 
     @Test
@@ -46,6 +56,7 @@ class StillFrostMathTest {
         assertEquals(0, slice.dstY)
         assertEquals(200, slice.dstWidth)
         assertEquals(100, slice.dstHeight)
+        assertFalse(slice.whole)
     }
 
     @Test

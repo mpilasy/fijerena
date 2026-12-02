@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -44,6 +43,7 @@ import org.njarasoa.fijerena.core.ui.components.CinemaText
 import org.njarasoa.fijerena.core.ui.components.TextRole
 import org.njarasoa.fijerena.core.ui.components.TextTone
 import org.njarasoa.fijerena.core.ui.components.TitleLogoOrText
+import org.njarasoa.fijerena.core.ui.components.glassBackdrop
 import org.njarasoa.fijerena.core.ui.theme.CinemaAlpha
 import org.njarasoa.fijerena.core.ui.theme.CinemaTextPrimary
 import org.njarasoa.fijerena.core.ui.theme.CinemaTextSecondary
@@ -53,7 +53,8 @@ import org.njarasoa.fijerena.ui.theme.TvDimensions
 
 /**
  * Shared header for the TV film and series detail screens: full-bleed backdrop, one left-aligned
- * text column, an action row, and an optional top-right side slot (the series "Next Up" note).
+ * text column and an action row on a frosted glass panel, and an optional top-right side slot
+ * (the series "Next Up" note).
  * Both screens use it, so their headers cannot drift apart (the tv detail hero ui plan, Phase 2).
  *
  * One non-focusable item in the screen's `LazyColumn`: it takes no focus and no input, so the
@@ -93,10 +94,14 @@ fun TvDetailHero(
         // Not the full 16:9 height: the tab row below must show at the bottom, so it is seen and composed
         // for Down to land on (with a full-height hero kept in view, Down did nothing).
         val heroMinHeight = remember(maxWidth) { maxWidth / TvDimensions.heroBackdropAspect * HERO_HEIGHT_FRACTION }
+        // The info panel's text column, inside the safe margins and the panel's padding.
+        val textWidth = maxWidth * TvDimensions.heroContentWidthFraction - (TvDimensions.safeMarginHorizontal + Spacing.md) * 2
 
+        // The art is the backdrop that the info panel below frosts.
         Box(
             modifier =
                 Modifier
+                    .glassBackdrop(backdropUrl)
                     .fillMaxWidth()
                     .heightIn(min = heroMinHeight)
                     .background(palette.background),
@@ -146,47 +151,50 @@ fun TvDetailHero(
                 }
             Box(modifier = Modifier.matchParentSize().background(topScrimBrush))
 
+            // The info panel: frosted glass over the art. Not clipped, so the focused buttons keep their scale and glow.
+            // It takes the width of the text column or of the buttons, whichever is wider: at a large Text & grid size
+            // Play and the icon buttons are wider than the text, and More was cut off (TV UI audit).
             Column(
                 modifier =
                     Modifier
                         .align(Alignment.BottomStart)
-                        .fillMaxWidth(TvDimensions.heroContentWidthFraction)
-                        .padding(horizontal = TvDimensions.safeMarginHorizontal, vertical = TvDimensions.safeMarginVertical),
+                        .padding(horizontal = TvDimensions.safeMarginHorizontal, vertical = TvDimensions.safeMarginVertical)
+                        .glassPanelFill()
+                        .padding(Spacing.md),
             ) {
-                TitleLogoOrText(
-                    contentDescription = title,
-                    logoUrl = logoUrl,
-                    logoHeight = TvDimensions.heroLogoHeight,
-                    fallback = titleFallback,
-                )
+                Column(modifier = Modifier.width(textWidth)) {
+                    TitleLogoOrText(
+                        contentDescription = title,
+                        logoUrl = logoUrl,
+                        logoHeight = TvDimensions.heroLogoHeight,
+                        fallback = titleFallback,
+                    )
 
-                val meta = remember(metaLine) { metaLine.filter { it.isNotBlank() }.joinToString(" · ") }
-                if (meta.isNotBlank()) {
-                    Spacer(Modifier.height(Spacing.sm))
-                    // On the art past the scrim's solid part: the halo keeps it legible on bright frames.
-                    TvBackdropText(text = meta, tone = TextTone.Secondary)
-                }
+                    val meta = remember(metaLine) { metaLine.filter { it.isNotBlank() }.joinToString(" · ") }
+                    if (meta.isNotBlank()) {
+                        Spacer(Modifier.height(Spacing.sm))
+                        // On the art past the scrim's solid part: the halo keeps it legible on bright frames.
+                        TvBackdropText(text = meta, tone = TextTone.Secondary)
+                    }
 
-                if (!tagline.isNullOrBlank()) {
-                    Spacer(Modifier.height(Spacing.md))
-                    TvBackdropText(text = tagline, tone = TextTone.Secondary, italic = true)
-                }
+                    if (!tagline.isNullOrBlank()) {
+                        Spacer(Modifier.height(Spacing.md))
+                        TvBackdropText(text = tagline, tone = TextTone.Secondary, italic = true)
+                    }
 
-                if (!plot.isNullOrBlank()) {
-                    Spacer(Modifier.height(Spacing.xs))
-                    TvBackdropText(text = plot, maxLines = 3, overflow = TextOverflow.Ellipsis)
-                }
+                    if (!plot.isNullOrBlank()) {
+                        Spacer(Modifier.height(Spacing.xs))
+                        TvBackdropText(text = plot, maxLines = 3, overflow = TextOverflow.Ellipsis)
+                    }
 
-                if (note != null) {
-                    Spacer(Modifier.height(Spacing.xs))
-                    CinemaText(text = note, role = TextRole.BodySmall, tone = TextTone.Secondary)
+                    if (note != null) {
+                        Spacer(Modifier.height(Spacing.xs))
+                        CinemaText(text = note, role = TextRole.BodySmall, tone = TextTone.Secondary)
+                    }
                 }
 
                 Spacer(Modifier.height(Spacing.lg))
-                // The text keeps to the column; the buttons may run past it: at a large Text & grid size the column
-                // was narrower than Play plus four icon buttons, and More was cut off (TV UI audit).
                 Row(
-                    modifier = Modifier.wrapContentWidth(align = Alignment.Start, unbounded = true),
                     horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {

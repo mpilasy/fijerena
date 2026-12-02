@@ -43,6 +43,7 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -75,6 +76,7 @@ import org.njarasoa.fijerena.core.ui.components.CinemaText
 import org.njarasoa.fijerena.core.ui.components.ProfileAvatar
 import org.njarasoa.fijerena.core.ui.components.TextRole
 import org.njarasoa.fijerena.core.ui.components.TextTone
+import org.njarasoa.fijerena.core.ui.components.glassFill
 import org.njarasoa.fijerena.core.ui.home.BrowseSource
 import org.njarasoa.fijerena.core.ui.theme.CinemaAlpha
 import org.njarasoa.fijerena.core.ui.theme.CinemaAnimation
@@ -211,7 +213,8 @@ private fun RailOverlay(
             listOf(CinemaTheme.colors.background.copy(alpha = CinemaAlpha.imageOverlay), CinemaTheme.colors.clear),
         )
     // Opaque, also when the theme's surface is see-through: the open rail's labels sit over the
-    // screen's own text, which must not show through them.
+    // screen's own text, which must not show through them. Over a backdrop image the rail frosts it
+    // (the still image is opaque too).
     val panel = CinemaTheme.colors.surface.compositeOver(CinemaTheme.colors.background)
     // Focus enters on the lit item: a Browse entry when one is lit, else a rail item.
     val entryItem = if (state.currentBrowse != null) null else railEntryItem(state.current, items)
@@ -223,7 +226,7 @@ private fun RailOverlay(
     // The baseline profile journeys find the items by their tags (rail_<item>, RailEntry).
     Box(modifier = modifier.fillMaxSize().semantics { testTagsAsResourceId = true }) {
         Box(modifier = Modifier.fillMaxSize().drawBehind { drawRect(scrim, alpha = scrimProgress.value) })
-        Column(
+        Box(
             modifier =
                 Modifier
                     .fillMaxHeight()
@@ -231,87 +234,101 @@ private fun RailOverlay(
                         val width = lerp(TvNavRailDefaults.restWidth, TvNavRailDefaults.expandedWidth, openProgress.value).roundToPx()
                         val placeable = measurable.measure(constraints.copy(minWidth = width, maxWidth = width))
                         layout(width, placeable.height) { placeable.place(0, 0) }
-                    }.drawBehind {
-                        val open = openProgress.value
-                        drawRect(edgeShade, alpha = 1f - open)
-                        drawRect(panel, alpha = open)
-                    }.onPreviewKeyEvent { event ->
-                        when {
-                            event.key == Key.DirectionRight && event.type == KeyEventType.KeyDown -> {
-                                returnToContent()
-                                true
-                            }
-
-                            event.key == Key.Back && event.type == KeyEventType.KeyUp -> {
-                                back()
-                                true
-                            }
-
-                            else -> {
-                                false
-                            }
-                        }
-                    }.onFocusChanged { state.expanded = it.hasFocus }
-                    .focusProperties {
-                        // Only Left (or a request) enters: a geometric Left from the content may reach
-                        // any item, so it lands on the current one; Up / Down off the end of a short
-                        // list would otherwise fall into the rail beside it.
-                        onEnter = {
-                            when (requestedFocusDirection) {
-                                FocusDirection.Enter -> Unit
-                                FocusDirection.Left -> state.entry.requestFocus()
-                                else -> cancelFocusChange()
-                            }
-                        }
-                        // Up / Down stop at the ends, Left goes nowhere; Right is the key handler's.
-                        onExit = {
-                            val direction = requestedFocusDirection
-                            if (direction == FocusDirection.Up || direction == FocusDirection.Down || direction == FocusDirection.Left) {
-                                cancelFocusChange()
-                            }
-                        }
-                    }.focusGroup()
-                    .padding(
-                        // Under a frame the items sit right of its left bar, still inside the margin.
-                        start = frame?.let { it.bar + TvNavRailDefaults.frameGap } ?: TvNavRailDefaults.edgeInset,
-                        end = if (frame != null) TvNavRailDefaults.frameGap else TvNavRailDefaults.edgeInset,
-                        top = Spacing.tvSafeMarginVertical,
-                        bottom = Spacing.tvSafeMarginVertical,
-                    ),
-            verticalArrangement = Arrangement.spacedBy(Spacing.xs),
+                    }.drawBehind { drawRect(edgeShade, alpha = 1f - openProgress.value) },
         ) {
-            val browseEntries =
-                @Composable {
-                    browse.forEach { source ->
-                        key(source.providerId) {
-                            val isCurrent = source.providerId == state.currentBrowse
-                            BrowseEntry(
-                                source = source,
-                                isCurrent = isCurrent,
-                                openProgress = openProgress,
-                                onClick = { selectBrowse(source) },
-                                modifier = if (isCurrent) Modifier.focusRequester(state.entry) else Modifier,
-                            )
+            // The open rail's panel, faded in as the rail slides out: frosted glass over a backdrop
+            // image, whose still image hides the screen under the labels; else the opaque panel.
+            Spacer(
+                modifier =
+                    Modifier
+                        .matchParentSize()
+                        .graphicsLayer { alpha = openProgress.value }
+                        .glassFill(RectangleShape, panel),
+            )
+            Column(
+                modifier =
+                    Modifier
+                        .fillMaxSize()
+                        .onPreviewKeyEvent { event ->
+                            when {
+                                event.key == Key.DirectionRight && event.type == KeyEventType.KeyDown -> {
+                                    returnToContent()
+                                    true
+                                }
+
+                                event.key == Key.Back && event.type == KeyEventType.KeyUp -> {
+                                    back()
+                                    true
+                                }
+
+                                else -> {
+                                    false
+                                }
+                            }
+                        }.onFocusChanged { state.expanded = it.hasFocus }
+                        .focusProperties {
+                            // Only Left (or a request) enters: a geometric Left from the content may reach
+                            // any item, so it lands on the current one; Up / Down off the end of a short
+                            // list would otherwise fall into the rail beside it.
+                            onEnter = {
+                                when (requestedFocusDirection) {
+                                    FocusDirection.Enter -> Unit
+                                    FocusDirection.Left -> state.entry.requestFocus()
+                                    else -> cancelFocusChange()
+                                }
+                            }
+                            // Up / Down stop at the ends, Left goes nowhere; Right is the key handler's.
+                            onExit = {
+                                val direction = requestedFocusDirection
+                                if (direction == FocusDirection.Up || direction == FocusDirection.Down ||
+                                    direction == FocusDirection.Left
+                                ) {
+                                    cancelFocusChange()
+                                }
+                            }
+                        }.focusGroup()
+                        .padding(
+                            // Under a frame the items sit right of its left bar, still inside the margin.
+                            start = frame?.let { it.bar + TvNavRailDefaults.frameGap } ?: TvNavRailDefaults.edgeInset,
+                            end = if (frame != null) TvNavRailDefaults.frameGap else TvNavRailDefaults.edgeInset,
+                            top = Spacing.tvSafeMarginVertical,
+                            bottom = Spacing.tvSafeMarginVertical,
+                        ),
+                verticalArrangement = Arrangement.spacedBy(Spacing.xs),
+            ) {
+                val browseEntries =
+                    @Composable {
+                        browse.forEach { source ->
+                            key(source.providerId) {
+                                val isCurrent = source.providerId == state.currentBrowse
+                                BrowseEntry(
+                                    source = source,
+                                    isCurrent = isCurrent,
+                                    openProgress = openProgress,
+                                    onClick = { selectBrowse(source) },
+                                    modifier = if (isCurrent) Modifier.focusRequester(state.entry) else Modifier,
+                                )
+                            }
                         }
                     }
+                items.forEach { item ->
+                    // The Browse entries come after the sections, before the gap above Settings.
+                    if (item == RailItem.SETTINGS) browseEntries()
+                    key(item) {
+                        if (item == RailItem.SETTINGS) Spacer(modifier = Modifier.weight(1f))
+                        RailEntry(
+                            item = item,
+                            state = state,
+                            profileFallbackName = profileFallbackName,
+                            openProgress = openProgress,
+                            onClick = { select(item) },
+                            modifier = if (item == entryItem) Modifier.focusRequester(state.entry) else Modifier,
+                        )
+                    }
                 }
-            items.forEach { item ->
-                // The Browse entries come after the sections, before the gap above Settings.
-                if (item == RailItem.SETTINGS) browseEntries()
-                key(item) {
-                    if (item == RailItem.SETTINGS) Spacer(modifier = Modifier.weight(1f))
-                    RailEntry(
-                        item = item,
-                        state = state,
-                        profileFallbackName = profileFallbackName,
-                        openProgress = openProgress,
-                        onClick = { select(item) },
-                        modifier = if (item == entryItem) Modifier.focusRequester(state.entry) else Modifier,
-                    )
-                }
+                // A rail with no Settings (a child's) has the Browse entries at its end.
+                if (RailItem.SETTINGS !in items) browseEntries()
             }
-            // A rail with no Settings (a child's) has the Browse entries at its end.
-            if (RailItem.SETTINGS !in items) browseEntries()
         }
         // Over the rail's edge shade, which would dim its left bar; the items sit right of the bar.
         if (frame != null) {

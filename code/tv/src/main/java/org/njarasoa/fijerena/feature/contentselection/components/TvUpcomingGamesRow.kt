@@ -33,6 +33,7 @@ import org.njarasoa.fijerena.core.ui.theme.TimeFormat
 import org.njarasoa.fijerena.core.ui.utils.DateText
 import org.njarasoa.fijerena.ui.components.cards.TvCard
 import org.njarasoa.fijerena.ui.components.cards.TvCardLooks
+import org.njarasoa.fijerena.ui.components.glassStrip
 import org.njarasoa.fijerena.ui.theme.Spacing
 import org.njarasoa.fijerena.ui.theme.TvDimensions
 import java.time.Instant
@@ -78,7 +79,11 @@ private fun TvUpcomingGameCard(
     val day = Instant.ofEpochSecond(start).atZone(ZoneId.systemDefault()).toLocalDate()
     val best = game.bestChannel
     TvCard(onClick = onClick, look = TvCardLooks.shelf(), modifier = modifier.width(TvDimensions.continueWatchingCardWidth)) {
-        Column(modifier = Modifier.padding(Spacing.sm), verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
+        // No art: all the card is its text strip.
+        Column(
+            modifier = Modifier.fillMaxWidth().glassStrip().padding(Spacing.sm),
+            verticalArrangement = Arrangement.spacedBy(Spacing.xs),
+        ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(Spacing.md, Alignment.CenterHorizontally),

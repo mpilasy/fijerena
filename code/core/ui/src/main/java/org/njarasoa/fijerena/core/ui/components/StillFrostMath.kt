@@ -173,8 +173,8 @@ fun centreCrop(
 /**
  * The part of the still image that a glass panel draws: the image pixels under the panel
  * ([srcX], [srcY], [srcWidth], [srcHeight]) and where they go in the panel ([dstX], [dstY],
- * [dstWidth], [dstHeight], in the panel's own pixels). [map] sets it in place, so the panel's draw
- * allocates nothing.
+ * [dstWidth], [dstHeight], in the panel's own pixels). [whole] tells if the backdrop is under all
+ * of the panel. [map] sets it in place, so the panel's draw allocates nothing.
  */
 class FrostSlice {
     var srcX = 0
@@ -193,12 +193,16 @@ class FrostSlice {
         private set
     var dstHeight = 0
         private set
+    var whole = false
+        private set
 
     /**
      * Sets the slice for a panel at [panelLeft], [panelTop] of [panelWidth] x [panelHeight] over a
      * backdrop at [backdropLeft], [backdropTop] of [backdropWidth] x [backdropHeight] (all on the
      * screen, in pixels), whose still image is [imageWidth] x [imageHeight] and covers the backdrop
-     * exactly. Returns false when the panel is not over the backdrop (the slice is not set).
+     * exactly. [ownWidth] x [ownHeight] is the panel's size in its own pixels: smaller than on the
+     * screen while a focused card is scaled up. Returns false when the panel is not over the
+     * backdrop (the slice is not set).
      */
     fun map(
         panelLeft: Float,
@@ -211,6 +215,8 @@ class FrostSlice {
         backdropHeight: Float,
         imageWidth: Int,
         imageHeight: Int,
+        ownWidth: Float = panelWidth,
+        ownHeight: Float = panelHeight,
     ): Boolean {
         if (panelWidth <= 0f || panelHeight <= 0f || backdropWidth <= 0f || backdropHeight <= 0f) return false
         if (imageWidth <= 0 || imageHeight <= 0) return false
@@ -224,10 +230,14 @@ class FrostSlice {
         srcY = floor((top - backdropTop) * imageHeight / backdropHeight).toInt().coerceIn(0, imageHeight - 1)
         srcWidth = (ceil((right - backdropLeft) * imageWidth / backdropWidth).toInt() - srcX).coerceIn(1, imageWidth - srcX)
         srcHeight = (ceil((bottom - backdropTop) * imageHeight / backdropHeight).toInt() - srcY).coerceIn(1, imageHeight - srcY)
-        dstX = (left - panelLeft).roundToInt()
-        dstY = (top - panelTop).roundToInt()
-        dstWidth = (right - left).roundToInt().coerceAtLeast(1)
-        dstHeight = (bottom - top).roundToInt().coerceAtLeast(1)
+        // From the screen's pixels to the panel's own.
+        val scaleX = ownWidth / panelWidth
+        val scaleY = ownHeight / panelHeight
+        dstX = ((left - panelLeft) * scaleX).roundToInt()
+        dstY = ((top - panelTop) * scaleY).roundToInt()
+        dstWidth = ((right - left) * scaleX).roundToInt().coerceAtLeast(1)
+        dstHeight = ((bottom - top) * scaleY).roundToInt().coerceAtLeast(1)
+        whole = left == panelLeft && top == panelTop && right == panelLeft + panelWidth && bottom == panelTop + panelHeight
         return true
     }
 }

@@ -1,6 +1,6 @@
 # Future UI enhancements
 
-**Status:** Ideas (2026-12-01). Each one needs a user decision before work starts. Accent colour picker done 2026-12-02; real frosted glass done 2026-12-02 (user asked for it, including the still-image method for older Android versions), to walk on the emulators.
+**Status:** Ideas (2026-12-01). Each one needs a user decision before work starts. Accent colour picker done 2026-12-02; real frosted glass done 2026-12-02 (user asked for it, including the still-image method for older Android versions); the TV surfaces over the backdrop (rail, card strips, detail panels) done 2026-12-02.
 
 Ideas from the TV and phone screenshots of another open-source IPTV app (Product X in
 `docs/user/COMPARISON_PRODUCT_X.md`), checked against Fijerena on 2026-12-01. The ones the user picked
@@ -34,6 +34,11 @@ are in the browse polish plan (archived); this file keeps the others.
   image is the backdrop's wash. Panels over video keep the tint (`overVideo`). The theme's glass
   colour and edge stay; FrostTintContrastTest checks 4.5:1 in every theme. Limit: the still image
   frosts the backdrop, not a list under a panel.
+- **Frosted glass on more TV surfaces** (TV; commit `feat(tv): frost the rail, card strips and
+  detail panels`): done 2026-12-02. The open navigation rail, the text strip of each Home shelf
+  card and the detail pages' info panel are frosted glass; the detail art is the backdrop there.
+  The still-image tint is at least 0.85 opaque, so secondary text keeps 4.5:1. Screens without a
+  backdrop image, banners and panels over video stay plain.
 
 ## Not picked yet
 

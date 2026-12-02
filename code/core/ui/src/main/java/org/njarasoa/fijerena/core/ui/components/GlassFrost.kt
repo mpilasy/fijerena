@@ -21,6 +21,7 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
@@ -40,6 +41,7 @@ import androidx.compose.ui.node.DrawModifierNode
 import androidx.compose.ui.node.GlobalPositionAwareModifierNode
 import androidx.compose.ui.node.ModifierNodeElement
 import androidx.compose.ui.node.invalidateDraw
+import androidx.compose.ui.node.requireLayoutCoordinates
 import androidx.compose.ui.platform.InspectorInfo
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.IntOffset
@@ -124,13 +126,18 @@ class GlassFrost internal constructor(
                 GlassOver.Backdrop, GlassOver.Video -> false
             }
 
-    /** [owner]'s backdrop is in front: its [imageUrl] (null for none) in a [width] x [height] px box. */
+    /**
+     * [owner]'s backdrop is in front: its [imageUrl] (null for none) in a [width] x [height] px box.
+     * A new screen's backdrop drops the image of the screen before it at once: its panels show
+     * their plain fill until their own image is ready, not the colours of the other screen.
+     */
     internal fun showBackdrop(
         owner: Any,
         imageUrl: String?,
         width: Int,
         height: Int,
     ) {
+        if (owner !== this.owner) still?.drop()
         this.owner = owner
         still?.request(stillFrostRequest(imageUrl, width, height))
     }
@@ -266,9 +273,9 @@ fun Modifier.glassContentSource(showsVideo: Boolean): Modifier {
 
 /**
  * The fill of a glass surface in [shape]: [fill] where nothing can be frosted, else the frost of
- * what is behind under [CinemaGlass.frostTint] of [fill] ([CinemaGlass.liveFrostTint] on the live
- * blur, at most [liveMaxAlpha] opaque; [over] says what is behind). Every
- * glass surface takes its fill from here: no screen has blur code of its own.
+ * what is behind under a tint of [fill] ([CinemaGlass.stillFrostTint] on the still image,
+ * [CinemaGlass.liveFrostTint] on the live blur, at most [liveMaxAlpha] opaque; [over] says what is
+ * behind). Every glass surface takes its fill from here: no screen has blur code of its own.
  *
  * The fill keeps to [shape]; the content is not clipped, except on the live blur, which clips the
  * node to [shape].
@@ -295,7 +302,7 @@ fun Modifier.glassFill(
         }
 
         still != null && over == GlassOver.Backdrop -> {
-            then(StillFrostElement(still, shape, fill, CinemaGlass.frostTint(fill, CinemaTheme.colors.glass)))
+            then(StillFrostElement(still, shape, fill, CinemaGlass.stillFrostTint(fill, CinemaTheme.colors.glass)))
         }
 
         else -> {
@@ -359,9 +366,14 @@ private class StillFrostElement(
 
 /**
  * Draws the part of the still image that is under this node, then [frost] over it, in [shape];
- * without the image, or off the backdrop, [fill]. Its place on the screen comes from the layout,
- * so a panel that scrolls draws the part under its new place. The draw allocates nothing: the
- * shape's outline is made again only when the size changes.
+ * without the image, or off the backdrop, [fill]. A part of the node off the backdrop takes the
+ * image's edge, stretched, so the screen's own content never shows through it (the open TV rail
+ * over a detail page's art) and no line shows where the backdrop ends.
+ *
+ * The draw reads the node's place on the screen, with the scale of a focused card. A new place
+ * from the layout (a list that scrolls) draws again; a scale alone does not start a new draw (the
+ * layout does not report it), so the image scales with the card until the next draw. The draw
+ * allocates nothing: the shape's outline is made again only when the size changes.
  */
 private class StillFrostNode(
     private var still: GlassStillImage,
@@ -406,20 +418,26 @@ private class StillFrostNode(
         val shapeOutline = outlineFor(this)
         val image = still.image
         val backdrop = still.backdropBounds
+        val coordinates = requireLayoutCoordinates()
+        val topLeft = coordinates.positionOnScreen()
+        val bottomRight = coordinates.localToScreen(Offset(size.width, size.height))
         if (image != null &&
             slice.map(
-                left,
-                top,
-                size.width,
-                size.height,
+                topLeft.x,
+                topLeft.y,
+                bottomRight.x - topLeft.x,
+                bottomRight.y - topLeft.y,
                 backdrop.left,
                 backdrop.top,
                 backdrop.width,
                 backdrop.height,
                 image.width,
                 image.height,
+                ownWidth = size.width,
+                ownHeight = size.height,
             )
         ) {
+            if (!slice.whole) drawOutline(shapeOutline, fill)
             val path = clipPath
             if (path == null) {
                 drawFrost(image)
@@ -441,7 +459,73 @@ private class StillFrostNode(
             dstSize = IntSize(slice.dstWidth, slice.dstHeight),
             filterQuality = FilterQuality.Low,
         )
+        if (!slice.whole) drawEdges(image)
         drawRect(frost)
+    }
+
+    /**
+     * The parts of the node off the backdrop: the image's edge row or column under them, stretched
+     * (the blur also repeats the edge pixel), so no line shows where the backdrop ends. A corner
+     * off two edges keeps the fill.
+     */
+    private fun DrawScope.drawEdges(image: ImageBitmap) {
+        val width = size.width.roundToInt()
+        val height = size.height.roundToInt()
+        val right = slice.dstX + slice.dstWidth
+        val bottom = slice.dstY + slice.dstHeight
+        if (slice.dstY > 0) {
+            drawEdge(image, slice.srcX, slice.srcY, slice.srcWidth, 1, slice.dstX, 0, slice.dstWidth, slice.dstY)
+        }
+        if (bottom < height) {
+            drawEdge(
+                image,
+                slice.srcX,
+                slice.srcY + slice.srcHeight - 1,
+                slice.srcWidth,
+                1,
+                slice.dstX,
+                bottom,
+                slice.dstWidth,
+                height - bottom,
+            )
+        }
+        if (slice.dstX > 0) {
+            drawEdge(image, slice.srcX, slice.srcY, 1, slice.srcHeight, 0, slice.dstY, slice.dstX, slice.dstHeight)
+        }
+        if (right < width) {
+            drawEdge(
+                image,
+                slice.srcX + slice.srcWidth - 1,
+                slice.srcY,
+                1,
+                slice.srcHeight,
+                right,
+                slice.dstY,
+                width - right,
+                slice.dstHeight,
+            )
+        }
+    }
+
+    private fun DrawScope.drawEdge(
+        image: ImageBitmap,
+        srcX: Int,
+        srcY: Int,
+        srcWidth: Int,
+        srcHeight: Int,
+        dstX: Int,
+        dstY: Int,
+        dstWidth: Int,
+        dstHeight: Int,
+    ) {
+        drawImage(
+            image = image,
+            srcOffset = IntOffset(srcX, srcY),
+            srcSize = IntSize(srcWidth, srcHeight),
+            dstOffset = IntOffset(dstX, dstY),
+            dstSize = IntSize(dstWidth, dstHeight),
+            filterQuality = FilterQuality.Low,
+        )
     }
 
     /** The shape's outline at this size (and the clip path for a shape that is not a rectangle). */
