@@ -147,55 +147,65 @@ fun lowerContrast(
     }
 }
 
-/**
- * One colour channel of the still image as a glass panel draws it: dimmed, so the theme's text
- * reads over it. In a dark theme ([light] false) it moves towards black, keeping [scale] of its
- * value; in a light theme it moves towards white, keeping [scale] of its distance from white.
- * [stillDimMatrix] does the same on the GPU.
- */
-fun dimChannel(
-    value: Int,
-    scale: Float,
-    light: Boolean,
-): Int =
-    if (light) {
-        (CHANNEL_MAX - (CHANNEL_MAX - value) * scale).roundToInt()
-    } else {
-        (value * scale).roundToInt()
-    }.coerceIn(0, CHANNEL_MAX)
+// The Rec. 709 weights of red, green and blue in a colour's lightness: the saturation boost keeps it.
+private const val WEIGHT_RED = 0.2126f
+private const val WEIGHT_GREEN = 0.7152f
+private const val WEIGHT_BLUE = 0.0722f
 
 /**
- * The colour matrix of [dimChannel] (4 x 5, row by row, the offsets in 0 to 255): a glass panel
- * draws the still image through it. Alpha stays.
+ * The colour matrix that a glass panel draws the still image through (4 x 5, row by row, the
+ * offsets in 0 to 255; alpha stays). It first makes the colours [saturation] times as strong,
+ * keeping each pixel's lightness (Rec. 709 weights), then dims them so the theme's text reads: in a
+ * dark theme ([light] false) towards black, keeping [scale] of each value; in a light theme towards
+ * white, keeping [scale] of each distance from white. The GPU clamps each channel to 0 to 255 at
+ * the end, as [stillPanelPixel] does.
  */
-fun stillDimMatrix(
+fun stillPanelMatrix(
+    saturation: Float,
     scale: Float,
     light: Boolean,
 ): FloatArray {
+    val grey = 1f - saturation
     val offset = if (light) CHANNEL_MAX * (1f - scale) else 0f
-    return floatArrayOf(
-        scale,
-        0f,
-        0f,
-        0f,
-        offset,
-        0f,
-        scale,
-        0f,
-        0f,
-        offset,
-        0f,
-        0f,
-        scale,
-        0f,
-        offset,
-        0f,
-        0f,
-        0f,
-        1f,
-        0f,
-    )
+    val weights = floatArrayOf(WEIGHT_RED * grey, WEIGHT_GREEN * grey, WEIGHT_BLUE * grey)
+    val matrix = FloatArray(MATRIX_SIZE)
+    for (row in 0 until 3) {
+        for (column in 0 until 3) {
+            val saturated = weights[column] + if (row == column) saturation else 0f
+            matrix[row * MATRIX_ROW + column] = saturated * scale
+        }
+        matrix[row * MATRIX_ROW + MATRIX_OFFSET] = offset
+    }
+    matrix[3 * MATRIX_ROW + 3] = 1f
+    return matrix
 }
+
+/**
+ * The opaque [red], [green], [blue] pixel of the still image as a glass panel draws it, through
+ * [stillPanelMatrix] ([saturation], [scale], [light]), as an ARGB colour. The contrast tests read
+ * the final pixels here.
+ */
+fun stillPanelPixel(
+    red: Int,
+    green: Int,
+    blue: Int,
+    saturation: Float,
+    scale: Float,
+    light: Boolean,
+): Int {
+    val m = stillPanelMatrix(saturation, scale, light)
+
+    fun channel(row: Int): Int {
+        val base = row * MATRIX_ROW
+        val value = m[base] * red + m[base + 1] * green + m[base + 2] * blue + m[base + MATRIX_OFFSET]
+        return value.roundToInt().coerceIn(0, CHANNEL_MAX)
+    }
+    return ALPHA_MASK or (channel(0) shl 16) or (channel(1) shl 8) or channel(2)
+}
+
+private const val MATRIX_ROW = 5
+private const val MATRIX_OFFSET = 4
+private const val MATRIX_SIZE = 20
 
 /**
  * The part of a [sourceWidth] x [sourceHeight] image that shows in a [width] x [height] box when

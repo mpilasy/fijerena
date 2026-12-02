@@ -349,11 +349,16 @@ fun GlassStillWash(
     )
 }
 
-/** The still image dimmed under a panel in a dark theme ([CinemaGlass.STILL_DIM_DARK]); made once. */
-private val StillDimDark = ColorFilter.colorMatrix(ColorMatrix(stillDimMatrix(CinemaGlass.STILL_DIM_DARK, light = false)))
+/**
+ * The still image under a panel in a dark theme: stronger colours ([CinemaGlass.STILL_SATURATION]),
+ * dimmed ([CinemaGlass.STILL_DIM_DARK]); one filter, made once.
+ */
+private val StillDimDark =
+    ColorFilter.colorMatrix(ColorMatrix(stillPanelMatrix(CinemaGlass.STILL_SATURATION, CinemaGlass.STILL_DIM_DARK, light = false)))
 
 /** The same in a light theme ([CinemaGlass.STILL_DIM_LIGHT]). */
-private val StillDimLight = ColorFilter.colorMatrix(ColorMatrix(stillDimMatrix(CinemaGlass.STILL_DIM_LIGHT, light = true)))
+private val StillDimLight =
+    ColorFilter.colorMatrix(ColorMatrix(stillPanelMatrix(CinemaGlass.STILL_SATURATION, CinemaGlass.STILL_DIM_LIGHT, light = true)))
 
 private class StillFrostElement(
     val still: GlassStillImage,
@@ -385,8 +390,9 @@ private class StillFrostElement(
 }
 
 /**
- * Draws the part of the still image that is under this node, dimmed through [dim] so the text
- * reads (the backdrop's own wash keeps the image as it is), then [frost] over it, in [shape];
+ * Draws the part of the still image that is under this node through [dim] (stronger colours,
+ * dimmed so the text reads; the backdrop's own wash keeps the image as it is), then [frost] over
+ * it, in [shape];
  * without the image, or off the backdrop, [fill]. A part of the node off the backdrop takes the
  * image's edge, stretched, so the screen's own content never shows through it (the open TV rail
  * over a detail page's art) and no line shows where the backdrop ends.

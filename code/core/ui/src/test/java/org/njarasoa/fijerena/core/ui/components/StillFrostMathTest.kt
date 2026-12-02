@@ -31,28 +31,43 @@ class StillFrostMathTest {
         assertEquals(listOf(0, 0, 480, 108), listOf(slice.dstX, slice.dstY, slice.dstWidth, slice.dstHeight))
     }
 
-    @Test
-    fun `a dark theme dims the still image towards black, a light theme towards white`() {
-        // The still image's lightest and darkest channel after its contrast is lowered: 232 and 23.
-        assertEquals(104, dimChannel(232, CinemaGlass.STILL_DIM_DARK, light = false))
-        assertEquals(10, dimChannel(23, CinemaGlass.STILL_DIM_DARK, light = false))
-        assertEquals(162, dimChannel(23, CinemaGlass.STILL_DIM_LIGHT, light = true))
-        assertEquals(246, dimChannel(232, CinemaGlass.STILL_DIM_LIGHT, light = true))
-        assertEquals(0, dimChannel(0, 0.5f, light = false))
-        assertEquals(255, dimChannel(255, 0.5f, light = true))
+    private fun channels(argb: Int) = listOf((argb shr 16) and 0xFF, (argb shr 8) and 0xFF, argb and 0xFF)
+
+    private fun panelGrey(
+        value: Int,
+        light: Boolean,
+    ): List<Int> {
+        val scale = if (light) CinemaGlass.STILL_DIM_LIGHT else CinemaGlass.STILL_DIM_DARK
+        return channels(stillPanelPixel(value, value, value, CinemaGlass.STILL_SATURATION, scale, light))
     }
 
     @Test
-    fun `the dim matrix does what dimChannel does, and keeps alpha`() {
-        listOf(false to CinemaGlass.STILL_DIM_DARK, true to CinemaGlass.STILL_DIM_LIGHT).forEach { (light, scale) ->
-            val m = stillDimMatrix(scale, light)
-            assertEquals(20, m.size)
-            listOf(0, 23, 128, 232, 255).forEach { v ->
-                val red = m[0] * v + m[1] * v + m[2] * v + m[3] * 255 + m[4]
-                assertEquals(dimChannel(v, scale, light).toFloat(), red, 0.51f)
-            }
-            assertEquals(listOf(0f, 0f, 0f, 1f, 0f), m.slice(15..19))
-        }
+    fun `a dark theme dims the still image towards black, a light theme towards white, and a grey stays grey`() {
+        // The still image's lightest and darkest channel after its contrast is lowered: 232 and 23.
+        assertEquals(listOf(104, 104, 104), panelGrey(232, light = false))
+        assertEquals(listOf(10, 10, 10), panelGrey(23, light = false))
+        assertEquals(listOf(162, 162, 162), panelGrey(23, light = true))
+        assertEquals(listOf(246, 246, 246), panelGrey(232, light = true))
+    }
+
+    @Test
+    fun `the saturation makes colours stronger and keeps their lightness`() {
+        // Scale 1: the saturation alone. No channel reaches 0 or 255, so nothing is clamped.
+        val (red, green, blue) = channels(stillPanelPixel(150, 120, 100, 2f, 1f, light = false))
+        assertTrue("$red, $green, $blue", red > 150 && blue < 100)
+        val lightness = 0.2126f * red + 0.7152f * green + 0.0722f * blue
+        assertEquals(0.2126f * 150 + 0.7152f * 120 + 0.0722f * 100, lightness, 1f)
+    }
+
+    @Test
+    fun `the panel matrix keeps alpha and clamps each channel`() {
+        val m = stillPanelMatrix(CinemaGlass.STILL_SATURATION, CinemaGlass.STILL_DIM_DARK, light = false)
+        assertEquals(20, m.size)
+        assertEquals(listOf(0f, 0f, 0f, 1f, 0f), m.slice(15..19))
+        // Pure red: the saturation pushes green and blue below 0, which the GPU clamps.
+        val pixel = stillPanelPixel(232, 23, 23, CinemaGlass.STILL_SATURATION, CinemaGlass.STILL_DIM_DARK, light = false)
+        assertEquals(0xFF, pixel ushr 24)
+        assertEquals(0, channels(pixel)[1])
     }
 
     @Test
