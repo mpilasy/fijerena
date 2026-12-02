@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- (TV, Phone) **Quick Connect on every device:** a Jellyfin source signed in with Quick Connect now works on every device of your live sync group, because its session syncs with the source (encrypted). When Jellyfin signs that session out, each device asks an admin to sign in again with Quick Connect in Edit Source.
 - (TV, Phone) **Jellyfin in the merged lists:** a Jellyfin source's films and shows now show in Films, TV Shows, Search, Recent, Favourites and the Home rows next to your other sources, each with its source badge. The Browse entry for a Jellyfin source is gone.
 - (TV, Phone) **Jellyfin library on the device:** a Jellyfin source now copies its films, shows and episodes to the device when you add it and at each scheduled update, also a source added with Quick Connect. Your Sources and the Home status line show its progress and its last update.
 

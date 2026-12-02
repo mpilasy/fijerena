@@ -15,7 +15,8 @@ import org.njarasoa.fijerena.core.player.model.NowPlayingSnapshot
 /**
  * The payload of each [SyncKind], as it travels in [SyncRecord.payload]: only what another device
  * needs to recreate the item, never local ids (they differ per device), sync statistics or
- * per-device state such as a Jellyfin session token. See the live sync plan → What syncs.
+ * per-device state such as the Jellyfin session of a source with a password (a Quick Connect
+ * source's session syncs, see [Provider]). See the live sync plan → What syncs.
  */
 object SyncPayloads {
     val json = Json { ignoreUnknownKeys = true }
@@ -171,9 +172,12 @@ object SyncPayloads {
 
     /**
      * A provider. [username] and [password] are the source's login, the same for every profile —
-     * a Jellyfin source's too; sealed end to end like every payload (Phase 8). Never a Jellyfin
-     * session token. [extraPasswords]: an Xtream source's extra logins' passwords by username (the
-     * usernames are in [providerSettings]); null from a version without extra logins.
+     * a Jellyfin source's too; sealed end to end like every payload (Phase 8). [extraPasswords]: an
+     * Xtream source's extra logins' passwords by username (the usernames are in
+     * [providerSettings]); null from a version without extra logins. [jellyfinSession]: the session
+     * of a Jellyfin source that has no password (Quick Connect), so that the other devices can use
+     * it; null for every other source and from an older version. A source with a password never
+     * sends its session: each device signs in with the password.
      */
     @Serializable
     data class Provider(
@@ -185,15 +189,28 @@ object SyncPayloads {
         val providerSettings: String,
         val password: String? = null,
         val extraPasswords: Map<String, String>? = null,
+        val jellyfinSession: JellyfinSession? = null,
     ) {
         companion object {
             fun of(
                 e: ProviderEntity,
                 password: String?,
                 extraPasswords: Map<String, String>,
-            ) = Provider(e.name, e.url, e.username, e.type, e.config, e.providerSettings, password, extraPasswords)
+                jellyfinSession: JellyfinSession? = null,
+            ) = Provider(e.name, e.url, e.username, e.type, e.config, e.providerSettings, password, extraPasswords, jellyfinSession)
         }
     }
+
+    /**
+     * A Jellyfin session: the access token, the Jellyfin user id and the device id that the server
+     * gave the token to. A device that uses it sends that device id with the token.
+     */
+    @Serializable
+    data class JellyfinSession(
+        val token: String,
+        val userId: String,
+        val deviceId: String,
+    )
 
     /** A profile's own Jellyfin login ([SyncKind.PROVIDER_LOGIN]), from an older build only. */
     @Serializable

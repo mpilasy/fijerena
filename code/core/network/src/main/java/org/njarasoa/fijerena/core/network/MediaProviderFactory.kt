@@ -182,17 +182,15 @@ object MediaProviderFactory {
         password: String,
         context: Context,
     ): MediaProvider {
-        val deviceId =
-            Settings.Secure.getString(
-                context.contentResolver,
-                Settings.Secure.ANDROID_ID,
-            ) ?: "fijerena-${entity.id}"
+        val deviceId = jellyfinDeviceId(context, entity.id)
 
         // Not for id 0, the source form's test login: with a session kept from an earlier test, the
         // test signed in without sending the password, and a wrong one was saved.
         val prefs = if (entity.id > 0) getJellyfinSessionPrefs(context, entity.id) else null
         val savedToken = prefs?.getString("jellyfin_token", null)
         val savedUserId = prefs?.getString("jellyfin_user_id", null)
+        // Only for a session that live sync sent: the device id of the device that signed in.
+        val savedDeviceId = prefs?.getString("jellyfin_device_id", null)
 
         val appSettings = AppSettings(context.applicationContext)
         return JellyfinMediaProvider(
@@ -203,6 +201,7 @@ object MediaProviderFactory {
             deviceId = deviceId,
             savedToken = savedToken,
             savedUserId = savedUserId,
+            savedDeviceId = savedDeviceId,
             // The password as stored now: a screen that keeps this instance after Edit Source saved
             // a new password signs in with the new one.
             latestPassword =
@@ -220,6 +219,8 @@ object MediaProviderFactory {
                     ?.edit()
                     ?.putString("jellyfin_token", token)
                     ?.putString("jellyfin_user_id", userId)
+                    // This device's own session now.
+                    ?.remove("jellyfin_device_id")
                     ?.apply()
             },
             onSessionCleared = {
@@ -227,6 +228,7 @@ object MediaProviderFactory {
                     ?.edit()
                     ?.remove("jellyfin_token")
                     ?.remove("jellyfin_user_id")
+                    ?.remove("jellyfin_device_id")
                     ?.apply()
             },
             database =
@@ -238,6 +240,16 @@ object MediaProviderFactory {
             tmdb = TmdbApiService.getInstance(context.applicationContext),
         )
     }
+
+    /** The device id that this device sends to a Jellyfin server: Android's `ANDROID_ID`. */
+    fun jellyfinDeviceId(
+        context: Context,
+        providerId: Long,
+    ): String =
+        Settings.Secure.getString(
+            context.contentResolver,
+            Settings.Secure.ANDROID_ID,
+        ) ?: "fijerena-$providerId"
 
     // Jetpack Security Crypto is deprecated as of its first stable release (1.1.0). Still the
     // credential store; replacing it is tracked in docs/plans/20260828_secret-store-migration-plan.md.

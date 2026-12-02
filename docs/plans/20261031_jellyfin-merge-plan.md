@@ -1,6 +1,6 @@
 # Jellyfin in the merged lists
 
-**Status:** Planned 2026-10-31; questions answered and design detailed 2026-12-02 (JM-D4 to JM-D9). Phase 1 done 2026-12-01; Phase 2 done 2026-12-02 except the Quick Connect token sync; release next, then Phase 3.
+**Status:** Planned 2026-10-31; questions answered and design detailed 2026-12-02 (JM-D4 to JM-D9). Phase 1 done 2026-12-01; Phase 2 done 2026-12-02, with the Quick Connect token sync; release next, then Phase 3.
 
 ## Goal
 
@@ -168,7 +168,7 @@ Phase 2 (JM-D6).
 | Phase | Status |
 |---|---|
 | 1 | Done 2026-12-01. `MIGRATION_32_33` (v33, `serverItemId` on the three tables), `JellyfinLocalIds`, `JellyfinCatalogueDao`, `JellyfinApiService.getItemsPage`, `JellyfinCatalogueSync`, wired into `ProviderSyncRunner`, the worker, Sync Now and the first sync after an add (password and Quick Connect). Changes from the design: (a) the order is id pass, content pass, removal pass, so the content pass already writes each item under its first library by name; (b) the removal pass also fetches by id (100 a time) the items that the id pass found with no row: a page that shifted during the sync, a new library whose items are older than the watermark; (c) the watermark is the server's clock (HTTP `Date`) at the first answer of the sync, not the device clock, so a skewed device clock loses no change; (d) an unchanged row is not written again (`contentHash` = hash of the row), so a weekly full sync rewrites only what changed and the delta counts are true; (e) id pages are 1000 ids, content pages 300; (f) episodes ask `IsMissing=false`; (g) `MediaProviderFactory.syncsCatalogue(type)` (Xtream, Jellyfin) drives the sync, Sync Now, the Your Sources counts and Device info; `hasLocalCatalogue` stays Xtream only for Phase 2; (h) LocalCatalogue has only reads, so the sync writes through its own DAO. Also fixed: `getCategories` gave every library for Live TV; Quick Connect sources never synced; a failed re-sign-in now keeps its cause (401 permanent, network transient). Verified: unit tests (local ids frozen, probing, paging, mapping, ids across syncs, changes-only and removal passes, empty-server guard, library moves, fetch by id, full-sync triggers, failed sync keeps no watermark, FTS, migration 32→33, runner with Jellyfin and Quick Connect, the page query against a local socket), a 50,000-item benchmark (13.6 s on the JVM, 6 MB peak heap growth), ktlint, lint, both debug builds and the script gates. Not yet walked on an emulator Checked 2026-12-02 on the phone emulator against a real Jellyfin server: v32→v33 upgrade kept the data; the first sync added 464 films, 10 shows, 227 episodes and 4 libraries; a second Sync Now gave no changes and the same 464 ids; Your Sources shows the counts. |
-| 2 | Done 2026-12-02 except the Quick Connect token sync (in progress): lane B b85c56ec7 (UI gates), lane A 7dddc93af (the provider reads the local catalogue, id translation, TMDB features, network gates). Walked on the phone emulator against a real Jellyfin server and the bridge on the same library: Search lists Robots from both sources with their library; the Jellyfin copy's detail page loads from the server (local id → Jellyfin id) and plays; the profile Sources pane has content filters for Jellyfin; the avatar menu and the TV rail show Browse only for the M3U source. Release after the token sync (JM-D6) |
+| 2 | Done 2026-12-02, Quick Connect token sync included (done, not yet walked on emulators): lane B b85c56ec7 (UI gates), lane A 7dddc93af (the provider reads the local catalogue, id translation, TMDB features, network gates). Walked on the phone emulator against a real Jellyfin server and the bridge on the same library: Search lists Robots from both sources with their library; the Jellyfin copy's detail page loads from the server (local id → Jellyfin id) and plays; the profile Sources pane has content filters for Jellyfin; the avatar menu and the TV rail show Browse only for the M3U source. Release after the token sync (JM-D6) |
 | 3 | Not started |
 
 Phase 2 notes:
@@ -196,9 +196,17 @@ Phase 2 notes:
   FEATURES.md: Not in your sources, Available, charts and the child rules name Jellyfin.
   Old GUID-keyed `watch_state` rows from Browse stay for Phase 3 (nothing reads them).
 
-- Quick Connect token sync (user, 2026-12-02; in progress): a Jellyfin source signed in with Quick
+- Quick Connect token sync (user, 2026-12-02; done): a Jellyfin source signed in with Quick
   Connect has no password, so live sync also carries its session (token, user id), encrypted, so
   every device of the household can use it. Revoking that device in Jellyfin signs every device out.
+  Quick Connect token sync done 2026-12-02: `SyncPayloads.Provider.jellyfinSession` (token, user id,
+  device id; null for a source with a password and from older builds); stored in
+  `provider_creds_<id>` with `jellyfin_device_id` set only for a synced session; a device keeps its
+  own session, a newer synced session or login replaces a synced one; the shared token goes with the
+  original device id (the server issued it to that device; a sign-in of a device uses its own id,
+  so it never signs the original device out); a 401 on a synced session with no password shows the
+  refused pop-up (Quick Connect wording) and sends no sign-in, which would count toward Jellyfin's
+  lockout on each device.
 - Lane B done 2026-12-02 (b85c56ec7): `hasLocalCatalogue` includes Jellyfin; merged Films, TV Shows,
   Search, More Like This and profile content filters include Jellyfin libraries; Live TV and the guide
   stay live-only; Browse <source> only for sources without a local catalogue; Edit Source note reworded.

@@ -72,14 +72,20 @@ class JellyfinMediaProvider(
     childRules: () -> ParentalRules? = { null },
     // For the TMDB features over the local catalogue; null: none.
     tmdb: TmdbApiService? = null,
+    // The device id of the device that signed in, for a session that live sync sent; null: this
+    // device's own session.
+    savedDeviceId: String? = null,
 ) : MediaProvider,
     TmdbCatalogueFeatures {
     private val api =
         injectedApi ?: JellyfinApiService(serverUrl, deviceId).also {
             if (savedToken != null && savedUserId != null) {
-                it.restoreSession(savedToken, savedUserId)
+                it.restoreSession(savedToken, savedUserId, savedDeviceId)
             }
         }
+
+    // The token of a session that live sync sent (a Quick Connect sign-in on another device), or null.
+    private val sharedToken = savedToken.takeIf { savedUserId != null && savedDeviceId != null }
 
     private val SUPPORTED_CONTAINERS = arrayOf("mp4", "mkv", "avi", "mov", "webm", "ts", "m3u8", "mpd")
 
@@ -799,6 +805,15 @@ class JellyfinMediaProvider(
         if (result.isFailure) {
             val cause = result.exceptionOrNull()
             if (cause is ClientRequestException && cause.response.status == HttpStatusCode.Unauthorized) {
+                if (tokenUsed != null && tokenUsed == sharedToken && (latestPassword?.invoke() ?: password).isEmpty()) {
+                    // The server refused the shared session (its device was signed out in Jellyfin)
+                    // and there is no password: an admin must sign in again. No sign-in is sent: on
+                    // each device of the household it would count toward the server's lockout.
+                    RefusedLogins.report(providerId)
+                    return Result.failure(
+                        Exception("Authentication failed", JellyfinLoginRejectedException("The server refused the shared session", cause)),
+                    )
+                }
                 // Token is invalid — clear persisted session and re-authenticate. Only the first
                 // request to find it so clears it: the others, refused with the same token, find a
                 // fresh one (or none) by the time they get the lock, and keep it.

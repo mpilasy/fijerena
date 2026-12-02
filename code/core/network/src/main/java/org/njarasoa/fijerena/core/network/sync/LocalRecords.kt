@@ -160,7 +160,12 @@ class LocalRecords(
                         v.hlc,
                         payload =
                             SyncPayloads.encode(
-                                SyncPayloads.Provider.of(entity, providers.getPassword(entity.id), providers.getExtraPasswords(entity)),
+                                SyncPayloads.Provider.of(
+                                    entity,
+                                    providers.getPassword(entity.id),
+                                    providers.getExtraPasswords(entity),
+                                    providers.getJellyfinSessionToSync(entity),
+                                ),
                             ),
                     )
                 }

@@ -333,6 +333,11 @@
     <string name="login_refused_ask_admin">Fijerena can\'t sign in to %1$s with the saved password. Ask an admin to enter the password again.</string>
     <string name="login_refused_enter_password">Enter Password</string>
     <string name="login_refused_not_now">Not Now</string>
+    <!-- The same pop-up for a Jellyfin source signed in with Quick Connect (it has no password) -->
+    <string name="login_refused_qc_title">%1$s Refused the Sign-In</string>
+    <string name="login_refused_qc_text">Fijerena can\'t use the Quick Connect sign-in of %1$s. Sign in again with Quick Connect in Edit Source. Devices that sync with this one get the new sign-in too.</string>
+    <string name="login_refused_qc_ask_admin">Fijerena can\'t use the Quick Connect sign-in of %1$s. Ask an admin to sign in again with Quick Connect in Edit Source.</string>
+    <string name="login_refused_edit_source">Edit Source</string>
     <string name="login_server_url_label">Server URL</string>
     <string name="login_username_label">Username</string>
     <string name="login_password_label">Password</string>

@@ -22,6 +22,7 @@ import org.njarasoa.fijerena.core.network.MediaRepository
 import org.njarasoa.fijerena.core.network.XtreamRepository
 import org.njarasoa.fijerena.core.network.profile.ProfileEntity
 import org.njarasoa.fijerena.core.network.sync.SettingsSyncQueue
+import org.njarasoa.fijerena.core.network.sync.SyncPayloads
 import org.njarasoa.fijerena.core.network.xmltv.epgindex.EpgIndexDatabase
 import org.njarasoa.fijerena.core.network.xtream.db.XtreamDatabase
 import org.njarasoa.fijerena.core.network.xtream.manager.AutoXmltvSources
@@ -141,6 +142,40 @@ class ProviderRepository(
         private const val KEY_PASSWORD = "password"
         private const val KEY_JELLYFIN_TOKEN = "jellyfin_token"
         private const val KEY_JELLYFIN_USER_ID = "jellyfin_user_id"
+
+        /**
+         * Only for a session that live sync sent (a Quick Connect sign-in on another device): the
+         * device id of that device. No value: the session is this device's own.
+         */
+        private const val KEY_JELLYFIN_DEVICE_ID = "jellyfin_device_id"
+
+        /**
+         * The session that live sync sends with a Jellyfin source: only when the source has no
+         * password (Quick Connect), and only when this device has a session.
+         */
+        internal fun jellyfinSessionToSync(
+            type: String,
+            password: String?,
+            token: String?,
+            userId: String?,
+            deviceId: String,
+        ): SyncPayloads.JellyfinSession? =
+            if (type == "JELLYFIN" && password.isNullOrEmpty() && !token.isNullOrEmpty() && !userId.isNullOrEmpty()) {
+                SyncPayloads.JellyfinSession(token, userId, deviceId)
+            } else {
+                null
+            }
+
+        /**
+         * Whether this device takes [remote], a session that live sync sent, after the source's
+         * login is applied: when it has no session, or a different one that sync sent too (the
+         * newest sign-in wins). A device keeps its own session.
+         */
+        internal fun takesSyncedSession(
+            remote: SyncPayloads.JellyfinSession,
+            localToken: String?,
+            localSessionSynced: Boolean,
+        ): Boolean = remote.token != localToken && (localToken == null || localSessionSynced)
 
         /** `extra_password_<username>`: an Xtream extra login's password, see [getSourceLogins]. */
         private const val KEY_EXTRA_PASSWORD_PREFIX = "extra_password_"
@@ -369,6 +404,7 @@ class ProviderRepository(
             getProviderPrefs(id, ProfileEntity.DEFAULT_ID).edit {
                 remove(KEY_JELLYFIN_TOKEN)
                     .remove(KEY_JELLYFIN_USER_ID)
+                    .remove(KEY_JELLYFIN_DEVICE_ID)
             }
             RefusedLogins.forget(id)
         }
@@ -697,7 +733,8 @@ class ProviderRepository(
 
     /**
      * Stores a Jellyfin session token (from Quick Connect or a normal sign-in) for the source on
-     * this device, so the next launch needs no new sign-in.
+     * this device, so the next launch needs no new sign-in. It is this device's own session. A
+     * source with no password (Quick Connect) sends it to the other devices with the source.
      */
     fun saveJellyfinSession(
         providerId: Long,
@@ -707,12 +744,33 @@ class ProviderRepository(
         getProviderPrefs(providerId, ProfileEntity.DEFAULT_ID).edit {
             putString(KEY_JELLYFIN_TOKEN, token)
                 .putString(KEY_JELLYFIN_USER_ID, userId)
+                .remove(KEY_JELLYFIN_DEVICE_ID)
         }
+        RefusedLogins.forget(providerId)
+        if (getPassword(providerId).isNullOrEmpty()) SettingsSyncQueue.provider(context, providerId)
+    }
+
+    /**
+     * The Jellyfin session that live sync sends with [entity] ([jellyfinSessionToSync]), with the
+     * device id that the server gave the token to: this device's, or the one that came with a
+     * session that sync sent.
+     */
+    fun getJellyfinSessionToSync(entity: ProviderEntity): SyncPayloads.JellyfinSession? {
+        if (entity.type != "JELLYFIN") return null
+        val prefs = getProviderPrefs(entity.id, ProfileEntity.DEFAULT_ID)
+        return jellyfinSessionToSync(
+            entity.type,
+            prefs.getString(KEY_PASSWORD, null),
+            prefs.getString(KEY_JELLYFIN_TOKEN, null),
+            prefs.getString(KEY_JELLYFIN_USER_ID, null),
+            prefs.getString(KEY_JELLYFIN_DEVICE_ID, null) ?: MediaProviderFactory.jellyfinDeviceId(context, entity.id),
+        )
     }
 
     /**
      * Quick Connect sign-in to an existing Jellyfin source, for the whole household: the username
-     * it reported plus the session, and no password — Quick Connect never has one.
+     * it reported plus the session, and no password — Quick Connect never has one. Live sync sends
+     * the session with the source ([saveJellyfinSession]).
      */
     suspend fun saveQuickConnectLogin(
         providerId: Long,
@@ -722,7 +780,6 @@ class ProviderRepository(
     ) {
         dao.getProviderById(providerId)?.let { dao.updateProvider(it.copy(username = username)) }
         getProviderPrefs(providerId, ProfileEntity.DEFAULT_ID).edit { remove(KEY_PASSWORD) }
-        SettingsSyncQueue.provider(context, providerId)
         saveJellyfinSession(providerId, token, userId)
         MediaProviderFactory.providerChanged(providerId)
     }
@@ -780,7 +837,7 @@ class ProviderRepository(
     ) {
         val from = getProviderPrefs(entity.id, profileId)
         getProviderPrefs(entity.id, ProfileEntity.DEFAULT_ID).edit {
-            listOf(KEY_PASSWORD, KEY_JELLYFIN_TOKEN, KEY_JELLYFIN_USER_ID).forEach { key ->
+            listOf(KEY_PASSWORD, KEY_JELLYFIN_TOKEN, KEY_JELLYFIN_USER_ID, KEY_JELLYFIN_DEVICE_ID).forEach { key ->
                 val value = from.getString(key, null)
                 if (value == null) remove(key) else putString(key, value)
             }
@@ -857,6 +914,19 @@ class ProviderRepository(
             // none keeps the password this device has (no change, so not here).
             writeJellyfinLogin(id, remote.password)
         }
+        // A Quick Connect source's session, after the login: this device uses it unless it has its own.
+        remote.jellyfinSession?.takeIf { jellyfin && !keepLogin && remote.password.isNullOrEmpty() }?.let { session ->
+            val prefs = getProviderPrefs(id, ProfileEntity.DEFAULT_ID)
+            val localToken = prefs.getString(KEY_JELLYFIN_TOKEN, null)
+            if (takesSyncedSession(session, localToken, localSessionSynced = prefs.getString(KEY_JELLYFIN_DEVICE_ID, null) != null)) {
+                prefs.edit {
+                    putString(KEY_JELLYFIN_TOKEN, session.token)
+                        .putString(KEY_JELLYFIN_USER_ID, session.userId)
+                        .putString(KEY_JELLYFIN_DEVICE_ID, session.deviceId)
+                }
+                RefusedLogins.forget(id)
+            }
+        }
         // Null: a record from a version without extra logins — keep what this device has.
         remote.extraPasswords?.takeIf { remote.type == "XTREAM" }?.let { extras ->
             val mainPassword = getPassword(id).orEmpty()
@@ -870,7 +940,7 @@ class ProviderRepository(
     /**
      * A profile's own Jellyfin login sent by an older build, taken as the source's login: the
      * caller checks the source has none ([hasLogin]). Drops the session so the next use signs in
-     * with it — sessions are per device and never synced.
+     * with it.
      */
     internal suspend fun applyRemoteLogin(
         providerId: Long,
@@ -888,7 +958,7 @@ class ProviderRepository(
     ) {
         getProviderPrefs(providerId, ProfileEntity.DEFAULT_ID).edit {
             if (password == null) remove(KEY_PASSWORD) else putString(KEY_PASSWORD, password)
-            remove(KEY_JELLYFIN_TOKEN).remove(KEY_JELLYFIN_USER_ID)
+            remove(KEY_JELLYFIN_TOKEN).remove(KEY_JELLYFIN_USER_ID).remove(KEY_JELLYFIN_DEVICE_ID)
         }
         RefusedLogins.forget(providerId)
         if (password != null) {

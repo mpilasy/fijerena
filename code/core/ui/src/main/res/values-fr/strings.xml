@@ -332,6 +332,10 @@
     <string name="login_refused_ask_admin">Fijerena ne peut pas se connecter à %1$s avec le mot de passe enregistré. Demandez à un admin de saisir à nouveau le mot de passe.</string>
     <string name="login_refused_enter_password">Saisir le mot de passe</string>
     <string name="login_refused_not_now">Plus tard</string>
+    <string name="login_refused_qc_title">%1$s a refusé la connexion</string>
+    <string name="login_refused_qc_text">Fijerena ne peut pas utiliser la connexion rapide de %1$s. Reconnectez-vous avec la connexion rapide dans Modifier la source. Les appareils synchronisés avec celui-ci reçoivent aussi la nouvelle connexion.</string>
+    <string name="login_refused_qc_ask_admin">Fijerena ne peut pas utiliser la connexion rapide de %1$s. Demandez à un admin de se reconnecter avec la connexion rapide dans Modifier la source.</string>
+    <string name="login_refused_edit_source">Modifier la source</string>
     <string name="login_server_url_label">URL du serveur</string>
     <string name="login_username_label">Nom d’utilisateur</string>
     <string name="login_password_label">Mot de passe</string>

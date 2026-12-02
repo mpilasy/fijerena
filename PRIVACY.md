@@ -31,7 +31,7 @@ The rest of this page gives the details.
 
 - **Sources and settings:** server addresses, user names, guide sources, favourites, watch
   history, profiles and preferences, in the app's private storage.
-- **Passwords and keys:** source passwords, a TMDB key and the live sync account key are kept in
+- **Passwords and keys:** source passwords, Jellyfin sessions, a TMDB key and the live sync account key are kept in
   Android's encrypted shared preferences, whose key lives in the Android Keystore. A guide source
   that an Xtream source adds by itself is stored without the login; the login is added only when
   the guide is downloaded.
@@ -79,7 +79,8 @@ The rest of this page gives the details.
   sync server or to your sync data. We want nothing to do with it: the data goes only from your
   devices to the server whose address you enter.
 
-  What is sent: sources (logins included), guide sources, settings (the TMDB key included),
+  What is sent: sources (logins included, and the Jellyfin session of a source signed in with
+  Quick Connect), guide sources, settings (the TMDB key included),
   profiles, favourites, watch history, the Wishlist, the teams and leagues you follow, what each
   device plays now, and what you send to a TV.
 

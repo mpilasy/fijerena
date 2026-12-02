@@ -332,6 +332,10 @@
     <string name="login_refused_ask_admin">Tsy afaka miditra amin\'i %1$s amin\'ny tenimiafina voatahiry i Fijerena. Angataho ny mpitantana hampiditra indray ny tenimiafina.</string>
     <string name="login_refused_enter_password">Ampidiro ny tenimiafina</string>
     <string name="login_refused_not_now">Rehefa avy eo</string>
+    <string name="login_refused_qc_title">Nolavin\'i %1$s ny fidirana</string>
+    <string name="login_refused_qc_text">Tsy afaka miditra amin\'i %1$s amin\'ny Quick Connect voatahiry i Fijerena. Midira indray amin\'ny Quick Connect ao amin\'ny Hanova loharano. Mahazo ny fidirana vaovao koa ireo fitaovana mifampifanaraka amin\'ity.</string>
+    <string name="login_refused_qc_ask_admin">Tsy afaka miditra amin\'i %1$s amin\'ny Quick Connect voatahiry i Fijerena. Angataho ny mpitantana hiditra indray amin\'ny Quick Connect ao amin\'ny Hanova loharano.</string>
+    <string name="login_refused_edit_source">Hanova loharano</string>
     <string name="login_server_url_label">URL-n\'ny mpizara</string>
     <string name="login_username_label">Anaran\'ny mpampiasa</string>
     <string name="login_password_label">Tenimiafina</string>

@@ -14,6 +14,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.njarasoa.fijerena.core.network.provider.RefusedLogins
+import org.njarasoa.fijerena.core.player.domain.ContentType
 
 /** A refused password (401) goes to [RefusedLogins] for the pop-up; Not Now holds it until a sign-in. */
 class JellyfinRefusedLoginTest {
@@ -90,6 +91,72 @@ class JellyfinRefusedLoginTest {
             stored = "new"
             assertTrue(provider.connect().isSuccess)
             coVerify(exactly = 1) { api.authenticate("user", "new") }
+        }
+
+    private fun sharedSessionProvider(
+        password: String,
+        savedDeviceId: String? = "phone-device-id",
+        onSessionCleared: () -> Unit = {},
+    ) = JellyfinMediaProvider(
+        providerId = 7L,
+        serverUrl = "http://localhost",
+        username = "user",
+        password = password,
+        deviceId = "device",
+        savedToken = "shared-token",
+        savedUserId = "00000000000000000000000000000a01",
+        onSessionCleared = onSessionCleared,
+        injectedApi = api,
+        now = { clockMs },
+        savedDeviceId = savedDeviceId,
+    )
+
+    private fun refusedToken() {
+        val refused = mockk<ClientRequestException>()
+        every { refused.response.status } returns HttpStatusCode.Unauthorized
+        var signedIn = true
+        every { api.isAuthenticated() } answers { signedIn }
+        every { api.disconnect() } answers { signedIn = false }
+        every { api.getAccessToken() } returns "shared-token"
+        coEvery { api.getLibraries() } returns Result.failure(refused)
+    }
+
+    @Test
+    fun `a refused synced Quick Connect session reports the source and sends no sign-in`() =
+        runTest {
+            refusedToken()
+            var cleared = false
+
+            val result = sharedSessionProvider(password = "", onSessionCleared = { cleared = true }).getCategories(ContentType.MOVIES)
+
+            assertTrue(result.isFailure)
+            assertTrue(result.exceptionOrNull()?.cause is JellyfinLoginRejectedException)
+            assertEquals(7L, RefusedLogins.first.first())
+            coVerify(exactly = 0) { api.authenticate(any(), any()) }
+            // Kept: the next start finds it refused again, and sends no sign-in either.
+            assertTrue(!cleared)
+        }
+
+    @Test
+    fun `a refused synced session signs in with the password when there is one`() =
+        runTest {
+            refusedToken()
+            coEvery { api.authenticate("user", "pass") } returns Result.failure(refusal(HttpStatusCode.Unauthorized))
+
+            sharedSessionProvider(password = "pass").getCategories(ContentType.MOVIES)
+
+            coVerify(exactly = 1) { api.authenticate("user", "pass") }
+        }
+
+    @Test
+    fun `a refused own session with no password still tries a sign-in`() =
+        runTest {
+            refusedToken()
+            coEvery { api.authenticate(any(), any()) } returns Result.failure(refusal(HttpStatusCode.Unauthorized))
+
+            sharedSessionProvider(password = "", savedDeviceId = null).getCategories(ContentType.MOVIES)
+
+            coVerify(exactly = 1) { api.authenticate("user", "") }
         }
 
     @Test

@@ -40,6 +40,11 @@ class JellyfinApiService(
     private var userId: String? = null
     private var serverId: String? = null
 
+    // The device id that the server gave [accessToken] to, when that is another device: a Quick
+    // Connect session that live sync sent. Jellyfin keeps a session on the device id of its sign-in,
+    // so this device sends that id with the shared token. Null: this device's own [deviceId].
+    private var sessionDeviceId: String? = null
+
     private val json =
         Json {
             ignoreUnknownKeys = true
@@ -53,7 +58,7 @@ class JellyfinApiService(
                 append("MediaBrowser ")
                 append("Client=\"Fijerena\", ")
                 append("Device=\"Android\", ")
-                append("DeviceId=\"$deviceId\", ")
+                append("DeviceId=\"${sessionDeviceId ?: deviceId}\", ")
                 append("Version=\"${org.njarasoa.fijerena.core.player.network.CustomUserAgent.appVersion}\"")
                 accessToken?.let { append(", Token=\"$it\"") }
             }
@@ -101,19 +106,27 @@ class JellyfinApiService(
 
     fun getUserId(): String? = userId
 
-    /** Restore a previously persisted session without re-authenticating. */
+    /**
+     * Restore a previously persisted session without re-authenticating. [sessionDeviceId]: the
+     * device id of the device that signed in, for a session that live sync sent; null for this
+     * device's own session.
+     */
     fun restoreSession(
         token: String,
         userId: String,
+        sessionDeviceId: String? = null,
     ) {
         accessToken = token
         this.userId = userId
+        this.sessionDeviceId = sessionDeviceId
     }
 
     suspend fun authenticate(
         username: String,
         password: String,
     ): Result<JellyfinAuthResponse> {
+        // A sign-in of this device always sends its own device id.
+        sessionDeviceId = null
         return try {
             val response =
                 client
@@ -669,6 +682,7 @@ class JellyfinApiService(
      */
     suspend fun authenticateWithQuickConnect(secret: String): Result<JellyfinAuthResponse> =
         try {
+            sessionDeviceId = null
             val response =
                 client
                     .post("$serverUrl/Users/AuthenticateWithQuickConnect") {
@@ -691,6 +705,7 @@ class JellyfinApiService(
         accessToken = null
         userId = null
         serverId = null
+        sessionDeviceId = null
     }
 
     /**
