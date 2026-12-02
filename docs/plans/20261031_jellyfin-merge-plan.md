@@ -1,6 +1,6 @@
 # Jellyfin in the merged lists
 
-**Status:** Planned 2026-10-31; questions answered 2026-12-02 (JM-D4 to JM-D6). Not started.
+**Status:** Planned 2026-10-31; questions answered and design detailed 2026-12-02 (JM-D4 to JM-D9). Not started.
 
 ## Goal
 
@@ -27,80 +27,137 @@ a Jellyfin source has only its own **Browse <source>** entry, and is read live f
 | JM-D4 | Where does the local copy live? (was JM-Q1) | **The shared catalogue tables, with an id column.** Jellyfin rows go into `xtream_streams`, `xtream_series` and `xtream_episodes` with a local integer id, and a new nullable text column holds the Jellyfin item id. The migration only adds the column: no rewrite of the big tables, and no size growth for Xtream rows. Merged lists and search read one place. This replaces both options of the old JM-Q1. |
 | JM-D5 | One Jellyfin login per household (was JM-Q2) | **Keep it, and say so.** Edit Source says that all profiles share the Jellyfin login's history and favourites. Parental rules still hide libraries per profile. A Jellyfin user per profile can be a later plan. |
 | JM-D6 | How to ship? | **Release after Phase 2**, use it for a while, then do Phase 3. |
+| JM-D7 | Jellyfin Recent and Favourites in the Phase 2 release (Browse <source> goes) | **Merge the server's lists**: the merged Recent and Favourites rows also show Jellyfin's lists, read from the server as today, with ids mapped to local ids. A server that is down shows nothing. Continue Watching for Jellyfin waits for Phase 3. |
+| JM-D8 | Store UserData in Phase 1? | **No, in Phase 3.** Phase 1 syncs the catalogue only (`EnableUserData=false`). Phase 3 tells server-owned state rows apart by source type, not by a new column. |
+| JM-D9 | Episodes up front or on open? | **Sync every episode** in the catalogue sync. Phase 3 (Continue Watching, Up Next, watched on every copy) needs local episode rows; later syncs fetch only changes. |
 
-## What exists (survey 2026-10-31)
+## What exists (survey 2026-12-02, at a9e4aca26)
 
-- **Shared layer, works for any source:** `MediaItem` with `providerId` / `sourceKey`,
-  `MediaProvider.resolvePlayableStream`, the row-per-source routing and the source badges in
-  `MergedLists` (code/core/ui/.../history/MergedLists.kt), the `watch_state` and `favorite_state`
-  schemas (text item ids).
-- **Merge gates:** each merge point is an `"XTREAM"` filter: `MergedLists` (:176, :207-211,
-  :237-256), `CategoryViewModel.mergedCategories` (:711), `ProfileSections` (:53-89),
-  `SearchViewModel` (:69), `WantedTitles` (:91), `TmdbTitleSearch` (:53), `RelatedInSources` (:17),
-  `ProfileFavorites` (:42), `ExpiringSources` (:28), `XtreamSyncWorker.doWork`,
-  `ProviderSyncRunner.syncProvider` (:126).
-- **Catalogue storage is Xtream-shaped:** `xtream_streams` (key `streamId: Int, providerId, type`),
-  `xtream_series` (`seriesId: Int`), `xtream_episodes` (`seriesId: Int`, a required
-  `containerExtension`), `xtream_categories`; FTS tables for search; `contentHash` on Xtream fields.
-  `MediaRepository` looks titles up by `toIntOrNull()` for posters, ratings, category backfill,
-  Up Next, marking every copy watched and parental controls (:952, :1557, :1607, :1819-1831,
-  :2072-2247, :2355-2420).
-- **Jellyfin client** (code/core/network/.../jellyfin/): libraries from `/Users/{id}/Views`; items from
-  `/Users/{id}/Items` with no paging and no time limit; seasons and episodes per show; playback
-  through `POST /Items/{id}/PlaybackInfo`; progress reported to `/Sessions/Playing*`; favourites
-  written to `/Users/{id}/FavoriteItems/{id}`; state read from each item's `UserData`.
-  `JellyfinItem.toDomainItem` already maps to `MediaItem`. List calls do not ask for
-  `ProviderIds`, so catalogue rows have no TMDB id.
-- **Server-side state branches:** `MediaRepository` switches on `usesServerUserData` (:421):
-  Continue Watching is empty for Jellyfin (:1730-1738), Recent and Favourites ask the server, Mark
-  watched and Remove from Recent are off (:423-432, :2343). Live sync skips Jellyfin state
-  (`LocalRecords` :225-227, `SyncApplier` :381).
+Paths are under `code/`. N = `core/network/.../core/network`, U = `core/ui/.../core/ui`.
+
+- **Shared layer:** `MediaItem` with `providerId` / `sourceKey`; `CatalogueHit(providerId, itemId: String)`
+  (N/wanted/CatalogueLookup.kt:13); `watch_state` key (providerId, profileId, itemId TEXT, contentType);
+  `favorite_state` key adds `kind`; `new_episode` key (providerId, seriesId INT, episodeId).
+- **"XTREAM"-only gates:**
+  - Merged lists: U/history/MergedLists.kt :234, :265, :269, :295-302, :314; users in CategoryViewModel
+    :586, :589, :647, `mergedCategories` :721-738; EpgViewModel :159, :170 (the guide stays live only);
+    PersonViewModel :324; PeopleSearchViewModel :146; NewEpisodesStore :80; TvNavHost :240;
+    ContentTypeSelectionScreen :293; MobileHomeScreen :275.
+  - U/home/ProfileSections.kt :69-74 (merged sections), :76 (Browse <source>), :88-92 (channel count).
+  - Search and TMDB: SearchViewModel :69, :237 (server search :604); WantedTitles :91, :232;
+    TmdbTitleSearch :53, :66; RelatedInSources :14-18; ProfileFavorites :42; MediaRepository :854
+    (charts), :866 (credits), :873 (episode guests); `XtreamMediaProvider.getRelatedTitles` :878.
+  - Parental controls and filters: ParentalControlsRepository :51; ProfilesViewModel :485, :491;
+    ProfileRepository :110; ProviderRepository :909, :977, :1018, :1070, :1103 (exclusion recompute);
+    PlayRequestResolver :164; MediaRepository :2224 (`visibleHistory`).
+  - Sync: XtreamSyncWorker :64 (and :65 skips a source with no stored password: every Quick Connect
+    Jellyfin source); ProviderSyncRunner :162; ProviderSyncManager :194-197.
+  - Your Sources: ProviderViewModel :195, :408 (Quick Connect add starts no sync), :488;
+    DataManagementSection :79; TvAddProviderScreen :774; NetworkPowerInfo :187.
+  - Stay Xtream-only: ExpiringSources :28, extra logins, auto XMLTV, `XtreamLoginPicker`.
+- **`usesServerUserData`** (N/MediaRepository.kt:442) branches: :446, :454, :458, :466, :779, :1305,
+  :1426, :1437, :1647, :1877, :2083-2157, :2413-2453, :2491-2684. `saveLastPlayedItem` (:1120-1171) is
+  not gated, so Browse already writes GUID-keyed `watch_state` rows (recency only; nothing reads them).
+- **Integer item ids** for catalogue lookups: MediaRepository :822, :1754, :1958, :2267, :2282, :2353,
+  :2366, :2381, :2400; FavoriteCatalogueCheck :69; PlayRequestResolver :201; NewEpisodes :61;
+  NewEpisodeCompare :77.
+- **Catalogue storage** (`xtream_v2.db`, `DB_VERSION = 32`, latest `MIGRATION_31_32`): `xtream_streams`
+  key (streamId INT, providerId, type); `xtream_series` (seriesId INT, providerId); `xtream_episodes`
+  (id TEXT, providerId), `containerExtension` NOT NULL; `xtream_categories`. FTS4 external content on
+  `name` for streams and series, filled by Room triggers. Migration tests: one Robolectric test per step
+  plus `XtreamDatabaseMigrationChainTest`; rollback helpers in androidTest
+  `XtreamDatabaseMigrationTest.kt:108-160`.
+- **Jellyfin client** (N/jellyfin/): `JellyfinItem` has ProviderIds, Container, images, RunTimeTicks,
+  ratings, UserData, but no DateCreated / DateLastSaved / DateLastMediaAdded / PremiereDate. `getItems`
+  (:249) has no paging and no ProviderIds; only `getItemById` asks for ProviderIds. Provider
+  capabilities :67-76; `toDomainItem` (:640) uses the GUID as id.
+- **Already there:** the Edit Source note for JM-D5 (`provider_jellyfin_household_login`, shown on TV
+  and phone); it needs rewording only.
+- **Bugs to fix on the way:** `JellyfinMediaProvider.getCategories` returns every library for Live TV
+  (:145, `else -> true`); sync skips Quick Connect sources (no stored password).
 
 ## Design
 
-### Catalogue sync
+### Phase 1: storage and catalogue sync
 
-- A Jellyfin path in the catalogue sync (`ProviderSyncRunner`, the background job), next to
-  Xtream's: libraries become categories (films and shows), items are read **in pages**
-  (`StartIndex` / `Limit`) with `Fields` that include `ProviderIds` (TMDB id), the overview,
-  images, run time, rating and `UserData`; shows bring their seasons and episodes.
-- Later syncs read only what changed (`MinDateLastSaved`), and remove what the server no longer has.
-- Same progress line and failure rules as an Xtream sync ("Updating 1 of 3…", Your Sources).
-- Playback is unchanged: a local row keeps the Jellyfin item id; the server gives the stream at
-  play time (direct play, direct stream or transcode).
+- **Column:** `serverItemId TEXT` (nullable, no index) on `xtream_streams`, `xtream_series` and
+  `xtream_episodes`. `MIGRATION_32_33` is three `ALTER TABLE … ADD COLUMN`: no row rewrite, instant on
+  big TV databases. Rollback helper `dropServerItemIdColumns`, migration test, DATABASE_SCHEMA.md.
+- **Local integer id:** deterministic: the first 8 hex digits of the Jellyfin id, AND 0x7FFFFFFF, never 0.
+  The same on every device and after a wipe, with no state. Collisions (about 0.6 pairs in 50k items):
+  probe slots h … h+7, take the slot whose `serverItemId` is this id, else the first free one; read the
+  candidate slots per page by primary key, so no whole-library map is held.
+- **Item ids in `MediaItem`, `watch_state`, `favorite_state`:** the local integer as text, from Phase 2.
+  Every integer-keyed path then works for Jellyfin rows. `JellyfinMediaProvider` translates at its
+  edge: a GUID in (Browse, old prefs, old play requests) is used as is; a decimal id is read back to the
+  GUID by primary key. Server calls always use the GUID.
+- **Mapping:** libraries → `xtream_categories` (movies → VOD, tvshows → SERIES, mixed → both; skip Live
+  TV, collections, playlists, music, photos, books, home videos); an item in two libraries is listed
+  under the first by name. Movie → `xtream_streams` (image URLs without `api_key`, `tmdbId` from
+  ProviderIds in any case, `containerExtension` from Container, facts JSON, `serverItemId`). Series →
+  `xtream_series` (`lastModified` = DateLastMediaAdded). Episode → `xtream_episodes` (`seriesId` = the
+  show's local id, `containerExtension` "" when missing; skip episodes whose show is absent). Plain
+  REPLACE inserts, then the exclusion recompute.
+- **Paged sync** (new `getItemsPage`): per library and type, `Recursive=true`, `StartIndex`,
+  `Limit=300`, `Fields` with ProviderIds, Overview, Genres, dates, `EnableUserData=false` (JM-D8), no
+  People or MediaSources. Every episode is synced (JM-D9). Later syncs: a content pass with
+  `MinDateLastSaved` (the watermark minus 1 minute, saved only after a sync that finished) and an id-only
+  pass that finds removals and library moves. A server that returns 0 items while rows exist deletes
+  nothing. Full sync when there is no watermark, the URL or login changed, weekly, or the mapping
+  version changed.
+- **Wiring:** `ProviderSyncRunner` :162 becomes a `when` with a Jellyfin branch (no EPG matching, no
+  new-episode check); XtreamSyncWorker and ProviderSyncManager include Jellyfin and use
+  `getLogin(entity).password`, which may be empty, so Quick Connect sources sync. First sync after an
+  add (ProviderViewModel :408, :488). Progress reports FILMS and SHOWS (episodes under SHOWS); same
+  failure rules. FTS fills itself through Room's triggers.
+- **Tests:** local id values, probing and stability; paging; mapping; ids unchanged across syncs; delta
+  and removal passes; empty-server guard; library moves; FTS finds Jellyfin rows; migration 32→33;
+  sync runner for Jellyfin and Quick Connect; a 50k-item memory benchmark.
 
-### Watch state and favourites (JM-D3)
+### Phase 2: merging
 
-- **App → server:** unchanged calls (play, progress, stop, favourite), plus a write to the local
-  copy at once, so the merged screens update without waiting for the server. A call that fails
-  (server down) is kept and sent again later, oldest first, as live sync does.
-- **Server → app:** the catalogue sync stores each item's `UserData` (position, watched,
-  favourite, last played). Between syncs, a light check asks for items whose user state changed
-  since the last check (`MinDateLastSavedForUser`), on app start and on return to Home.
-- **Conflicts:** the newest change wins (last played or saved time).
-- **Local copy:** Jellyfin rows in `watch_state` and `favorite_state`, marked as server-owned, so
-  Continue Watching, Recent and Favourites read one place. The `usesServerUserData` branches in
-  `MediaRepository` read the local copy instead of the server.
-- **Live sync:** keeps skipping Jellyfin state. Each device talks to the Jellyfin server, which
-  keeps the devices in step.
-- Mark watched and Remove from Recent can come on for Jellyfin (Mark watched via
-  `/Users/{id}/PlayedItems/{id}`; Remove from Recent via hiding the item from resume).
+1. `MediaProviderFactory.hasLocalCatalogue(entity)` (Xtream, Jellyfin) next to `hasLiveTv`; every gate
+   uses it.
+2. MergedLists: split catalogue sources (Movies, TV Shows, Home) from live sources (Live TV, guide).
+3. CategoryViewModel: Live TV lists only live sources; Jellyfin `getCategories` returns nothing for Live
+   TV.
+4. ProfileSections: Browse <source> only for sources without a local catalogue (M3U, SMB, Local stay).
+5. Search: all local-catalogue sources, one ranking; Jellyfin `searchesLocally = true`.
+6. Jellyfin lists read the database through a shared `LocalCatalogue` extracted from
+   XtreamContentManager; details and playback stay live with the id translation.
+7. TMDB features (charts, credits, guests, More Like This, logos, trailers) behind a shared interface,
+   not `as? XtreamMediaProvider`; open WantedTitles, TmdbTitleSearch, RelatedInSources, ProfileFavorites.
+8. Parental controls and category hiding for libraries: open the gates listed above; recompute after
+   each Jellyfin sync.
+9. Recent and Favourites: merged rows include Jellyfin's server lists, ids mapped (JM-D7).
+10. Edit Source note: name history and watched marks too (en, fr, mg).
+11. Docs: FEATURES, USER_GUIDE, DATABASE_SCHEMA, DESIGN (ids), NAVIGATION_GUIDE (Browse), RUN_GUIDE
+    (test recipe).
 
-### Merging
+**Test setup:** Jellyfin on the host at :8096, the jellyxtream bridge at :8080 (start it with the host's
+LAN IP as `JELLYFIN_URL` so Xtream copies play on the emulator). Add both to an emulator
+(`http://10.0.2.2:8096` and `:8080`, same user): every title shows twice with two source badges in
+merged lists and Search; the other-copies picker offers the other source; TMDB features match both
+copies; a child profile that hides a library hides its titles; Browse is gone for Jellyfin, still there
+for M3U.
 
-- Open the `"XTREAM"` gates above to "has a local catalogue" (Xtream and Jellyfin).
-- Search: Jellyfin titles enter the local search index; one ranking for all sources.
-- Wishlist, TMDB charts, actor pages, More Like This and "on your sources" match Jellyfin titles by
-  TMDB id, as Xtream titles.
-- Parental controls and category hiding apply to Jellyfin libraries as to Xtream categories.
-- The **Browse <source>** entry goes for Jellyfin (it stays for M3U).
+### Phase 3: watch state and favourites (JM-D3)
+
+- **App → server:** unchanged calls (play, progress, stop, favourite), plus a write to the local copy at
+  once. A failed call is kept and sent again later, oldest first.
+- **Server → app:** UserData read in the catalogue sync from now on (JM-D8), and a light check
+  (`MinDateLastSavedForUser`) on app start and on return to Home. Newest change wins.
+- **Local copy:** Jellyfin rows in `watch_state` and `favorite_state`, told apart by source type; the
+  `usesServerUserData` branches read the local copy. The old GUID-keyed rows are remapped or deleted.
+- Live sync keeps skipping Jellyfin state. Mark watched (`/Users/{id}/PlayedItems/{id}`) and Remove
+  from Recent come on for Jellyfin; Continue Watching shows Jellyfin titles.
 
 ## Phases
 
 | Phase | What | Visible change |
 |---|---|---|
-| 1 | Storage (JM-D4) and the Jellyfin catalogue sync, paged, with TMDB ids and `UserData` | None; Your Sources shows the Jellyfin sync |
-| 2 | Open the gates: Jellyfin films and shows in merged Movies, TV Shows, Search, Wishlist, charts, actor pages; Browse entry gone | Jellyfin titles merged |
+| 1 | Storage (JM-D4) and the Jellyfin catalogue sync, paged, with TMDB ids and every episode | Your Sources and the Home sync line show the Jellyfin sync |
+| 2 | Open the gates: Jellyfin films and shows in merged Movies, TV Shows, Search, Wishlist, charts, actor pages, Recent and Favourites; Browse entry gone | Jellyfin titles merged |
 | 3 | Watch state and favourites: local copy, write-through to the server with retry, the changed-state check, Continue Watching and Mark watched for Jellyfin | Jellyfin titles in Continue Watching, Recent and Favourites, kept current both ways |
 
 Phase 2 gives most of the value. Phase 3 carries the most risk (two-way state). A release follows
@@ -116,7 +173,10 @@ Phase 2 (JM-D6).
 
 ## Risks
 
-- A large library makes the first sync long; paging and the progress line keep it visible.
+- A large library makes the first sync long (every episode, JM-D9); paging and the progress line keep
+  it visible. Each Jellyfin row adds about 1 KB to `xtream_v2.db`.
+- Local ids must never change: the hash is frozen by a test. Jellyfin gives a re-created item a new id.
+- `/Users/{id}/Items` is deprecated from Jellyfin 10.9 but still served.
 - The new id column (JM-D4) is a Room migration: it needs the migration tests, the rollback helpers
   in `XtreamDatabaseMigrationTest`, and docs/developer/DATABASE_SCHEMA.md.
 - Two-way state can lose a change if both sides change the same item between checks; newest wins.
