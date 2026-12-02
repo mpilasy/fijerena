@@ -97,15 +97,16 @@ class SettingsThisDeviceFocusTest : SettingsFocusTest() {
             *toAdminSection("This Device"),
             center("Language"),
             *sectionDown(THIS_DEVICE_ROWS + DANGER_ROWS, "Language", "Restart App"),
-            // Focus opens on Cancel; OK on it closes, nothing runs, focus back on the row.
+            // Here focus takes the dialog's first button (on a device: Restart for Restart App, Cancel
+            // for the danger actions). OK on Cancel closes, nothing runs, focus back on the row.
             center("Cancel"),
             center("Restart App"),
             *sectionDown(DANGER_ROWS, "Restart App", "Reset Settings"),
-            // A danger action opens on Cancel too (rule 7).
+            // A danger action: never on its confirm button (rule 7).
             center("Cancel"),
             center("Reset Settings"),
             down("Reset App"),
-            // Reset App opens on Back Up First, never on Reset (rule 7).
+            // Reset App: Back Up First is its first button here (Cancel on a device), never Reset.
             center("Back up first"),
             down("Reset app"),
             down("Cancel"),
