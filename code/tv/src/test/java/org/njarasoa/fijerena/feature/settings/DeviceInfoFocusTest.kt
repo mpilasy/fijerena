@@ -26,9 +26,9 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
 /**
- * TV Device Info (the low storage plan → LS-Q3): each section is one focus stop; Storage's stop is
- * Clear Image Cache, at the end of the image cache row inside the card, so its label does not
- * cross the card's edge.
+ * TV Device Info (the low storage plan → LS-Q3): each section is one focus stop; Network's stop is
+ * Test Internet Speed, at the end of the connection row inside the card, so its label does not
+ * cross the card's edge. Storage has no action: Clear Image Cache is in the Danger Zone.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(qualifiers = "en-w960dp-h540dp")
@@ -39,7 +39,7 @@ class DeviceInfoFocusTest {
     private val walk = FocusWalk(rule)
 
     @Test
-    fun `Storage stops on Clear Image Cache, inside the card on the image cache row`() {
+    fun `Network stops on Test Internet Speed, inside the card on the connection row`() {
         var acted: DeviceInfoAction? = null
         rule.setContent {
             FirstVideoPlayerTheme {
@@ -55,38 +55,28 @@ class DeviceInfoFocusTest {
 
         walk.awaitFocused("Memory")
         walk.run(
-            down("Clear image cache"),
+            down("Storage"),
             down("Display"),
         )
-        // A card's text end, read while Display is on screen: the list scrolls it away again below.
+        // A card's text end, read while Display is on screen.
         val textEnd = rule.onNodeWithText("1920×1080 @ 60 Hz", useUnmergedTree = true).getBoundsInRoot().right
         walk.run(
-            up("Clear image cache"),
-            up("Memory"),
-            down("Clear image cache"),
-        )
-        walk.press(Key.DirectionCenter)
-        assertEquals(DeviceInfoAction.CLEAR_IMAGE_CACHE, acted)
-
-        // The icon's middle is on the image cache row, not at the top of the card.
-        val row = rule.onNodeWithText("Image cache", useUnmergedTree = true).getBoundsInRoot()
-        val icon = rule.onNodeWithContentDescription("Clear image cache").getBoundsInRoot()
-        val middle = (icon.top + icon.bottom) / 2
-        assertTrue("icon middle $middle, row ${row.top} to ${row.bottom}", middle in row.top..row.bottom)
-        assertTrue("icon starts at ${icon.left}, past the label ${row.right}", icon.left > row.right)
-
-        // The focused action stays inside the card: it ends where a card's text ends (Display has no action).
-        assertTrue("icon ends at ${icon.right}, past the cards' text end $textEnd", icon.right <= textEnd + 1.dp)
-
-        // Network stops on its own action, Test internet speed, which OK runs.
-        walk.run(
-            down("Display"),
             down("Test internet speed"),
             up("Display"),
             down("Test internet speed"),
         )
         walk.press(Key.DirectionCenter)
         assertEquals(DeviceInfoAction.SPEED_TEST, acted)
+
+        // The icon's middle is on the connection row, not at the top of the card.
+        val row = rule.onNodeWithText("Connection", useUnmergedTree = true).getBoundsInRoot()
+        val icon = rule.onNodeWithContentDescription("Test internet speed").getBoundsInRoot()
+        val middle = (icon.top + icon.bottom) / 2
+        assertTrue("icon middle $middle, row ${row.top} to ${row.bottom}", middle in row.top..row.bottom)
+        assertTrue("icon starts at ${icon.left}, past the label ${row.right}", icon.left > row.right)
+
+        // The focused action stays inside the card: it ends where a card's text ends (Display has no action).
+        assertTrue("icon ends at ${icon.right}, past the cards' text end $textEnd", icon.right <= textEnd + 1.dp)
     }
 
     private companion object {
@@ -104,7 +94,7 @@ class DeviceInfoFocusTest {
                     listOf(
                         row("Internal storage", "1.1 GB free of 8.0 GB"),
                         row("Database xtream_v2.db", "240 MB"),
-                        row("Image cache", "120 MB", DeviceInfoAction.CLEAR_IMAGE_CACHE),
+                        row("Image cache", "120 MB"),
                         row("Caches", "130 MB"),
                     ),
                 ),

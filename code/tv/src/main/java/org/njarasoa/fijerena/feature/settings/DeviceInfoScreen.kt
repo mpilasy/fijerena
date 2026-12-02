@@ -36,9 +36,7 @@ import org.njarasoa.fijerena.core.ui.deviceinfo.DeviceInfoSection
 import org.njarasoa.fijerena.core.ui.speedtest.rememberSpeedTestController
 import org.njarasoa.fijerena.core.ui.speedtest.speedTestDialogSpec
 import org.njarasoa.fijerena.core.ui.theme.CinemaIcons
-import org.njarasoa.fijerena.core.ui.utils.AppNotices
 import org.njarasoa.fijerena.core.ui.viewmodels.DeviceInfoViewModel
-import org.njarasoa.fijerena.feature.provider.components.ConfirmActionDialog
 import org.njarasoa.fijerena.ui.components.CinemaAlertDialog
 import org.njarasoa.fijerena.ui.components.TvScreenHeader
 import org.njarasoa.fijerena.ui.components.buttons.TvIconAction
@@ -52,9 +50,9 @@ import org.njarasoa.fijerena.ui.theme.scaled
 
 /**
  * Settings → About → Device info on TV. Each section is one focus stop so the D-pad scrolls
- * through them, as on Diagnostics. A row with an action (the image cache's Clear Image Cache)
- * has its icon in the slot at the right of its section, on the row's line: Right reaches it, and
- * it asks before it runs. See the device info screen plan and the low storage plan → LS-Q3.
+ * through them, as on Diagnostics. A row with an action (the connection's speed test) has its
+ * icon in the slot at the right of its section, on the row's line: Right reaches it. Clear Image
+ * Cache is in Admin → This Device → Danger Zone. See the device info screen plan.
  */
 @Composable
 fun DeviceInfoScreen() {
@@ -63,17 +61,14 @@ fun DeviceInfoScreen() {
         viewModel { DeviceInfoViewModel(context.applicationContext, BuildConfig.GIT_HASH, BuildConfig.BUILD_TIME) }
     val sections by viewModel.sections.collectAsStateWithLifecycle()
     val failed by viewModel.failed.collectAsStateWithLifecycle()
-    val clearedText = stringResource(R.string.device_info_image_cache_cleared)
-    val clearFailedText = stringResource(R.string.device_info_image_cache_clear_failed)
     val actionFocus = remember { DeviceInfoAction.entries.associateWith { FocusRequester() } }
-    var confirming by remember { mutableStateOf<DeviceInfoAction?>(null) }
     var speedTesting by remember { mutableStateOf(false) }
     var backToAction by remember { mutableStateOf<DeviceInfoAction?>(null) }
 
-    // Once the confirmation or the speed test closes, focus goes back to the action that opened it.
-    LaunchedEffect(confirming, speedTesting) {
+    // Once the speed test closes, focus goes back to the action that opened it.
+    LaunchedEffect(speedTesting) {
         val back = backToAction
-        if (confirming == null && !speedTesting && back != null) {
+        if (!speedTesting && back != null) {
             actionFocus.getValue(back).requestFocusWithRetry()
             backToAction = null
         }
@@ -85,7 +80,6 @@ fun DeviceInfoScreen() {
         onRefresh = viewModel::reload,
         onAction = { action ->
             when (action) {
-                DeviceInfoAction.CLEAR_IMAGE_CACHE -> confirming = action
                 DeviceInfoAction.SPEED_TEST -> speedTesting = true
             }
         },
@@ -97,23 +91,6 @@ fun DeviceInfoScreen() {
             onDismiss = {
                 backToAction = DeviceInfoAction.SPEED_TEST
                 speedTesting = false
-            },
-        )
-    }
-
-    if (confirming != null) {
-        ConfirmActionDialog(
-            title = stringResource(R.string.device_info_clear_image_cache_title),
-            text = stringResource(R.string.device_info_clear_image_cache_message),
-            confirmText = stringResource(R.string.provider_clear_button),
-            onConfirm = {
-                confirming = null
-                backToAction = DeviceInfoAction.CLEAR_IMAGE_CACHE
-                viewModel.clearImageCache { cleared -> AppNotices.show(if (cleared) clearedText else clearFailedText) }
-            },
-            onDismiss = {
-                confirming = null
-                backToAction = DeviceInfoAction.CLEAR_IMAGE_CACHE
             },
         )
     }
@@ -251,14 +228,12 @@ internal fun DeviceInfoContent(
 
 private fun actionLabel(action: DeviceInfoAction): Int =
     when (action) {
-        DeviceInfoAction.CLEAR_IMAGE_CACHE -> R.string.device_info_clear_image_cache
         DeviceInfoAction.SPEED_TEST -> R.string.device_info_speed_test
     }
 
 @Composable
 private fun actionIcon(action: DeviceInfoAction) =
     when (action) {
-        DeviceInfoAction.CLEAR_IMAGE_CACHE -> CinemaIcons.ClearData
         DeviceInfoAction.SPEED_TEST -> CinemaIcons.Speed
     }
 

@@ -40,8 +40,22 @@ class SettingsThisDeviceFocusTest : SettingsFocusTest() {
             down("$MATCH_FRAME_RATE / $MATCH_FRAME_RATE_DESC"),
             down("Show Key Input / The last 10 keys the app received"),
             down("$DOH / $DOH_DESC / Off"),
+            // The Danger Zone ends the section, under its own heading; Leave Sync Group shows
+            // only in a sync group.
+            down("Restart App / Closes the app and opens it again"),
+            down("Clear Image Cache"),
+            down("Clear Guide Data"),
+            down("Clear Catalogue"),
+            down("Reset Settings"),
+            down("Reset App"),
             // The end of the section: Sources & Guide is a section of its own.
-            down(DOH),
+            down("Reset App"),
+            up("Reset Settings"),
+            up("Clear Catalogue"),
+            up("Clear Guide Data"),
+            up("Clear Image Cache"),
+            up("Restart App"),
+            up(DOH),
             // Its picker opens on the current choice; Left closes it on its row.
             center("Off"),
             down("Cloudflare"),
@@ -74,6 +88,31 @@ class SettingsThisDeviceFocusTest : SettingsFocusTest() {
             up("Language"),
             back("This Device"),
         )
+    }
+
+    @Test
+    fun `the Danger Zone asks first, and closing the dialog comes back to its row`() {
+        open(SettingsFixture.ADMIN)
+        walk.run(
+            *toAdminSection("This Device"),
+            center("Language"),
+            *sectionDown(THIS_DEVICE_ROWS + DANGER_ROWS, "Language", "Restart App"),
+            // Focus opens on Cancel; OK on it closes, nothing runs, focus back on the row.
+            center("Cancel"),
+            center("Restart App"),
+            *sectionDown(DANGER_ROWS, "Restart App", "Reset Settings"),
+            // A danger action opens on Cancel too (rule 7).
+            center("Cancel"),
+            center("Reset Settings"),
+            down("Reset App"),
+            // Reset App opens on Back Up First, never on Reset (rule 7).
+            center("Back up first"),
+            down("Reset app"),
+            down("Cancel"),
+            center("Reset App"),
+        )
+        rule.waitForIdle()
+        assertEquals("en", AppSettings(context).language)
     }
 
     @Test
@@ -152,6 +191,17 @@ class SettingsThisDeviceFocusTest : SettingsFocusTest() {
                 MATCH_FRAME_RATE,
                 "Show Key Input",
                 DOH,
+            )
+
+        /** The Danger Zone's rows out of a sync group, at the end of This Device. */
+        val DANGER_ROWS =
+            listOf(
+                "Restart App",
+                "Clear Image Cache",
+                "Clear Guide Data",
+                "Clear Catalogue",
+                "Reset Settings",
+                "Reset App",
             )
     }
 }

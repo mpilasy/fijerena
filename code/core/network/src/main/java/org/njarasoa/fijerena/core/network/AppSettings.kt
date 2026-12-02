@@ -240,6 +240,37 @@ class AppSettings(
 
         /** The Parental controls lists' setting keys: shared, not per profile. */
         val PARENTAL_KEYS = ParentalList.entries.map { it.key }.toSet()
+
+        /**
+         * Reset Settings (Admin → This Device → Danger Zone) removes these keys, so each one reads
+         * its default again: this device's own settings, none of them synced, so the reset does
+         * not reach the sync group. It keeps every synced setting ([SYNCED_SETTING_KEYS]: looks,
+         * track languages, Admin, PINs, Nerd, child, Parental lists, the TMDB key), the profile in
+         * use, each profile's sources, the live sync switches (Share What's Playing, Share Logs),
+         * the one-time upgrade marks, the search histories and the stored figures. Sources, their
+         * logins, profiles, history and favourites are not in these prefs.
+         */
+        val DEVICE_SETTING_KEYS =
+            listOf(
+                KEY_LANGUAGE,
+                KEY_UI_SCALE,
+                KEY_RECENT_ROW_SIZE,
+                KEY_WATCH_DELAY_SECONDS,
+                KEY_REMINDER_LEAD_MINUTES,
+                KEY_SHOW_CLOCK,
+                NightAudioSetting.KEY,
+                KEY_MATCH_FRAME_RATE,
+                KEY_KEY_INPUT_UNTIL,
+                KEY_DOH_SERVICE,
+                KEY_DOH_CUSTOM_URL,
+                KEY_USE_DEFAULT_USER_AGENT,
+                KEY_CUSTOM_USER_AGENT,
+                KEY_SHOW_TMDB_CHARTS,
+                KEY_SHOW_SPORTS,
+                KEY_CONTENT_AUTO_REFRESH,
+                KEY_CONTENT_REFRESH_TIME,
+                KEY_EPG_TIMEZONE_OFFSET,
+            )
         const val MAX_DEVICE_NAME_LENGTH = 64
         const val MIN_CELLULAR_MULTIPLIER = 0.5f
         const val MAX_CELLULAR_MULTIPLIER = 3.0f
@@ -252,6 +283,19 @@ class AppSettings(
     var activeProfileId: String
         get() = prefs.getString(KEY_ACTIVE_PROFILE_ID, null) ?: ProfileEntity.DEFAULT_ID
         set(value) = prefs.edit { putString(KEY_ACTIVE_PROFILE_ID, value) }
+
+    /**
+     * Writes to disk now the changes that `apply()` still has in its queue. Call it off the main
+     * thread before the process ends on purpose (Restart App), so no setting is lost.
+     */
+    fun flush() {
+        prefs.edit(commit = true) {}
+    }
+
+    /** Reset Settings: removes [DEVICE_SETTING_KEYS] and writes the change at once. Off the main thread. */
+    fun resetDeviceSettings() {
+        prefs.edit(commit = true) { DEVICE_SETTING_KEYS.forEach(::remove) }
+    }
 
     /**
      * Whether live sync tells the group what this device is playing. Per device — not per profile

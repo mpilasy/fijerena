@@ -228,7 +228,7 @@ private fun storageSection(context: Context): DeviceInfoSection {
                 infoRow(
                     R.string.device_info_image_cache,
                     readOrNull { NumberUtils.formatBytes(context.resources, directorySize(File(context.cacheDir, ImageCache.DIRECTORY))) },
-                ).copy(action = DeviceInfoAction.CLEAR_IMAGE_CACHE),
+                ),
                 infoRow(
                     R.string.device_info_cache_total,
                     readOrNull { NumberUtils.formatBytes(context.resources, directorySize(context.cacheDir)) },

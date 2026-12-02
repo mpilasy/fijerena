@@ -18,9 +18,6 @@ data class DeviceInfoRow(
 
 /** An icon action at the end of a row; the screen shows it, and asks before one that changes something. */
 enum class DeviceInfoAction {
-    /** The image cache row: clears the posters and logos kept on disk (the low storage plan, LS-Q3). */
-    CLEAR_IMAGE_CACHE,
-
     /** The connection row: an internet speed test against Cloudflare, in a dialog (InternetSpeedTest). */
     SPEED_TEST,
 }

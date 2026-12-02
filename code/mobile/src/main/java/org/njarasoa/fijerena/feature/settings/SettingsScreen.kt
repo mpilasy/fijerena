@@ -78,6 +78,7 @@ import org.njarasoa.fijerena.core.ui.theme.CinemaTheme
 import org.njarasoa.fijerena.core.ui.utils.AppNotices
 import org.njarasoa.fijerena.core.ui.utils.NumberUtils
 import org.njarasoa.fijerena.core.ui.utils.isSubtitleLanguage
+import org.njarasoa.fijerena.core.ui.viewmodels.DangerZoneViewModel
 import org.njarasoa.fijerena.core.ui.viewmodels.EpgManagementViewModel
 import org.njarasoa.fijerena.core.ui.viewmodels.ProfileUi
 import org.njarasoa.fijerena.core.ui.viewmodels.ProfilesViewModel
@@ -85,6 +86,7 @@ import org.njarasoa.fijerena.core.ui.viewmodels.SettingsUiState
 import org.njarasoa.fijerena.core.ui.viewmodels.SettingsViewModel
 import org.njarasoa.fijerena.core.ui.viewmodels.SettingsViewModelFactory
 import org.njarasoa.fijerena.core.ui.viewmodels.TmdbKeyViewModel
+import org.njarasoa.fijerena.feature.settings.components.DangerZoneRows
 import org.njarasoa.fijerena.feature.settings.components.DohSettingsRow
 import org.njarasoa.fijerena.feature.settings.components.GuideMaintenanceRow
 import org.njarasoa.fijerena.feature.settings.components.ImportConflictDialog
@@ -207,6 +209,7 @@ private fun MobileSettingsContent(
     // Guide auto-refresh and maintenance are device-wide, so no provider id (A-9).
     val epgViewModel: EpgManagementViewModel = viewModel(factory = SettingsViewModelFactory(context))
     val tmdbKeyViewModel: TmdbKeyViewModel = viewModel(factory = SettingsViewModelFactory(context))
+    val dangerZone: DangerZoneViewModel = viewModel(factory = SettingsViewModelFactory(context))
     val lifecycleOwner = LocalLifecycleOwner.current
     // Back from a profile's page: the profile in use may have had its Admin flag changed; a
     // TMDB 401 elsewhere may have turned the key's status to refused.
@@ -234,20 +237,30 @@ private fun MobileSettingsContent(
     var showImportOptionsDialog by remember { mutableStateOf(false) }
     var pendingImportOptions by remember { mutableStateOf(SettingsExportManager.ImportOptions()) }
 
+    // The backup was started by Reset App's Back Up First: a saved one goes back to its dialog.
+    var backUpForReset by remember { mutableStateOf(false) }
+
     val exportLauncher =
         rememberLauncherForActivityResult(
             contract = ActivityResultContracts.CreateDocument("application/json"),
         ) { uri ->
+            val forReset = backUpForReset
+            backUpForReset = false
             if (uri != null) {
                 coroutineScope.launch {
                     val success = exportManager.exportToUri(uri)
-                    viewModel.setExportImportMessage(
-                        if (success) {
-                            resources.getString(R.string.settings_export_success)
-                        } else {
-                            resources.getString(R.string.settings_export_failed)
-                        },
-                    )
+                    if (forReset) {
+                        // The message would show under Sync & Backup, out of sight: the dialog says it instead.
+                        if (success) dangerZone.backedUp() else AppNotices.show(resources.getString(R.string.settings_export_failed))
+                    } else {
+                        viewModel.setExportImportMessage(
+                            if (success) {
+                                resources.getString(R.string.settings_export_success)
+                            } else {
+                                resources.getString(R.string.settings_export_failed)
+                            },
+                        )
+                    }
                 }
             }
         }
@@ -410,6 +423,7 @@ private fun MobileSettingsContent(
     var searchQuery by rememberSaveable { mutableStateOf("") }
     val focusManager = LocalFocusManager.current
     val quickImportReady = remember { exportManager.getQuickImportPath() != null }
+    val inSyncGroup by dangerZone.inSyncGroup.collectAsStateWithLifecycle()
     val subtitleLanguage = inUse?.let { isSubtitleLanguage(profilesViewModel.trackLanguagesOf(it.id).subtitle) } == true
     val searchGates =
         SettingsSearchGates(
@@ -422,6 +436,7 @@ private fun MobileSettingsContent(
                     SettingsCondition.TMDB_CHARTS.takeIf { uiState.showTmdbCharts },
                     SettingsCondition.QUICK_IMPORT.takeIf { quickImportReady },
                     SettingsCondition.SUBTITLE_LANGUAGE.takeIf { subtitleLanguage },
+                    SettingsCondition.IN_SYNC_GROUP.takeIf { inSyncGroup },
                 ),
         )
     val searchResults =
@@ -691,6 +706,18 @@ private fun MobileSettingsContent(
                                     onCustom = viewModel::updateCustomUserAgent,
                                 )
                             }
+                            // In the same item as the rows above, so a search result can scroll to it.
+                            DangerZoneRows(
+                                viewModel = dangerZone,
+                                pins = profilesViewModel.pins,
+                                profileId = inUse?.id,
+                                profileName = inUse?.name.orEmpty(),
+                                onClearGuide = epgViewModel::clearDatabase,
+                                onBackUp = {
+                                    backUpForReset = true
+                                    exportLauncher.launch("fijerena_settings.json")
+                                },
+                            )
                         }
                     }
 

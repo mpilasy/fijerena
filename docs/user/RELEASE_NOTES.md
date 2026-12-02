@@ -3,6 +3,13 @@
 ## Unreleased
 
 - (TV, Phone) **Jellyfin audio and subtitles on all your devices:** when you choose an audio or subtitle track for a Jellyfin film or episode, live sync now sends the choice to the other devices of your sync group. Play the title on another device and it starts with the same tracks. The choice still does not go to the Jellyfin server.
+- (TV, Phone) **Danger Zone:** Admin → This Device now ends with a Danger Zone, with the actions that change the whole device. Each one asks first.
+- (TV, Phone) **Restart App:** a new Danger Zone row closes the app and opens it again on its start screen. When something plays, the question says that playback stops. The app writes watch progress, favourites and settings first, so nothing is lost.
+- (TV, Phone) **Clear Image Cache moved:** Clear Image Cache is now in the Danger Zone, behind the admin PIN. Device Info still shows the size of the image cache.
+- (TV, Phone) **Clear Guide Data and Clear Catalogue:** two new Danger Zone rows. Clear Guide Data removes the programmes of every guide source; the guide downloads again at its next refresh. Clear Catalogue removes the downloaded catalogue of every source; each source downloads it again at its next sync. Favourites and watch history stay.
+- (TV, Phone) **Leave Sync Group:** while the device is in a sync group, the Danger Zone also has Leave Sync Group, the same as in Live Sync.
+- (TV, Phone) **Reset Settings:** a new Danger Zone row puts the settings of this device back to their defaults and restarts the app. Sources, profiles, PINs, history, favourites and the settings that the sync group shares stay, so the other devices do not change.
+- (TV, Phone) **Reset App:** a new Danger Zone row deletes everything on this device and starts the app as a new install. It offers a backup first, then asks the PIN (or asks a second time when there is no PIN). A device in a sync group leaves the group first; when the sync server cannot be reached, the app asks whether to reset anyway.
 
 ## Version: 0.10.20261202200829
 

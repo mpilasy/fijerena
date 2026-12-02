@@ -79,6 +79,7 @@ import org.njarasoa.fijerena.core.ui.theme.CinemaTextSecondary
 import org.njarasoa.fijerena.core.ui.utils.AppNotices
 import org.njarasoa.fijerena.core.ui.utils.LocaleManager
 import org.njarasoa.fijerena.core.ui.utils.isSubtitleLanguage
+import org.njarasoa.fijerena.core.ui.viewmodels.DangerZoneViewModel
 import org.njarasoa.fijerena.core.ui.viewmodels.EpgManagementViewModel
 import org.njarasoa.fijerena.core.ui.viewmodels.ProfileUi
 import org.njarasoa.fijerena.core.ui.viewmodels.ProfilesViewModel
@@ -86,6 +87,7 @@ import org.njarasoa.fijerena.core.ui.viewmodels.SettingsViewModel
 import org.njarasoa.fijerena.core.ui.viewmodels.SettingsViewModelFactory
 import org.njarasoa.fijerena.core.ui.viewmodels.TmdbKeyViewModel
 import org.njarasoa.fijerena.feature.settings.components.*
+import org.njarasoa.fijerena.feature.settings.components.DangerZoneSection
 import org.njarasoa.fijerena.feature.settings.components.DohPickerPane
 import org.njarasoa.fijerena.feature.settings.components.DohSettingsRow
 import org.njarasoa.fijerena.feature.settings.components.ReminderTimePickerPane
@@ -199,6 +201,7 @@ private fun SettingsScreenContent(
     // Guide auto-refresh and maintenance are device-wide, so no provider id (A-9, T6).
     val epgViewModel: EpgManagementViewModel = viewModel(factory = SettingsViewModelFactory(context))
     val tmdbKeyViewModel: TmdbKeyViewModel = viewModel(factory = SettingsViewModelFactory(context))
+    val dangerZone: DangerZoneViewModel = viewModel(factory = SettingsViewModelFactory(context))
 
     val providerRepo = remember { ProviderRepository(context.applicationContext) }
     val exportManager = remember { SettingsExportManager(context.applicationContext) }
@@ -215,10 +218,17 @@ private fun SettingsScreenContent(
     var showImportOptionsDialog by remember { mutableStateOf(false) }
     var pendingImportOptions by remember { mutableStateOf(SettingsExportManager.ImportOptions()) }
 
+    // The backup was started by Reset App's Back Up First: a saved one goes back to its dialog.
+    var backUpForReset by remember { mutableStateOf(false) }
+
     val exportLauncher =
         rememberLauncherForActivityResult(
             contract = ActivityResultContracts.CreateDocument("application/json"),
-        ) { uri -> pendingExportUri = uri }
+        ) { uri ->
+            // No file chosen: nothing is saved, and the next backup is a plain one.
+            if (uri == null) backUpForReset = false
+            pendingExportUri = uri
+        }
 
     val importLauncher =
         rememberLauncherForActivityResult(
@@ -229,9 +239,21 @@ private fun SettingsScreenContent(
     LaunchedEffect(pendingExportUri) {
         val uri = pendingExportUri ?: return@LaunchedEffect
         val success = exportManager.exportToUri(uri)
-        viewModel.setExportImportMessage(
-            if (success) resources.getString(R.string.settings_export_success) else resources.getString(R.string.settings_export_failed),
-        )
+        if (backUpForReset) {
+            // The message would show under Sync & Backup, out of sight: the dialog says it instead.
+            if (success) dangerZone.backedUp() else AppNotices.show(resources.getString(R.string.settings_export_failed))
+        } else {
+            viewModel.setExportImportMessage(
+                if (success) {
+                    resources.getString(
+                        R.string.settings_export_success,
+                    )
+                } else {
+                    resources.getString(R.string.settings_export_failed)
+                },
+            )
+        }
+        backUpForReset = false
         pendingExportUri = null
     }
 
@@ -322,6 +344,7 @@ private fun SettingsScreenContent(
     val searchFocus = remember { FocusRequester() }
     val searching = showSearchResults && searchQuery.isNotBlank()
     val quickImportReady = remember { exportManager.getQuickImportPath() != null }
+    val inSyncGroup by dangerZone.inSyncGroup.collectAsStateWithLifecycle()
     val subtitleLanguage = inUse?.let { isSubtitleLanguage(profilesViewModel.trackLanguagesOf(it.id).subtitle) } == true
     val searchGates =
         SettingsSearchGates(
@@ -334,6 +357,7 @@ private fun SettingsScreenContent(
                     SettingsCondition.TMDB_CHARTS.takeIf { uiState.showTmdbCharts },
                     SettingsCondition.QUICK_IMPORT.takeIf { quickImportReady },
                     SettingsCondition.SUBTITLE_LANGUAGE.takeIf { subtitleLanguage },
+                    SettingsCondition.IN_SYNC_GROUP.takeIf { inSyncGroup },
                 ),
         )
     val searchResults =
@@ -1010,6 +1034,17 @@ private fun SettingsScreenContent(
                                                                             )
                                                                         }
                                                                     }
+                                                                    DangerZoneSection(
+                                                                        viewModel = dangerZone,
+                                                                        pins = profilesViewModel.pins,
+                                                                        profileId = inUse?.id,
+                                                                        profileName = inUse?.name.orEmpty(),
+                                                                        onClearGuide = epgViewModel::clearDatabase,
+                                                                        onBackUp = {
+                                                                            backUpForReset = true
+                                                                            exportLauncher.launch("fijerena_settings.json")
+                                                                        },
+                                                                    )
                                                                 }
 
                                                                 SettingsGroup.SOURCE_GUIDE -> {

@@ -69,6 +69,9 @@ enum class SettingsCondition {
 
     /** The profile in use has a subtitle language (Only When the Audio Is in Another Language). */
     SUBTITLE_LANGUAGE,
+
+    /** The device is in a live sync group (the Danger Zone's Leave Sync Group row). */
+    IN_SYNC_GROUP,
 }
 
 /** The app a row is on. */
@@ -278,6 +281,19 @@ val settingsSearchEntries: List<SettingsSearchEntry> =
         ),
         SettingsSearchEntry(R.string.settings_user_agent_default_title, page = SettingsPage.THIS_DEVICE, nerdOnly = true),
         SettingsSearchEntry(R.string.settings_user_agent_custom_title, page = SettingsPage.THIS_DEVICE, nerdOnly = true),
+        // Admin → This Device → Danger Zone.
+        SettingsSearchEntry(R.string.settings_restart_app_title, R.string.settings_restart_app_desc, SettingsPage.THIS_DEVICE),
+        SettingsSearchEntry(R.string.settings_clear_image_cache_title, R.string.settings_clear_image_cache_desc, SettingsPage.THIS_DEVICE),
+        SettingsSearchEntry(R.string.settings_clear_guide_title, R.string.settings_clear_guide_desc, SettingsPage.THIS_DEVICE),
+        SettingsSearchEntry(R.string.settings_clear_catalogue_title, R.string.settings_clear_catalogue_desc, SettingsPage.THIS_DEVICE),
+        SettingsSearchEntry(
+            R.string.settings_leave_sync_group_title,
+            R.string.settings_leave_sync_group_desc,
+            SettingsPage.THIS_DEVICE,
+            condition = SettingsCondition.IN_SYNC_GROUP,
+        ),
+        SettingsSearchEntry(R.string.settings_reset_settings_title, R.string.settings_reset_settings_desc, SettingsPage.THIS_DEVICE),
+        SettingsSearchEntry(R.string.settings_reset_app_title, R.string.settings_reset_app_desc, SettingsPage.THIS_DEVICE),
         // Admin → Sources & Guide.
         SettingsSearchEntry(R.string.settings_group_source_guide, R.string.settings_group_source_guide_desc, SettingsPage.SOURCE_GUIDE),
         SettingsSearchEntry(

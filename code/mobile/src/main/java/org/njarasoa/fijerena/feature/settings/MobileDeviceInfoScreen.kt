@@ -32,7 +32,6 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import org.njarasoa.fijerena.BuildConfig
 import org.njarasoa.fijerena.core.ui.R
 import org.njarasoa.fijerena.core.ui.components.CinemaText
-import org.njarasoa.fijerena.core.ui.components.DialogAction
 import org.njarasoa.fijerena.core.ui.components.GlassPanel
 import org.njarasoa.fijerena.core.ui.components.TextRole
 import org.njarasoa.fijerena.core.ui.components.TextTone
@@ -42,7 +41,6 @@ import org.njarasoa.fijerena.core.ui.speedtest.rememberSpeedTestController
 import org.njarasoa.fijerena.core.ui.speedtest.speedTestDialogSpec
 import org.njarasoa.fijerena.core.ui.theme.CinemaIcons
 import org.njarasoa.fijerena.core.ui.theme.CinemaSpacing
-import org.njarasoa.fijerena.core.ui.utils.AppNotices
 import org.njarasoa.fijerena.core.ui.viewmodels.DeviceInfoViewModel
 import org.njarasoa.fijerena.feature.settings.components.SettingsGroupHeader
 import org.njarasoa.fijerena.navigation.LocalDockInset
@@ -52,8 +50,8 @@ import org.njarasoa.fijerena.ui.components.buttons.IconAction
 
 /**
  * Settings → About → Device info on mobile, shareable as plain text. A row with an action (the
- * image cache's Clear Image Cache) has its icon at the row's end, with its name in a tooltip; it
- * asks before it runs. See the device info screen plan and the low storage plan → LS-Q3.
+ * connection's speed test) has its icon at the row's end, with its name in a tooltip. Clear Image
+ * Cache is in Admin → This Device → Danger Zone. See the device info screen plan.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -64,13 +62,9 @@ fun MobileDeviceInfoScreen(onBack: () -> Unit) {
     val sections by viewModel.sections.collectAsStateWithLifecycle()
     val failed by viewModel.failed.collectAsStateWithLifecycle()
     val shareTitle = stringResource(R.string.settings_diagnostics_share)
-    val clearedText = stringResource(R.string.device_info_image_cache_cleared)
-    val clearFailedText = stringResource(R.string.device_info_image_cache_clear_failed)
-    var confirming by remember { mutableStateOf<DeviceInfoAction?>(null) }
     var speedTesting by remember { mutableStateOf(false) }
     val onAction: (DeviceInfoAction) -> Unit = { action ->
         when (action) {
-            DeviceInfoAction.CLEAR_IMAGE_CACHE -> confirming = action
             DeviceInfoAction.SPEED_TEST -> speedTesting = true
         }
     }
@@ -135,25 +129,11 @@ fun MobileDeviceInfoScreen(onBack: () -> Unit) {
     }
 
     if (speedTesting) MobileSpeedTestDialog(onDismiss = { speedTesting = false })
-
-    if (confirming != null) {
-        CinemaAlertDialog(
-            onDismissRequest = { confirming = null },
-            title = stringResource(R.string.device_info_clear_image_cache_title),
-            text = { CinemaText(stringResource(R.string.device_info_clear_image_cache_message), tone = TextTone.Secondary) },
-            danger =
-                DialogAction(stringResource(R.string.provider_clear_button)) {
-                    confirming = null
-                    viewModel.clearImageCache { cleared -> AppNotices.show(if (cleared) clearedText else clearFailedText) }
-                },
-            cancel = DialogAction(stringResource(R.string.common_cancel)) { confirming = null },
-        )
-    }
 }
 
 /**
- * One Device Info row: the label, then the value. A row's action (the image cache's Clear Image
- * Cache) sits over the row's end, so its label and value columns line up with the other rows'.
+ * One Device Info row: the label, then the value. A row's action (the connection's speed test)
+ * sits over the row's end, so its label and value columns line up with the other rows'.
  */
 @Composable
 internal fun DeviceInfoRowLine(
@@ -196,14 +176,12 @@ internal fun DeviceInfoRowLine(
 
 private fun actionLabel(action: DeviceInfoAction): Int =
     when (action) {
-        DeviceInfoAction.CLEAR_IMAGE_CACHE -> R.string.device_info_clear_image_cache
         DeviceInfoAction.SPEED_TEST -> R.string.device_info_speed_test
     }
 
 @Composable
 private fun actionIcon(action: DeviceInfoAction) =
     when (action) {
-        DeviceInfoAction.CLEAR_IMAGE_CACHE -> CinemaIcons.ClearData
         DeviceInfoAction.SPEED_TEST -> CinemaIcons.Speed
     }
 

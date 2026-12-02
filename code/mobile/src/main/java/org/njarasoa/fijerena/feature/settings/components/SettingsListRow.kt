@@ -26,12 +26,14 @@ import org.njarasoa.fijerena.ui.theme.Spacing
 /**
  * Section header of the grouped settings list (one per shared IA group). [description] says once
  * for the whole section where its settings live (e.g. "Applies to this device only"), as on TV.
+ * [titleTone]: [TextTone.Danger] for the Danger Zone.
  */
 @Composable
 fun SettingsGroupHeader(
     title: String,
     description: String? = null,
     modifier: Modifier = Modifier,
+    titleTone: TextTone = TextTone.Primary,
 ) {
     Column(
         modifier =
@@ -39,7 +41,7 @@ fun SettingsGroupHeader(
                 .fillMaxWidth()
                 .padding(start = Spacing.md, end = Spacing.md, top = Spacing.lg, bottom = Spacing.xs),
     ) {
-        CinemaText(title, role = TextRole.Label, tone = TextTone.Primary)
+        CinemaText(title, role = TextRole.Label, tone = titleTone)
         if (description != null) {
             CinemaText(description, role = TextRole.BodySmall, tone = TextTone.Secondary)
         }

@@ -32,17 +32,17 @@ class MobileDeviceInfoRowTest {
     ) = DeviceInfoRow(UiText.DynamicString(label), UiText.DynamicString(value), action)
 
     @Test
-    fun `the image cache value starts where the other values start, with the icon at the end`() {
+    fun `the connection value starts where the other values start, with the icon at the end`() {
         composeTestRule.setContent {
             Column {
-                DeviceInfoRowLine(row("Database xtream_v2.db", "126.2 MB"), onAction = {})
-                DeviceInfoRowLine(row("Image cache", "194.6 KB", DeviceInfoAction.CLEAR_IMAGE_CACHE), onAction = {})
+                DeviceInfoRowLine(row("Metered", "126.2 MB"), onAction = {})
+                DeviceInfoRowLine(row("Connection", "194.6 KB", DeviceInfoAction.SPEED_TEST), onAction = {})
             }
         }
 
         val other = composeTestRule.onNodeWithText("126.2 MB").getBoundsInRoot()
         val cache = composeTestRule.onNodeWithText("194.6 KB").getBoundsInRoot()
-        val icon = composeTestRule.onNode(hasContentDescription("Clear image cache"))
+        val icon = composeTestRule.onNode(hasContentDescription("Test internet speed"))
         icon.assertIsDisplayed()
         assertEquals(other.left, cache.left)
         // The icon's 40 dp button sits in its 48 dp touch target, at the row's end.

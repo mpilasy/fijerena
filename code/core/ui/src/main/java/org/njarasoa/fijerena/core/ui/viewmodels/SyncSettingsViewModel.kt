@@ -29,8 +29,6 @@ import org.njarasoa.fijerena.core.network.sync.MoveState
 import org.njarasoa.fijerena.core.network.sync.NowPlayingStore
 import org.njarasoa.fijerena.core.network.sync.OldServerState
 import org.njarasoa.fijerena.core.network.sync.PairingQr
-import org.njarasoa.fijerena.core.network.sync.PinRequests
-import org.njarasoa.fijerena.core.network.sync.PlayRequests
 import org.njarasoa.fijerena.core.network.sync.SyncAccountManager
 import org.njarasoa.fijerena.core.network.sync.SyncApiException
 import org.njarasoa.fijerena.core.network.sync.SyncKey
@@ -42,6 +40,7 @@ import org.njarasoa.fijerena.core.player.diagnostics.Redact
 import org.njarasoa.fijerena.core.ui.R
 import org.njarasoa.fijerena.core.ui.sync.NowPlayingPublisher
 import org.njarasoa.fijerena.core.ui.sync.SyncManager
+import org.njarasoa.fijerena.core.ui.sync.leaveSyncGroup
 import org.njarasoa.fijerena.core.ui.utils.launchGuarded
 
 /**
@@ -529,15 +528,8 @@ class SyncSettingsViewModel(
     fun leave() =
         action {
             inviteJob?.cancel()
-            // Best effort, while still linked: other devices drop this one's line now, not when
-            // it goes stale.
-            publisher.stopBeforeLeaving()
-            manager.flush()
-            accounts.leave()
-            NowPlayingStore.clear()
-            PinRequests.clear()
-            PlayRequests.clear()
-            manager.onLinkChanged()
+            // The same steps as the Danger Zone's Leave Sync Group.
+            leaveSyncGroup(app)
             ui.value = Ui()
         }
 

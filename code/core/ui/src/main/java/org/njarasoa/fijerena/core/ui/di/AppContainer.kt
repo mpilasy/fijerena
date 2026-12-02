@@ -133,6 +133,15 @@ class AppContainer(
     }
 
     /**
+     * Waits for the writes each cached repository still has in its queue (watch progress,
+     * favourites, Recent): Restart App calls it before the process ends.
+     */
+    suspend fun awaitPendingWrites() {
+        val repos = mutex.withLock { mediaRepositories.values.toList() }
+        repos.forEach { it.awaitPendingWrites() }
+    }
+
+    /**
      * Clears all cached repositories and providers.
      * Call this when switching providers or on logout to ensure fresh state.
      */

@@ -58,6 +58,10 @@ class SettingsViewModelFactory(
                 SyncSettingsViewModel(appContext as android.app.Application) as T
             }
 
+            modelClass.isAssignableFrom(DangerZoneViewModel::class.java) -> {
+                DangerZoneViewModel(AppDangerZoneGateway(appContext as android.app.Application)) as T
+            }
+
             modelClass.isAssignableFrom(TmdbKeyViewModel::class.java) -> {
                 TmdbKeyViewModel(appContext) as T
             }

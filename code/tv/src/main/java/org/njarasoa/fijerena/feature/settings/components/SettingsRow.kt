@@ -40,17 +40,21 @@ import org.njarasoa.fijerena.ui.theme.Spacing
  * `bodyMedium` — the same as the switch rows (`TvSwitchRow`) they sit among.
  */
 
-/** A group of rows under a title (optional) and a description (optional); no container of its own. */
+/**
+ * A group of rows under a title (optional) and a description (optional); no container of its own.
+ * [titleTone]: [TextTone.Danger] for the Danger Zone.
+ */
 @Composable
 fun SettingsSection(
     modifier: Modifier = Modifier,
     title: String? = null,
     description: String? = null,
+    titleTone: TextTone = TextTone.Primary,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     Column(modifier = modifier.fillMaxWidth()) {
         if (title != null) {
-            CinemaText(title, role = TextRole.Heading, tone = TextTone.Primary)
+            CinemaText(title, role = TextRole.Heading, tone = titleTone)
         }
         if (description != null) {
             CinemaText(
