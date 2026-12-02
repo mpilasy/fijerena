@@ -386,7 +386,7 @@ helps; generate it again when start-up, Home or navigation changes much, and at 
 2. Raise `fijerena.versionCode` by one (every release, or the APK won't install over the last one)
    and set `fijerena.versionName` in `code/gradle.properties` to `0.<minor>.<UTC time>`: the minor
    version, then the release's time in UTC as `YYYYMMDDHHMMSS`
-   (`echo 0.9.$(date -u +%Y%m%d%H%M%S)`), for example `0.9.20261111170052`. The time only grows,
+   (`echo 0.10.$(date -u +%Y%m%d%H%M%S)`), for example `0.10.20261202120000`. The time only grows,
    so each release sorts after the last; raise the minor version for a larger change.
 3. Retitle `docs/user/RELEASE_NOTES.md`'s `## Unreleased` heading to `## Version: <version>`.
 4. Commit with the message `chore(release): <version>`, push `main`, wait for that commit's
