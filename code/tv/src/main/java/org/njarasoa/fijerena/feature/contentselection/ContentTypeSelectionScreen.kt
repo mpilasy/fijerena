@@ -192,6 +192,7 @@ import org.njarasoa.fijerena.core.ui.wanted.toAnnounce
 import org.njarasoa.fijerena.feature.category.components.FavoriteContextMenuDialog
 import org.njarasoa.fijerena.feature.category.components.MinimalBringIntoView
 import org.njarasoa.fijerena.feature.category.components.TvFavoriteTagsEditor
+import org.njarasoa.fijerena.feature.contentselection.components.HomeArt
 import org.njarasoa.fijerena.feature.contentselection.components.SourcesStatusSheet
 import org.njarasoa.fijerena.feature.contentselection.components.SyncSummaryLine
 import org.njarasoa.fijerena.feature.contentselection.components.TvContinueWatchingShelf
@@ -201,6 +202,7 @@ import org.njarasoa.fijerena.feature.contentselection.components.TvMissingTitles
 import org.njarasoa.fijerena.feature.contentselection.components.TvUpcomingGamesRow
 import org.njarasoa.fijerena.feature.contentselection.components.TvWantedBanner
 import org.njarasoa.fijerena.feature.contentselection.components.TvWantedRow
+import org.njarasoa.fijerena.feature.contentselection.components.reportArtOnFocus
 import org.njarasoa.fijerena.feature.sports.GameSheetOverlay
 import org.njarasoa.fijerena.feature.sports.RETURN_SHEET_PREFIX
 import org.njarasoa.fijerena.feature.sports.TvGameBell
@@ -301,9 +303,8 @@ fun ContentTypeSelectionScreen(
     // recomposes the backdrop, not the page; focus on a tile or the header keeps it. A title's art
     // shows crisp behind the rows; a channel's logo only as the blurred wash.
     var focusedArt by remember { mutableStateOf<HomeArt?>(null) }
-    val artOnFocus: (String?, Boolean) -> Modifier = { url, title ->
-        Modifier.onFocusChanged { if (it.hasFocus && !url.isNullOrBlank()) focusedArt = HomeArt(url, title) }
-    }
+    val showArt: (HomeArt) -> Unit = remember { { focusedArt = it } }
+    val artOnFocus: (String?, Boolean) -> Modifier = { url, title -> Modifier.reportArtOnFocus(url, title, showArt) }
     var continueWatchingItems by remember { mutableStateOf<List<ContinueWatchingItem>>(emptyList()) }
 
     // False until the shelf's first load for this repository, so entry focus can wait for it.
@@ -2104,12 +2105,6 @@ private const val HOME_ROWS_WAIT_MS = 3_000L
 
 /** How much longer focus waits for a row that comes late (a source switch) before going to the rail. */
 private const val LATE_ROWS_WAIT_MS = 6_000L
-
-/** A focused Home card's art: [title] for a film or show (shown crisp), false for a channel's logo. */
-private data class HomeArt(
-    val url: String,
-    val title: Boolean,
-)
 
 /**
  * Home's backdrop: the focused card's art once focus has rested on it for [BACKDROP_SETTLE_MS]

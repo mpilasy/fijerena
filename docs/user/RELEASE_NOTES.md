@@ -1,5 +1,9 @@
 # Release Notes
 
+## Unreleased
+
+- (TV) **Home backdrop:** when a card on Home gets new art while it has focus, for example when a row loads again as you come back to Home, the backdrop now changes to the new art. Before, it kept the old art until you moved focus.
+
 ## Version: 0.10.20261202163353
 
 - (TV, Phone) **Jellyfin resume points:** a Jellyfin film or episode that you watched before and start again now shows "Resume from …" and continues where you stopped. Before, a title marked as played on the server always started from the beginning. In Recent and Favourites, Jellyfin titles now show the Jellyfin source badge and open from the Jellyfin source, not from another source of the list.

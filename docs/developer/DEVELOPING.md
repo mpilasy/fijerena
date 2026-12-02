@@ -148,10 +148,13 @@ Issues that are known and left alone on purpose. Each says how to see it and why
   and its played list has a show only when every episode is watched. Waits for Phase 3 (Continue
   Watching for Jellyfin).
 
-- **TV Home keeps the old backdrop after Back (seen 2026-12-02).** Open a show from a Home row,
-  press Back: Home shows the backdrop of the title opened before, not of the card that has focus,
-  until focus moves again. Seen on the TV emulator during the frosted glass walk; not caused by the
-  glass. Not chased yet.
+- **TV Home kept the old backdrop after Back (seen once 2026-12-02, not seen again).** Back from a
+  show page, Home showed the backdrop of the title opened before, not of the card that had focus,
+  until focus moved. The trigger was not found again: 2026-12-02 walks on the TV emulator (film and
+  show pages from Continue Watching and the chart rows, quick Back, Back after a short play that
+  moved the row) all showed the focused card's art. One possible cause is fixed: the backdrop now
+  follows a focused card whose art changes with no focus event (`reportArtOnFocus`). If it shows
+  again, note the row, whether the card had art, and what was played before.
 - **Media3 leaks display listeners (left alone 2026-11-23).** In a process that has played video
   for a long time, each display change (the TV turns on or off) writes a burst of
   `MessageQueue` warnings: "Handler (android.hardware.display.DisplayManagerGlobal$DisplayListenerDelegate)
