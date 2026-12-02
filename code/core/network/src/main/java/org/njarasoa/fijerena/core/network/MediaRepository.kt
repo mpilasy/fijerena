@@ -19,6 +19,7 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
+import org.njarasoa.fijerena.core.network.catalogue.TmdbCatalogueFeatures
 import org.njarasoa.fijerena.core.network.profile.ProfileEntity
 import org.njarasoa.fijerena.core.network.provider.CategoryFilters
 import org.njarasoa.fijerena.core.network.provider.ParentalRules
@@ -845,13 +846,14 @@ class MediaRepository(
     ): RelatedTitles = provider?.getRelatedTitles(itemId, tmdbId, contentType) ?: RelatedTitles()
 
     /**
-     * See [XtreamMediaProvider.findTmdbTitles]: this source's title for each TMDB title, or null.
-     * All null for a source that is not Xtream (the chart rows are Xtream only, CH-D5).
+     * See [TmdbCatalogueFeatures.findTmdbTitles]: this source's title for each TMDB title, or null.
+     * All null for a source without those features: today every source but Xtream (the chart rows
+     * are Xtream only, CH-D5).
      */
     suspend fun findTmdbTitles(
         results: List<TmdbRecommendation>,
         contentType: String,
-    ): List<MediaItem?> = (provider as? XtreamMediaProvider)?.findTmdbTitles(results, contentType) ?: results.map { null }
+    ): List<MediaItem?> = (provider as? TmdbCatalogueFeatures)?.findTmdbTitles(results, contentType) ?: results.map { null }
 
     /** See [MediaProvider.getTmdbTitle]. */
     suspend fun getTmdbTitle(
@@ -859,18 +861,18 @@ class MediaRepository(
         contentType: String,
     ): String? = provider?.getTmdbTitle(tmdbId, contentType)
 
-    /** See [XtreamMediaProvider.getTmdbCredits]. Null for a source that is not Xtream. */
+    /** See [TmdbCatalogueFeatures.getTmdbCredits]. Null for a source without those features. */
     suspend fun getTmdbCredits(
         tmdbId: String?,
         contentType: String,
-    ): TitleCredits? = (provider as? XtreamMediaProvider)?.getTmdbCredits(tmdbId, contentType)
+    ): TitleCredits? = (provider as? TmdbCatalogueFeatures)?.getTmdbCredits(tmdbId, contentType)
 
-    /** See [XtreamMediaProvider.getTmdbEpisodeGuests]. Null for a source that is not Xtream. */
+    /** See [TmdbCatalogueFeatures.getTmdbEpisodeGuests]. Null for a source without those features. */
     suspend fun getTmdbEpisodeGuests(
         tmdbId: String?,
         season: Int,
         episode: Int,
-    ): List<CastMember>? = (provider as? XtreamMediaProvider)?.getTmdbEpisodeGuests(tmdbId, season, episode)
+    ): List<CastMember>? = (provider as? TmdbCatalogueFeatures)?.getTmdbEpisodeGuests(tmdbId, season, episode)
 
     /** See [MediaProvider.getTmdbLogoUrl]. */
     suspend fun getTmdbLogoUrl(

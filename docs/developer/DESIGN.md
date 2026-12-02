@@ -92,6 +92,7 @@ IDs are `String` throughout (Jellyfin UUIDs, SMB paths, file URIs).
 | File | Role |
 |------|------|
 | `XtreamMediaProvider.kt`, `XtreamMapper.kt`, `XtreamRepository.kt`, `xtream/` | Xtream: API via `XtreamApiService` (core:player `api/`, Ktor), mapping, cached catalogue and sync |
+| `catalogue/LocalCatalogue.kt`, `CatalogueTmdb.kt`, `TmdbCatalogueFeatures.kt` | A source's catalogue on the device, shared by the sources that keep one (Xtream today): `LocalCatalogue` reads the catalogue tables of `xtream_v2.db` into models (categories, titles, search, other copies, counts, profile filter); `CatalogueTmdb` does the TMDB features that need only that catalogue and TMDB (More Like This, charts and actor pages, Cast tab, episode guests, logo, backdrop, trailer). `MediaRepository` asks `provider as? TmdbCatalogueFeatures`, not for a provider type. `MediaProviderFactory.hasLocalCatalogue` tells which source types keep one. |
 | `jellyfin/JellyfinMediaProvider.kt`, `JellyfinApiService.kt`, `JellyfinModels.kt` | Jellyfin REST (Ktor + OkHttp engine) |
 | `smb/SmbMediaProvider.kt`, `SmbClient.kt` | SMB shares (smbj) |
 | `local/LocalMediaProvider.kt`, `LocalFileScanner.kt`, `M3uParser.kt` | Local files and M3U playlists |

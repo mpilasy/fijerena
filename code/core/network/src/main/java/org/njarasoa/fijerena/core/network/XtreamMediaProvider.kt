@@ -1,29 +1,21 @@
 package org.njarasoa.fijerena.core.network
 
 import android.util.Log
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
-import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.Semaphore
-import kotlinx.coroutines.sync.withLock
-import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
 import org.njarasoa.fijerena.core.network.XtreamMapper.toDomain
 import org.njarasoa.fijerena.core.network.XtreamMapper.toMovieDetail
+import org.njarasoa.fijerena.core.network.catalogue.CatalogueTmdb
+import org.njarasoa.fijerena.core.network.catalogue.LocalCatalogue
+import org.njarasoa.fijerena.core.network.catalogue.TmdbCatalogueFeatures
+import org.njarasoa.fijerena.core.network.catalogue.mediaTypeOf
 import org.njarasoa.fijerena.core.network.tmdb.CastMember
 import org.njarasoa.fijerena.core.network.tmdb.TitleCredits
-import org.njarasoa.fijerena.core.network.tmdb.TitleMatcher
 import org.njarasoa.fijerena.core.network.tmdb.TmdbApiService
 import org.njarasoa.fijerena.core.network.tmdb.TmdbEpisode
-import org.njarasoa.fijerena.core.network.tmdb.TmdbImagesResponse
 import org.njarasoa.fijerena.core.network.tmdb.TmdbRecommendation
-import org.njarasoa.fijerena.core.network.tmdb.episodeGuests
-import org.njarasoa.fijerena.core.network.tmdb.listTitle
-import org.njarasoa.fijerena.core.network.tmdb.titleCredits
-import org.njarasoa.fijerena.core.network.wanted.TmdbOnlyItem
 import org.njarasoa.fijerena.core.network.xtream.CatalogSyncException
 import org.njarasoa.fijerena.core.network.xtream.SyncDelta
 import org.njarasoa.fijerena.core.network.xtream.XtreamLoginPicker
@@ -37,7 +29,6 @@ import org.njarasoa.fijerena.core.player.domain.EpisodeItem
 import org.njarasoa.fijerena.core.player.domain.MediaCategory
 import org.njarasoa.fijerena.core.player.domain.MediaItem
 import org.njarasoa.fijerena.core.player.domain.MediaProvider
-import org.njarasoa.fijerena.core.player.domain.MediaType
 import org.njarasoa.fijerena.core.player.domain.MovieDetail
 import org.njarasoa.fijerena.core.player.domain.PlayableStream
 import org.njarasoa.fijerena.core.player.domain.ProviderCapabilities
@@ -45,39 +36,30 @@ import org.njarasoa.fijerena.core.player.domain.RelatedTitles
 import org.njarasoa.fijerena.core.player.domain.SeriesDetail
 import org.njarasoa.fijerena.core.player.domain.SeriesId
 import org.njarasoa.fijerena.core.player.domain.TitleFacts
-import org.njarasoa.fijerena.core.player.domain.trailerUrl
 import org.njarasoa.fijerena.core.player.model.EpgResponse
 import org.njarasoa.fijerena.core.player.model.SeriesInfo
-import org.njarasoa.fijerena.core.player.model.XtreamStream
 import java.util.concurrent.ConcurrentHashMap
 
 class XtreamMediaProvider(
     override val providerId: Long,
     private val repository: XtreamRepository,
     private val tmdb: TmdbApiService,
-) : MediaProvider {
+    // The catalogue reads shared with every source that keeps its catalogue on the device.
+    private val catalogue: LocalCatalogue = repository.catalogue,
+) : MediaProvider,
+    TmdbCatalogueFeatures {
     // ConcurrentHashMap: sync workers, search coroutines and view models share this instance on
     // different dispatchers.
     private val searchDataSizes = ConcurrentHashMap<String, Long>()
 
-    // (tmdbSeriesId, season) -> TMDB's episodes of that season (empty when the call failed), for
-    // their plots and guest stars. A reopen asks TMDB nothing more this session.
-    private val tmdbSeasonCache = ConcurrentHashMap<Pair<Int, Int>, List<TmdbEpisode>>()
+    // The TMDB features that need only the catalogue and TMDB, and their caches. Its season cache
+    // also holds the episode plots of the series detail below.
+    private val catalogueTmdb = CatalogueTmdb(catalogue, tmdb)
 
     // The assembled movie or series detail rarely changes but costs a live Xtream call plus TMDB
     // enrichment: cached, so a reopen does not repeat that work.
     private val movieDetailCache = TtlCache<String, MovieDetail>(DETAIL_CACHE_TTL_MS)
     private val seriesDetailCache = TtlCache<String, SeriesDetail>(DETAIL_CACHE_TTL_MS)
-
-    // One `/images` response holds the logo and the backdrop: cached, so a caller that wants both
-    // (the TV detail hero) makes one round trip.
-    private val tmdbImagesCache = TtlCache<Pair<Int, String>, TmdbImagesResponse>(DETAIL_CACHE_TTL_MS)
-
-    // getTmdbTitle, getTmdbTrailerUrl and getTmdbCredits all read one details response with the
-    // credits and the videos (getDetailsWithCredits). The mutex makes the three callers of a details
-    // page share one call.
-    private val tmdbDetailsCache = TtlCache<Pair<Int, String>, TmdbRecommendation>(DETAIL_CACHE_TTL_MS)
-    private val tmdbDetailsMutex = Mutex()
 
     override val capabilities =
         ProviderCapabilities(
@@ -132,19 +114,11 @@ class XtreamMediaProvider(
         }
     }
 
-    private fun getMediaType(contentType: String): MediaType =
-        when (contentType) {
-            ContentType.LIVE_TV, "LIVE_TV" -> MediaType.LIVE_CHANNEL
-            ContentType.MOVIES, "MOVIES" -> MediaType.MOVIE
-            ContentType.TV_SHOWS, "TV_SHOWS" -> MediaType.SERIES
-            else -> MediaType.LIVE_CHANNEL
-        }
-
     override suspend fun getItems(
         categoryId: String,
         contentType: String,
     ): kotlin.Result<List<MediaItem>> {
-        val mediaType = getMediaType(contentType)
+        val mediaType = mediaTypeOf(contentType)
         val result =
             when (contentType) {
                 ContentType.LIVE_TV -> repository.getStreams(categoryId)
@@ -166,7 +140,7 @@ class XtreamMediaProvider(
     }
 
     override suspend fun getAllItems(contentType: String): kotlin.Result<List<MediaItem>> {
-        val mediaType = getMediaType(contentType)
+        val mediaType = mediaTypeOf(contentType)
         val result = repository.getAllStreams(contentType)
         return when (result) {
             is Result.Success -> {
@@ -179,7 +153,7 @@ class XtreamMediaProvider(
         }
     }
 
-    override suspend fun getEpisodeCountsBySeries(): Map<String, Int> = repository.getEpisodeCountsBySeries()
+    override suspend fun getEpisodeCountsBySeries(): Map<String, Int> = catalogue.getEpisodeCountsBySeries()
 
     /**
      * One log line whenever a lookup ends as an error on screen, so a log capture tells "never
@@ -256,14 +230,7 @@ class XtreamMediaProvider(
     override suspend fun getCatalogueTmdbId(
         itemId: String,
         contentType: String,
-    ): String? {
-        val id = itemId.toIntOrNull() ?: return null
-        return when (contentType) {
-            ContentType.TV_SHOWS -> repository.getCachedSeriesEntity(id)?.tmdbId
-            ContentType.MOVIES -> repository.getCachedMovieDetail(id)?.tmdbId
-            else -> null
-        }?.takeIf { it.isNotBlank() }
-    }
+    ): String? = catalogue.getCatalogueTmdbId(itemId, contentType)
 
     override suspend fun getSeriesDetail(seriesId: SeriesId): kotlin.Result<SeriesDetail> {
         // Xtream numbers its catalogue; unwrap once here and keep the rest raw.
@@ -416,8 +383,8 @@ class XtreamMediaProvider(
         val tmdbSeriesId = id?.let { resolveSeriesTmdbId(null, repository.getCachedSeriesEntity(it)?.tmdbId) }
         val overview =
             if (tmdb.hasApiKey() && season != null && tmdbSeriesId != null) {
-                val episodes = fetchTmdbSeasons(tmdbSeriesId, setOf(season)).getValue(season)
-                if (episodes.isNotEmpty()) tmdbSeasonCache[tmdbSeriesId to season] = episodes
+                val episodes = catalogueTmdb.fetchTmdbSeasons(tmdbSeriesId, setOf(season)).getValue(season)
+                if (episodes.isNotEmpty()) catalogueTmdb.seasonCache[tmdbSeriesId to season] = episodes
                 overviewsOf(season, episodes)[season to episode.episodeNumber]
             } else {
                 null
@@ -486,7 +453,7 @@ class XtreamMediaProvider(
      * stored for the next visit. A fresh stored list is shown without asking the source, so
      * without this an episode whose summary was lost (a refetch that did not ask TMDB) or never
      * filled showed none until the list expired, 30 days later. Only the seasons with a gap are
-     * asked, once per app start ([tmdbSeasonCache]).
+     * asked, once per app start ([CatalogueTmdb.seasonCache]).
      */
     private suspend fun withTmdbEpisodePlots(cached: SeriesDetail): SeriesDetail {
         val tmdbSeriesId = resolveSeriesTmdbId(null, cached.metadata.tmdbId)
@@ -513,15 +480,16 @@ class XtreamMediaProvider(
             }
         }
 
-        val missing = seasonNumbers.filterNot { tmdbSeasonCache.containsKey(tmdbSeriesId to it) }.toSet()
+        val seasonCache = catalogueTmdb.seasonCache
+        val missing = seasonNumbers.filterNot { seasonCache.containsKey(tmdbSeriesId to it) }.toSet()
         if (missing.isNotEmpty()) {
-            fetchTmdbSeasons(tmdbSeriesId, missing).forEach { (season, episodes) ->
-                tmdbSeasonCache[tmdbSeriesId to season] = episodes
+            catalogueTmdb.fetchTmdbSeasons(tmdbSeriesId, missing).forEach { (season, episodes) ->
+                seasonCache[tmdbSeriesId to season] = episodes
             }
         }
         val overviews =
             seasonNumbers
-                .flatMap { season -> overviewsOf(season, tmdbSeasonCache[tmdbSeriesId to season].orEmpty()).entries }
+                .flatMap { season -> overviewsOf(season, seasonCache[tmdbSeriesId to season].orEmpty()).entries }
                 .associate { it.toPair() }
 
         if (overviews.isEmpty()) return detail
@@ -567,28 +535,6 @@ class XtreamMediaProvider(
             list.any { it.metadata.plot.isNullOrBlank() }
         }
 
-    /** TMDB's episodes of each of [seasons], one call per season; empty for a season whose call failed. */
-    private suspend fun fetchTmdbSeasons(
-        tmdbSeriesId: Int,
-        seasons: Set<Int>,
-    ): Map<Int, List<TmdbEpisode>> =
-        coroutineScope {
-            // A long-running show would otherwise fan out one request per season at once, which is
-            // the shape most likely to get throttled at the other end.
-            val inFlight = Semaphore(MAX_CONCURRENT_TMDB_REQUESTS)
-            seasons
-                .map { season ->
-                    async {
-                        season to
-                            suspendRunCatching { inFlight.withPermit { tmdb.getSeason(tmdbSeriesId, season) } }
-                                .onFailure { Log.w("XtreamMediaProvider", "TMDB season $season fetch failed for series $tmdbSeriesId", it) }
-                                .getOrNull()
-                                ?.episodes
-                                .orEmpty()
-                    }
-                }.associate { it.await() }
-        }
-
     /** The plots of TMDB's [episodes] of [season], by (season, episode number). */
     private fun overviewsOf(
         season: Int,
@@ -600,25 +546,11 @@ class XtreamMediaProvider(
                 ((ep.seasonNumber ?: season) to ep.episodeNumber) to overview
             }.toMap()
 
-    /**
-     * The guest stars of episode [episode] of season [season] of the TMDB show [tmdbId], in billing
-     * order (the episode cast plan): from the season call the plots use, kept with them, so a
-     * season asked for its plots costs nothing more. Null without a TMDB id or key; empty when TMDB
-     * names none or fails.
-     */
-    suspend fun getTmdbEpisodeGuests(
+    override suspend fun getTmdbEpisodeGuests(
         tmdbId: String?,
         season: Int,
         episode: Int,
-    ): List<CastMember>? {
-        val id = tmdbId?.toIntOrNull()?.takeIf { tmdb.hasApiKey() }
-        return id?.let {
-            val episodes =
-                tmdbSeasonCache[id to season]
-                    ?: fetchTmdbSeasons(id, setOf(season)).getValue(season).also { tmdbSeasonCache[id to season] = it }
-            episodeGuests(episodes.firstOrNull { (it.seasonNumber ?: season) == season && it.episodeNumber == episode })
-        }
-    }
+    ): List<CastMember>? = catalogueTmdb.getTmdbEpisodeGuests(tmdbId, season, episode)
 
     override suspend fun getMovieDetail(movieId: String): kotlin.Result<MovieDetail> {
         movieDetailCache.get(movieId)?.takeUnless { tmdbTextStale(it.metadata.facts, it.metadata.tmdbId) }?.let {
@@ -812,394 +744,67 @@ class XtreamMediaProvider(
     override fun getItemsIfCached(
         categoryId: String,
         contentType: String,
-    ): List<MediaItem>? {
-        val mediaType = getMediaType(contentType)
-        val cached =
-            when (contentType) {
-                ContentType.LIVE_TV -> repository.getStreamsCached(categoryId)
-                ContentType.MOVIES -> repository.getVodStreamsCached(categoryId)
-                ContentType.TV_SHOWS -> repository.getSeriesCached(categoryId)
-                else -> repository.getStreamsCached(categoryId)
-            }
-        return cached?.map { it.toDomain(mediaType) }
-    }
-
-    /**
-     * Builds the FTS MATCH expression for [query], or null when nothing searchable remains. A word
-     * matches as a prefix ("har pot" finds Harry Potter); words in double or single quotes match whole
-     * and in that order ("\"la\" land" or "'la' land" doesn't find TV LAND, which "la" would as a
-     * prefix of "land"). A single quote inside a word is an apostrophe ("don't", "ocean's").
-     */
-    private fun buildFtsQuery(query: String): String? {
-        // Sanitize input to prevent SQLite FTS syntax errors (like **) that trigger fallback hangs
-        fun clean(word: String) = word.replace(FTS_SPECIAL, "")
-        val terms =
-            QUERY_TERM.findAll(query.trim()).mapNotNull { term ->
-                val quoted = term.groups[1]?.value ?: term.groups[2]?.value
-                if (quoted != null) {
-                    quoted
-                        .split(WHITESPACE)
-                        .map(::clean)
-                        .filter { it.isNotBlank() }
-                        .joinToString(" ")
-                        .ifBlank { null }
-                        ?.let { "\"$it\"" }
-                } else {
-                    term.value
-                        .takeUnless { it.startsWith("-") }
-                        ?.let(::clean)
-                        ?.ifBlank { null }
-                        ?.let { "$it*" }
-                }
-            }
-        return terms.joinToString(" ").ifBlank { null }
-    }
+    ): List<MediaItem>? = catalogue.getItemsIfCached(categoryId, contentType)
 
     override suspend fun search(
         query: String,
         contentType: String,
         includeExcluded: Boolean,
-    ): kotlin.Result<List<MediaItem>>? {
-        val ftsQuery = buildFtsQuery(query) ?: return null
-        val mediaType = getMediaType(contentType)
-        return try {
-            // A number is also a TMDB id: its titles lead, then the name matches ("1917" stays findable).
-            val tmdbId = query.trim().takeIf { it.all(Char::isDigit) }.normalizeTmdbId()
-            val byTmdbId = tmdbId?.let { repository.getAlternateStreams(contentType, it, excludeId = -1) }.orEmpty()
-            val results = (byTmdbId + repository.searchByFts(contentType, ftsQuery, includeExcluded)).map { it.toDomain(mediaType) }
-            kotlin.Result.success(results.distinctBy { it.id })
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            null
-        }
-    }
+    ): kotlin.Result<List<MediaItem>>? = catalogue.search(query, contentType, includeExcluded)
 
     override suspend fun getRelatedTitles(
         itemId: String,
         tmdbId: String?,
         contentType: String,
-    ): RelatedTitles {
-        if (!tmdb.hasApiKey()) return RelatedTitles()
-        val id = tmdbId?.toIntOrNull() ?: return RelatedTitles()
-        if (contentType != ContentType.MOVIES && contentType != ContentType.TV_SHOWS) return RelatedTitles()
-
-        // Recommendations and the collection (movies only) are independent: asked at once. Similar
-        // titles only top up a thin recommendations list, so that call waits (see below).
-        val (recommended, collectionFetch) =
-            coroutineScope {
-                val recommendedCall = async { fetchRelated(id, contentType, similar = false) }
-                val collectionCall = async { if (contentType == ContentType.MOVIES) fetchCollection(id) else CollectionFetch() }
-                Pair(recommendedCall.await(), collectionCall.await())
-            }
-
-        val mediaType = getMediaType(contentType)
-        val taken = mutableSetOf<String>()
-        // First, so a title of this movie's collection is credited there even when TMDB also
-        // recommends it; an explicit collection gets a row with one match. TMDB's collection holds
-        // this movie, and matchToCatalogue's itemId check catches only this catalogue row, not the
-        // provider's other streams of the film: dropped by TMDB id.
-        val collectionParts = collectionFetch.parts.filter { it.id != id }
-        val collectionMatches = matchToCatalogue(collectionParts, itemId, contentType, mediaType, taken, minCount = 1)
-
-        // "More Like This" is recommendations first, similar titles only top up: a similar list
-        // always fills a page, so it must never push a recommended title out of the cap.
-        val recommendedMatches = matchToCatalogue(recommended, itemId, contentType, mediaType, taken, minCount = 0)
-        val moreLikeThis =
-            if (recommendedMatches.size >= RelatedTitles.MAX_MORE_LIKE_THIS) {
-                recommendedMatches.take(RelatedTitles.MAX_MORE_LIKE_THIS)
-            } else {
-                val similar = fetchRelated(id, contentType, similar = true)
-                // Shares [taken], so a title TMDB returns from both endpoints is only ever
-                // credited once, under recommendations.
-                val similarMatches = matchToCatalogue(similar, itemId, contentType, mediaType, taken, minCount = 0)
-                (recommendedMatches + similarMatches).take(RelatedTitles.MAX_MORE_LIKE_THIS)
-            }
-
-        // TMDB's titles no source has (wishlist UX plan, Phase 4): after each row's own, each opening
-        // its TMDB page, so the next part of a collection can go on the Wishlist. Shares [taken].
-        fun notInSources(results: List<TmdbRecommendation>): List<MediaItem> =
-            results
-                .filter { result ->
-                    val key = result.displayTitle?.let { TitleMatcher.normalize(it).text }
-                    result.id != id && !key.isNullOrBlank() && key !in taken
-                }.distinctBy { it.id }
-                .take(RelatedTitles.MAX_NOT_IN_SOURCES)
-                .onEach { result -> result.displayTitle?.let { taken += TitleMatcher.normalize(it).text } }
-                .map { TmdbOnlyItem.of(it, mediaType) }
-        val collection = collectionMatches + notInSources(collectionParts)
-        val catalogueMoreLikeThis = if (moreLikeThis.size < MIN_RELATED_TITLES) emptyList() else moreLikeThis
-        return RelatedTitles(
-            collection = collection,
-            collectionName = collectionFetch.name.takeIf { collection.isNotEmpty() },
-            moreLikeThis = catalogueMoreLikeThis + notInSources(recommended),
-        )
-    }
+    ): RelatedTitles = catalogueTmdb.getRelatedTitles(itemId, tmdbId, contentType)
 
     override suspend fun getTmdbTitle(
         tmdbId: String?,
         contentType: String,
-    ): String? = getTmdbDetails(tmdbId, contentType)?.originalDisplayTitle
+    ): String? = catalogueTmdb.getTmdbTitle(tmdbId, contentType)
 
-    /** The Cast tab's people (cast tab plan): null without a TMDB id or key, or when TMDB fails. */
-    suspend fun getTmdbCredits(
+    override suspend fun getTmdbCredits(
         tmdbId: String?,
         contentType: String,
-    ): TitleCredits? = getTmdbDetails(tmdbId, contentType)?.let { titleCredits(it, movie = contentType == ContentType.MOVIES) }
+    ): TitleCredits? = catalogueTmdb.getTmdbCredits(tmdbId, contentType)
 
     override suspend fun getTmdbLogoUrl(
         tmdbId: String?,
         contentType: String,
-    ): String? {
-        val images = getTmdbImages(tmdbId, contentType) ?: return null
-        return TmdbApiService.bestLogoUrl(images.logos)
-    }
+    ): String? = catalogueTmdb.getTmdbLogoUrl(tmdbId, contentType)
 
     override suspend fun getTmdbBackdropUrl(
         tmdbId: String?,
         contentType: String,
-    ): String? {
-        val images = getTmdbImages(tmdbId, contentType) ?: return null
-        return TmdbApiService.bestBackdropUrl(images.backdrops)
-    }
+    ): String? = catalogueTmdb.getTmdbBackdropUrl(tmdbId, contentType)
 
     override suspend fun getTmdbTrailerUrl(
         tmdbId: String?,
         contentType: String,
-    ): String? {
-        val videos = getTmdbDetails(tmdbId, contentType)?.videos ?: return null
-        return trailerUrl(
-            TmdbApiService.bestTrailerKey(
-                videos.results,
-                java.util.Locale
-                    .getDefault()
-                    .language,
-            ),
-        )
-    }
-
-    /** Shared by [getTmdbTitle], [getTmdbTrailerUrl] and [getTmdbCredits]: one details call, cached. */
-    private suspend fun getTmdbDetails(
-        tmdbId: String?,
-        contentType: String,
-    ): TmdbRecommendation? {
-        if (!tmdb.hasApiKey()) return null
-        val id = tmdbId?.toIntOrNull() ?: return null
-        if (contentType != ContentType.MOVIES && contentType != ContentType.TV_SHOWS) return null
-
-        val cacheKey = id to contentType
-        return tmdbDetailsMutex.withLock {
-            tmdbDetailsCache.get(cacheKey)?.let { return@withLock it }
-            try {
-                tmdb.getDetailsWithCredits(contentType == ContentType.MOVIES, id).also { tmdbDetailsCache.put(cacheKey, it) }
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                Log.w("XtreamMediaProvider", "TMDB details for $contentType $id: ${e.message}")
-                null
-            }
-        }
-    }
-
-    /** Shared by [getTmdbLogoUrl] and [getTmdbBackdropUrl]: one `/images` call, cached. */
-    private suspend fun getTmdbImages(
-        tmdbId: String?,
-        contentType: String,
-    ): TmdbImagesResponse? {
-        if (!tmdb.hasApiKey()) return null
-        val id = tmdbId?.toIntOrNull() ?: return null
-        if (contentType != ContentType.MOVIES && contentType != ContentType.TV_SHOWS) return null
-
-        val cacheKey = id to contentType
-        tmdbImagesCache.get(cacheKey)?.let { return it }
-
-        return try {
-            val images = if (contentType == ContentType.MOVIES) tmdb.getMovieImages(id) else tmdb.getTvImages(id)
-            tmdbImagesCache.put(cacheKey, images)
-            images
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            Log.w("XtreamMediaProvider", "TMDB images for $contentType $id: ${e.message}")
-            null
-        }
-    }
+    ): String? = catalogueTmdb.getTmdbTrailerUrl(tmdbId, contentType)
 
     override suspend fun getAlternateStreams(
         itemId: String,
         tmdbId: String?,
         contentType: String,
-    ): List<MediaItem> {
-        if (tmdbId.isNullOrBlank()) return emptyList()
-        if (contentType != ContentType.MOVIES && contentType != ContentType.TV_SHOWS) return emptyList()
-        // Blank: another source's copies, where the same id is another entry, so none is left out.
-        val excludeId = if (itemId.isBlank()) NO_STREAM_ID else itemId.toIntOrNull() ?: return emptyList()
+    ): List<MediaItem> = catalogue.getAlternateStreams(itemId, tmdbId, contentType)
 
-        return try {
-            repository.getAlternateStreams(contentType, tmdbId, excludeId).map { it.toDomain(getMediaType(contentType)) }
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            Log.w("XtreamMediaProvider", "Alternate streams for $contentType tmdb $tmdbId: ${e.message}")
-            emptyList()
-        }
-    }
-
-    private suspend fun fetchRelated(
-        tmdbId: Int,
-        contentType: String,
-        similar: Boolean,
-    ): List<TmdbRecommendation> =
-        try {
-            when {
-                contentType == ContentType.MOVIES && similar -> tmdb.getMovieSimilar(tmdbId)
-                contentType == ContentType.MOVIES -> tmdb.getMovieRecommendations(tmdbId)
-                similar -> tmdb.getTvSimilar(tmdbId)
-                else -> tmdb.getTvRecommendations(tmdbId)
-            }.results
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            // A title filed under the wrong type 404s here. The rows are a bonus, never an error,
-            // and one endpoint failing must not cost the other its row.
-            Log.w("XtreamMediaProvider", "TMDB ${if (similar) "similar" else "recommendations"} for $contentType $tmdbId: ${e.message}")
-            emptyList()
-        }
-
-    private data class CollectionFetch(
-        val name: String? = null,
-        val parts: List<TmdbRecommendation> = emptyList(),
-    )
-
-    /** The other movies in [movieId]'s TMDB collection, if it belongs to one. */
-    private suspend fun fetchCollection(movieId: Int): CollectionFetch =
-        try {
-            val collectionId = tmdb.getMovieDetails(movieId).belongsToCollection?.id ?: return CollectionFetch()
-            val collection = tmdb.getCollection(collectionId)
-            CollectionFetch(name = collection.name, parts = collection.parts)
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            Log.w("XtreamMediaProvider", "TMDB collection for movie $movieId: ${e.message}")
-            CollectionFetch()
-        }
-
-    /**
-     * Keeps the TMDB titles this provider can actually play, in the order TMDB ranked them.
-     * [taken] carries normalized titles already claimed — by an earlier row, or by an earlier
-     * entry in this one — so nothing is listed twice.
-     */
-    private suspend fun matchToCatalogue(
-        results: List<TmdbRecommendation>,
-        itemId: String,
-        contentType: String,
-        mediaType: MediaType,
-        taken: MutableSet<String>,
-        minCount: Int = MIN_RELATED_TITLES,
-    ): List<MediaItem> {
-        val candidatesByIndex = lookUpCandidates(results, contentType)
-
-        val matches = mutableListOf<MediaItem>()
-        for ((index, result) in results.withIndex()) {
-            val title = result.displayTitle ?: continue
-            val key = TitleMatcher.normalize(title).text
-            // Providers list the same film in several categories and qualities; one row each.
-            if (key.isBlank() || key in taken) continue
-
-            val hit = candidatesByIndex[index]?.firstOrNull { it.streamId.toString() != itemId } ?: continue
-            taken += key
-            // The screen it opens is titled with this name, so the provider's "NF - " / "4K-AMZ - "
-            // tags come off here. The card shows the TMDB title ([MediaItem.listTitle]).
-            matches +=
-                hit.toDomain(mediaType).let { it.copy(name = TitleMatcher.stripProviderPrefix(it.name), listTitle = result.listTitle) }
-        }
-        return if (matches.size < minCount) emptyList() else matches
-    }
-
-    /**
-     * The catalogue titles that may be each TMDB title, index-aligned with [results]; null where the
-     * lookup failed.
-     *
-     * Each lookup is independent and read-only, so all run at once: ~40 TMDB titles cost one round
-     * trip of wall-clock time. Only [matchToCatalogue]'s decision depends on `taken`, so a lookup
-     * ahead of it can waste a query, never give a wrong result. By TMDB id first; by title only
-     * among rows without one, so a row with another id (a remake with the same name) never matches.
-     */
-    private suspend fun lookUpCandidates(
+    override suspend fun findTmdbTitles(
         results: List<TmdbRecommendation>,
         contentType: String,
-    ): List<List<XtreamStream>?> =
-        coroutineScope {
-            results
-                .map { result ->
-                    async {
-                        try {
-                            val byId = repository.getAlternateStreams(contentType, result.id.toString(), excludeId = -1)
-                            if (byId.isNotEmpty()) return@async byId
-                            val title = result.displayTitle ?: return@async null
-                            val ftsQuery = buildFtsQuery(title) ?: return@async null
-                            repository
-                                .searchByFts(contentType, ftsQuery, includeExcluded = false)
-                                .filter { it.tmdb.asString().normalizeTmdbId() == null }
-                                .filter { candidate ->
-                                    TitleMatcher.matches(
-                                        catalogueTitle = candidate.name,
-                                        catalogueYear = candidate.releaseDate?.take(4)?.toIntOrNull(),
-                                        tmdbTitle = title,
-                                        tmdbYear = result.year,
-                                    )
-                                }
-                        } catch (e: CancellationException) {
-                            throw e
-                        } catch (e: Exception) {
-                            null
-                        }
-                    }
-                }.awaitAll()
-        }
-
-    /**
-     * The catalogue title for each TMDB title, index-aligned with [results]: the first match, its
-     * provider tags off and the TMDB title as its [MediaItem.listTitle]; null where this source has
-     * none. For the chart rows and the actor pages (the TMDB charts plan), which pick across
-     * sources and drop repeats themselves. Same matching as More Like This, outside the excluded
-     * categories.
-     */
-    suspend fun findTmdbTitles(
-        results: List<TmdbRecommendation>,
-        contentType: String,
-    ): List<MediaItem?> {
-        if (contentType != ContentType.MOVIES && contentType != ContentType.TV_SHOWS) return results.map { null }
-        val mediaType = getMediaType(contentType)
-        return lookUpCandidates(results, contentType).mapIndexed { index, candidates ->
-            candidates?.firstOrNull()?.toDomain(mediaType)?.let {
-                it.copy(name = TitleMatcher.stripProviderPrefix(it.name), listTitle = results[index].listTitle)
-            }
-        }
-    }
+    ): List<MediaItem?> = catalogueTmdb.findTmdbTitles(results, contentType)
 
     override suspend fun countExcludedSearchMatches(
         query: String,
         contentType: String,
-    ): Int {
-        val ftsQuery = buildFtsQuery(query) ?: return 0
-        return try {
-            repository.countExcludedByFts(contentType, ftsQuery)
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            0
-        }
-    }
+    ): Int = catalogue.countExcludedSearchMatches(query, contentType)
 
     override fun getLastSearchDataSize(contentType: String): Long? = searchDataSizes[contentType]
 
     override fun trimMemory() {
         movieDetailCache.clear()
         seriesDetailCache.clear()
-        tmdbSeasonCache.clear()
-        tmdbImagesCache.clear()
-        tmdbDetailsCache.clear()
+        catalogueTmdb.trimMemory()
         searchDataSizes.clear()
     }
 
@@ -1277,13 +882,6 @@ class XtreamMediaProvider(
         // never updates `last_modified` (the jellyxtream bridge, for one) would otherwise never
         // be asked again. See the catalog sync cache churn plan, Phase 2.
         private const val EPISODE_LIST_CACHE_TTL_MS = 30 * 24 * 3600 * 1000L
-        private const val MAX_CONCURRENT_TMDB_REQUESTS = 10
-
-        // Below this a row reads as an accident rather than a suggestion, so it is not shown.
-        private const val MIN_RELATED_TITLES = 3
-
-        // No stream or series has it: an exclusion that leaves every entry in.
-        private const val NO_STREAM_ID = -1
     }
 }
 
@@ -1296,9 +894,3 @@ internal fun resolveSeriesTmdbId(
     infoTmdb: String?,
     storedTmdb: String?,
 ): Int? = infoTmdb.normalizeTmdbId()?.toIntOrNull() ?: storedTmdb.normalizeTmdbId()?.toIntOrNull()
-
-// A group in double quotes ("la la"), one in single quotes that open and close at a word's edge
-// ('la la', not the apostrophes of "don't"), or a word; an unclosed quote reads as words.
-private val QUERY_TERM = Regex(""""([^"]*)"|(?<!\S)'([^']*)'(?!\S)|[^\s"]+""")
-private val WHITESPACE = Regex("\\s+")
-private val FTS_SPECIAL = Regex("""[*"'()^]""")

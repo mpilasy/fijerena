@@ -4,13 +4,12 @@ import android.content.Context
 import android.content.SharedPreferences
 import kotlinx.coroutines.Deferred
 import kotlinx.serialization.Serializable
+import org.njarasoa.fijerena.core.network.catalogue.LocalCatalogue
 import org.njarasoa.fijerena.core.network.provider.CategoryFiltersStore
-import org.njarasoa.fijerena.core.network.provider.ParentalRules
 import org.njarasoa.fijerena.core.network.provider.ProviderSettings
 import org.njarasoa.fijerena.core.network.xtream.SyncDelta
 import org.njarasoa.fijerena.core.network.xtream.db.XtreamCategoryEntity
 import org.njarasoa.fijerena.core.network.xtream.db.XtreamDatabase
-import org.njarasoa.fijerena.core.network.xtream.db.XtreamStreamEntity
 import org.njarasoa.fijerena.core.network.xtream.manager.OwnXmltvIndex
 import org.njarasoa.fijerena.core.network.xtream.manager.XtreamContentManager
 import org.njarasoa.fijerena.core.network.xtream.manager.XtreamEpgManager
@@ -43,6 +42,15 @@ class XtreamRepository(
     private val database = XtreamDatabase.getInstance(context)
     private val filtersStore = CategoryFiltersStore(context)
 
+    /**
+     * This source's catalogue rows as models, shared by the content manager and the provider. The
+     * profile filter hides what a child profile may not see (see [LocalCatalogue.forProfile]).
+     */
+    val catalogue =
+        LocalCatalogue(providerId, database) {
+            if (appSettings.isChildProfile(appSettings.activeProfileId)) appSettings.parentalRules() else null
+        }
+
     private val metricsManager = XtreamMetricsManager(appSettings)
 
     private val statsManager = XtreamStatsManager(database, cache, metricsManager, providerId)
@@ -64,6 +72,7 @@ class XtreamRepository(
             providerSettings,
             metricsManager,
             providerId,
+            catalogue = catalogue,
             categoryFilters = { filtersStore.get(providerId, appSettings.activeProfileId, providerSettings.categoryFilters) },
         )
 
@@ -129,8 +138,6 @@ class XtreamRepository(
 
     suspend fun syncStreams(type: String): Deferred<Unit> = contentManager.syncStreams(type)
 
-    suspend fun getEpisodeCountsBySeries(): Map<String, Int> = contentManager.getEpisodeCountsBySeries()
-
     suspend fun syncSeries(): Deferred<Unit> = contentManager.syncSeries()
 
     suspend fun recomputeExclusions() = contentManager.recomputeExclusions()
@@ -146,62 +153,11 @@ class XtreamRepository(
             else -> 0
         }
 
-    fun getStreamsCached(categoryId: String): List<XtreamStream>? = contentManager.getStreamsCached(categoryId)?.forProfile()
-
-    fun getVodStreamsCached(categoryId: String): List<XtreamStream>? = contentManager.getVodStreamsCached(categoryId)?.forProfile()
-
-    fun getSeriesCached(categoryId: String): List<XtreamStream>? = contentManager.getSeriesCached(categoryId)?.forProfile()
-
-    /**
-     * [this] without the titles a child profile may not see ([ParentalRules.hidesTitle], also in a
-     * kids' category), when the profile in use is one; as it is otherwise. Categories are hidden by
-     * the filters; this catches the titles inside the others (the parental controls plan).
-     */
-    private fun List<XtreamStream>.forProfile(): List<XtreamStream> {
-        if (!appSettings.isChildProfile(appSettings.activeProfileId)) return this
-        val rules = appSettings.parentalRules()
-        return filterNot { rules.hidesTitle(it.name) }
-    }
-
+    /** See [LocalCatalogue.forProfile]: also for the lists that came from the network. */
     private fun Result<List<XtreamStream>>.forProfile(): Result<List<XtreamStream>> =
         when (this) {
-            is Result.Success -> Result.Success(data.forProfile())
+            is Result.Success -> Result.Success(catalogue.forProfile(data))
             is Result.Error -> this
-        }
-
-    suspend fun searchByFts(
-        contentType: String,
-        ftsQuery: String,
-        includeExcluded: Boolean = false,
-    ): List<XtreamStream> =
-        when (contentType) {
-            ContentType.LIVE_TV -> contentManager.searchStreams(XtreamStreamEntity.TYPE_LIVE, ftsQuery, includeExcluded)
-            ContentType.MOVIES -> contentManager.searchStreams(XtreamStreamEntity.TYPE_VOD, ftsQuery, includeExcluded)
-            ContentType.TV_SHOWS -> contentManager.searchSeries(ftsQuery, includeExcluded)
-            else -> emptyList()
-        }.forProfile()
-
-    /** Other local catalogue entries sharing [tmdbId] — see [XtreamContentManager.getAlternateVodStreams]. */
-    suspend fun getAlternateStreams(
-        contentType: String,
-        tmdbId: String,
-        excludeId: Int,
-    ): List<XtreamStream> =
-        when (contentType) {
-            ContentType.MOVIES -> contentManager.getAlternateVodStreams(tmdbId, excludeId)
-            ContentType.TV_SHOWS -> contentManager.getAlternateSeries(tmdbId, excludeId)
-            else -> emptyList()
-        }.forProfile()
-
-    suspend fun countExcludedByFts(
-        contentType: String,
-        ftsQuery: String,
-    ): Int =
-        when (contentType) {
-            ContentType.LIVE_TV -> contentManager.countExcludedStreams(XtreamStreamEntity.TYPE_LIVE, ftsQuery)
-            ContentType.MOVIES -> contentManager.countExcludedStreams(XtreamStreamEntity.TYPE_VOD, ftsQuery)
-            ContentType.TV_SHOWS -> contentManager.countExcludedSeries(ftsQuery)
-            else -> 0
         }
 
     fun buildStreamUrl(

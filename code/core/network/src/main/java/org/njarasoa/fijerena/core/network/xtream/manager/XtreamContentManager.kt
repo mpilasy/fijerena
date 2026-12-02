@@ -9,6 +9,8 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.njarasoa.fijerena.core.network.Result
 import org.njarasoa.fijerena.core.network.asString
+import org.njarasoa.fijerena.core.network.catalogue.LocalCatalogue
+import org.njarasoa.fijerena.core.network.catalogue.formatFtsQuery
 import org.njarasoa.fijerena.core.network.normalizeTmdbId
 import org.njarasoa.fijerena.core.network.provider.CategoryFilters
 import org.njarasoa.fijerena.core.network.provider.ProviderSettings
@@ -17,7 +19,6 @@ import org.njarasoa.fijerena.core.network.queue.RefreshQueue
 import org.njarasoa.fijerena.core.network.queue.RefreshTask
 import org.njarasoa.fijerena.core.network.resultOf
 import org.njarasoa.fijerena.core.network.suspendResultOf
-import org.njarasoa.fijerena.core.network.toJsonPrimitive
 import org.njarasoa.fijerena.core.network.xtream.CatalogPart
 import org.njarasoa.fijerena.core.network.xtream.CatalogSyncProgress
 import org.njarasoa.fijerena.core.network.xtream.NEW_EPISODE_TTL_MS
@@ -61,6 +62,8 @@ class XtreamContentManager(
     private val providerSettings: ProviderSettings,
     private val metricsManager: XtreamMetricsManager,
     private val providerId: Long,
+    // The database reads that turn catalogue rows into models, shared with the provider.
+    private val catalogue: LocalCatalogue = LocalCatalogue(providerId, database),
     // Read afresh by every sync and load: filters are per profile and the profile can change
     // under a live instance. See the profile scoped settings plan.
     private val categoryFilters: () -> CategoryFilters = { providerSettings.categoryFilters },
@@ -136,12 +139,12 @@ class XtreamContentManager(
     suspend fun getCategories(): Result<List<XtreamCategory>> =
         withContext(Dispatchers.IO) {
             suspendResultOf {
-                val dbEntities = categoryDao.getCategories(providerId, XtreamCategoryEntity.TYPE_LIVE)
-                if (dbEntities.isNotEmpty()) {
+                val stored = catalogue.categories(XtreamCategoryEntity.TYPE_LIVE)
+                if (stored.isNotEmpty()) {
                     if (!isCacheFresh(KEY_CATEGORIES_TIMESTAMP)) {
                         syncCategories(XtreamCategoryEntity.TYPE_LIVE)
                     }
-                    return@suspendResultOf dbEntities.map { XtreamCategory(it.categoryId, it.categoryName, it.parentId) }
+                    return@suspendResultOf stored
                 }
 
                 val service = sessionManager.apiService ?: throw Exception("Not authenticated. Please login first.")
@@ -166,12 +169,12 @@ class XtreamContentManager(
     suspend fun getVodCategories(): Result<List<XtreamCategory>> =
         withContext(Dispatchers.IO) {
             suspendResultOf {
-                val dbEntities = categoryDao.getCategories(providerId, XtreamCategoryEntity.TYPE_VOD)
-                if (dbEntities.isNotEmpty()) {
+                val stored = catalogue.categories(XtreamCategoryEntity.TYPE_VOD)
+                if (stored.isNotEmpty()) {
                     if (!isCacheFresh(KEY_VOD_CATEGORIES_TIMESTAMP)) {
                         syncCategories(XtreamCategoryEntity.TYPE_VOD)
                     }
-                    return@suspendResultOf dbEntities.map { XtreamCategory(it.categoryId, it.categoryName, it.parentId) }
+                    return@suspendResultOf stored
                 }
 
                 val service = sessionManager.apiService ?: throw Exception("Not authenticated. Please login first.")
@@ -198,12 +201,12 @@ class XtreamContentManager(
     suspend fun getSeriesCategories(): Result<List<XtreamCategory>> =
         withContext(Dispatchers.IO) {
             suspendResultOf {
-                val dbEntities = categoryDao.getCategories(providerId, XtreamCategoryEntity.TYPE_SERIES)
-                if (dbEntities.isNotEmpty()) {
+                val stored = catalogue.categories(XtreamCategoryEntity.TYPE_SERIES)
+                if (stored.isNotEmpty()) {
                     if (!isCacheFresh(KEY_SERIES_CATEGORIES_TIMESTAMP)) {
                         syncCategories(XtreamCategoryEntity.TYPE_SERIES)
                     }
-                    return@suspendResultOf dbEntities.map { XtreamCategory(it.categoryId, it.categoryName, it.parentId) }
+                    return@suspendResultOf stored
                 }
 
                 val service = sessionManager.apiService ?: throw Exception("Not authenticated. Please login first.")
@@ -230,13 +233,13 @@ class XtreamContentManager(
     suspend fun getAllStreams(type: String): Result<List<XtreamStream>> =
         withContext(Dispatchers.IO) {
             suspendResultOf {
-                val dbEntities = streamDao.getAllStreams(providerId, type)
-                if (dbEntities.isNotEmpty()) {
+                val stored = catalogue.streams(type)
+                if (stored.isNotEmpty()) {
                     val key = KEY_STREAMS_TIMESTAMP_PREFIX + type
                     if (!isCacheFresh(key)) {
                         syncStreams(type)
                     }
-                    return@suspendResultOf dbEntities.map { mapStreamEntityToModel(it) }
+                    return@suspendResultOf stored
                 }
 
                 val service = sessionManager.apiService ?: throw Exception("Not authenticated. Please login first.")
@@ -324,20 +327,18 @@ class XtreamContentManager(
                     return@suspendResultOf if (ftsQuery.isEmpty()) {
                         emptyList()
                     } else {
-                        streamDao
-                            .searchByFts(providerId, XtreamStreamEntity.TYPE_LIVE, ftsQuery, false)
-                            .map { mapStreamEntityToModel(it) }
+                        catalogue.searchStreams(XtreamStreamEntity.TYPE_LIVE, ftsQuery)
                     }
                 }
 
-                val dbEntities = streamDao.getStreamsByCategory(providerId, XtreamStreamEntity.TYPE_LIVE, categoryId)
+                val stored = catalogue.streamsInCategory(XtreamStreamEntity.TYPE_LIVE, categoryId)
 
-                if (dbEntities.isNotEmpty()) {
+                if (stored.isNotEmpty()) {
                     val key = KEY_STREAMS_TIMESTAMP_PREFIX + XtreamStreamEntity.TYPE_LIVE
                     if (!isCacheFresh(key)) {
                         syncStreams(XtreamStreamEntity.TYPE_LIVE)
                     }
-                    return@suspendResultOf dbEntities.map { mapStreamEntityToModel(it) }
+                    return@suspendResultOf stored
                 }
 
                 val service = sessionManager.apiService ?: throw Exception("Not authenticated. Please login first.")
@@ -387,20 +388,18 @@ class XtreamContentManager(
                     return@suspendResultOf if (ftsQuery.isEmpty()) {
                         emptyList()
                     } else {
-                        streamDao
-                            .searchByFts(providerId, XtreamStreamEntity.TYPE_VOD, ftsQuery, false)
-                            .map { mapStreamEntityToModel(it) }
+                        catalogue.searchStreams(XtreamStreamEntity.TYPE_VOD, ftsQuery)
                     }
                 }
 
-                val dbEntities = streamDao.getStreamsByCategory(providerId, XtreamStreamEntity.TYPE_VOD, categoryId)
+                val stored = catalogue.streamsInCategory(XtreamStreamEntity.TYPE_VOD, categoryId)
 
-                if (dbEntities.isNotEmpty()) {
+                if (stored.isNotEmpty()) {
                     val key = KEY_STREAMS_TIMESTAMP_PREFIX + XtreamStreamEntity.TYPE_VOD
                     if (!isCacheFresh(key)) {
                         syncStreams(XtreamStreamEntity.TYPE_VOD)
                     }
-                    return@suspendResultOf dbEntities.map { mapStreamEntityToModel(it) }
+                    return@suspendResultOf stored
                 }
 
                 val service = sessionManager.apiService ?: throw Exception("Not authenticated. Please login first.")
@@ -451,18 +450,18 @@ class XtreamContentManager(
                     return@suspendResultOf if (ftsQuery.isEmpty()) {
                         emptyList()
                     } else {
-                        seriesDao.searchByFts(providerId, ftsQuery, false).map { mapSeriesEntityToStream(it) }
+                        catalogue.searchSeries(ftsQuery)
                     }
                 }
 
-                val dbEntities = seriesDao.getSeriesByCategory(providerId, categoryId)
+                val stored = catalogue.seriesInCategory(categoryId)
 
-                if (dbEntities.isNotEmpty()) {
+                if (stored.isNotEmpty()) {
                     val key = KEY_STREAMS_TIMESTAMP_PREFIX + "SERIES"
                     if (!isCacheFresh(key)) {
                         syncSeries()
                     }
-                    return@suspendResultOf dbEntities.map { mapSeriesEntityToStream(it) }
+                    return@suspendResultOf stored
                 }
 
                 val service = sessionManager.apiService ?: throw Exception("Not authenticated. Please login first.")
@@ -1275,134 +1274,10 @@ class XtreamContentManager(
             }
         }
 
-    fun getStreamsCached(categoryId: String): List<XtreamStream>? {
-        val dbEntities = streamDao.getStreamsByCategory(providerId, XtreamStreamEntity.TYPE_LIVE, categoryId)
-        return if (dbEntities.isEmpty()) null else dbEntities.map { mapStreamEntityToModel(it) }
-    }
-
-    fun getVodStreamsCached(categoryId: String): List<XtreamStream>? {
-        val dbEntities = streamDao.getStreamsByCategory(providerId, XtreamStreamEntity.TYPE_VOD, categoryId)
-        return if (dbEntities.isEmpty()) null else dbEntities.map { mapStreamEntityToModel(it) }
-    }
-
-    fun getSeriesCached(categoryId: String): List<XtreamStream>? {
-        val dbEntities = seriesDao.getSeriesByCategory(providerId, categoryId)
-        return if (dbEntities.isEmpty()) null else dbEntities.map { mapSeriesEntityToStream(it) }
-    }
-
-    /** Other VOD entries carrying the same TMDB id, local catalogue only — see [XtreamStreamDao.getByTmdbId]. */
-    suspend fun getAlternateVodStreams(
-        tmdbId: String,
-        excludeStreamId: Int,
-    ): List<XtreamStream> =
-        withContext(Dispatchers.IO) {
-            streamDao
-                .getByTmdbId(providerId, XtreamStreamEntity.TYPE_VOD, tmdbId, excludeStreamId)
-                .map { mapStreamEntityToModel(it) }
-        }
-
-    /** As [getAlternateVodStreams], for series. */
-    suspend fun getAlternateSeries(
-        tmdbId: String,
-        excludeSeriesId: Int,
-    ): List<XtreamStream> =
-        withContext(Dispatchers.IO) {
-            seriesDao.getByTmdbId(providerId, tmdbId, excludeSeriesId).map { mapSeriesEntityToStream(it) }
-        }
-
     private fun isCacheFresh(key: String): Boolean {
         val ts = sharedPreferences.getLong(key, 0L)
         return (System.currentTimeMillis() - ts) < CACHE_EXPIRATION_MS
     }
-
-    private fun mapStreamEntityToModel(it: XtreamStreamEntity): XtreamStream {
-        val tmdbPoster =
-            org.njarasoa.fijerena.core.network.tmdb.TmdbApiService
-                .posterUrl(it.posterPath)
-        return XtreamStream(
-            num = it.num,
-            name = it.name,
-            streamType = it.streamType,
-            streamId = it.streamId,
-            streamIcon = tmdbPoster ?: it.streamIcon,
-            epgChannelId = it.epgChannelId,
-            added = it.added,
-            categoryId = it.categoryId,
-            customSid = it.customSid,
-            tvArchive = it.tvArchive,
-            directSource = it.directSource,
-            tvArchiveDuration = it.tvArchiveDuration,
-            description = it.description.toJsonPrimitive(),
-            cast = it.cast,
-            director = it.director,
-            genre = it.genre,
-            releaseDate = it.releaseDate,
-            rating = it.rating.toJsonPrimitive(),
-            duration = it.duration.toJsonPrimitive(),
-            youtubeTrailer = it.youtubeTrailer,
-            tmdb = it.tmdbId.toJsonPrimitive(),
-        )
-    }
-
-    private fun mapSeriesEntityToStream(it: XtreamSeriesEntity): XtreamStream {
-        val tmdbPoster =
-            org.njarasoa.fijerena.core.network.tmdb.TmdbApiService
-                .posterUrl(it.posterPath)
-        return XtreamStream(
-            num = it.num ?: 0,
-            name = it.name,
-            streamType = "series",
-            streamId = it.seriesId,
-            streamIcon = tmdbPoster ?: it.cover,
-            epgChannelId = null,
-            added = it.releaseDate,
-            categoryId = it.categoryId,
-            customSid = null,
-            tvArchive = 0,
-            directSource = null,
-            tvArchiveDuration = 0,
-            description = it.plot.toJsonPrimitive(),
-            cast = it.cast,
-            director = it.director,
-            genre = it.genre,
-            releaseDate = it.releaseDate,
-            rating = it.rating.toJsonPrimitive(),
-            duration = it.episodeRunTime.toJsonPrimitive(),
-            youtubeTrailer = it.youtubeTrailer,
-            tmdb = it.tmdbId.toJsonPrimitive(),
-        )
-    }
-
-    suspend fun searchStreams(
-        type: String,
-        query: String,
-        includeExcluded: Boolean = false,
-    ): List<XtreamStream> =
-        withContext(Dispatchers.IO) {
-            streamDao.searchByFts(providerId, type, query, includeExcluded).map { mapStreamEntityToModel(it) }
-        }
-
-    suspend fun searchSeries(
-        query: String,
-        includeExcluded: Boolean = false,
-    ): List<XtreamStream> =
-        withContext(Dispatchers.IO) {
-            seriesDao.searchByFts(providerId, query, includeExcluded).map { mapSeriesEntityToStream(it) }
-        }
-
-    /** How many matches for [query] are hidden because their category is excluded. */
-    suspend fun countExcludedStreams(
-        type: String,
-        query: String,
-    ): Int =
-        withContext(Dispatchers.IO) {
-            streamDao.countExcludedByFts(providerId, type, query)
-        }
-
-    suspend fun countExcludedSeries(query: String): Int =
-        withContext(Dispatchers.IO) {
-            seriesDao.countExcludedByFts(providerId, query)
-        }
 
     suspend fun recomputeExclusions() =
         withContext(Dispatchers.IO) {
@@ -1412,39 +1287,9 @@ class XtreamContentManager(
     /** Total category count for [type], including excluded ones — for "X of Y" style UI counts. */
     suspend fun getCategoryTotalCount(type: String): Int =
         withContext(Dispatchers.IO) {
-            categoryDao.countCategories(providerId, type)
-        }
-
-    private fun formatFtsQuery(query: String): String {
-        val words =
-            query
-                .trim()
-                .split(WHITESPACE)
-                .filter { it.isNotBlank() && !it.startsWith("-") }
-        // Sanitize input to prevent SQLite FTS syntax errors (like **) that trigger fallback hangs
-        val ftsQuery =
-            words
-                .map { it.replace(FTS_SYNTAX_CHARS, "") }
-                .filter { it.isNotBlank() }
-                .joinToString(" ") { "$it*" }
-        return ftsQuery
-    }
-
-    /**
-     * Episode count per series id, from the local cache only (one grouped query). The denominator of
-     * the series-row watch bar; a series never opened has no entry.
-     */
-    suspend fun getEpisodeCountsBySeries(): Map<String, Int> =
-        withContext(Dispatchers.IO) {
-            episodeDao
-                .countEpisodesBySeries(providerId)
-                .mapKeys { (seriesId, _) -> seriesId.toString() }
+            catalogue.categoryCount(type)
         }
 }
-
-// Built once: formatFtsQuery runs on each search query.
-private val WHITESPACE = Regex("\\s+")
-private val FTS_SYNTAX_CHARS = Regex("[*\"'()\\^]")
 
 /**
  * [fresh], a show's episode list as Xtream sent it again, with the plots [stored] had (from TMDB)

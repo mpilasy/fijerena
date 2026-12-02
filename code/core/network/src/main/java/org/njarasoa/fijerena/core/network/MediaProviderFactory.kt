@@ -81,6 +81,13 @@ object MediaProviderFactory {
             else -> true // unknown types fall back to Xtream in create()
         }
 
+    /**
+     * Whether a provider keeps its film and show catalogue on the device (`LocalCatalogue`), so its
+     * titles can go into the merged lists, Search and the TMDB features. Xtream only for now; the
+     * Jellyfin merge plan adds Jellyfin in Phase 2. From type alone, like [hasLiveTv].
+     */
+    fun hasLocalCatalogue(entity: ProviderEntity): Boolean = entity.type == "XTREAM"
+
     fun clearCache(providerId: Long) {
         val removed = providerCache.remove(providerId)
         EpgChannelMatcher.clearCache()

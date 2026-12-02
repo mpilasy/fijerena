@@ -171,6 +171,15 @@ Phase 2 (JM-D6).
 | 2 | Not started |
 | 3 | Not started |
 
+Phase 2 notes:
+
+- Prepared 2026-12-01: LocalCatalogue, TMDB interface, hasLocalCatalogue (steps 1, 6 and 7, no
+  visible change). `catalogue/LocalCatalogue.kt` holds the catalogue reads and row mappers that
+  XtreamContentManager and XtreamMediaProvider had; `catalogue/CatalogueTmdb.kt` holds the TMDB
+  features behind `TmdbCatalogueFeatures` (MediaRepository no longer casts to
+  `XtreamMediaProvider`); `MediaProviderFactory.hasLocalCatalogue` is Xtream only and no gate uses
+  it yet.
+
 ## Risks
 
 - A large library makes the first sync long (every episode, JM-D9); paging and the progress line keep

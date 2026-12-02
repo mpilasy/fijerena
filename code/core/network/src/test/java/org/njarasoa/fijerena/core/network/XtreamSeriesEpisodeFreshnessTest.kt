@@ -8,9 +8,12 @@ import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.njarasoa.fijerena.core.network.catalogue.LocalCatalogue
 import org.njarasoa.fijerena.core.network.tmdb.TmdbApiService
 import org.njarasoa.fijerena.core.network.tmdb.TmdbEpisode
 import org.njarasoa.fijerena.core.network.tmdb.TmdbSeasonResponse
+import org.njarasoa.fijerena.core.network.xtream.db.XtreamDatabase
+import org.njarasoa.fijerena.core.network.xtream.db.XtreamSeriesDao
 import org.njarasoa.fijerena.core.network.xtream.db.XtreamSeriesEntity
 import org.njarasoa.fijerena.core.player.api.XtreamResponse
 import org.njarasoa.fijerena.core.player.domain.ContentType
@@ -99,7 +102,12 @@ class XtreamSeriesEpisodeFreshnessTest {
     @Test
     fun theCatalogueTmdbIdFindsOtherCopiesWhenThePageCantLoad() =
         runTest {
-            coEvery { repository.getCachedSeriesEntity(30874) } returns row(null).copy(tmdbId = "549")
+            // The stored series row, read through the shared catalogue.
+            val seriesDao = mockk<XtreamSeriesDao>(relaxed = true)
+            every { seriesDao.getSeriesById(9L, 30874) } returns row(null).copy(tmdbId = "549")
+            val database = mockk<XtreamDatabase>(relaxed = true)
+            every { database.seriesDao() } returns seriesDao
+            val provider = XtreamMediaProvider(9L, repository, tmdb, LocalCatalogue(9L, database))
 
             assertEquals("549", provider.getCatalogueTmdbId("30874", ContentType.TV_SHOWS))
         }
