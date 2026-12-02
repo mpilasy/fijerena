@@ -180,6 +180,13 @@ Phase 2 notes:
   `XtreamMediaProvider`); `MediaProviderFactory.hasLocalCatalogue` is Xtream only and no gate uses
   it yet.
 
+- Quick Connect token sync (user, 2026-12-02; in progress): a Jellyfin source signed in with Quick
+  Connect has no password, so live sync also carries its session (token, user id), encrypted, so
+  every device of the household can use it. Revoking that device in Jellyfin signs every device out.
+- Lane B done 2026-12-02 (b85c56ec7): `hasLocalCatalogue` includes Jellyfin; merged Films, TV Shows,
+  Search, More Like This and profile content filters include Jellyfin libraries; Live TV and the guide
+  stay live-only; Browse <source> only for sources without a local catalogue; Edit Source note reworded.
+
 ## Risks
 
 - A large library makes the first sync long (every episode, JM-D9); paging and the progress line keep
