@@ -417,8 +417,14 @@ class SyncSettingsViewModel(
                 // Only creating an account sends the secret, so only here does a 401 mean it's wrong.
                 throw if (e.status == 401) SetupSecretRejected(e) else e
             }
-            manager.onLinkChanged()
+            onJoined()
         }
+
+    /** This device is now in a group: it shares what it plays by default (the user can turn it off). */
+    private fun onJoined() {
+        publisher.setSharing(true)
+        manager.onLinkChanged()
+    }
 
     private class SetupSecretRejected(
         cause: SyncApiException,
@@ -435,7 +441,7 @@ class SyncSettingsViewModel(
                     ui.value = ui.value.copy(busy = false, handoffQr = PairingQr.encode(handoff.qr))
                     accounts.awaitHandoff(handoff, deviceName)
                     ui.value = ui.value.copy(handoffQr = null)
-                    manager.onLinkChanged()
+                    onJoined()
                 } catch (e: kotlinx.coroutines.CancellationException) {
                     throw e
                 } catch (e: Exception) {
@@ -458,7 +464,7 @@ class SyncSettingsViewModel(
                 return@action
             }
             accounts.scanned(qr, deviceName)
-            if (qr is PairingQr.Invite) manager.onLinkChanged()
+            if (qr is PairingQr.Invite) onJoined()
             ui.value =
                 ui.value.copy(
                     scanDone = if (qr is PairingQr.Invite) ScanResult.JOINED else ScanResult.HANDED_OVER,

@@ -1,6 +1,7 @@
 package org.njarasoa.fijerena.core.network
 import android.content.Context
 import android.content.SharedPreferences
+import android.content.pm.PackageManager
 import androidx.core.content.edit
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
@@ -255,7 +256,8 @@ class AppSettings(
     /**
      * Whether live sync tells the group what this device is playing. Per device — not per profile
      * and never synced (not in [SYNCED_SETTING_KEYS]): turning it on for the kids' TV must not turn
-     * it on everywhere. Off until turned on. See the live sync now playing plan.
+     * it on everywhere. Off until turned on; a device that joins a group turns it on
+     * (`SyncSettingsViewModel`). See the live sync now playing plan.
      */
     var shareNowPlaying: Boolean
         get() = prefs.getBoolean(KEY_SHARE_NOW_PLAYING, false)
@@ -1303,11 +1305,11 @@ class AppSettings(
 
     /**
      * The screens' clock at the top right (the TV clock plan).
-     * This device's: not per profile, not synced, not exported. Off by default: many phones show
-     * the time all the time. The player's controls always show it.
+     * This device's: not per profile, not synced, not exported. On by default on a TV, off on a
+     * phone: many phones show the time all the time. The player's controls always show it.
      */
     var showClock: Boolean
-        get() = prefs.getBoolean(KEY_SHOW_CLOCK, false)
+        get() = prefs.getBoolean(KEY_SHOW_CLOCK, context.packageManager.hasSystemFeature(PackageManager.FEATURE_LEANBACK))
         set(value) = prefs.edit { putBoolean(KEY_SHOW_CLOCK, value) }
 
     /**

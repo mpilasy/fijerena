@@ -1,5 +1,10 @@
 # Release Notes
 
+## Unreleased
+
+- (TV) **Clock on by default:** a TV shows the clock at the top right until you turn off Show Clock in Settings → This Device. A phone keeps it off by default.
+- (TV, Phone) **Share What's Playing on for new group members:** a device that joins a sync group now shares what it plays with the group. You can turn this off in the live sync settings.
+
 ## Version: 0.10.20261202151659
 
 - (TV, Phone) **Frosted glass:** on phones with Android 12 or later, the bottom bar, sheets and dialogs now frost the list that scrolls under them. On TV and on phones with Android 9 to 11, glass panels show a blurred view of the poster behind them; the poster is blurred once when it changes, so the glass costs no extra work while you browse. On TV, the open side menu and the text under each card on Home are frosted glass, and so is the info panel on film, show and episode pages.
