@@ -11,9 +11,12 @@ import io.mockk.mockkConstructor
 import io.mockk.mockkObject
 import io.mockk.mockkStatic
 import io.mockk.unmockkAll
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -22,12 +25,17 @@ import org.njarasoa.fijerena.core.network.catalogue.TmdbCatalogueFeatures
 import org.njarasoa.fijerena.core.network.fixtures.FakeWatchStateDao
 import org.njarasoa.fijerena.core.network.xtream.db.XtreamCategoryDao
 import org.njarasoa.fijerena.core.network.xtream.db.XtreamDatabase
+import org.njarasoa.fijerena.core.player.domain.BrowseTarget
 import org.njarasoa.fijerena.core.player.domain.ContentType
+import org.njarasoa.fijerena.core.player.domain.ContinueWatchingItem
+import org.njarasoa.fijerena.core.player.domain.EpisodeItem
 import org.njarasoa.fijerena.core.player.domain.MediaItem
 import org.njarasoa.fijerena.core.player.domain.MediaProvider
 import org.njarasoa.fijerena.core.player.domain.MediaType
 import org.njarasoa.fijerena.core.player.domain.PlaybackStatus
 import org.njarasoa.fijerena.core.player.domain.ProviderCapabilities
+import org.njarasoa.fijerena.core.player.domain.SeriesDetail
+import org.njarasoa.fijerena.core.player.domain.SeriesId
 
 /**
  * A Jellyfin source after Phase 2 of the Jellyfin merge plan: its server's Recent and Favourites
@@ -146,6 +154,76 @@ class MediaRepositoryJellyfinServerListsTest {
             assertEquals(listOf("302", "301", "303"), repo.getRecentItemsSuspend(ContentType.TV_SHOWS).map { it.id })
         }
 
+    @Test
+    fun `a watched mark on a Jellyfin title goes to the server, and a refused one is a failure`() =
+        runBlocking {
+            val provider = JellyfinLike()
+            val repo = repository(GROWN_UP, provider)
+
+            assertTrue(repo.supportsMarkWatched)
+            assertFalse(repo.supportsRemoveFromRecent)
+            assertTrue(repo.setWatched("101", ContentType.MOVIES, true).isSuccess)
+            assertTrue(repo.setWatched("401", ContentType.TV_SHOWS, false).isSuccess)
+            assertEquals(listOf("101" to true, "401" to false), provider.played)
+
+            val refused = repository(GROWN_UP, JellyfinLike(playedFails = true))
+            assertTrue(refused.setWatched("101", ContentType.MOVIES, true).isFailure)
+        }
+
+    @Test
+    fun `a season or a show is marked on the server one episode at a time, and read back from it`() =
+        runBlocking {
+            val provider =
+                JellyfinLike(
+                    detail =
+                        SeriesDetail(
+                            id = "301",
+                            name = "Show 301",
+                            episodes = mapOf("1" to listOf(episode("401"), episode("402")), "2" to listOf(episode("403"))),
+                        ),
+                    positions =
+                        mapOf(
+                            "401" to PlaybackStatus(positionMs = 0L, durationMs = 100 * MINUTE, isCompleted = true),
+                            "402" to PlaybackStatus(positionMs = 0L, durationMs = 100 * MINUTE, isCompleted = true),
+                            "403" to PlaybackStatus(positionMs = 0L, durationMs = 100 * MINUTE, isCompleted = false),
+                        ),
+                )
+            val repo = repository(GROWN_UP, provider)
+
+            assertTrue(repo.setEpisodesWatched("301", 1, true).isSuccess)
+            assertEquals(listOf("401" to true, "402" to true), provider.played)
+            assertEquals(true, repo.episodesWatchState("301", 1))
+            assertEquals(false, repo.episodesWatchState("301", null))
+
+            val refused = repository(GROWN_UP, JellyfinLike(detail = provider.detail, playedFails = true))
+            assertTrue(refused.setEpisodesWatched("301", null, true).isFailure)
+        }
+
+    @Test
+    fun `Continue Watching has the server's cards, newest first, without a hidden library`() =
+        runBlocking {
+            val provider =
+                JellyfinLike(
+                    continueWatching =
+                        listOf(
+                            card("301", ContentType.TV_SHOWS, LIB_KIDS, 30L),
+                            card("101", ContentType.MOVIES, LIB_LATE, 20L),
+                            card("102", ContentType.MOVIES, LIB_KIDS, 10L),
+                        ),
+                )
+            val repo = repository(GROWN_UP, provider)
+
+            assertEquals(listOf("301", "102"), repo.getContinueWatchingItems().map { it.id })
+        }
+
+    @Test
+    fun `a slow server leaves Continue Watching without its cards, in a bounded time`() =
+        runTest {
+            val repo = repository(GROWN_UP, JellyfinLike(continueWatchingHangs = true))
+
+            assertEquals(emptyList<Any>(), repo.getContinueWatchingItems())
+        }
+
     /** A server-backed source with a local catalogue: its lists and favourite writes, the rest a relaxed mock. */
     private class JellyfinLike(
         val favourites: List<MediaItem> = emptyList(),
@@ -153,10 +231,15 @@ class MediaRepositoryJellyfinServerListsTest {
         val resume: List<MediaItem> = emptyList(),
         val positions: Map<String, PlaybackStatus> = emptyMap(),
         val positionsFail: Boolean = false,
+        val detail: SeriesDetail? = null,
+        val playedFails: Boolean = false,
+        val continueWatching: List<ContinueWatchingItem> = emptyList(),
+        val continueWatchingHangs: Boolean = false,
     ) : MediaProvider by mockk(relaxed = true),
         TmdbCatalogueFeatures by mockk(relaxed = true) {
         val writes = mutableListOf<Pair<String, Boolean>>()
         val positionReads = mutableListOf<List<String>>()
+        val played = mutableListOf<Pair<String, Boolean>>()
 
         override val capabilities =
             ProviderCapabilities(
@@ -179,6 +262,23 @@ class MediaRepositoryJellyfinServerListsTest {
 
         override suspend fun getRecentlyPlayed(contentType: String): kotlin.Result<List<MediaItem>> = kotlin.Result.success(recent)
 
+        override suspend fun setPlayed(
+            itemId: String,
+            played: Boolean,
+        ): kotlin.Result<Unit> {
+            if (playedFails) return kotlin.Result.failure(java.io.IOException("down"))
+            this.played += itemId to played
+            return kotlin.Result.success(Unit)
+        }
+
+        override suspend fun getSeriesDetail(seriesId: SeriesId): kotlin.Result<SeriesDetail> =
+            detail?.let { kotlin.Result.success(it) } ?: kotlin.Result.failure(NoSuchElementException(seriesId.raw))
+
+        override suspend fun getContinueWatching(): kotlin.Result<List<ContinueWatchingItem>> {
+            if (continueWatchingHangs) awaitCancellation()
+            return kotlin.Result.success(continueWatching)
+        }
+
         override suspend fun setFavorite(
             itemId: String,
             isFavorite: Boolean,
@@ -197,6 +297,27 @@ class MediaRepositoryJellyfinServerListsTest {
         const val NEW_FILM = "5e6f7081000000000000000000000005"
 
         const val MINUTE = 60_000L
+
+        fun episode(id: String) = EpisodeItem(id = id, episodeNumber = id.toInt() % 100, title = "Episode $id")
+
+        fun card(
+            id: String,
+            contentType: String,
+            library: String,
+            playedAt: Long,
+        ) = ContinueWatchingItem(
+            id = id,
+            name = "Title $id",
+            subtitle = null,
+            contentType = contentType,
+            categoryId = library,
+            thumbnailUrl = null,
+            progress = 0.5f,
+            remainingMs = MINUTE,
+            target = if (contentType == ContentType.MOVIES) BrowseTarget.Movie(id) else BrowseTarget.Series(SeriesId(id)),
+            providerId = P,
+            lastPlayedAt = playedAt,
+        )
 
         fun show(
             id: String,

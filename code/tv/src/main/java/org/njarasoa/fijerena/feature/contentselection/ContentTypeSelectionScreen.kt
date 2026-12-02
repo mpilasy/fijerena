@@ -184,6 +184,7 @@ import org.njarasoa.fijerena.core.ui.theme.CinemaTheme
 import org.njarasoa.fijerena.core.ui.theme.LocalPosterBackdrop
 import org.njarasoa.fijerena.core.ui.utils.AppNotices
 import org.njarasoa.fijerena.core.ui.utils.launchGuarded
+import org.njarasoa.fijerena.core.ui.utils.showWatchedMarkFailure
 import org.njarasoa.fijerena.core.ui.viewmodels.CategoryViewModel
 import org.njarasoa.fijerena.core.ui.wanted.WantedCard
 import org.njarasoa.fijerena.core.ui.wanted.cards
@@ -1036,8 +1037,8 @@ fun ContentTypeSelectionScreen(
                         }
 
                         else -> {
-                            repo.getPlaybackPositions(listOf(ref.watchedItemId), ref.contentType)[ref.watchedItemId]?.isCompleted ==
-                                true
+                            // From the server where the source keeps the mark there (Jellyfin).
+                            repo.getPlaybackPositionSuspend(ref.watchedItemId, ref.contentType)?.isCompleted == true
                         }
                     }
                 // A show's "Mark show watched / unwatched" (the season show watched plan, Phase 3), on every card
@@ -1226,8 +1227,12 @@ fun ContentTypeSelectionScreen(
                         when {
                             repo == null || merged == null -> {}
 
-                            // A film watched leaves Continue Watching: a removal, with its Undo.
-                            menu.shelf == HomeShelf.CONTINUE_WATCHING && ref.contentType == ContentType.MOVIES -> {
+                            // A film watched leaves Continue Watching: a removal, with its Undo. Not on a source
+                            // that keeps the mark on its server (Jellyfin): its mark clears the resume point, so
+                            // an Undo could not bring the card back.
+                            menu.shelf == HomeShelf.CONTINUE_WATCHING &&
+                                ref.contentType == ContentType.MOVIES &&
+                                !repo.keepsWatchStateOnServer -> {
                                 removeCard(menu.shelf, ref.key, ref.name) {
                                     repo.setWatched(watchedItemId, ref.contentType, true)
                                     suspend { repo.setWatched(watchedItemId, ref.contentType, false) }
@@ -1236,7 +1241,9 @@ fun ContentTypeSelectionScreen(
 
                             else -> {
                                 coroutineScope.launchGuarded("Home.toggleWatched") {
-                                    repo.setWatched(watchedItemId, ref.contentType, menu.target.isWatched != true)
+                                    repo
+                                        .setWatched(watchedItemId, ref.contentType, menu.target.isWatched != true)
+                                        .onFailure { showWatchedMarkFailure(context, it) }
                                     reloadContinueWatching(merged, ref.key.takeIf { menu.shelf == HomeShelf.CONTINUE_WATCHING })
                                 }
                             }

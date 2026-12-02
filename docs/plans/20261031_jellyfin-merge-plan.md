@@ -1,6 +1,6 @@
 # Jellyfin in the merged lists
 
-**Status:** Planned 2026-10-31; questions answered and design detailed 2026-12-02 (JM-D4 to JM-D9). Phase 1 done 2026-12-01; Phase 2 done 2026-12-02, with the Quick Connect token sync; released in v0.10.20261202134530 (2026-12-02). Next: use it for a while, then Phase 3.
+**Status:** Planned 2026-10-31; questions answered and design detailed 2026-12-02 (JM-D4 to JM-D9). Phase 1 done 2026-12-01; Phase 2 done 2026-12-02, with the Quick Connect token sync; released in v0.10.20261202134530 (2026-12-02). Phase 3 lite (mark watched and Continue Watching from the server) done 2026-12-02. Next: use it for a while, then the full Phase 3.
 
 ## Goal
 
@@ -169,7 +169,7 @@ Phase 2 (JM-D6).
 |---|---|
 | 1 | Done 2026-12-01. `MIGRATION_32_33` (v33, `serverItemId` on the three tables), `JellyfinLocalIds`, `JellyfinCatalogueDao`, `JellyfinApiService.getItemsPage`, `JellyfinCatalogueSync`, wired into `ProviderSyncRunner`, the worker, Sync Now and the first sync after an add (password and Quick Connect). Changes from the design: (a) the order is id pass, content pass, removal pass, so the content pass already writes each item under its first library by name; (b) the removal pass also fetches by id (100 a time) the items that the id pass found with no row: a page that shifted during the sync, a new library whose items are older than the watermark; (c) the watermark is the server's clock (HTTP `Date`) at the first answer of the sync, not the device clock, so a skewed device clock loses no change; (d) an unchanged row is not written again (`contentHash` = hash of the row), so a weekly full sync rewrites only what changed and the delta counts are true; (e) id pages are 1000 ids, content pages 300; (f) episodes ask `IsMissing=false`; (g) `MediaProviderFactory.syncsCatalogue(type)` (Xtream, Jellyfin) drives the sync, Sync Now, the Your Sources counts and Device info; `hasLocalCatalogue` stays Xtream only for Phase 2; (h) LocalCatalogue has only reads, so the sync writes through its own DAO. Also fixed: `getCategories` gave every library for Live TV; Quick Connect sources never synced; a failed re-sign-in now keeps its cause (401 permanent, network transient). Verified: unit tests (local ids frozen, probing, paging, mapping, ids across syncs, changes-only and removal passes, empty-server guard, library moves, fetch by id, full-sync triggers, failed sync keeps no watermark, FTS, migration 32→33, runner with Jellyfin and Quick Connect, the page query against a local socket), a 50,000-item benchmark (13.6 s on the JVM, 6 MB peak heap growth), ktlint, lint, both debug builds and the script gates. Checked 2026-12-02 on the phone emulator against a real Jellyfin server: v32→v33 upgrade kept the data; the first sync added 464 films, 10 shows, 227 episodes and 4 libraries; a second Sync Now gave no changes and the same 464 ids; Your Sources shows the counts. |
 | 2 | Done 2026-12-02, released in v0.10.20261202134530. Quick Connect token sync included (unit tests only, no two-device walk): lane B b85c56ec7 (UI gates), lane A 7dddc93af (the provider reads the local catalogue, id translation, TMDB features, network gates). Walked on the phone emulator against a real Jellyfin server and the bridge on the same library: Search lists Robots from both sources with their library; the Jellyfin copy's detail page loads from the server (local id → Jellyfin id) and plays; the profile Sources pane has content filters for Jellyfin; the avatar menu and the TV rail show Browse only for the M3U source. Release after the token sync (JM-D6). Follow-ups done 2026-12-02: the resume point fix, and the server's progress marks in the lists and Jellyfin shows in TV Shows Recent (Phase 2 notes). |
-| 3 | Not started |
+| 3 | Phase 3 lite done 2026-12-02 (user 2026-12-02: mark watched and Continue Watching from the server; the full Phase 3 later). See Phase 3 notes. |
 
 Phase 2 notes:
 
@@ -238,6 +238,23 @@ Phase 2 notes:
   played list a show only when every episode is watched) and gives one row per show, under the
   show's local id and library, opening on the newest episode; the merged Recent keeps each title
   once, at its last play. Search results have no bars for any source, so none for Jellyfin either.
+
+Phase 3 notes:
+
+- Phase 3 lite, user 2026-12-02: mark watched and Continue Watching from the server; the full Phase 3
+  later. The server stays the only owner of watch state: no local copy, no retry queue.
+  `JellyfinApiService.markPlayed` / `markUnplayed` (`POST` / `DELETE /Users/{userId}/PlayedItems/{id}`,
+  server ids through `JellyfinItemIds`), `MediaProvider.setPlayed`; `MediaRepository.setWatched` now
+  gives a `Result`: on Jellyfin the server call only, a refusal changes nothing, and each screen reads
+  the state back and says so (`showWatchedMarkFailure`, the "Couldn't update the watched marks" notice
+  with the cause). `supportsMarkWatched` is true for every source. A season or a show on Jellyfin: the
+  same call for each episode, in show order, stopping at the first refusal (`setEpisodesPlayedOnServer`);
+  `episodesWatchState` reads the episodes' state from the server in one batched read. Remove from Recent
+  stays off. Jellyfin clears the resume point on both calls, so marking a Continue Watching film on
+  Jellyfin has no Undo (TV and phone). Continue Watching: `JellyfinMediaProvider.getContinueWatching`
+  (the two resume lists, films and episodes, one card per show from its newest episode, with position
+  and the source), read by `MediaRepository.getContinueWatchingItems` in at most 5 s and filtered by
+  library; MergedLists merges it by last played. No "Up next" for Jellyfin cards yet (full Phase 3).
 
 ## Risks
 

@@ -55,6 +55,7 @@ import org.njarasoa.fijerena.core.ui.model.FavoriteTagsDraft
 import org.njarasoa.fijerena.core.ui.model.favoriteTagsDraft
 import org.njarasoa.fijerena.core.ui.model.saveFavoriteTags
 import org.njarasoa.fijerena.core.ui.utils.launchGuarded
+import org.njarasoa.fijerena.core.ui.utils.showWatchedMarkFailure
 import org.njarasoa.fijerena.core.ui.wanted.WantedCard
 import org.njarasoa.fijerena.core.ui.wanted.cards
 import org.njarasoa.fijerena.core.ui.wanted.gone
@@ -1395,14 +1396,17 @@ class CategoryViewModel(
         val nowWatched = sourceKey(rowSource.takeIf { it != 0L } ?: sourceId, itemId) !in _watchedIds.value
         viewModelScope.launchGuarded("CategoryViewModel.toggleWatchedStream") {
             val repo = repoFor(rowSource)
-            repo.setWatched(itemId, contentType, nowWatched)
-            refreshPerItemData()
+            // A refused mark (a server that keeps it, Jellyfin) changes nothing, also not the marks shown.
+            repo
+                .setWatched(itemId, contentType, nowWatched)
+                .onSuccess { refreshPerItemData() }
+                .onFailure { showWatchedMarkFailure(context, it) }
         }
     }
 
     /**
-     * Whether rows offer "Mark watched / unwatched" (and a show row "Mark show watched / unwatched"):
-     * not where the source keeps watched state on its server.
+     * Whether rows offer "Mark watched / unwatched" (and a show row "Mark show watched / unwatched").
+     * On Jellyfin the mark goes to its server.
      */
     val supportsWatchedMark: Boolean
         get() = repositoryOrNull?.supportsMarkWatched ?: false

@@ -26,6 +26,7 @@ import org.njarasoa.fijerena.core.player.domain.isResumableAt
 import org.njarasoa.fijerena.core.ui.di.AppContainer
 import org.njarasoa.fijerena.core.ui.history.MergedLists
 import org.njarasoa.fijerena.core.ui.utils.launchGuarded
+import org.njarasoa.fijerena.core.ui.utils.showWatchedMarkFailure
 import org.njarasoa.fijerena.core.ui.wanted.relatedInSources
 
 class MovieDetailsViewModel(
@@ -386,8 +387,8 @@ class MovieDetailsViewModel(
     }
 
     /**
-     * Whether the film offers "Mark watched / unwatched": not where the source keeps watched state
-     * on its server (Jellyfin). Known once the details have loaded.
+     * Whether the film offers "Mark watched / unwatched" (on Jellyfin, the mark goes to its server).
+     * Known once the details have loaded.
      */
     val supportsWatchedMark: Boolean
         get() = mediaRepository?.supportsMarkWatched == true
@@ -417,10 +418,12 @@ class MovieDetailsViewModel(
             val currentState = _uiState.value as? UiState.Success ?: return@launch
             val repo = mediaRepository ?: return@launch
             val id = movieId
-            repo.setWatched(id, "MOVIES", !currentState.isWatched)
-            // Read again, not assumed: setWatched has landed when it returns, but it does nothing for a
-            // server-backed provider (Jellyfin keeps this state on its server), so flipping isWatched here
-            // could show a check the server never got.
+            // A refused mark (Jellyfin keeps this state on its server) changes nothing, also not the screen.
+            repo.setWatched(id, "MOVIES", !currentState.isWatched).onFailure {
+                showWatchedMarkFailure(context, it)
+                return@launch
+            }
+            // Read again, not assumed: the server's state, where the source keeps it there.
             val resume = resolveResumeState(repo, id)
             _uiState.update { it.sameFilm(currentState)?.withResume(resume) ?: it }
         }

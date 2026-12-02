@@ -395,6 +395,9 @@ class MediaRepository(
         /** How long Continue Watching waits for one show's episode list from the provider. */
         private const val UP_NEXT_FETCH_TIMEOUT_MS = 5_000L
 
+        /** How long Continue Watching waits for a server's resume lists (Jellyfin) before it goes on without them. */
+        private const val SERVER_CONTINUE_WATCHING_TIMEOUT_MS = 5_000L
+
         /** How many removed favourites [removedFavorites] keeps for their Undo. */
         private const val REMOVED_FAVORITES_KEPT = 50
 
@@ -464,11 +467,11 @@ class MediaRepository(
 
     /**
      * Whether anything can be marked watched or unwatched here — a film or an episode ([setWatched]),
-     * a season or a whole show ([setEpisodesWatched]): false when the source keeps watched state on
-     * its server (Jellyfin), which the app can't write.
+     * a season or a whole show ([setEpisodesWatched]). A source that keeps watched state on its
+     * server (Jellyfin) writes the mark there, through [MediaProvider.setPlayed]: every source can.
      */
     val supportsMarkWatched: Boolean
-        get() = !usesServerUserData
+        get() = true
 
     /** Whether favourites here can have tags: false when the source keeps them on its server (FT-D13). */
     val supportsFavoriteTags: Boolean
@@ -1888,12 +1891,32 @@ class MediaRepository(
      *
      * Live TV never appears: [savePlaybackPosition] records no position for a live stream.
      *
-     * Server-backed providers (Jellyfin) return empty: they own resume and recency on the server.
+     * Server-backed providers (Jellyfin): the server's resume lists ([MediaProvider.getContinueWatching]),
+     * read in at most [SERVER_CONTINUE_WATCHING_TIMEOUT_MS]; a server that fails or is late gives no
+     * card. The content filters hide them by library, as here.
      */
     suspend fun getContinueWatchingItems(limit: Int = 10): List<ContinueWatchingItem> {
         val result =
             if (usesServerUserData) {
-                emptyList()
+                val cards =
+                    withTimeoutOrNull(SERVER_CONTINUE_WATCHING_TIMEOUT_MS) { provider?.getContinueWatching()?.getOrNull() }.orEmpty()
+                val (films, shows) = cards.partition { it.contentType == ContentType.MOVIES }
+                val visible =
+                    visibleHistory(
+                        films,
+                        ContentType.MOVIES,
+                        catalogueId = { it.id },
+                        categoryId = { it.categoryId },
+                        title = { it.name },
+                    ) +
+                        visibleHistory(
+                            shows,
+                            ContentType.TV_SHOWS,
+                            catalogueId = { it.id },
+                            categoryId = { it.categoryId },
+                            title = { it.name },
+                        )
+                visible.sortedByDescending { it.lastPlayedAt }.take(limit)
             } else {
                 // Titles the profile may not see stay out, as in Recent and Favourites ([visibleHistory]).
                 val movieRows =
@@ -2544,41 +2567,45 @@ class MediaRepository(
         itemId: String,
         contentType: String,
         watched: Boolean,
-    ) {
-        // A server-backed source (Jellyfin) owns this state and the app can't write it: no-op.
-        if (!usesServerUserData) {
-            val now = System.currentTimeMillis()
-            if (watched) {
-                // An episode never played has no row with a seriesId: take it from the catalogue,
-                // or getSeriesCompletedCounts drops the row.
-                val seriesId =
-                    if (contentType == ContentType.TV_SHOWS) {
-                        episodeDao.getSeriesIdForEpisode(providerId, itemId)?.toString()
-                    } else {
-                        null
-                    }
-                watchStateDao.markWatched(
-                    providerId,
-                    profileId,
-                    itemId,
-                    contentType,
-                    now,
-                    seriesId = seriesId,
-                    episodeId = if (seriesId != null) itemId else null,
-                )
-            } else {
-                watchStateDao.markUnwatched(providerId, profileId, itemId, contentType, now)
-                when (contentType) {
-                    ContentType.MOVIES -> {
-                        streamDao.clearGroupCompletion(providerId, profileId, contentType, XtreamStreamEntity.TYPE_VOD, itemId, now)
-                    }
+    ): kotlin.Result<Unit> {
+        // A server-backed source (Jellyfin) owns this state: the mark goes to the server only, and a
+        // refused one changes nothing here.
+        if (usesServerUserData) {
+            return provider?.setPlayed(itemId, watched) ?: kotlin.Result.failure(IllegalStateException("No provider set"))
+        }
+        // This device's mark.
+        val now = System.currentTimeMillis()
+        if (watched) {
+            // An episode never played has no row with a seriesId: take it from the catalogue,
+            // or getSeriesCompletedCounts drops the row.
+            val seriesId =
+                if (contentType == ContentType.TV_SHOWS) {
+                    episodeDao.getSeriesIdForEpisode(providerId, itemId)?.toString()
+                } else {
+                    null
+                }
+            watchStateDao.markWatched(
+                providerId,
+                profileId,
+                itemId,
+                contentType,
+                now,
+                seriesId = seriesId,
+                episodeId = if (seriesId != null) itemId else null,
+            )
+        } else {
+            watchStateDao.markUnwatched(providerId, profileId, itemId, contentType, now)
+            when (contentType) {
+                ContentType.MOVIES -> {
+                    streamDao.clearGroupCompletion(providerId, profileId, contentType, XtreamStreamEntity.TYPE_VOD, itemId, now)
+                }
 
-                    ContentType.TV_SHOWS -> {
-                        episodeDao.clearGroupCompletion(providerId, profileId, itemId, now)
-                    }
+                ContentType.TV_SHOWS -> {
+                    episodeDao.clearGroupCompletion(providerId, profileId, itemId, now)
                 }
             }
         }
+        return kotlin.Result.success(Unit)
     }
 
     /**
@@ -2590,7 +2617,8 @@ class MediaRepository(
      *
      * The episode list comes from [getSeriesDetail], which fetches it when the provider's cached
      * list is missing or stale, so a show never opened here works too. Fails only when that load
-     * fails. Does nothing for a source that keeps watched state on its server (Jellyfin).
+     * fails. A source that keeps watched state on its server (Jellyfin) marks each episode there
+     * ([setEpisodesPlayedOnServer]).
      */
     suspend fun setEpisodesWatched(
         seriesId: String,
@@ -2599,7 +2627,7 @@ class MediaRepository(
     ): kotlin.Result<Unit> {
         val result =
             if (usesServerUserData) {
-                kotlin.Result.success(Unit)
+                setEpisodesPlayedOnServer(seriesId, season, watched)
             } else {
                 getSeriesDetail(SeriesId(seriesId)).map { detail ->
                     val episodeIds = detail.episodeIdsIn(season)
@@ -2635,7 +2663,8 @@ class MediaRepository(
     /**
      * Whether every episode of a season ([season]) or of the whole show ([season] null) is
      * watched, for the wording of [setEpisodesWatched]'s toggle: true when all are, false when any
-     * isn't, null when no episodes are known here or the source keeps watched state on its server.
+     * isn't, null when no episodes are known here. A source that keeps watched state on its server
+     * (Jellyfin) answers from there ([serverEpisodesWatchState]).
      * Watched means what the episode list shows: the episode's own row completed, or the same
      * episode completed in a TMDB sibling ([getSiblingCompletedEpisodeIds]). Reads only the cached
      * episode list ([getCachedSeriesDetail]), never the network.
@@ -2644,6 +2673,7 @@ class MediaRepository(
         seriesId: String,
         season: Int?,
     ): Boolean? {
+        if (usesServerUserData) return serverEpisodesWatchState(seriesId, season)
         val episodeIds =
             if (usesServerUserData) {
                 emptyList()
@@ -2691,6 +2721,39 @@ class MediaRepository(
                 }
             }
         }
+    }
+
+    /**
+     * [setEpisodesWatched] on a source that keeps watched state on its server: each episode of
+     * [season] (every season when null) marked there, one call per episode, in show order. The first
+     * refused call stops it and is the result; the episodes marked before it stay marked.
+     */
+    private suspend fun setEpisodesPlayedOnServer(
+        seriesId: String,
+        season: Int?,
+        watched: Boolean,
+    ): kotlin.Result<Unit> {
+        val mediaProvider = provider ?: return kotlin.Result.failure(IllegalStateException("No provider set"))
+        val detail = getSeriesDetail(SeriesId(seriesId)).getOrElse { return kotlin.Result.failure(it) }
+        for (episodeId in detail.episodeIdsIn(season)) {
+            val marked = mediaProvider.setPlayed(episodeId, watched) ?: kotlin.Result.failure(IllegalStateException("No mark call"))
+            if (marked.isFailure) return marked
+        }
+        return kotlin.Result.success(Unit)
+    }
+
+    /** [episodesWatchState] from the server: whether it has every episode in scope played; null when unknown. */
+    private suspend fun serverEpisodesWatchState(
+        seriesId: String,
+        season: Int?,
+    ): Boolean? {
+        val episodeIds =
+            getSeriesDetail(SeriesId(seriesId))
+                .getOrNull()
+                ?.episodeIdsIn(season)
+                ?.takeIf { it.isNotEmpty() } ?: return null
+        val statuses = provider?.getPlaybackPositions(episodeIds)?.getOrNull() ?: return null
+        return episodeIds.all { statuses[it]?.isCompleted == true }
     }
 
     /** Episode ids of [season], or of every season when null — keyed as the episode screens key them. */

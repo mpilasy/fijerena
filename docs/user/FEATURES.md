@@ -47,7 +47,7 @@ Focus starts on a Wishlist or New Episodes banner, else on the first card. Home 
 
 **Trending switch.** Each Trending row has an eye-icon switch after its title (struck out when off, filled in the accent when on). Its label (TV: on focus; phone: tooltip on long-press) gives the state: **Titles not in your sources: Off** or **On**. On, the row shows the chart's first 20 titles in TMDB's order; a title that no source has is a TMDB-only card marked Not available, which opens the title's TMDB page (with Add to Wishlist) and has no menu. The switch is per profile, synced, off by default, and the Charts list follows it. A Trending row shows even when the sources have none of its titles. TV: Up or Down into the row goes to its first title, never the switch; Left from the first title goes to the switch; Right or Down from the switch goes to the titles; Left from the switch goes to the rail.
 
-Continue Watching, Channels and the favourite rows cover all the profile's Xtream sources; the film and show rows also cover its Jellyfin sources (their favourites come from the server). Each card acts on its own source and shows its source's name on a badge when the profile has more than one.
+Continue Watching, Channels and the favourite rows cover all the profile's Xtream sources; Continue Watching and the film and show rows also cover its Jellyfin sources (their favourites and Continue Watching come from the server). Each card acts on its own source and shows its source's name on a badge when the profile has more than one.
 
 **Source status line.** Under the app name (TV) or the tab's name (phone), one line covers the sources that sync a catalogue (Xtream and Jellyfin):
 - "Updating…", or "Updating 1 of 3…" with several; with a running count when known ("Loading channels… 1 200", then films, then shows; a Jellyfin show's episodes count with the shows).
@@ -101,7 +101,7 @@ A source that is not logged in yet shows its saved categories immediately. A sou
 
 **M3U, SMB and local sources** are not in the merged lists, Search or the merged history. Each gets a **Browse <source>** entry (TV: rail item; phone: avatar menu row) that opens that source's own section; with several sections, a dialog asks which.
 
-**Continue Watching** (Films and TV Shows together) shows one card per show: the episode to resume; else the next unwatched episode ("Up next"; an episode watched in another language or quality counts as watched); else the first unwatched one; else the first episode, so a finished show stays. It works for shows watched on another device. Jellyfin titles are not in it yet. Films show only while mid-watch.
+**Continue Watching** (Films and TV Shows together) shows one card per show: the episode to resume; else the next unwatched episode ("Up next"; an episode watched in another language or quality counts as watched); else the first unwatched one; else the first episode, so a finished show stays. It works for shows watched on another device. Films show only while mid-watch. **Jellyfin:** the server's resume list, a film or one card per show (its newest episode in progress), merged by the time last played; Home waits at most 5 seconds for it, and a server that does not answer adds nothing. Jellyfin cards have no "Up next" yet, and marking a Jellyfin film watched from its card has no Undo (the server cleared its resume point).
 
 ---
 
@@ -125,7 +125,7 @@ Details: plot, tagline, cast, director, genre, rating, year, duration, video/aud
 
 The trailer plays full screen in YouTube's embedded player and closes at its end or on Back. On TV its title shows for five seconds and while paused. When the source's trailer fails, TMDB's plays. A removed video shows "This trailer is no longer on YouTube"; a video blocked from other apps opens in the YouTube app; a link that is not YouTube opens in the browser.
 
-**Play**, or **Resume from …** with **Start over** when progress is saved (from 2 % until watched). Favourite and Watched toggles are beside it (no Watched for Jellyfin, which keeps that on its server); Watched hides the resume bar immediately.
+**Play**, or **Resume from …** with **Start over** when progress is saved (from 2 % until watched). Favourite and Watched toggles are beside it; Watched hides the resume bar immediately. On Jellyfin, the mark goes to the Jellyfin server and the screen reads it back from there; when the server refuses it or does not answer, a message says so and nothing changes. Jellyfin clears a title's resume point when you mark it watched or unwatched.
 
 **Stream Name** (Details tab) is a menu when other copies of the title (the same TMDB id) exist on the profile's Xtream or Jellyfin sources (with source badges). A copy on the same source replaces the one on screen; a copy on another source opens on that source, with that source's Play, progress and favourite. It shows the catalogue name of the copy on screen ("EN - Dune (2021)"). After a switch, TV focus stays on it (else on Play), and the menu stays usable while the new copy loads.
 
@@ -147,9 +147,9 @@ Shows by category from all the profile's Xtream and Jellyfin sources (see [Brows
   - **Watch now** plays the next episode; **Cancel** or Back hides the card for this episode.
   - With no answer, the next episode plays, at most 4 in a row: after 4 episodes with no key press or touch, the player goes back to the episode list.
   - Hidden in phone picture-in-picture (episodes continue). TV: the card takes focus on "Watch now"; Down from the player reaches it.
-- **Mark watched** (not Jellyfin): in an episode's menu (TV: hold OK or Menu; phone: long-press): Mark as watched or Mark as unwatched, then Cancel. Both apps use a check in a ring for watched and an empty ring for unwatched.
-- **Mark a season or the whole show** (not Jellyfin): a season through its tab's menu (TV) or a long-press on its chip (phone); the show through the action row's "Mark show as watched" ("… unwatched" when all are watched). This marks the current episodes only; later episodes show unwatched. Unwatched keeps resume positions; nothing goes into Recent. Play moves to the first unwatched episode. A show with one season has only the show action. A failure gives the cause in plain words.
-- **From a show's row** (not Jellyfin): "Mark show as watched" (or "… unwatched") is in the row's menu in the TV Shows lists, Home's Favourite Shows and Search (TV: hold OK or Menu; phone: swipe right or long-press). If the episode list cannot load (offline), a message says so.
+- **Mark watched** (Jellyfin: on its server, see Films): in an episode's menu (TV: hold OK or Menu; phone: long-press): Mark as watched or Mark as unwatched, then Cancel. Both apps use a check in a ring for watched and an empty ring for unwatched.
+- **Mark a season or the whole show** (Jellyfin: each episode on its server, one after the other; a refusal stops it there): a season through its tab's menu (TV) or a long-press on its chip (phone); the show through the action row's "Mark show as watched" ("… unwatched" when all are watched). This marks the current episodes only; later episodes show unwatched. Unwatched keeps resume positions; nothing goes into Recent. Play moves to the first unwatched episode. A show with one season has only the show action. A failure gives the cause in plain words.
+- **From a show's row**: "Mark show as watched" (or "… unwatched") is in the row's menu in the TV Shows lists, Home's Favourite Shows and Search (TV: hold OK or Menu; phone: swipe right or long-press). If the episode list cannot load (offline), a message says so.
 
 ## Cast and People
 
@@ -378,7 +378,7 @@ TV: the Stats button (every profile) hides the controls and opens a panel at the
 
 The app keeps position and watched status for good. Items in Recent (This Device) sets only how many cards show. This applies to Xtream, SMB, Local and Remote M3U; Jellyfin keeps this state on its server.
 
-- **Mark watched / unwatched** (not Jellyfin): on film details, an episode's menu, a season or show on the episodes screen, row actions and search results. Marking never adds to Recent. Only "mark unwatched" clears watched; a short replay does not.
+- **Mark watched / unwatched** (Jellyfin: on its server): on film details, an episode's menu, a season or show on the episodes screen, row actions and search results. Marking never adds to Recent. Only "mark unwatched" clears watched; a short replay does not.
 - **Other copies (Xtream only):** when you watch one copy of a title (another language or quality), all copies with the same TMDB title show as watched; episodes match by season and number. Unmarking works the same way.
 
 ## Virtual Categories
@@ -424,7 +424,7 @@ A profile can tag its favourite channels, films and shows: free text, up to 30 c
 
 Hold OK is not shown where it does nothing (a child profile, Jellyfin episodes). The line takes no focus, covers no row, and hides while Undo or a message shows. Not on the player, Settings or dialogs.
 
-**Row actions on the phone.** Swipe right for Add to / Remove from Favourites and, on films, episodes and shows (not Jellyfin), Mark (show) as watched / unwatched. Swipe left in Recent or Favourites to remove. A long press opens the same actions, then Cancel; Search results use this menu. Add to Favourites is the main button; a removal never is. A removal shows "Removed <title> · Undo" above the dock for 10 s (also from a Search result, a category chip's long press and the swipe's star) until the screen changes. Other short messages ("Joined", a source to sign in, a link no app opens) show there too, not as a system toast; on TV in a small bar at the bottom centre. **Clear Recent:** with Recent open and not empty, a red bin icon ends the chip row; it asks once. **Home cards:** Continue watching and Channels have Add to (or Remove from) Favourites, then Remove from Recent; favourite rows Remove from Favourites; the Wishlist row Remove from Wishlist; all with Undo (not on a child's Home).
+**Row actions on the phone.** Swipe right for Add to / Remove from Favourites and, on films, episodes and shows, Mark (show) as watched / unwatched. Swipe left in Recent or Favourites to remove. A long press opens the same actions, then Cancel; Search results use this menu. Add to Favourites is the main button; a removal never is. A removal shows "Removed <title> · Undo" above the dock for 10 s (also from a Search result, a category chip's long press and the swipe's star) until the screen changes. Other short messages ("Joined", a source to sign in, a link no app opens) show there too, not as a system toast; on TV in a small bar at the bottom centre. **Clear Recent:** with Recent open and not empty, a red bin icon ends the chip row; it asks once. **Home cards:** Continue watching and Channels have Add to (or Remove from) Favourites, then Remove from Recent; favourite rows Remove from Favourites; the Wishlist row Remove from Wishlist; all with Undo (not on a child's Home).
 
 ---
 

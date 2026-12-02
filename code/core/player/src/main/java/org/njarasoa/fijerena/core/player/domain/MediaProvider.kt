@@ -219,6 +219,15 @@ interface MediaProvider {
 
     suspend fun getPlaybackPosition(itemId: String): PlaybackStatus? = null
 
+    /** Marks a film or an episode watched ([played]) or not on the server; null where the source has no such call. */
+    suspend fun setPlayed(
+        itemId: String,
+        played: Boolean,
+    ): Result<Unit>? = null
+
+    /** The Continue Watching cards of a source that keeps watch state on its server; null for any other source. */
+    suspend fun getContinueWatching(): Result<List<ContinueWatchingItem>>? = null
+
     suspend fun getPlaybackPositions(itemIds: List<String>): Result<Map<String, PlaybackStatus>>? = null
 
     /**

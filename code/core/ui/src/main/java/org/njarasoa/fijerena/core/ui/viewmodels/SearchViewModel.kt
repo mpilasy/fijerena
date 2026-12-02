@@ -37,6 +37,7 @@ import org.njarasoa.fijerena.core.ui.R
 import org.njarasoa.fijerena.core.ui.di.AppContainer
 import org.njarasoa.fijerena.core.ui.model.FavoriteMenuTarget
 import org.njarasoa.fijerena.core.ui.utils.launchGuarded
+import org.njarasoa.fijerena.core.ui.utils.showWatchedMarkFailure
 import java.util.concurrent.ConcurrentHashMap
 
 class SearchViewModel(
@@ -771,7 +772,7 @@ class SearchViewModel(
     /**
      * Manual watched/unwatched mark (the watch state durable storage plan, Phase 6). Unlike
      * [isFavorite] there is no synchronous cache (`watch_state` reads suspend), so the long-press menu
-     * fetches it. Null when the source keeps watched state on its server (no such action).
+     * fetches it (from the server where the source keeps the mark there, Jellyfin).
      */
     suspend fun isWatchedSuspend(
         providerId: Long,
@@ -789,14 +790,14 @@ class SearchViewModel(
         isWatched: Boolean,
     ) {
         viewModelScope.launch(Dispatchers.IO) {
-            repoFor(providerId).setWatched(itemId, contentType, !isWatched)
+            repoFor(providerId).setWatched(itemId, contentType, !isWatched).onFailure { showWatchedMarkFailure(context, it) }
         }
     }
 
     /**
      * [result]'s long-press menu, on its own source: its favourite; a film's or an episode's "Mark
-     * watched / unwatched" and a show's "Mark show watched / unwatched" (neither where the source
-     * keeps watched state on its server). The TV and the phone open the same menu.
+     * watched / unwatched" and a show's "Mark show watched / unwatched" (on Jellyfin, these go to
+     * its server). The TV and the phone open the same menu.
      */
     suspend fun menuTarget(result: SearchResult): FavoriteMenuTarget.Stream {
         val isWatchable = result.contentType == ContentType.MOVIES || (result.contentType == ContentType.TV_SHOWS && !result.isShow)
@@ -815,8 +816,8 @@ class SearchViewModel(
 
     /**
      * For a show result's "Mark show watched / unwatched" (the season show watched plan Phase 3):
-     * null when the source keeps watched state on its server, else whether every episode is watched
-     * (false also when the show was never opened here or the read failed).
+     * whether every episode is watched (false also when the show was never opened here or the read
+     * failed).
      */
     suspend fun showWatchedMarkState(
         providerId: Long,

@@ -166,6 +166,7 @@ import org.njarasoa.fijerena.core.ui.theme.ProvideUiScaledDensity
 import org.njarasoa.fijerena.core.ui.trailer.rememberPlayTrailer
 import org.njarasoa.fijerena.core.ui.utils.displayDate
 import org.njarasoa.fijerena.core.ui.utils.seasonsAndEpisodesText
+import org.njarasoa.fijerena.core.ui.utils.showWatchedMarkFailure
 import org.njarasoa.fijerena.core.ui.utils.titleFactRows
 import org.njarasoa.fijerena.core.ui.viewmodels.PlayedSeries
 import org.njarasoa.fijerena.core.ui.viewmodels.SeriesDetailsViewModel
@@ -713,8 +714,8 @@ internal fun EpisodeListContent(
     }
 
     // Mark a whole season (hold OK / Menu on its tab) or the whole show (the hero's action) watched or
-    // unwatched (the season show watched plan). Hidden for a source that keeps watched state on its
-    // server (Jellyfin). "Unwatched" only when every episode in scope is already watched.
+    // unwatched (the season show watched plan). On Jellyfin, each episode is marked on its
+    // server. "Unwatched" only when every episode in scope is already watched.
     val canMarkManyWatched = remember(mediaRepository) { mediaRepository.supportsMarkWatched }
     var showAllWatched by remember(seriesDetail) { mutableStateOf<Boolean?>(null) }
     LaunchedEffect(seriesDetail, watchedEpisodeIds, canMarkManyWatched) {
@@ -795,8 +796,15 @@ internal fun EpisodeListContent(
                             watchedEpisodeIds =
                                 if (nowWatched) watchedEpisodeIds - episode.id else watchedEpisodeIds + episode.id
                             watchedToggleScope.launch {
-                                mediaRepository.setWatched(episode.id, ContentType.TV_SHOWS, !nowWatched)
-                                refreshEpisodeWatchState()
+                                mediaRepository
+                                    .setWatched(episode.id, ContentType.TV_SHOWS, !nowWatched)
+                                    .onSuccess { refreshEpisodeWatchState() }
+                                    .onFailure {
+                                        // Refused (Jellyfin keeps the mark on its server): the badge goes back.
+                                        watchedEpisodeIds =
+                                            if (nowWatched) watchedEpisodeIds + episode.id else watchedEpisodeIds - episode.id
+                                        showWatchedMarkFailure(context, it)
+                                    }
                             }
                         },
                     ),

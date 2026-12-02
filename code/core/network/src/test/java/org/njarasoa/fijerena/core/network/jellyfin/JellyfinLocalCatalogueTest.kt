@@ -533,6 +533,101 @@ class JellyfinLocalCatalogueTest {
             assertEquals(BrowseTarget.Series(SeriesId(show.toString()), EpisodeId(NEW_EPISODE)), played.single().target)
         }
 
+    // Phase 3 lite: watched marks and Continue Watching from the server
+
+    @Test
+    fun aWatchedMarkGoesToTheServerUnderItsServerId() =
+        runTest {
+            synced()
+            coEvery { api.markPlayed(any()) } returns Result.success(Unit)
+            coEvery { api.markUnplayed(any()) } returns Result.success(Unit)
+            val provider = provider()
+
+            assertTrue(provider.setPlayed(filmA.toString(), true)!!.isSuccess)
+            assertTrue(provider.setPlayed(episode.toString(), false)!!.isSuccess)
+            coVerify { api.markPlayed(FILM_A) }
+            coVerify { api.markUnplayed(EPISODE) }
+
+            // An unknown local id fails, with no server call.
+            assertTrue(provider.setPlayed("12345", true)!!.isFailure)
+            coVerify(exactly = 1) { api.markPlayed(any()) }
+        }
+
+    @Test
+    fun aRefusedWatchedMarkIsAFailure() =
+        runTest {
+            synced()
+            coEvery { api.markPlayed(any()) } returns Result.failure(java.io.IOException("down"))
+
+            assertTrue(provider().setPlayed(filmA.toString(), true)!!.isFailure)
+        }
+
+    @Test
+    fun continueWatchingHasTheResumeListsFilmsAndShowsNewestFirst() =
+        runTest {
+            synced()
+            coEvery { api.getResumableItems(includeItemTypes = "Movie", limit = any()) } returns
+                Result.success(
+                    listOf(
+                        JellyfinItem(
+                            id = FILM_A,
+                            name = "Harbour Lights",
+                            type = "Movie",
+                            runTimeTicks = 60 * MINUTE_TICKS,
+                            userData = JellyfinUserData(playbackPositionTicks = 30 * MINUTE_TICKS, lastPlayedDate = "2026-12-01T10:00:00Z"),
+                        ),
+                    ),
+                )
+            coEvery { api.getResumableItems(includeItemTypes = "Episode", limit = any()) } returns
+                Result.success(
+                    listOf(
+                        JellyfinItem(
+                            id = EPISODE,
+                            name = "Pilot",
+                            type = "Episode",
+                            seriesId = SHOW,
+                            seriesName = "Night Desk",
+                            runTimeTicks = 20 * MINUTE_TICKS,
+                            userData = JellyfinUserData(playbackPositionTicks = 5 * MINUTE_TICKS, lastPlayedDate = "2026-12-02T10:00:00Z"),
+                        ),
+                        JellyfinItem(
+                            id = NEW_EPISODE,
+                            name = "Second",
+                            type = "Episode",
+                            seriesId = SHOW,
+                            seriesName = "Night Desk",
+                            runTimeTicks = 20 * MINUTE_TICKS,
+                            userData = JellyfinUserData(playbackPositionTicks = 5 * MINUTE_TICKS, lastPlayedDate = "2026-11-30T10:00:00Z"),
+                        ),
+                    ),
+                )
+
+            val cards = provider().getContinueWatching()!!.getOrThrow()
+
+            // One card per show, from its newest episode, then the film: newest first.
+            assertEquals(listOf(show.toString(), filmA.toString()), cards.map { it.id })
+            val showCard = cards[0]
+            assertEquals("Night Desk", showCard.name)
+            assertEquals("Pilot", showCard.subtitle)
+            assertEquals(ContentType.TV_SHOWS, showCard.contentType)
+            assertEquals(LIB_SHOWS, showCard.categoryId)
+            assertEquals(0.25f, showCard.progress)
+            assertEquals(15 * 60_000L, showCard.remainingMs)
+            assertEquals(BrowseTarget.Series(SeriesId(show.toString()), EpisodeId(episode.toString())), showCard.target)
+            assertEquals(P, showCard.providerId)
+            val filmCard = cards[1]
+            assertNull(filmCard.subtitle)
+            assertEquals(ContentType.MOVIES, filmCard.contentType)
+            assertEquals(0.5f, filmCard.progress)
+            assertEquals(BrowseTarget.Movie(filmA.toString()), filmCard.target)
+            assertEquals(
+                java.time.Instant
+                    .parse("2026-12-01T10:00:00Z")
+                    .toEpochMilli(),
+                filmCard.lastPlayedAt,
+            )
+        }
+
     @Test
     fun aServerThatIsDownGivesFailuresButTheListsStay() =
         runTest {
@@ -594,6 +689,7 @@ class JellyfinLocalCatalogueTest {
         const val EPISODE = "4d5e6f70000000000000000000000004"
         const val NEW_FILM = "5e6f7081000000000000000000000005"
         const val NEW_EPISODE = "6f708192000000000000000000000006"
+        const val MINUTE_TICKS = 600_000_000L
 
         fun local(serverId: String) = JellyfinLocalIds.hash(serverId)
     }

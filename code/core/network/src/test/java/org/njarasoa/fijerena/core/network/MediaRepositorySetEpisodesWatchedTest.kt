@@ -234,24 +234,37 @@ class MediaRepositorySetEpisodesWatchedTest {
         }
 
     @Test
-    fun `a server-backed source is left alone`() =
+    fun `a server-backed source marks each episode on its server and writes no row here`() =
         runBlocking {
-            every { provider.capabilities } returns capabilities(serverUserData = true)
+            // A fake, not a mock: mockk can't answer a nullable Result.
+            val marked = mutableListOf<String>()
+            val server =
+                object : MediaProvider by provider {
+                    override val capabilities = capabilities(serverUserData = true)
+
+                    override suspend fun setPlayed(
+                        itemId: String,
+                        played: Boolean,
+                    ): kotlin.Result<Unit> {
+                        if (played) marked += itemId
+                        return kotlin.Result.success(Unit)
+                    }
+                }
+            repository.setProvider(server)
 
             assertTrue(repository.setEpisodesWatched("7", season = null, watched = true).isSuccess)
 
             assertNull(row("e1"))
-            assertNull(repository.episodesWatchState("7", season = null))
-            coVerify(exactly = 0) { provider.getSeriesDetail(any()) }
+            assertEquals(listOf("e1", "e2", "e3"), marked)
         }
 
     @Test
-    fun `no watched marks are offered for a server-backed source`() {
+    fun `watched marks are offered for every source, also a server-backed one`() {
         assertTrue(repository.supportsMarkWatched)
 
         every { provider.capabilities } returns capabilities(serverUserData = true)
 
-        assertFalse(repository.supportsMarkWatched)
+        assertTrue(repository.supportsMarkWatched)
     }
 
     /** Show 7's episode list as this device stores it, matching [show7]. */

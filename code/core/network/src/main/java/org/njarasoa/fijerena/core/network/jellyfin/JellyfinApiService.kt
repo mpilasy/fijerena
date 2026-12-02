@@ -568,6 +568,28 @@ class JellyfinApiService(
             Result.failure(e)
         }
 
+    /** Marks the item [itemId] (a server id) played for the user. */
+    suspend fun markPlayed(itemId: String): Result<Unit> =
+        try {
+            client.post("$serverUrl/Users/$userId/PlayedItems/$itemId")
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+
+    /** Marks the item [itemId] (a server id) not played for the user. */
+    suspend fun markUnplayed(itemId: String): Result<Unit> =
+        try {
+            client.delete("$serverUrl/Users/$userId/PlayedItems/$itemId")
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+
     suspend fun getResumableItems(
         includeItemTypes: String? = null,
         limit: Int = 50,

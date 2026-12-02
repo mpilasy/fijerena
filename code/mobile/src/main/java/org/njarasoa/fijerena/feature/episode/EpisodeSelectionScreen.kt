@@ -113,6 +113,7 @@ import org.njarasoa.fijerena.core.ui.theme.CinemaTheme
 import org.njarasoa.fijerena.core.ui.trailer.rememberPlayTrailer
 import org.njarasoa.fijerena.core.ui.utils.displayDate
 import org.njarasoa.fijerena.core.ui.utils.seasonsAndEpisodesText
+import org.njarasoa.fijerena.core.ui.utils.showWatchedMarkFailure
 import org.njarasoa.fijerena.core.ui.utils.titleFactRows
 import org.njarasoa.fijerena.core.ui.viewmodels.PlayedSeries
 import org.njarasoa.fijerena.core.ui.viewmodels.SendItem
@@ -602,8 +603,8 @@ private fun EpisodeListContent(
     }
 
     // Mark a whole season (long-press its chip) or the whole show (the action row) watched or
-    // unwatched (the season show watched plan). Hidden for a source that keeps watched state on its
-    // server (Jellyfin). The wording follows episodesWatchState: "unwatched" only when every
+    // unwatched (the season show watched plan). On Jellyfin, each episode is marked on its
+    // server. The wording follows episodesWatchState: "unwatched" only when every
     // episode in scope is watched.
     val canMarkManyWatched = remember(mediaRepository) { mediaRepository.supportsMarkWatched }
     var showAllWatched by remember(seriesDetail) { mutableStateOf<Boolean?>(null) }
@@ -663,8 +664,15 @@ private fun EpisodeListContent(
                             watchedEpisodeIds =
                                 if (nowWatched) watchedEpisodeIds - episode.id else watchedEpisodeIds + episode.id
                             watchedToggleScope.launch {
-                                mediaRepository.setWatched(episode.id, ContentType.TV_SHOWS, !nowWatched)
-                                refreshEpisodeWatchState()
+                                mediaRepository
+                                    .setWatched(episode.id, ContentType.TV_SHOWS, !nowWatched)
+                                    .onSuccess { refreshEpisodeWatchState() }
+                                    .onFailure {
+                                        // Refused (Jellyfin keeps the mark on its server): the badge goes back.
+                                        watchedEpisodeIds =
+                                            if (nowWatched) watchedEpisodeIds + episode.id else watchedEpisodeIds - episode.id
+                                        showWatchedMarkFailure(context, it)
+                                    }
                             }
                         },
                     ),

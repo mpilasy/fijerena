@@ -109,6 +109,7 @@ import org.njarasoa.fijerena.core.ui.theme.CinemaIcons
 import org.njarasoa.fijerena.core.ui.theme.CinemaTheme
 import org.njarasoa.fijerena.core.ui.utils.AppNotices
 import org.njarasoa.fijerena.core.ui.utils.launchGuarded
+import org.njarasoa.fijerena.core.ui.utils.showWatchedMarkFailure
 import org.njarasoa.fijerena.core.ui.viewmodels.CategoryViewModel
 import org.njarasoa.fijerena.core.ui.viewmodels.SendItem
 import org.njarasoa.fijerena.core.ui.wanted.WantedCard
@@ -458,12 +459,17 @@ fun MobileHomeScreen(
                                     if (lists != null) {
                                         val repo = lists.repoFor(menu.providerId)
                                         wantedScope.launchGuarded("Home.markWatched") {
-                                            repo.setWatched(filmId, menu.contentType, true)
+                                            val marked = repo.setWatched(filmId, menu.contentType, true)
                                             done()
-                                            undo.show(menu.name) {
-                                                wantedScope.launchGuarded("Home.undoMarkWatched") {
-                                                    repo.setWatched(filmId, menu.contentType, false)
-                                                    done()
+                                            marked.onFailure { showWatchedMarkFailure(context, it) }
+                                            // No Undo where the server keeps the mark (Jellyfin): its mark
+                                            // clears the resume point, which an Undo can't bring back.
+                                            if (marked.isSuccess && !repo.keepsWatchStateOnServer) {
+                                                undo.show(menu.name) {
+                                                    wantedScope.launchGuarded("Home.undoMarkWatched") {
+                                                        repo.setWatched(filmId, menu.contentType, false)
+                                                        done()
+                                                    }
                                                 }
                                             }
                                         }

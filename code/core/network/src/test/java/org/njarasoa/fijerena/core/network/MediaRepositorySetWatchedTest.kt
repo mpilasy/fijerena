@@ -159,24 +159,38 @@ class MediaRepositorySetWatchedTest {
         }
 
     @Test
-    fun `setWatched no-ops for a server-backed provider`() =
+    fun `setWatched on a server-backed provider writes to the server, not here`() =
         runBlocking {
-            // Jellyfin owns this state on its server: a local watch_state row would never be read.
-            val provider = mockk<MediaProvider>(relaxed = true)
-            every { provider.capabilities } returns
-                ProviderCapabilities(
-                    supportedContentTypes = setOf(ContentType.MOVIES),
-                    supportsEpg = false,
-                    supportsSearch = false,
-                    supportsAuthentication = false,
-                    supportsProgressSync = false,
-                    supportsServerUserData = true,
-                )
+            // Jellyfin owns this state on its server: the mark goes there, and a local watch_state
+            // row would never be read.
+            // A fake, not a mock: mockk can't answer a nullable Result.
+            val marks = mutableListOf<Pair<String, Boolean>>()
+            val provider =
+                object : MediaProvider by mockk(relaxed = true) {
+                    override val capabilities =
+                        ProviderCapabilities(
+                            supportedContentTypes = setOf(ContentType.MOVIES),
+                            supportsEpg = false,
+                            supportsSearch = false,
+                            supportsAuthentication = false,
+                            supportsProgressSync = false,
+                            supportsServerUserData = true,
+                        )
+
+                    override suspend fun setPlayed(
+                        itemId: String,
+                        played: Boolean,
+                    ): kotlin.Result<Unit> {
+                        marks += itemId to played
+                        return kotlin.Result.success(Unit)
+                    }
+                }
             repository.setProvider(provider)
 
-            repository.setWatched("movie1", ContentType.MOVIES, watched = true)
+            assertTrue(repository.setWatched("movie1", ContentType.MOVIES, watched = true).isSuccess)
 
             assertEquals(null, watchStateDao.getItem(1L, ProfileEntity.DEFAULT_ID, "movie1", ContentType.MOVIES))
+            assertEquals(listOf("movie1" to true), marks)
         }
 
     @Test

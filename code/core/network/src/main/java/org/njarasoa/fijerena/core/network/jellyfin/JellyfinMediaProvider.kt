@@ -26,6 +26,7 @@ import org.njarasoa.fijerena.core.network.xtream.db.XtreamDatabase
 import org.njarasoa.fijerena.core.player.domain.AudioTechInfo
 import org.njarasoa.fijerena.core.player.domain.BrowseTarget
 import org.njarasoa.fijerena.core.player.domain.ContentType
+import org.njarasoa.fijerena.core.player.domain.ContinueWatchingItem
 import org.njarasoa.fijerena.core.player.domain.EpisodeId
 import org.njarasoa.fijerena.core.player.domain.EpisodeItem
 import org.njarasoa.fijerena.core.player.domain.MediaCategory
@@ -687,6 +688,56 @@ class JellyfinMediaProvider(
         if (!isTitleType(contentType)) return Result.success(emptyList())
         if (!ensureConnected()) return Result.failure(Exception("Not connected"))
         return api.getRecentlyPlayed(includeItemTypes = historyType(contentType)).mapHistory(contentType)
+    }
+
+    override suspend fun setPlayed(
+        itemId: String,
+        played: Boolean,
+    ): Result<Unit> {
+        if (!ensureConnected()) return Result.failure(Exception("Not connected"))
+        val serverId = ids.serverId(itemId, null) ?: return Result.failure(unknownItem(itemId))
+        return withAutoReconnect { if (played) api.markPlayed(serverId) else api.markUnplayed(serverId) }
+    }
+
+    /**
+     * The server's resume lists as Continue Watching cards, newest first: films, and one card per
+     * show from its newest episode in progress (as in TV Shows Recent), each with its position.
+     */
+    override suspend fun getContinueWatching(): Result<List<ContinueWatchingItem>> {
+        if (!ensureConnected()) return Result.failure(Exception("Not connected"))
+        return coroutineScope {
+            val filmsRead = async { withAutoReconnect { api.getResumableItems(includeItemTypes = "Movie") } }
+            val episodesRead = async { withAutoReconnect { api.getResumableItems(includeItemTypes = "Episode") } }
+            val films = filmsRead.await().getOrElse { return@coroutineScope Result.failure(it) }
+            val episodes = episodesRead.await().getOrElse { return@coroutineScope Result.failure(it) }
+            val newestPerShow = episodes.filter { it.seriesId != null }.distinctBy { JellyfinLocalIds.normalize(it.seriesId!!) }
+            val cards =
+                films.toLocalItems(ContentType.MOVIES).zip(films) { row, film -> film.toCard(row, ContentType.MOVIES) } +
+                    newestPerShow.toShowRows().zip(newestPerShow) { row, episode -> episode.toCard(row, ContentType.TV_SHOWS) }
+            Result.success(cards.sortedByDescending { it.lastPlayedAt })
+        }
+    }
+
+    /** This item's position as a Continue Watching card for [row] (its film, or the show of an episode). */
+    private fun JellyfinItem.toCard(
+        row: MediaItem,
+        contentType: String,
+    ): ContinueWatchingItem {
+        val positionMs = (userData?.playbackPositionTicks ?: 0L) / 10_000
+        val durationMs = (runTimeTicks ?: 0L) / 10_000
+        return ContinueWatchingItem(
+            id = row.id,
+            name = row.name,
+            subtitle = if (contentType == ContentType.TV_SHOWS) name else null,
+            contentType = contentType,
+            categoryId = row.categoryId,
+            thumbnailUrl = row.thumbnailUrl,
+            progress = if (durationMs > 0) (positionMs.toFloat() / durationMs.toFloat()).coerceIn(0f, 1f) else 0f,
+            remainingMs = (durationMs - positionMs).coerceAtLeast(0L),
+            target = row.target ?: BrowseTarget.Movie(row.id),
+            providerId = providerId,
+            lastPlayedAt = row.lastPlayedAt,
+        )
     }
 
     override suspend fun getPlaybackPosition(itemId: String): PlaybackStatus? {
