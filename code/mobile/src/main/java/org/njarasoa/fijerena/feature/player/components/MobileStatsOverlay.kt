@@ -39,10 +39,10 @@ import kotlinx.coroutines.delay
 import org.njarasoa.fijerena.core.network.xtream.XtreamLoginPicker
 import org.njarasoa.fijerena.core.player.audio.audioOutputLabel
 import org.njarasoa.fijerena.core.player.audio.nightAudioGainLabel
-import org.njarasoa.fijerena.core.player.model.PlaybackState
 import org.njarasoa.fijerena.core.player.model.PlayerMetadata
 import org.njarasoa.fijerena.core.player.model.SlowConnection
 import org.njarasoa.fijerena.core.player.model.decoderLabel
+import org.njarasoa.fijerena.core.player.model.durationStat
 import org.njarasoa.fijerena.core.player.model.formatBitrate
 import org.njarasoa.fijerena.core.player.model.formatTime
 import org.njarasoa.fijerena.core.player.service.StreamingPlaybackService
@@ -72,7 +72,6 @@ import org.njarasoa.fijerena.ui.theme.Spacing
 
 @Composable
 fun MobileStatsOverlay(
-    playbackState: PlaybackState,
     metadata: PlayerMetadata,
     onClose: () -> Unit,
 ) {
@@ -114,6 +113,7 @@ fun MobileStatsOverlay(
     var nightAudioGain by remember { mutableStateOf<String?>(null) }
 
     var position by remember { mutableStateOf(0L) }
+    var duration by remember { mutableLongStateOf(0L) }
     var bufferedPosition by remember { mutableStateOf(0L) }
     var droppedFrames by remember { mutableStateOf(0L) }
     var networkSpeed by remember { mutableStateOf(naText) }
@@ -191,6 +191,7 @@ fun MobileStatsOverlay(
 
                 val currentPos = p.currentPosition
                 position = currentPos
+                duration = p.duration
                 val buffered = p.bufferedPosition
                 val newBufferHealth =
                     if (buffered > currentPos) {
@@ -319,15 +320,9 @@ fun MobileStatsOverlay(
         }
     }
 
-    // The position above is polled live, not read off playbackState: PlaybackState.Playing.position
-    // is a snapshot from the last ExoPlayer state transition, so in smooth playback it never
-    // changes.
-    val duration =
-        when (playbackState) {
-            is PlaybackState.Playing -> playbackState.duration
-            is PlaybackState.Paused -> playbackState.duration
-            else -> 0L
-        }
+    // The position and the duration above are polled live, not read off the playback state:
+    // PlaybackState.Playing.position is a snapshot from the last ExoPlayer state transition, so in
+    // smooth playback it never changes, and a buffering film has no duration in its state.
     val totalFrames = serviceTotalFrames
     val dropRate = if (totalFrames > 0) (droppedFrames.toFloat() / totalFrames * 100) else 0f
     val dropColor =
@@ -454,7 +449,7 @@ fun MobileStatsOverlay(
 
                 SectionHeader(stringResource(R.string.player_stats_playback))
                 StatRow(stringResource(R.string.player_stats_position), formatTime(position))
-                StatRow(stringResource(R.string.player_stats_duration), if (duration > 0) formatTime(duration) else liveTypeText)
+                StatRow(stringResource(R.string.player_stats_duration), durationStat(duration, metadata.isLive, liveTypeText, naText))
 
                 SectionHeader(stringResource(R.string.player_stats_performance))
                 StatRowColored(stringResource(R.string.player_stats_dropped), "$droppedFrames / $totalFrames", dropColor)

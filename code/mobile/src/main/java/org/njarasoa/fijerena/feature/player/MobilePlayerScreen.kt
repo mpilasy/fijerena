@@ -1052,7 +1052,6 @@ fun MobilePlayerContent(
                         exit = fadeOut(),
                     ) {
                         MobileStatsOverlay(
-                            playbackState = currentPs,
                             metadata = currentMeta,
                             onClose = { showStats = false },
                         )

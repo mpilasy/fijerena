@@ -52,10 +52,10 @@ import org.njarasoa.fijerena.core.player.display.ModeSpec
 import org.njarasoa.fijerena.core.player.display.displayModeText
 import org.njarasoa.fijerena.core.player.display.rateText
 import org.njarasoa.fijerena.core.player.display.refreshRatesText
-import org.njarasoa.fijerena.core.player.model.PlaybackState
 import org.njarasoa.fijerena.core.player.model.PlayerMetadata
 import org.njarasoa.fijerena.core.player.model.SlowConnection
 import org.njarasoa.fijerena.core.player.model.decoderLabel
+import org.njarasoa.fijerena.core.player.model.durationStat
 import org.njarasoa.fijerena.core.player.model.formatBitrate
 import org.njarasoa.fijerena.core.player.model.formatTime
 import org.njarasoa.fijerena.core.player.service.StreamingPlaybackService
@@ -94,6 +94,7 @@ data class StatsSnapshot(
     val audioDecoder: String?,
     val nightAudioGain: String?,
     val position: Long,
+    val duration: Long,
     val bufferedPosition: Long,
     val droppedFrames: Long,
     val networkSpeed: String,
@@ -105,7 +106,6 @@ data class StatsSnapshot(
 
 @Composable
 fun TvStatsOverlay(
-    playbackState: PlaybackState,
     metadata: PlayerMetadata,
     onHide: () -> Unit = {},
     scrollState: ScrollState = rememberScrollState(),
@@ -147,6 +147,7 @@ fun TvStatsOverlay(
                 audioDecoder = null,
                 nightAudioGain = null,
                 position = 0L,
+                duration = 0L,
                 bufferedPosition = 0L,
                 droppedFrames = 0L,
                 networkSpeed = naText,
@@ -214,6 +215,7 @@ fun TvStatsOverlay(
         var curAudioBitrate = naText
 
         var curPosition = 0L
+        var curDuration = 0L
         var curBufferedPosition = 0L
         var curDroppedFrames = 0L
         var curNetworkSpeed = naText
@@ -232,6 +234,7 @@ fun TvStatsOverlay(
 
                 val currentPos = p.currentPosition
                 curPosition = currentPos
+                curDuration = p.duration
                 val buffered = p.bufferedPosition
                 curBufferHealth =
                     if (buffered > currentPos) {
@@ -365,6 +368,7 @@ fun TvStatsOverlay(
                         },
                     nightAudioGain = StreamingPlaybackService.getInstance()?.nightAudioGainDb()?.let(::nightAudioGainLabel),
                     position = curPosition,
+                    duration = curDuration,
                     bufferedPosition = curBufferedPosition,
                     droppedFrames = curDroppedFrames,
                     networkSpeed = curNetworkSpeed,
@@ -436,17 +440,11 @@ fun TvStatsOverlay(
                         StatNameRow(stringResource(R.string.player_stats_login), stringResource(R.string.player_stats_login_format, n, of))
                     }
 
-                    // Polled (stats.position, every tick of the LaunchedEffect above), not read from playbackState:
+                    // Polled (stats.position, every tick of the LaunchedEffect above), not read from the playback state:
                     // PlaybackState.Playing.position is a snapshot from the last state change, so during steady
-                    // playback it looked frozen.
+                    // playback it looked frozen. The duration too: a buffering film has none in its state.
                     val position = stats.position
-
-                    val duration =
-                        when (playbackState) {
-                            is PlaybackState.Playing -> playbackState.duration
-                            is PlaybackState.Paused -> playbackState.duration
-                            else -> 0L
-                        }
+                    val duration = stats.duration
 
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -550,7 +548,7 @@ fun TvStatsOverlay(
                             CompactStatRow(stringResource(R.string.player_stats_pos), formatTime(position))
                             CompactStatRow(
                                 stringResource(R.string.player_stats_dur),
-                                if (duration > 0) formatTime(duration) else stringResource(R.string.player_live),
+                                durationStat(duration, metadata.isLive, stringResource(R.string.player_live), naText),
                             )
 
                             SectionHeader(stringResource(R.string.player_stats_performance))

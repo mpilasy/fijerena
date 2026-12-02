@@ -16,6 +16,23 @@ fun formatTime(millis: Long): String {
     }
 }
 
+/**
+ * The Duration line of Stats for Nerds, from the player's duration ([durationMs], negative when
+ * Media3 does not know it): the length, else [live] for a live stream, else [unknown]. Read from
+ * the player, not from the Playing state: a film that buffered showed "Live".
+ */
+fun durationStat(
+    durationMs: Long,
+    isLive: Boolean,
+    live: String,
+    unknown: String,
+): String =
+    when {
+        durationMs > 0 -> formatTime(durationMs)
+        isLive -> live
+        else -> unknown
+    }
+
 fun formatEpochTime(
     context: Context,
     epochSeconds: Long,

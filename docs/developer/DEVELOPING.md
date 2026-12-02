@@ -139,6 +139,11 @@ fijerena/
 
 Issues that are known and left alone on purpose. Each says how to see it and why it stays.
 
+- **Phone: the slow-connection banner goes under Stats for Nerds (seen 2026-12-02).** On the phone
+  emulator in landscape, with a film that rebuffers on a slow connection, the "Connection too slow
+  for this video" banner runs behind the right half of the open Stats for Nerds panel, so its end is
+  hard to read. Seen during the film intake walk; that layout did not change there.
+
 - **TV Guide of a mixed list fails when one source's own EPG fails (seen 2026-12-02).** On the TV
   emulator, the TV Guide of Recent showed "Couldn't load the guide" (Nerd: "Not authenticated"):
   the guide index answered 14 channels, and the one channel of a source whose server was down
@@ -227,6 +232,21 @@ nothing.
 VOD keeps no back buffer because ExoPlayer counts it against the byte cap: on 4K it starved the
 forward buffer. Cellular uses the profile sizes as they are (the user multiplier is gone). TV images
 decode at 1080p at most because a 4K Shield lays out at 3840 px.
+
+A film reads on one connection from start to end: Media3 opens a new request only for a seek, a
+retry or a resume. The health monitor and its recycles are for live streams only; for a film, only
+the stall watchdog acts, after 60 s with no data. When the buffer reaches its maximum, loading
+stops and the open connection waits; the read continues on the same connection, or on a new range
+request if the server closed it. Media3 sends no `Range` header when it reads from byte 0, so a
+film's first request gets "200 OK"; `OpenRange` adds `Range: bytes=0-`, as mpv, VLC and FFmpeg send,
+so the server answers "206 Partial Content" as for every seek. It applies to films only (not live,
+HLS or catch-up). Reason (2026-12-02): on mobile data a film from an Xtream source came in at a flat
+1.4 Mbps in the app, while Product X (mpv) played the same film on the same phone. A local harness
+(302 to a second port, a delay before the first byte, a burst, then a set rate per connection) showed
+that the app reads at the full rate of one connection on Wi-Fi and with the cellular profile, and
+with exactly one request for the whole film. So the cause is outside the app's buffering, and the
+request headers were the only difference to mpv that the app controls. If films still come in slowly
+on mobile data, read the HTTP status and headers of that request on the phone first.
 
 Android destroys and recreates `StreamingPlaybackService` (TV `onStop`, a cold start), so a callback
 attached to one instance is lost; position saves go through the process-wide `positionSaves` flow.

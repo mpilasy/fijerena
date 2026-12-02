@@ -482,7 +482,6 @@ fun PlayerScreen(
                 exit = fadeOut(),
             ) {
                 TvStatsOverlay(
-                    playbackState = currentPs,
                     metadata = currentMeta,
                     onHide = {
                         state.showStats = false
