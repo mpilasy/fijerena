@@ -1,5 +1,9 @@
 # Release Notes
 
+## Unreleased
+
+- **Plain app name:** the app's name shows as Fijerena, without the trademark sign. TV and phone.
+
 ## Version: 0.9.20261201231026
 
 - **Refused streams with shared logins:** when the provider refuses a stream and gives no status for the other logins, the app tries another login, and the message no longer says that all logins are in use on other devices. TV and phone.

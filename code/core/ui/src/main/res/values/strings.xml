@@ -325,7 +325,7 @@
     <string name="watched_mark_many_failed">Couldn\'t update the watched marks</string>
 
     <!-- Login -->
-    <string name="login_app_name">fijerena™</string>
+    <string name="login_app_name">fijerena</string>
     <string name="browse_sign_in_ask_admin">This source isn\'t signed in yet. Ask an admin to sign it in.</string>
     <!-- A source's server refused the saved password: the pop-up over any screen. %1$s: the source's name. -->
     <string name="login_refused_title">%1$s Refused the Password</string>
@@ -735,7 +735,7 @@
     <string name="app_disclaimer_no_content">Fijerena does not provide or host any content. It plays the sources you add.</string>
     <string name="app_copyright">© 2026 Orinasa Njarasoa</string>
     <string name="app_license_notice">Free software under the GNU General Public License, version 3 or later, with no warranty. Source code: github.com/mpilasy/fijerena</string>
-    <string name="about_title">About Fijerena™</string>
+    <string name="about_title">About Fijerena</string>
     <string name="about_desc">Version, source code, licences and credits</string>
     <string name="about_links_title">Links</string>
     <string name="about_source_code">Source Code</string>
@@ -781,7 +781,7 @@
     <string name="terms_s7_body">These terms do not limit the rights that the GNU General Public License gives you to use, study, share and change the app.</string>
     <string name="terms_s8_title">Changes</string>
     <string name="terms_s8_body">These terms can change. The version in the app that you use is the one that applies. If a translation is different from the English text, the English text applies.</string>
-    <string name="provider_add_terms_notice">You alone are responsible for the sources that you add and for how you use them. See Settings → About → About Fijerena™ → Terms of Use.</string>
+    <string name="provider_add_terms_notice">You alone are responsible for the sources that you add and for how you use them. See Settings → About → About Fijerena → Terms of Use.</string>
     <string name="settings_admin_title">Admin</string>
     <string name="settings_admin_desc">Lets this profile change sources, profiles, parental controls and backups</string>
     <string name="profile_nerd_title">Nerd</string>
@@ -946,7 +946,7 @@
     <string name="player_back_to_categories">Back to categories</string>
 
     <!-- TV Settings: About Card -->
-    <string name="settings_about_version_format">Fijerena™ v%1$s</string>
+    <string name="settings_about_version_format">Fijerena v%1$s</string>
 
     <!-- TV Settings: Export/Import Card -->
     <string name="settings_export_button">Back Up to a File</string>

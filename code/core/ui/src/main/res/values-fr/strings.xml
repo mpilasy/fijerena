@@ -325,7 +325,7 @@
     <string name="watched_mark_many_failed">Impossible de modifier les épisodes vus</string>
 
     <!-- Login -->
-    <string name="login_app_name">fijerena™</string>
+    <string name="login_app_name">fijerena</string>
     <string name="browse_sign_in_ask_admin">Cette source n’est pas encore connectée. Demandez à un admin de la connecter.</string>
     <string name="login_refused_title">%1$s a refusé le mot de passe</string>
     <string name="login_refused_text">Fijerena ne peut pas se connecter à %1$s avec le mot de passe enregistré. Saisissez à nouveau le mot de passe. Les appareils synchronisés avec celui-ci reçoivent aussi le nouveau mot de passe.</string>
@@ -712,7 +712,7 @@
     <string name="app_disclaimer_no_content">Fijerena ne fournit ni n’héberge aucun contenu. Il lit les sources que vous ajoutez.</string>
     <string name="app_copyright">© 2026 Orinasa Njarasoa</string>
     <string name="app_license_notice">Logiciel libre sous licence publique générale GNU, version 3 ou ultérieure, sans garantie. Code source : github.com/mpilasy/fijerena</string>
-    <string name="about_title">À propos de Fijerena™</string>
+    <string name="about_title">À propos de Fijerena</string>
     <string name="about_desc">Version, code source, licences et crédits</string>
     <string name="about_links_title">Liens</string>
     <string name="about_source_code">Code source</string>
@@ -758,7 +758,7 @@
     <string name="terms_s7_body">Ces conditions ne limitent pas les droits que la licence publique générale GNU vous donne d’utiliser, d’étudier, de partager et de modifier l’application.</string>
     <string name="terms_s8_title">Modifications</string>
     <string name="terms_s8_body">Ces conditions peuvent changer. La version présente dans l’application que vous utilisez est celle qui s’applique. Si une traduction diffère du texte anglais, le texte anglais prévaut.</string>
-    <string name="provider_add_terms_notice">Vous seul êtes responsable des sources que vous ajoutez et de l’usage que vous en faites. Voir Paramètres → À propos → À propos de Fijerena™ → Conditions d’utilisation.</string>
+    <string name="provider_add_terms_notice">Vous seul êtes responsable des sources que vous ajoutez et de l’usage que vous en faites. Voir Paramètres → À propos → À propos de Fijerena → Conditions d’utilisation.</string>
     <string name="settings_admin_title">Admin</string>
     <string name="settings_admin_desc">Permet à ce profil de modifier les sources, les profils, le contrôle parental et les sauvegardes</string>
     <string name="profile_nerd_title">Nerd</string>
@@ -907,7 +907,7 @@
     <string name="player_back_to_categories">Retour aux catégories</string>
 
     <!-- TV Settings: About Card -->
-    <string name="settings_about_version_format">Fijerena™ v%1$s</string>
+    <string name="settings_about_version_format">Fijerena v%1$s</string>
 
     <!-- TV Settings: Export/Import Card -->
     <string name="settings_export_button">Sauvegarder dans un fichier</string>

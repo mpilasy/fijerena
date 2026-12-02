@@ -74,7 +74,7 @@ DOWN	About
 # the licence notice, the three links, the three Get the App badges, Terms of Use, Open-Source
 # Licences and the two credits; Back returns to its row.
 RIGHT	About Fijerena
-CENTER	Fijerena™ v
+CENTER	Fijerena v
 DOWN	© 2026
 DOWN	Source Code
 DOWN	Privacy Policy

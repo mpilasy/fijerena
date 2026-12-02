@@ -325,7 +325,7 @@
     <string name="watched_mark_many_failed">Tsy nety ny fanovana ny marika efa nojerena</string>
 
     <!-- Login -->
-    <string name="login_app_name">fijerena™</string>
+    <string name="login_app_name">fijerena</string>
     <string name="browse_sign_in_ask_admin">Mbola tsy tafiditra ity loharano ity. Angataho ny mpitantana hampiditra azy.</string>
     <string name="login_refused_title">Nolavin\'i %1$s ny tenimiafina</string>
     <string name="login_refused_text">Tsy afaka miditra amin\'i %1$s amin\'ny tenimiafina voatahiry i Fijerena. Ampidiro indray ny tenimiafina. Mahazo ny tenimiafina vaovao koa ireo fitaovana mifampifanaraka amin\'ity.</string>
@@ -654,7 +654,7 @@
     <string name="app_disclaimer_no_content">Tsy manome na mitahiry votoaty i Fijerena. Ny loharano ampidirinao ihany no alefany.</string>
     <string name="app_copyright">© 2026 Orinasa Njarasoa</string>
     <string name="app_license_notice">Rindrankajy malalaka eo ambanin\'ny GNU General Public License, dika 3 na aoriana, tsy misy antoka. Kaody loharano: github.com/mpilasy/fijerena</string>
-    <string name="about_title">Mombamomba ny Fijerena™</string>
+    <string name="about_title">Mombamomba ny Fijerena</string>
     <string name="about_desc">Dikan-teny, kaody loharano, fahazoan-dàlana ary fisaorana</string>
     <string name="about_links_title">Rohy</string>
     <string name="about_source_code">Kaody loharano</string>
@@ -700,7 +700,7 @@
     <string name="terms_s7_body">Tsy mametra ny zo omen\'ny GNU General Public License anao hampiasa, handalina, hizara ary hanova ny rindrankajy ireto fepetra ireto.</string>
     <string name="terms_s8_title">Fanovana</string>
     <string name="terms_s8_body">Mety hiova ireto fepetra ireto. Ny dika ao amin\'ny rindrankajy ampiasainao no mihatra. Raha misy fahasamihafana amin\'ny lahatsoratra anglisy ny dikanteny, ny lahatsoratra anglisy no manan-kery.</string>
-    <string name="provider_add_terms_notice">Ianao irery no tompon\'andraikitra amin\'ny loharano ampidirinao sy ny fomba fampiasanao azy. Jereo Fandrindrana → Momba → Mombamomba ny Fijerena™ → Fepetra fampiasana.</string>
+    <string name="provider_add_terms_notice">Ianao irery no tompon\'andraikitra amin\'ny loharano ampidirinao sy ny fomba fampiasanao azy. Jereo Fandrindrana → Momba → Mombamomba ny Fijerena → Fepetra fampiasana.</string>
     <string name="settings_admin_title">Mpitantana</string>
     <string name="settings_admin_desc">Mamela ity mombamomba ity hanova ny loharano, ny mombamomba, ny fanaraha-maso ny ray aman-dreny ary ny tahiry</string>
     <string name="profile_nerd_title">Mahay</string>
@@ -773,7 +773,7 @@
     <string name="player_back_to_categories">Miverina any amin\'ny sokajy</string>
 
     <!-- TV Settings: About Card -->
-    <string name="settings_about_version_format">Fijerena™ v%1$s</string>
+    <string name="settings_about_version_format">Fijerena v%1$s</string>
 
     <!-- TV Settings: Export/Import Card -->
     <string name="settings_export_button">Tahirizo ao anaty rakitra</string>
