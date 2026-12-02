@@ -1890,6 +1890,20 @@ class EpgFileManager private constructor(
     }
 
     /**
+     * The enabled sources of [providerId] due for the refresh the app starts while it is open
+     * ([EpgRefreshSchedule.isDueInForeground]), for [EpgForegroundRefresh] and [EpgSyncWorker].
+     */
+    internal suspend fun getForegroundDueSources(providerId: Long): List<EpgSourceEntity> {
+        val sources = SettingsDatabase.getInstance(context).epgSourceDao().getEnabledSourcesForProvider(providerId)
+        val now = System.currentTimeMillis()
+        val unsetHours = EpgRefreshSchedule.legacyIntervalHours(appSettings)
+        val indexDao = EpgIndexDatabase.getInstance(context).epgIndexDao()
+        return sources.filter { source ->
+            EpgRefreshSchedule.isDueInForeground(source, now, unsetHours) { indexDao.getLatestProgrammeEndTimeForSource(source.id) }
+        }
+    }
+
+    /**
      * Sets one guide source's auto-refresh interval in hours ([EpgSourceEntity.REFRESH_OFF] = off).
      * The periodic work follows by itself (see [initialize]).
      */

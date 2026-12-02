@@ -32,6 +32,10 @@ import org.njarasoa.fijerena.core.player.diagnostics.CrashLog
  * A guide source that several sources read is in the run one time. It runs at the shortest
  * interval among every provider's guide sources (`EpgFileManager.scheduleAutoRefresh`).
  *
+ * The one-time run that [EpgForegroundRefresh] starts while the app is open has [KEY_FOREGROUND]
+ * set: it refreshes the sources [EpgRefreshSchedule.isDueInForeground] picks, read again when it
+ * runs.
+ *
  * Runs as a foreground service (setForeground()) to get past Doze, which blocks DNS on
  * Ethernet-connected Shield TVs in overnight maintenance windows. WorkManager holds a wake lock for
  * all of doWork(), so processAllSources is called directly, not through RefreshQueue, to stay
@@ -90,6 +94,7 @@ class EpgSyncWorker(
         Log.i(TAG, "doWork: starting (attempt ${runAttemptCount + 1})")
         val fileManager = EpgFileManager.getInstance(applicationContext)
         val force = inputData.getBoolean("force", false)
+        val foreground = inputData.getBoolean(KEY_FOREGROUND, false)
 
         val providerRepo = ProviderRepository(applicationContext)
         val providerIds = GuideScope.searchedProviders(providerRepo.profileSourcesList()).map { it.id }
@@ -100,11 +105,18 @@ class EpgSyncWorker(
 
         return try {
             // Routine maintenance: sweep orphaned catalog data left by deleted providers. Never
-            // throws, so a full disk can't fail the guide refresh along with it.
-            providerRepo.sweepOrphanedCatalogData(onlyIfPending = false)
+            // throws, so a full disk can't fail the guide refresh along with it. Not in the run
+            // that starts while the app is open: the periodic run does it.
+            if (!foreground) providerRepo.sweepOrphanedCatalogData(onlyIfPending = false)
             if (force) Log.i(TAG, "doWork: force=true, refreshing all sources of providers $providerIds")
             val staleSources =
-                sourcesToRefresh(providerIds) { if (force) fileManager.getAllSources(it) else fileManager.getStaleSources(it) }
+                sourcesToRefresh(providerIds) {
+                    when {
+                        force -> fileManager.getAllSources(it)
+                        foreground -> fileManager.getForegroundDueSources(it)
+                        else -> fileManager.getStaleSources(it)
+                    }
+                }
             if (staleSources.isEmpty()) {
                 Log.i(TAG, "doWork: all sources fresh, nothing to do")
                 Result.success()
@@ -145,6 +157,9 @@ class EpgSyncWorker(
 
         /** The periodic guide refresh's unique work name (`EpgFileManager` schedules it). */
         const val WORK_NAME = "epg_sync"
+
+        /** Input key: true for the run that [EpgForegroundRefresh] starts while the app is open. */
+        const val KEY_FOREGROUND = "foreground"
 
         /** The guide sources to refresh for all of [providerIds], in one list, each one time. */
         internal suspend fun sourcesToRefresh(

@@ -74,6 +74,41 @@ object EpgRefreshSchedule {
         return hours != REFRESH_OFF && nowMs - source.lastIngestedAtMs > staleAfterMs(hours) - EARLY_RUN_ALLOWANCE_MS
     }
 
+    /**
+     * A guide whose last programme ends less than this time from now runs out soon: the TV Guide
+     * and the player's now and next have only this evening left, and a refresh that fails still
+     * has time for its retries.
+     */
+    const val RUNS_OUT_SOON_MS = 12 * HOUR_MS
+
+    /**
+     * The minimum age of the last fetch before a guide that runs out soon is fetched again: the
+     * shortest auto-refresh interval the viewer can pick. A guide that has only a few hours of
+     * programmes is then not downloaded again each hour.
+     */
+    const val RUNS_OUT_MIN_AGE_MS = 6 * HOUR_MS
+
+    /**
+     * Due for the refresh the app starts while it is open (`EpgForegroundRefresh`): due by its
+     * interval ([isDue]: the periodic work did not run, because it waits for an idle device), or,
+     * when its auto-refresh is on and it was fetched [RUNS_OUT_MIN_AGE_MS] or more ago, its guide
+     * runs out soon: [latestEndSec] (the last programme end in the index, epoch seconds) is less
+     * than [RUNS_OUT_SOON_MS] away, or the index has no programme of a source whose last fetch had
+     * some. [latestEndSec] is read only when the stored data does not decide.
+     */
+    suspend fun isDueInForeground(
+        source: EpgSourceEntity,
+        nowMs: Long,
+        unsetHours: Int,
+        latestEndSec: suspend () -> Long?,
+    ): Boolean {
+        if (isDue(source, nowMs, unsetHours)) return true
+        if (intervalHours(source, unsetHours) == REFRESH_OFF) return false
+        if (nowMs - source.lastIngestedAtMs < RUNS_OUT_MIN_AGE_MS) return false
+        val endSec = latestEndSec() ?: return source.lastProgrammes > 0
+        return endSec * 1000 - nowMs < RUNS_OUT_SOON_MS
+    }
+
     /** The period of `epg_sync`: the shortest interval among enabled sources of every provider; null when all are off. */
     fun workIntervalHours(
         sources: List<EpgSourceEntity>,

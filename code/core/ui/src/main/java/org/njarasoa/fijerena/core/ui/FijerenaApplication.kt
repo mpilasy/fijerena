@@ -33,6 +33,7 @@ import org.njarasoa.fijerena.core.network.provider.ProvidersDbGuard
 import org.njarasoa.fijerena.core.network.sync.pruneSyncTombstones
 import org.njarasoa.fijerena.core.network.wanted.WantedTitles
 import org.njarasoa.fijerena.core.network.xmltv.EpgFileManager
+import org.njarasoa.fijerena.core.network.xmltv.EpgForegroundRefresh
 import org.njarasoa.fijerena.core.network.xmltv.epgindex.EpgIndexer
 import org.njarasoa.fijerena.core.network.xtream.ProviderSyncManager
 import org.njarasoa.fijerena.core.network.xtream.ProviderSyncRunner
@@ -140,6 +141,9 @@ class FijerenaApplication :
     @OptIn(UnstableApi::class)
     private fun startBackgroundWork() {
         EpgFileManager.getInstance(this).initialize()
+        // While the app is open, a guide that runs out soon is refreshed: the periodic work can
+        // wait for an idle device. The first check comes 30 s after the app opens.
+        EpgForegroundRefresh.install(this)
         ProviderSyncManager.getInstance(this).initialize()
         // Live sync between devices, while the app is in use — a no-op until this device is linked.
         SyncManager.getInstance(this).start()

@@ -3,6 +3,7 @@
 ## Unreleased
 
 - (TV, Phone) **Streams refused on every login:** when the provider refuses a stream with HTTP 403 or 405 on every login of a source (or on its one login), playback now stops at once with a clear message and Retry, and no longer tries the same login again and again.
+- (TV, Phone) **The TV guide stays filled while the app is open:** when a guide runs out in less than 12 hours, or its automatic refresh did not run on time, the app refreshes it in the background while you use it, on Wi-Fi or another network that is not metered.
 
 ## Version: 0.10.20261202025129
 
