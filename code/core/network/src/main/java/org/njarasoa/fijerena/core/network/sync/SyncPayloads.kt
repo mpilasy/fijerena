@@ -171,6 +171,19 @@ object SyncPayloads {
     }
 
     /**
+     * A Jellyfin audio and subtitle choice ([SyncKind.TRACK_CHOICE]); the key carries the profile,
+     * the source, the item's server id and the slot. Each index is the player's track index (see
+     * `ServerTrackChoices`), -1 for subtitles off; null: no choice of that type. [updatedAt]: when
+     * the choice was made, by the sender's clock; which choice wins goes by the record's clock.
+     */
+    @Serializable
+    data class TrackChoice(
+        val audioTrackIndex: Int? = null,
+        val subtitleTrackIndex: Int? = null,
+        val updatedAt: Long = 0,
+    )
+
+    /**
      * A provider. [username] and [password] are the source's login, the same for every profile —
      * a Jellyfin source's too; sealed end to end like every payload (Phase 8). [extraPasswords]: an
      * Xtream source's extra logins' passwords by username (the usernames are in

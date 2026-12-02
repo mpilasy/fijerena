@@ -4,9 +4,13 @@ import androidx.room.Dao
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
+import androidx.room.Transaction
 import org.njarasoa.fijerena.core.network.sync.SyncKind
 
-/** Reads of [SyncVersionEntity]; local changes are written by [XtreamSyncTriggers]. */
+/**
+ * Reads of [SyncVersionEntity]; local changes are written by [XtreamSyncTriggers], and by [queue] for a
+ * value kept outside this database.
+ */
 @Dao
 interface SyncVersionDao {
     /** How many versions wait to be pushed: the total a push shows (the sync progress plan). */
@@ -134,6 +138,54 @@ interface SyncVersionDao {
         "INSERT OR IGNORE INTO sync_version SELECT providerId, profileId, kind, itemId, contentType, deletedAt, 1 FROM sync_tombstone",
     )
     suspend fun seedTombstones()
+
+    // --- Values kept outside this database: a Jellyfin track choice (SyncKind.TRACK_CHOICE) ---
+
+    @Query(
+        "UPDATE sync_clock SET hlc = MAX(CAST(ROUND((julianday('now') - 2440587.5) * 86400000) AS INTEGER), hlc + 1) " +
+            "WHERE id = ${SyncClockEntity.SINGLE_ROW}",
+    )
+    suspend fun tick()
+
+    @Query(
+        "INSERT OR REPLACE INTO sync_version (providerId, profileId, kind, itemId, contentType, hlc, pending) " +
+            "VALUES (:providerId, :profileId, :kind, :itemId, :contentType, " +
+            "(SELECT hlc FROM sync_clock WHERE id = ${SyncClockEntity.SINGLE_ROW}), 1)",
+    )
+    suspend fun insertAtClock(
+        providerId: Long,
+        profileId: String,
+        kind: String,
+        itemId: String,
+        contentType: String,
+    )
+
+    /** Queues one key, whose value no trigger sees, at the next tick of the sync clock. */
+    @Transaction
+    suspend fun queue(
+        providerId: Long,
+        profileId: String,
+        kind: String,
+        itemId: String,
+        contentType: String,
+    ) {
+        tick()
+        insertAtClock(providerId, profileId, kind, itemId, contentType)
+    }
+
+    /** Linking: queues a value kept outside this database at its own change time, unless it has a version. */
+    @Query(
+        "INSERT OR IGNORE INTO sync_version (providerId, profileId, kind, itemId, contentType, hlc, pending) " +
+            "VALUES (:providerId, :profileId, :kind, :itemId, :contentType, :hlc, 1)",
+    )
+    suspend fun seed(
+        providerId: Long,
+        profileId: String,
+        kind: String,
+        itemId: String,
+        contentType: String,
+        hlc: Long,
+    )
 
     /** Versions of a provider being deleted: its own tombstone covers them. */
     @Query("DELETE FROM sync_version WHERE providerId = :providerId")

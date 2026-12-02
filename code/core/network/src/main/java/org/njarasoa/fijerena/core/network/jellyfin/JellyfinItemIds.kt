@@ -115,6 +115,22 @@ internal class JellyfinItemIds(
         return result
     }
 
+    /**
+     * The local id of [serverId] of [kind] here: the slot of its row, else the slot its row will
+     * take ([JellyfinLocalIds.resolve]: the first one no other item holds now). Null for an id that
+     * is not a server id, or an item with all its slots held by others.
+     */
+    suspend fun localIdFor(
+        serverId: String,
+        kind: Kind,
+    ): String? {
+        if (dao == null || !isServerId(serverId)) return null
+        val normalized = JellyfinLocalIds.normalize(serverId)
+        val slots = JellyfinLocalIds.slots(normalized).asList()
+        val taken = withContext(Dispatchers.IO) { rows(dao, kind, slots) }.associate { it.localId to it.serverItemId }
+        return JellyfinLocalIds.resolve(listOf(normalized), taken)[normalized]?.localId?.toString()
+    }
+
     /** Keeps [localId] to [serverId] of [kind] in memory. */
     fun remember(
         kind: Kind,

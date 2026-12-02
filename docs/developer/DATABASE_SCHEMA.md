@@ -745,8 +745,12 @@ local change not yet sent (the outbox). Only the key is kept: the sync client re
 columns as `sync_tombstone`, plus `hlc` and `pending`; indexed on `(pending, hlc)`.
 `kind` is `watch`, `favorite_stream`, `favorite_category`, `watch_clear`, `wanted` (v26, with
 `providerId` 0 and the TMDB id as `itemId`) or `followed_sport` (v29, with `providerId` 0, the
-item's id as `itemId` and `<kind>:<source>` as `contentType`). Deleting a provider or profile removes its entries (its
-own tombstone covers them).
+item's id as `itemId` and `<kind>:<source>` as `contentType`) or `track_choice` (a Jellyfin audio and
+subtitle choice kept in the profile's `media_cache` preferences, §4: the item's local id as `itemId`,
+the content type, or `TV_SHOWS:series` for a show, as `contentType`; queued by `SyncVersionDao.queue`,
+not by a trigger, only when the tracks change; the record carries the item's Jellyfin server id, see
+`ServerTrackChoices`). Deleting a provider or profile removes its entries (its own tombstone covers
+them).
 
 ### Table: `sync_clock` (added v22)
 One row (`id` = 1): `hlc`, this database's hybrid logical clock in milliseconds — each local change
@@ -794,6 +798,13 @@ The `default` profile keeps them in `media_cache_{providerId}.xml`, where they a
 other profile has its own `media_cache_{providerId}_profile_{profileId}.xml` holding the same keys.
 The migration flags stay in the shared file. Provider deletion and the orphan sweep remove the
 per-profile files along with the shared one.
+
+**Jellyfin track choices (per profile):** `server_tracks_item_{contentType}_{localId}` (a film or an
+episode) and `server_tracks_series_{contentType}_{localId}` (a show: the fallback of its episodes) =
+`<audio>|<subtitle>|<updatedAt>`, the player's track indexes (-1 for subtitles off, empty for no
+choice; no `updatedAt` from the first build). Written by `MediaRepository.savePlaybackPosition` for a
+server-backed source, never in `watch_state`; synced as `track_choice` (§3 `sync_version`). Deleting
+the Default profile removes them from the shared file.
 
 ### Stored JSON Objects
 Data is stored as serialized JSON strings of Kotlin Data Classes.

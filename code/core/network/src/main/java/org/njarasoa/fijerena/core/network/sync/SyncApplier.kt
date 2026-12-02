@@ -2,10 +2,13 @@ package org.njarasoa.fijerena.core.network.sync
 
 import android.content.Context
 import android.util.Log
+import androidx.core.content.edit
 import androidx.media3.common.util.UnstableApi
 import androidx.room.withTransaction
 import kotlinx.coroutines.CancellationException
 import org.njarasoa.fijerena.core.network.AppSettings
+import org.njarasoa.fijerena.core.network.ServerTrackChoices
+import org.njarasoa.fijerena.core.network.jellyfin.JellyfinItemIds
 import org.njarasoa.fijerena.core.network.profile.ProfileEntity
 import org.njarasoa.fijerena.core.network.profile.ProfileRepository
 import org.njarasoa.fijerena.core.network.provider.CategoryFilters
@@ -116,6 +119,7 @@ class SyncApplier(
             SyncKind.WANTED,
             SyncKind.FOLLOWED_SPORT,
             SyncKind.WATCH,
+            SyncKind.TRACK_CHOICE,
             SyncKind.NOW_PLAYING,
             SyncKind.REMOTE_COMMAND,
             SyncKind.PIN_REQUEST,
@@ -241,6 +245,7 @@ class SyncApplier(
             SyncKind.WATCH, SyncKind.WATCH_CLEAR, SyncKind.FAVORITE_STREAM, SyncKind.FAVORITE_CATEGORY -> applyUserData(record)
             SyncKind.WANTED -> applyWanted(record)
             SyncKind.FOLLOWED_SPORT -> applyFollowedSport(record)
+            SyncKind.TRACK_CHOICE -> applyTrackChoice(record)
             SyncKind.PROFILE -> applyProfile(record)
             SyncKind.PROVIDER -> applyProvider(record)
             SyncKind.EPG_SOURCE -> applyEpgSource(record)
@@ -555,6 +560,50 @@ class SyncApplier(
             )
             versions.setApplying(false)
         }
+        return Outcome.Applied
+    }
+
+    /**
+     * A Jellyfin track choice: written to the profile's preferences, under this device's local id
+     * of the item's server id ([JellyfinItemIds.localIdFor]), where the player reads it; its version
+     * goes to `xtream_v2.db` under that local id. Never a watch row, never a server call. Skipped
+     * for a source that is not Jellyfin, a slot of no known form, or an item with no free slot.
+     */
+    private suspend fun applyTrackChoice(record: SyncRecord): Outcome {
+        val key = record.key
+        val provider =
+            sync.providerByKey(key.providerKey) ?: return skippedOrDeferred(
+                SyncMerge.resolve(
+                    record,
+                    SyncMerge.Local(provider = providerPresence(key.providerKey), profile = profilePresence(key.profileKey)),
+                ),
+            )
+        val kind = ServerTrackChoices.itemKind(key.contentType)
+        if (provider.type != "JELLYFIN" || kind == null) return Outcome.Skipped
+        val localId = JellyfinItemIds(provider.id, xtreamDb.jellyfinCatalogueDao()).localIdFor(key.itemId, kind) ?: return Outcome.Skipped
+        val prefsKey = ServerTrackChoices.prefsKey(localId, key.contentType) ?: return Outcome.Skipped
+        val local =
+            SyncMerge.Local(
+                version = versions.get(provider.id, key.profileKey, key.kind, localId, key.contentType)?.hlc,
+                provider = Presence.KNOWN,
+                profile = profilePresence(key.profileKey),
+            )
+        val resolution = SyncMerge.resolve(record, local)
+        if (resolution !is Resolution.Upsert && resolution !is Resolution.Delete) return skippedOrDeferred(resolution)
+        val choice = if (record.deleted) null else SyncPayloads.decode<SyncPayloads.TrackChoice>(record.payload)
+        context.getSharedPreferences(ServerTrackChoices.prefsName(provider.id, key.profileKey), Context.MODE_PRIVATE).edit(commit = true) {
+            if (choice == null) {
+                remove(prefsKey)
+            } else {
+                putString(
+                    prefsKey,
+                    ServerTrackChoices.encode(
+                        ServerTrackChoices.Choice(choice.audioTrackIndex, choice.subtitleTrackIndex, choice.updatedAt),
+                    ),
+                )
+            }
+        }
+        versions.upsert(SyncVersionEntity(provider.id, key.profileKey, key.kind, localId, key.contentType, record.hlc, pending = false))
         return Outcome.Applied
     }
 

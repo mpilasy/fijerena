@@ -93,6 +93,16 @@ object SyncKind {
     const val FOLLOWED_SPORT_PROVIDER_ID = 0L
 
     /**
+     * A profile's audio and subtitle choice for one Jellyfin film, episode or show (the show's is
+     * the fallback of its episodes), with the source's `providerKey`. Keyed by the item's Jellyfin
+     * server id (32 hex digits, lower case), not its local id, which can differ per device; the
+     * content type slot is the item's content type, or `ServerTrackChoices.seriesSlot` for a show.
+     * Its version rows are in `xtream_v2.db`, under the local id. Not watch state, which Jellyfin
+     * keeps: the choice is this app's own. See `ServerTrackChoices` and the Jellyfin merge plan.
+     */
+    const val TRACK_CHOICE = "track_choice"
+
+    /**
      * The kinds this build keeps (every kind but [VOLATILE]). Add each new kept kind here: an older
      * build skips a kind it doesn't know and moves past it, so a device whose last pass knew fewer
      * kinds pulls everything again once ([SyncEngine.syncNow]) and gets what it skipped.
@@ -111,6 +121,7 @@ object SyncKind {
             SETTING,
             WANTED,
             FOLLOWED_SPORT,
+            TRACK_CHOICE,
         )
 
     /** The profile slot of anything the whole household shares. */

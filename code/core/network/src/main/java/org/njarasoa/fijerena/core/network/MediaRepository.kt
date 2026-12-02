@@ -25,6 +25,7 @@ import org.njarasoa.fijerena.core.network.provider.CategoryFilters
 import org.njarasoa.fijerena.core.network.provider.ParentalRules
 import org.njarasoa.fijerena.core.network.provider.ProviderSettings
 import org.njarasoa.fijerena.core.network.provider.SettingsDatabase
+import org.njarasoa.fijerena.core.network.sync.SyncKind
 import org.njarasoa.fijerena.core.network.tmdb.CastMember
 import org.njarasoa.fijerena.core.network.tmdb.TitleCredits
 import org.njarasoa.fijerena.core.network.tmdb.TmdbRecommendation
@@ -305,6 +306,11 @@ class MediaRepository(
     // Only for transactions spanning several DAOs (setEpisodesWatched). Lazy so the plain-JVM
     // tests above, which never reach it, don't need a real database.
     private val xtreamDb: Lazy<XtreamDatabase> = lazy { XtreamDatabase.getInstance(context) },
+    // Queues a Jellyfin track choice (local id, slot) for live sync: see [ServerTrackChoices].
+    // Injectable because the unit tests have no Room.
+    private val queueTrackChoice: suspend (localId: String, slot: String) -> Unit = { localId, slot ->
+        XtreamDatabase.getInstance(context).syncVersionDao().queue(providerId, profileId, SyncKind.TRACK_CHOICE, localId, slot)
+    },
 ) : Closeable {
     @Volatile
     private var provider: MediaProvider? = null
@@ -420,8 +426,9 @@ class MediaRepository(
             profileId: String,
         ): String = "media_cache_${providerId}_profile_$profileId"
 
-        /** The Default profile's own keys in the shared `media_cache_<id>`: Recent Categories and bookmarks. */
-        internal fun isDefaultProfileKey(key: String): Boolean = key.startsWith(KEY_RECENT_CATEGORIES) || key.startsWith("last_")
+        /** The Default profile's own keys in the shared `media_cache_<id>`: Recent Categories, bookmarks and Jellyfin track choices. */
+        internal fun isDefaultProfileKey(key: String): Boolean =
+            key.startsWith(KEY_RECENT_CATEGORIES) || key.startsWith("last_") || ServerTrackChoices.isKey(key)
 
         /**
          * Deleting the Default profile: removes what is its own from a provider's shared
@@ -2466,7 +2473,7 @@ class MediaRepository(
         val result =
             if (usesServerUserData) {
                 // The server's position and watched state, with the track choice this device keeps.
-                val tracks = serverTrackChoice(trackItemKey(contentType, itemId))
+                val tracks = serverTrackChoice(ServerTrackChoices.itemKey(contentType, itemId))
                 val status = provider?.getPlaybackPosition(itemId)
                 if (status == null && tracks == null) {
                     null
@@ -2479,8 +2486,8 @@ class MediaRepository(
                         playbackPosition = status?.positionMs ?: 0L,
                         duration = status?.durationMs ?: 0L,
                         isCompleted = status?.isCompleted ?: false,
-                        audioTrackIndex = tracks?.first,
-                        subtitleTrackIndex = tracks?.second,
+                        audioTrackIndex = tracks?.audio,
+                        subtitleTrackIndex = tracks?.subtitle,
                     )
                 }
             } else {
@@ -2498,7 +2505,12 @@ class MediaRepository(
         seriesId: SeriesId,
         contentType: String,
     ): Pair<Int?, Int?>? {
-        if (usesServerUserData) return serverTrackChoice(trackSeriesKey(contentType, seriesId.raw))
+        if (usesServerUserData) {
+            return serverTrackChoice(ServerTrackChoices.seriesKey(contentType, seriesId.raw))?.let {
+                it.audio to
+                    it.subtitle
+            }
+        }
         val row = watchStateDao.getLatestSeriesTrackPrefs(providerId, profileId, seriesId.raw, contentType)
         return row?.let { it.audioTrackIndex to it.subtitleTrackIndex }
     }
@@ -2507,8 +2519,11 @@ class MediaRepository(
      * Keeps a server-backed source's (Jellyfin) audio and subtitle choice for [itemId], and for its
      * show, on this device: the server keeps position, watched state and favourites, but not this.
      * In [profileCache], not `watch_state`, so nothing that reads progress (Recent, Continue
-     * Watching, progress bars, resume points, watched marks, live sync, export) ever sees it. A
-     * choice this call leaves out keeps its saved value, as the `watch_state` upsert does.
+     * Watching, progress bars, resume points, watched marks, export) ever sees it. A choice this
+     * call leaves out keeps its saved value, as the `watch_state` upsert does. Each key whose tracks
+     * change is queued for live sync ([queueTrackChoice], [ServerTrackChoices]); the same choice
+     * saved again (the player saves the restored choice at each start) queues nothing. On
+     * [writeScope], one write at a time, so each compares with the value the write before it left.
      */
     private fun saveServerTrackChoice(
         itemId: String,
@@ -2518,30 +2533,36 @@ class MediaRepository(
         subtitleTrackIndex: Int?,
     ) {
         if (audioTrackIndex == null && subtitleTrackIndex == null) return
-        val itemKey = trackItemKey(contentType, itemId)
-        val old = serverTrackChoice(itemKey)
-        val value = "${audioTrackIndex ?: old?.first ?: ""}|${subtitleTrackIndex ?: old?.second ?: ""}"
-        profileCache.commitAsync {
-            putString(itemKey, value)
-            seriesId?.let { putString(trackSeriesKey(contentType, it.raw), value) }
+        val now = System.currentTimeMillis()
+        writeScope.launch {
+            val itemKey = ServerTrackChoices.itemKey(contentType, itemId)
+            val old = serverTrackChoice(itemKey)
+            val choice = ServerTrackChoices.Choice(audioTrackIndex ?: old?.audio, subtitleTrackIndex ?: old?.subtitle, now)
+            // (preference key, local id, sync slot) of each key whose tracks change.
+            val changed =
+                listOfNotNull(
+                    Triple(itemKey, itemId, contentType),
+                    seriesId?.let {
+                        Triple(ServerTrackChoices.seriesKey(contentType, it.raw), it.raw, ServerTrackChoices.seriesSlot(contentType))
+                    },
+                ).filterNot { (key, _, _) -> choice.sameTracks(serverTrackChoice(key)) }
+            if (changed.isEmpty()) return@launch
+            profileCache.edit(commit = true) { changed.forEach { (key, _, _) -> putString(key, ServerTrackChoices.encode(choice)) } }
+            for ((_, localId, slot) in changed) {
+                try {
+                    queueTrackChoice(localId, slot)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    // The choice stays on this device; the next change queues it again.
+                    Log.w("MediaRepository", "Couldn't queue a track choice for sync", e)
+                }
+            }
         }
     }
 
-    /** The track choice saved under [key] by [saveServerTrackChoice], as (audio, subtitle); null when none. */
-    private fun serverTrackChoice(key: String): Pair<Int?, Int?>? =
-        profileCache.getString(key, null)?.split('|')?.let { parts ->
-            parts.getOrNull(0)?.toIntOrNull() to parts.getOrNull(1)?.toIntOrNull()
-        }
-
-    private fun trackItemKey(
-        contentType: String,
-        itemId: String,
-    ) = "server_tracks_item_${contentType}_$itemId"
-
-    private fun trackSeriesKey(
-        contentType: String,
-        seriesId: String,
-    ) = "server_tracks_series_${contentType}_$seriesId"
+    /** The track choice saved under [key] by [saveServerTrackChoice]; null when none. */
+    private fun serverTrackChoice(key: String): ServerTrackChoices.Choice? = ServerTrackChoices.decode(profileCache.getString(key, null))
 
     suspend fun getPlaybackPositionsSuspend(
         itemIds: List<String>,

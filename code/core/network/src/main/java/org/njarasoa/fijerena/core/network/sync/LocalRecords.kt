@@ -3,6 +3,9 @@ package org.njarasoa.fijerena.core.network.sync
 import android.content.Context
 import androidx.room.withTransaction
 import org.njarasoa.fijerena.core.network.AppSettings
+import org.njarasoa.fijerena.core.network.ServerTrackChoices
+import org.njarasoa.fijerena.core.network.jellyfin.JellyfinItemIds
+import org.njarasoa.fijerena.core.network.jellyfin.JellyfinLocalIds
 import org.njarasoa.fijerena.core.network.provider.CategoryFiltersSerializer
 import org.njarasoa.fijerena.core.network.provider.CategoryFiltersStore
 import org.njarasoa.fijerena.core.network.provider.ProviderEntity
@@ -52,8 +55,8 @@ class LocalRecords(
     /**
      * The next batch of pending changes, oldest first, `providers.db` before `xtream_v2.db` so a
      * provider reaches the server before its favourites. Versions with nothing left to send (the
-     * item vanished without a tombstone, it belongs to a Jellyfin provider, or it is a per-profile
-     * Jellyfin login an older build queued) are cleared here.
+     * item vanished without a tombstone, it is a favourite or watch row of a Jellyfin provider, or
+     * it is a per-profile Jellyfin login an older build queued) are cleared here.
      */
 
     /** How many records wait to be pushed, in both databases. */
@@ -123,6 +126,18 @@ class LocalRecords(
         for (provider in settingsDb.providerDao().getAllProvidersList()) {
             for (profile in profiles) {
                 if (filters.has(provider.id, profile)) sync.seed(SyncKind.CATEGORY_FILTERS, profile, provider.providerKey, now)
+            }
+        }
+        // Each Jellyfin track choice, at the time it was made (see ServerTrackChoices).
+        val versions = xtreamDb.syncVersionDao()
+        for (provider in settingsDb.providerDao().getAllProvidersList().filter { it.type == "JELLYFIN" }) {
+            for (profile in profiles) {
+                val prefs = context.getSharedPreferences(ServerTrackChoices.prefsName(provider.id, profile), Context.MODE_PRIVATE)
+                for ((key, value) in prefs.all) {
+                    val (localId, slot) = ServerTrackChoices.versionOf(key) ?: continue
+                    val at = ServerTrackChoices.decode(value as? String)?.updatedAt?.takeIf { it > 0 } ?: now
+                    versions.seed(provider.id, profile, SyncKind.TRACK_CHOICE, localId, slot, at)
+                }
             }
         }
         val settings = AppSettings(context)
@@ -242,6 +257,7 @@ class LocalRecords(
         if (v.kind == SyncKind.WANTED) return wantedRecord(v)
         if (v.kind == SyncKind.FOLLOWED_SPORT) return followedSportRecord(v)
         provider ?: return null
+        if (v.kind == SyncKind.TRACK_CHOICE) return trackChoiceRecord(v, provider)
         // Jellyfin keeps favourites and history itself; they never go through sync.
         if (provider.type == "JELLYFIN") return null
         val key = SyncKey(v.profileId, provider.providerKey, v.kind, v.itemId, v.contentType)
@@ -271,6 +287,29 @@ class LocalRecords(
                 null
             }
         }
+    }
+
+    /**
+     * A Jellyfin track choice, read from the profile's preferences, under the item's server id
+     * (the version has the local id). Null (the version is dropped) for another source, a choice
+     * that is gone, or a local id with no server id.
+     */
+    private suspend fun trackChoiceRecord(
+        v: SyncVersionEntity,
+        provider: ProviderEntity,
+    ): SyncRecord? {
+        if (provider.type != "JELLYFIN") return null
+        val prefsKey = ServerTrackChoices.prefsKey(v.itemId, v.contentType) ?: return null
+        val kind = ServerTrackChoices.itemKind(v.contentType) ?: return null
+        val prefs = context.getSharedPreferences(ServerTrackChoices.prefsName(provider.id, v.profileId), Context.MODE_PRIVATE)
+        val choice = ServerTrackChoices.decode(prefs.getString(prefsKey, null)) ?: return null
+        val serverId =
+            JellyfinItemIds(provider.id, xtreamDb.jellyfinCatalogueDao())
+                .serverId(v.itemId, kind)
+                ?.takeIf { JellyfinItemIds.isServerId(it) } ?: return null
+        val key = SyncKey(v.profileId, provider.providerKey, SyncKind.TRACK_CHOICE, JellyfinLocalIds.normalize(serverId), v.contentType)
+        val payload = SyncPayloads.TrackChoice(choice.audio, choice.subtitle, choice.updatedAt)
+        return SyncRecord(key, v.hlc, payload = SyncPayloads.encode(payload))
     }
 
     /** A Wanted title: no provider, so its key's provider slot stays empty. */

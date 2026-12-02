@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.SharedPreferences
 import android.os.Handler
 import android.os.Looper
+import io.mockk.Called
 import io.mockk.clearAllMocks
 import io.mockk.every
 import io.mockk.mockk
@@ -11,6 +12,7 @@ import io.mockk.mockkConstructor
 import io.mockk.mockkObject
 import io.mockk.mockkStatic
 import io.mockk.unmockkAll
+import io.mockk.verify
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runTest
@@ -309,6 +311,99 @@ class MediaRepositoryJellyfinServerListsTest {
             assertEquals("101", repo.getLastItemId(ContentType.MOVIES))
         }
 
+    @Test
+    fun `a Jellyfin track pick is queued for live sync only when the choice changes`() =
+        runBlocking {
+            every { context.getSharedPreferences(any(), any()) } returns FakeSharedPreferences()
+            val queued = mutableListOf<Pair<String, String>>()
+            val repo =
+                MediaRepository(
+                    context,
+                    P,
+                    GROWN_UP,
+                    watchStateDao = FakeWatchStateDao(),
+                    categoryDao = catalogue(),
+                    queueTrackChoice = { itemId, slot -> queued += itemId to slot },
+                ).also { it.setProvider(JellyfinLike()) }
+
+            repo.savePlaybackPosition("101", "Film 101", LIB_KIDS, ContentType.MOVIES, 10 * MINUTE, 100 * MINUTE, 2, 3)
+            repo.awaitPendingWrites()
+            assertEquals(listOf("101" to ContentType.MOVIES), queued)
+
+            // The player saves the restored choice again at each start, and the progress saves name no track.
+            repo.savePlaybackPosition("101", "Film 101", LIB_KIDS, ContentType.MOVIES, 11 * MINUTE, 100 * MINUTE, 2, 3)
+            repo.savePlaybackPosition("101", "Film 101", LIB_KIDS, ContentType.MOVIES, 12 * MINUTE, 100 * MINUTE)
+            repo.savePlaybackPosition("101", "Film 101", LIB_KIDS, ContentType.MOVIES, 13 * MINUTE, 100 * MINUTE, audioTrackIndex = 2)
+            repo.awaitPendingWrites()
+            assertEquals(1, queued.size)
+
+            repo.savePlaybackPosition("101", "Film 101", LIB_KIDS, ContentType.MOVIES, 14 * MINUTE, 100 * MINUTE, subtitleTrackIndex = -1)
+            repo.awaitPendingWrites()
+            assertEquals(2, queued.size)
+            assertEquals(
+                2 to -1,
+                repo.getPlaybackPositionSuspend("101", ContentType.MOVIES)!!.let {
+                    it.audioTrackIndex to
+                        it.subtitleTrackIndex
+                },
+            )
+        }
+
+    @Test
+    fun `a Jellyfin episode pick queues the episode and its show's fallback`() =
+        runBlocking {
+            every { context.getSharedPreferences(any(), any()) } returns FakeSharedPreferences()
+            val queued = mutableListOf<Pair<String, String>>()
+            val repo =
+                MediaRepository(
+                    context,
+                    P,
+                    GROWN_UP,
+                    watchStateDao = FakeWatchStateDao(),
+                    categoryDao = catalogue(),
+                    queueTrackChoice = { itemId, slot -> queued += itemId to slot },
+                ).also { it.setProvider(JellyfinLike()) }
+
+            repo.savePlaybackPosition(
+                "401",
+                "Episode 401",
+                LIB_KIDS,
+                ContentType.TV_SHOWS,
+                5 * MINUTE,
+                40 * MINUTE,
+                audioTrackIndex = 1,
+                episodeId = EpisodeId("401"),
+                seriesId = SeriesId("301"),
+            )
+            repo.awaitPendingWrites()
+
+            assertEquals(
+                listOf("401" to ContentType.TV_SHOWS, "301" to ServerTrackChoices.seriesSlot(ContentType.TV_SHOWS)),
+                queued,
+            )
+        }
+
+    @Test
+    fun `a Jellyfin track pick makes no server call`() =
+        runBlocking {
+            every { context.getSharedPreferences(any(), any()) } returns FakeSharedPreferences()
+            val server = mockk<MediaProvider>(relaxed = true)
+            val repo =
+                MediaRepository(
+                    context,
+                    P,
+                    GROWN_UP,
+                    watchStateDao = FakeWatchStateDao(),
+                    categoryDao = catalogue(),
+                    queueTrackChoice = { _, _ -> },
+                ).also { it.setProvider(JellyfinLike(server = server)) }
+
+            repo.savePlaybackPosition("101", "Film 101", LIB_KIDS, ContentType.MOVIES, 10 * MINUTE, 100 * MINUTE, 2, 3)
+            repo.awaitPendingWrites()
+
+            verify { server wasNot Called }
+        }
+
     /** A server-backed source with a local catalogue: its lists and favourite writes, the rest a relaxed mock. */
     private class JellyfinLike(
         val favourites: List<MediaItem> = emptyList(),
@@ -321,7 +416,8 @@ class MediaRepositoryJellyfinServerListsTest {
         val continueWatching: List<ContinueWatchingItem> = emptyList(),
         val continueWatchingHangs: Boolean = false,
         val position: PlaybackStatus? = null,
-    ) : MediaProvider by mockk(relaxed = true),
+        server: MediaProvider = mockk(relaxed = true),
+    ) : MediaProvider by server,
         TmdbCatalogueFeatures by mockk(relaxed = true) {
         val writes = mutableListOf<Pair<String, Boolean>>()
         val positionReads = mutableListOf<List<String>>()

@@ -1,6 +1,6 @@
 # Jellyfin in the merged lists
 
-**Status:** Planned 2026-10-31; questions answered and design detailed 2026-12-02 (JM-D4 to JM-D9). Phase 1 done 2026-12-01; Phase 2 done 2026-12-02, with the Quick Connect token sync; released in v0.10.20261202134530 (2026-12-02). Phase 3 lite (progress bars, shows in TV Shows Recent, mark watched and Continue Watching from the server, the audio and subtitle choice kept on the device) done 2026-12-02 and released in v0.10.20261202181105. Next: use it for a while; the full Phase 3 (local copy, two-way sync, offline use) is in the backlog.
+**Status:** Planned 2026-10-31; questions answered and design detailed 2026-12-02 (JM-D4 to JM-D9). Phase 1 done 2026-12-01; Phase 2 done 2026-12-02, with the Quick Connect token sync; released in v0.10.20261202134530 (2026-12-02). Phase 3 lite (progress bars, shows in TV Shows Recent, mark watched and Continue Watching from the server, the audio and subtitle choice kept on the device) done 2026-12-02 and released in v0.10.20261202181105. The track choice also goes to the other devices of the sync group by live sync since 2026-12-02 (see the Phase 3 notes). Next: use it for a while; the full Phase 3 (local copy, two-way sync, offline use) is in the backlog.
 
 ## Goal
 
@@ -261,10 +261,29 @@ Phase 3 notes:
   server-backed source, for the item and for its show, in the profile's `media_cache` preferences
   (`server_tracks_item_*`, `server_tracks_series_*`), not in `watch_state`: Recent, Continue
   Watching, the progress bars, resume points, watched marks, live sync and export read
-  `watch_state`, so a row there could leak; the preferences file is read by nothing else and goes
-  with the source when it is removed. `getPlaybackPositionSuspend` adds the choice to the server's
-  position; `getSeriesTrackPrefs` gives the show's last choice. The progress reports still send no
-  stream indexes to the server.
+  `watch_state`, so a row there could leak; the preferences file is read only by the player path
+  and the track choice sync (below), and goes with the source when it is removed.
+  `getPlaybackPositionSuspend` adds the choice to the server's position; `getSeriesTrackPrefs` gives
+  the show's last choice. The progress reports still send no stream indexes to the server.
+- Track choice live sync (2026-12-02): the choice goes to the other devices of the sync group as
+  `SyncKind.TRACK_CHOICE` (per profile, per source by its `providerKey`, per film or episode, and per
+  show for the fallback; payload `SyncPayloads.TrackChoice`: audio index, subtitle index, time of the
+  choice; newest wins on the record clock; sealed like every record). The key is the item's Jellyfin
+  server id, not the local id: the local id is the item's first free slot, so two items with the
+  same first 8 hex digits can take different slots on two devices. The version row in
+  `xtream_v2.db` keeps the local id; `LocalRecords` maps it to the server id
+  (`JellyfinItemIds.serverId`), `SyncApplier` back to this device's local id
+  (`JellyfinItemIds.localIdFor`: the row's slot, else the slot the row will take). The value is the
+  player's track index, as for Xtream: the place in Media3's list of the stream's audio or text
+  tracks. Every device sends the same device profile, so the server gives each one the same stream
+  (direct play of the file, or the same transcode), and Media3 lists every track of the file in its
+  order, decodable or not: the index names the same track on each device. Only a server rule that
+  makes one device transcode (for example a bitrate limit for connections from outside the home)
+  can give it another track list; an index out of that list is ignored. `MediaRepository` queues a
+  choice only when its tracks change, so the restored choice saved again at each start and the
+  progress saves send nothing. Removing the source removes the records (the server's provider
+  cascade; locally the preference files and version rows go with the source). Nothing goes to
+  `watch_state` or to the Jellyfin server.
 
 ## Risks
 
