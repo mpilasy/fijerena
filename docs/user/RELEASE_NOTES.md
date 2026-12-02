@@ -1,6 +1,6 @@
 # Release Notes
 
-## Unreleased
+## Version: 0.10.20261202181105
 
 - (TV) **Home backdrop:** when a card on Home gets new art while it has focus, for example when a row loads again as you come back to Home, the backdrop now changes to the new art. Before, it kept the old art until you moved focus.
 - (TV, Phone) **Jellyfin remembers your audio and subtitles:** when you choose an audio or subtitle track for a Jellyfin film or episode, the app now uses it again when you play that title again. A new episode with no choice of its own takes the last choice for its show. The choice stays on this device.
