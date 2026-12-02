@@ -8,7 +8,7 @@
         errorLine2="                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/org/njarasoa/fijerena/ui/player/components/overlays/TvStatsOverlay.kt"
-            line="303"
+            line="330"
             column="25"/>
     </issue>
 
@@ -19,7 +19,7 @@
         errorLine2="                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/org/njarasoa/fijerena/ui/player/components/overlays/TvStatsOverlay.kt"
-            line="305"
+            line="332"
             column="25"/>
     </issue>
 
@@ -30,30 +30,19 @@
         errorLine2="        ~~~~~~~~~~~~~~">
         <location
             file="build.gradle.kts"
-            line="28"
+            line="37"
             column="9"/>
-    </issue>
-
-    <issue
-        id="GradleDependency"
-        message="A newer version of `compileSdk` than 36 is available: 37"
-        errorLine1="    compileSdk = 36"
-        errorLine2="    ~~~~~~~~~~~~~~~">
-        <location
-            file="build.gradle.kts"
-            line="23"
-            column="5"/>
     </issue>
 
     <issue
         id="ConfigurationScreenWidthHeight"
         message="Using Configuration.screenHeightDp instead of LocalWindowInfo.current.containerSize"
-        errorLine1="            val screenHeight = Dp(LocalConfiguration.current.screenHeightDp.toFloat())"
-        errorLine2="                                  ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        errorLine1="                val screenHeight = Dp(LocalConfiguration.current.screenHeightDp.toFloat())"
+        errorLine2="                                      ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/org/njarasoa/fijerena/ui/player/PlayerScreen.kt"
-            line="430"
-            column="35"/>
+            line="536"
+            column="39"/>
     </issue>
 
     <issue
@@ -62,20 +51,64 @@
         errorLine1="    val screenHeight = Dp(LocalConfiguration.current.screenHeightDp.toFloat())"
         errorLine2="                          ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/org/njarasoa/fijerena/ui/player/components/dialogs/TvSelectorDialog.kt"
-            line="80"
+            file="src/main/java/org/njarasoa/fijerena/ui/components/TvOverlayPanel.kt"
+            line="59"
             column="27"/>
     </issue>
 
     <issue
-        id="ConfigurationScreenWidthHeight"
-        message="Using Configuration.screenWidthDp instead of LocalWindowInfo.current.containerSize"
-        errorLine1="    val overlayWidth = Dp(configuration.screenWidthDp * 0.5f)"
-        errorLine2="                          ~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        id="LocalContextResourcesRead"
+        message="Reading Resources using LocalContext.current.resources is not configuration-aware and may return stale values if the Configuration changes"
+        errorLine1="        value = reminderLeadLabel(LocalContext.current.resources, leadMinutes),"
+        errorLine2="                                  ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/org/njarasoa/fijerena/ui/player/components/overlays/TvStatsOverlay.kt"
-            line="334"
-            column="27"/>
+            file="src/main/java/org/njarasoa/fijerena/feature/settings/components/ReminderTimeSettings.kt"
+            line="21"
+            column="35"/>
+    </issue>
+
+    <issue
+        id="LocalContextResourcesRead"
+        message="Reading Resources using LocalContext.current.resources is not configuration-aware and may return stale values if the Configuration changes"
+        errorLine1="    val resources = LocalContext.current.resources"
+        errorLine2="                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/org/njarasoa/fijerena/feature/settings/components/ReminderTimeSettings.kt"
+            line="34"
+            column="21"/>
+    </issue>
+
+    <issue
+        id="LocalContextResourcesRead"
+        message="Reading Resources using LocalContext.current.resources is not configuration-aware and may return stale values if the Configuration changes"
+        errorLine1="                        text = SubscriptionExpiry.bannerText(context.resources, source),"
+        errorLine2="                                                             ~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/org/njarasoa/fijerena/feature/category/components/SourceExpiryBanner.kt"
+            line="65"
+            column="62"/>
+    </issue>
+
+    <issue
+        id="ModifierParameter"
+        message="Modifier parameter should be named modifier"
+        errorLine1="    rowModifier: Modifier = Modifier,"
+        errorLine2="    ~~~~~~~~~~~">
+        <location
+            file="src/main/java/org/njarasoa/fijerena/feature/settings/components/AboutSettingsCard.kt"
+            line="20"
+            column="5"/>
+    </issue>
+
+    <issue
+        id="ModifierParameter"
+        message="Modifier parameter should be the first optional parameter"
+        errorLine1="    rowModifier: Modifier = Modifier,"
+        errorLine2="    ~~~~~~~~~~~">
+        <location
+            file="src/main/java/org/njarasoa/fijerena/feature/settings/components/AboutSettingsCard.kt"
+            line="20"
+            column="5"/>
     </issue>
 
     <issue
@@ -85,40 +118,29 @@
         errorLine2="    ~~~~~~~~">
         <location
             file="src/main/java/org/njarasoa/fijerena/feature/category/components/CategoryList.kt"
-            line="98"
+            line="105"
             column="5"/>
     </issue>
 
     <issue
         id="ModifierParameter"
-        message="Modifier parameter should be the first optional parameter"
-        errorLine1="    modifier: Modifier = Modifier,"
-        errorLine2="    ~~~~~~~~">
+        message="Modifier parameter should be named modifier"
+        errorLine1="    cardModifier: Modifier = Modifier,"
+        errorLine2="    ~~~~~~~~~~~~">
         <location
             file="src/main/java/org/njarasoa/fijerena/feature/category/components/CategoryList.kt"
-            line="379"
+            line="244"
             column="5"/>
     </issue>
 
     <issue
         id="ModifierParameter"
         message="Modifier parameter should be the first optional parameter"
-        errorLine1="    modifier: Modifier = Modifier,"
-        errorLine2="    ~~~~~~~~">
+        errorLine1="    cardModifier: Modifier = Modifier,"
+        errorLine2="    ~~~~~~~~~~~~">
         <location
-            file="src/main/java/org/njarasoa/fijerena/feature/contentselection/ContentTypeSelectionScreen.kt"
-            line="617"
-            column="5"/>
-    </issue>
-
-    <issue
-        id="ModifierParameter"
-        message="Modifier parameter should be the first optional parameter"
-        errorLine1="    modifier: Modifier = Modifier,"
-        errorLine2="    ~~~~~~~~">
-        <location
-            file="src/main/java/org/njarasoa/fijerena/feature/epg/EpgGridLayout.kt"
-            line="378"
+            file="src/main/java/org/njarasoa/fijerena/feature/category/components/CategoryList.kt"
+            line="244"
             column="5"/>
     </issue>
 
@@ -129,7 +151,7 @@
         errorLine2="    ~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/org/njarasoa/fijerena/feature/episode/EpisodeSelectionScreen.kt"
-            line="1358"
+            line="1623"
             column="5"/>
     </issue>
 
@@ -140,7 +162,7 @@
         errorLine2="    ~~~~~~~~">
         <location
             file="src/main/java/org/njarasoa/fijerena/feature/episode/EpisodeSelectionScreen.kt"
-            line="1500"
+            line="1794"
             column="5"/>
     </issue>
 
@@ -151,7 +173,183 @@
         errorLine2="    ~~~~~~~~">
         <location
             file="src/main/java/org/njarasoa/fijerena/feature/episode/EpisodeSelectionScreen.kt"
-            line="2123"
+            line="2316"
+            column="5"/>
+    </issue>
+
+    <issue
+        id="ModifierParameter"
+        message="Modifier parameter should be named modifier"
+        errorLine1="    exportRowModifier: Modifier = Modifier,"
+        errorLine2="    ~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/org/njarasoa/fijerena/feature/settings/components/ExportImportSettingsCard.kt"
+            line="21"
+            column="5"/>
+    </issue>
+
+    <issue
+        id="ModifierParameter"
+        message="Modifier parameter should be the first optional parameter"
+        errorLine1="    exportRowModifier: Modifier = Modifier,"
+        errorLine2="    ~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/org/njarasoa/fijerena/feature/settings/components/ExportImportSettingsCard.kt"
+            line="21"
+            column="5"/>
+    </issue>
+
+    <issue
+        id="ModifierParameter"
+        message="Modifier parameter should be the first optional parameter"
+        errorLine1="    modifier: Modifier = Modifier,"
+        errorLine2="    ~~~~~~~~">
+        <location
+            file="src/main/java/org/njarasoa/fijerena/feature/settings/components/LanguageSettingsCard.kt"
+            line="23"
+            column="5"/>
+    </issue>
+
+    <issue
+        id="ModifierParameter"
+        message="Modifier parameter should be named modifier"
+        errorLine1="    openRowModifier: Modifier = Modifier,"
+        errorLine2="    ~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/org/njarasoa/fijerena/feature/settings/components/LiveSyncSettingsCard.kt"
+            line="21"
+            column="5"/>
+    </issue>
+
+    <issue
+        id="ModifierParameter"
+        message="Modifier parameter should be the first optional parameter"
+        errorLine1="    openRowModifier: Modifier = Modifier,"
+        errorLine2="    ~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/org/njarasoa/fijerena/feature/settings/components/LiveSyncSettingsCard.kt"
+            line="21"
+            column="5"/>
+    </issue>
+
+    <issue
+        id="ModifierParameter"
+        message="Modifier parameter should be the first optional parameter"
+        errorLine1="    modifier: Modifier = Modifier,"
+        errorLine2="    ~~~~~~~~">
+        <location
+            file="src/main/java/org/njarasoa/fijerena/feature/category/components/LiveTvChannelPanel.kt"
+            line="94"
+            column="5"/>
+    </issue>
+
+    <issue
+        id="ModifierParameter"
+        message="Modifier parameter should be named modifier"
+        errorLine1="    firstRowModifier: Modifier = Modifier,"
+        errorLine2="    ~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/org/njarasoa/fijerena/feature/settings/components/ParentalControlsSettings.kt"
+            line="108"
+            column="5"/>
+    </issue>
+
+    <issue
+        id="ModifierParameter"
+        message="Modifier parameter should be named modifier"
+        errorLine1="    fieldModifier: Modifier,"
+        errorLine2="    ~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/org/njarasoa/fijerena/feature/search/PeopleSearchPane.kt"
+            line="89"
+            column="5"/>
+    </issue>
+
+    <issue
+        id="ModifierParameter"
+        message="Modifier parameter should be named modifier"
+        errorLine1="    firstRowModifier: Modifier = Modifier,"
+        errorLine2="    ~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/org/njarasoa/fijerena/feature/settings/components/ProfilesSettingsCard.kt"
+            line="132"
+            column="5"/>
+    </issue>
+
+    <issue
+        id="ModifierParameter"
+        message="Modifier parameter should be named modifier"
+        errorLine1="    entryModifier: Modifier = Modifier,"
+        errorLine2="    ~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/org/njarasoa/fijerena/feature/settings/components/ProfilesSettingsCard.kt"
+            line="268"
+            column="5"/>
+    </issue>
+
+    <issue
+        id="ModifierParameter"
+        message="Modifier parameter should be the first optional parameter"
+        errorLine1="    entryModifier: Modifier = Modifier,"
+        errorLine2="    ~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/org/njarasoa/fijerena/feature/settings/components/ProfilesSettingsCard.kt"
+            line="268"
+            column="5"/>
+    </issue>
+
+    <issue
+        id="ModifierParameter"
+        message="Modifier parameter should be named modifier"
+        errorLine1="    guideSourcesModifier: Modifier = Modifier,"
+        errorLine2="    ~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/org/njarasoa/fijerena/feature/provider/components/ProviderGuideSection.kt"
+            line="48"
+            column="5"/>
+    </issue>
+
+    <issue
+        id="ModifierParameter"
+        message="Modifier parameter should be named modifier"
+        errorLine1="    manageRowModifier: Modifier = Modifier,"
+        errorLine2="    ~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/org/njarasoa/fijerena/feature/settings/components/ProviderSettingsCard.kt"
+            line="35"
+            column="5"/>
+    </issue>
+
+    <issue
+        id="ModifierParameter"
+        message="Modifier parameter should be the first optional parameter"
+        errorLine1="    manageRowModifier: Modifier = Modifier,"
+        errorLine2="    ~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/org/njarasoa/fijerena/feature/settings/components/ProviderSettingsCard.kt"
+            line="35"
+            column="5"/>
+    </issue>
+
+    <issue
+        id="ModifierParameter"
+        message="Modifier parameter should be named modifier"
+        errorLine1="    fieldModifier: Modifier,"
+        errorLine2="    ~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/org/njarasoa/fijerena/feature/search/SearchScreen.kt"
+            line="781"
+            column="5"/>
+    </issue>
+
+    <issue
+        id="ModifierParameter"
+        message="Modifier parameter should be named modifier"
+        errorLine1="    fieldModifier: Modifier,"
+        errorLine2="    ~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/org/njarasoa/fijerena/feature/search/SearchScreen.kt"
+            line="809"
             column="5"/>
     </issue>
 
@@ -162,7 +360,7 @@
         errorLine2="    ~~~~~~~~">
         <location
             file="src/main/java/org/njarasoa/fijerena/feature/search/SearchScreen.kt"
-            line="921"
+            line="1530"
             column="5"/>
     </issue>
 
@@ -179,12 +377,122 @@
 
     <issue
         id="ModifierParameter"
+        message="Modifier parameter should be named modifier"
+        errorLine1="    cardModifier: Modifier = Modifier,"
+        errorLine2="    ~~~~~~~~~~~~">
+        <location
+            file="src/main/java/org/njarasoa/fijerena/feature/category/components/StreamList.kt"
+            line="803"
+            column="5"/>
+    </issue>
+
+    <issue
+        id="ModifierParameter"
+        message="Modifier parameter should be the first optional parameter"
+        errorLine1="    cardModifier: Modifier = Modifier,"
+        errorLine2="    ~~~~~~~~~~~~">
+        <location
+            file="src/main/java/org/njarasoa/fijerena/feature/category/components/StreamList.kt"
+            line="803"
+            column="5"/>
+    </issue>
+
+    <issue
+        id="ModifierParameter"
+        message="Modifier parameter should be named modifier"
+        errorLine1="    fieldModifier: Modifier,"
+        errorLine2="    ~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/org/njarasoa/fijerena/feature/search/TeamsSearchPane.kt"
+            line="100"
+            column="5"/>
+    </issue>
+
+    <issue
+        id="ModifierParameter"
+        message="Modifier parameter should be named modifier"
+        errorLine1="    themeRowModifier: Modifier = Modifier,"
+        errorLine2="    ~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/org/njarasoa/fijerena/feature/settings/components/ThemeSettingsCard.kt"
+            line="25"
+            column="5"/>
+    </issue>
+
+    <issue
+        id="ModifierParameter"
+        message="Modifier parameter should be the first optional parameter"
+        errorLine1="    themeRowModifier: Modifier = Modifier,"
+        errorLine2="    ~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/org/njarasoa/fijerena/feature/settings/components/ThemeSettingsCard.kt"
+            line="25"
+            column="5"/>
+    </issue>
+
+    <issue
+        id="ModifierParameter"
         message="Modifier parameter should be the first optional parameter"
         errorLine1="    modifier: Modifier = Modifier,"
         errorLine2="    ~~~~~~~~">
         <location
-            file="src/main/java/org/njarasoa/fijerena/feature/category/components/StreamList.kt"
-            line="498"
+            file="src/main/java/org/njarasoa/fijerena/feature/contentselection/components/TvContinueWatchingShelf.kt"
+            line="84"
+            column="5"/>
+    </issue>
+
+    <issue
+        id="ModifierParameter"
+        message="Modifier parameter should be named modifier"
+        errorLine1="    topFocusModifier: Modifier,"
+        errorLine2="    ~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/org/njarasoa/fijerena/ui/components/TvCreditsTab.kt"
+            line="126"
+            column="5"/>
+    </issue>
+
+    <issue
+        id="ModifierParameter"
+        message="Modifier parameter should be named modifier"
+        errorLine1="    fieldModifier: Modifier = Modifier,"
+        errorLine2="    ~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/org/njarasoa/fijerena/feature/epgbrowser/TvEpgBrowserScreen.kt"
+            line="319"
+            column="5"/>
+    </issue>
+
+    <issue
+        id="ModifierParameter"
+        message="Modifier parameter should be the first optional parameter"
+        errorLine1="    fieldModifier: Modifier = Modifier,"
+        errorLine2="    ~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/org/njarasoa/fijerena/feature/epgbrowser/TvEpgBrowserScreen.kt"
+            line="319"
+            column="5"/>
+    </issue>
+
+    <issue
+        id="ModifierParameter"
+        message="Modifier parameter should be named modifier"
+        errorLine1="    fieldModifier: Modifier = Modifier,"
+        errorLine2="    ~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/org/njarasoa/fijerena/feature/epgbrowser/TvEpgBrowserScreen.kt"
+            line="422"
+            column="5"/>
+    </issue>
+
+    <issue
+        id="ModifierParameter"
+        message="Modifier parameter should be the first optional parameter"
+        errorLine1="    fieldModifier: Modifier = Modifier,"
+        errorLine2="    ~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/org/njarasoa/fijerena/feature/epgbrowser/TvEpgBrowserScreen.kt"
+            line="422"
             column="5"/>
     </issue>
 
@@ -195,7 +503,62 @@
         errorLine2="    ~~~~~~~~">
         <location
             file="src/main/java/org/njarasoa/fijerena/feature/epgbrowser/TvEpgBrowserScreen.kt"
-            line="868"
+            line="848"
+            column="5"/>
+    </issue>
+
+    <issue
+        id="ModifierParameter"
+        message="Modifier parameter should be the first optional parameter"
+        errorLine1="    modifier: Modifier = Modifier,"
+        errorLine2="    ~~~~~~~~">
+        <location
+            file="src/main/java/org/njarasoa/fijerena/feature/contentselection/components/TvFavoritesRow.kt"
+            line="79"
+            column="5"/>
+    </issue>
+
+    <issue
+        id="ModifierParameter"
+        message="Modifier parameter should be the first optional parameter"
+        errorLine1="    modifier: Modifier = Modifier,"
+        errorLine2="    ~~~~~~~~">
+        <location
+            file="src/main/java/org/njarasoa/fijerena/feature/contentselection/components/TvLiveRow.kt"
+            line="84"
+            column="5"/>
+    </issue>
+
+    <issue
+        id="ModifierParameter"
+        message="Modifier parameter should be named modifier"
+        errorLine1="    rowModifier: Modifier,"
+        errorLine2="    ~~~~~~~~~~~">
+        <location
+            file="src/main/java/org/njarasoa/fijerena/feature/sports/TvRemindersScreen.kt"
+            line="576"
+            column="5"/>
+    </issue>
+
+    <issue
+        id="ModifierParameter"
+        message="Modifier parameter should be the first optional parameter"
+        errorLine1="    modifier: Modifier = Modifier,"
+        errorLine2="    ~~~~~~~~">
+        <location
+            file="src/main/java/org/njarasoa/fijerena/feature/contentselection/components/TvWantedRow.kt"
+            line="59"
+            column="5"/>
+    </issue>
+
+    <issue
+        id="ModifierParameter"
+        message="Modifier parameter should be the first optional parameter"
+        errorLine1="    modifier: Modifier = Modifier,"
+        errorLine2="    ~~~~~~~~">
+        <location
+            file="src/main/java/org/njarasoa/fijerena/feature/settings/components/UiScaleSettingsCard.kt"
+            line="36"
             column="5"/>
     </issue>
 
@@ -206,7 +569,7 @@
         errorLine2="                          ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="build.gradle.kts"
-            line="34"
+            line="44"
             column="27"/>
     </issue>
 
@@ -217,96 +580,19 @@
         errorLine2="            ^">
         <location
             file="src/main/java/org/njarasoa/fijerena/feature/provider/components/ProviderDialogs.kt"
-            line="440"
+            line="426"
             column="13"/>
     </issue>
 
     <issue
-        id="ExportedReceiver"
-        message="Exported receiver does not require permission"
-        errorLine1="        &lt;receiver"
-        errorLine2="         ~~~~~~~~">
-        <location
-            file="src/main/AndroidManifest.xml"
-            line="53"
-            column="10"/>
-    </issue>
-
-    <issue
         id="DataExtractionRules"
-        message="The attribute `android:allowBackup` is deprecated from Android 12 and higher and may be removed in future versions. Consider adding the attribute `android:dataExtractionRules` specifying an `@xml` resource which configures cloud backups and device transfers on Android 12 and higher."
-        errorLine1="        android:allowBackup=&quot;false&quot;"
-        errorLine2="                             ~~~~~">
+        message="The attribute `android:dataExtractionRules` only applies for Android 12 and higher; since `minSdkVersion` is API 28 you should also set `android:fullBackupContent`"
+        errorLine1="        android:dataExtractionRules=&quot;@xml/data_extraction_rules&quot;"
+        errorLine2="                                     ~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/AndroidManifest.xml"
-            line="34"
-            column="30"/>
-    </issue>
-
-    <issue
-        id="AutoboxingStateCreation"
-        message="Prefer `mutableFloatStateOf` instead of `mutableStateOf`"
-        errorLine1="    var targetRotation by remember { mutableStateOf(0f) }"
-        errorLine2="                                     ~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/org/njarasoa/fijerena/feature/category/components/CategoryList.kt"
-            line="135"
+            line="32"
             column="38"/>
-    </issue>
-
-    <issue
-        id="AutoboxingStateCreation"
-        message="Prefer `mutableLongStateOf` instead of `mutableStateOf`"
-        errorLine1="    var activeProviderId by remember { mutableStateOf(0L) }"
-        errorLine2="                                       ~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/org/njarasoa/fijerena/feature/contentselection/ContentTypeSelectionScreen.kt"
-            line="155"
-            column="40"/>
-    </issue>
-
-    <issue
-        id="AutoboxingStateCreation"
-        message="Prefer `mutableIntStateOf` instead of `mutableStateOf`"
-        errorLine1="    var refreshTrigger by remember { mutableStateOf(0) }"
-        errorLine2="                                     ~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/org/njarasoa/fijerena/feature/contentselection/ContentTypeSelectionScreen.kt"
-            line="159"
-            column="38"/>
-    </issue>
-
-    <issue
-        id="AutoboxingStateCreation"
-        message="Prefer `mutableFloatStateOf` instead of `mutableStateOf`"
-        errorLine1="    val uiScale by remember { mutableStateOf(appSettings.uiScale) }"
-        errorLine2="                              ~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/org/njarasoa/fijerena/feature/contentselection/ContentTypeSelectionScreen.kt"
-            line="301"
-            column="31"/>
-    </issue>
-
-    <issue
-        id="AutoboxingStateCreation"
-        message="Prefer `mutableIntStateOf` instead of `mutableStateOf`"
-        errorLine1="            var sourceCount by remember { mutableStateOf(0) }"
-        errorLine2="                                          ~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/org/njarasoa/fijerena/feature/settings/components/EpgSettingsCard.kt"
-            line="52"
-            column="43"/>
-    </issue>
-
-    <issue
-        id="AutoboxingStateCreation"
-        message="Prefer `mutableFloatStateOf` instead of `mutableStateOf`"
-        errorLine1="    val uiScale by remember { mutableStateOf(appSettings.uiScale) }"
-        errorLine2="                              ~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/org/njarasoa/fijerena/feature/episode/EpisodeSelectionScreen.kt"
-            line="183"
-            column="31"/>
     </issue>
 
     <issue
@@ -316,19 +602,8 @@
         errorLine2="                                     ~~~~~~~~~~~~~~">
         <location
             file="src/main/java/org/njarasoa/fijerena/feature/episode/EpisodeSelectionScreen.kt"
-            line="384"
+            line="478"
             column="38"/>
-    </issue>
-
-    <issue
-        id="AutoboxingStateCreation"
-        message="Prefer `mutableIntStateOf` instead of `mutableStateOf`"
-        errorLine1="    var selectedTabIndex by rememberSaveable { mutableStateOf(tabs.indexOf(SeriesDetailTab.EPISODES).coerceAtLeast(0)) }"
-        errorLine2="                                               ~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/org/njarasoa/fijerena/feature/episode/EpisodeSelectionScreen.kt"
-            line="439"
-            column="48"/>
     </issue>
 
     <issue
@@ -338,7 +613,7 @@
         errorLine2="                                                 ~~~~~~~~~~~~~~">
         <location
             file="src/main/java/org/njarasoa/fijerena/feature/episode/EpisodeSelectionScreen.kt"
-            line="490"
+            line="592"
             column="50"/>
     </issue>
 
@@ -349,41 +624,30 @@
         errorLine2="                                                   ~~~~~~~~~~~~~~">
         <location
             file="src/main/java/org/njarasoa/fijerena/feature/episode/EpisodeSelectionScreen.kt"
-            line="1618"
+            line="1879"
             column="52"/>
     </issue>
 
     <issue
         id="AutoboxingStateCreation"
         message="Prefer `mutableIntStateOf` instead of `mutableStateOf`"
-        errorLine1="    var recentOrderResetTick by remember { mutableStateOf(0) }"
-        errorLine2="                                           ~~~~~~~~~~~~~~">
+        errorLine1="    var contextCheckStep by remember(target?.sourceKey) { mutableStateOf(0) }"
+        errorLine2="                                                          ~~~~~~~~~~~~~~">
         <location
             file="src/main/java/org/njarasoa/fijerena/feature/category/components/LiveTvSplitLayout.kt"
-            line="243"
-            column="44"/>
+            line="357"
+            column="59"/>
     </issue>
 
     <issue
         id="AutoboxingStateCreation"
         message="Prefer `mutableFloatStateOf` instead of `mutableStateOf`"
-        errorLine1="        var uiScale by mutableStateOf(appSettings.uiScale)"
+        errorLine1="        var uiScale by mutableStateOf(appSettings.uiScaleChoice ?: autoUiScale(this))"
         errorLine2="                       ~~~~~~~~~~~~~~">
         <location
             file="src/main/java/org/njarasoa/fijerena/MainActivity.kt"
-            line="53"
+            line="64"
             column="24"/>
-    </issue>
-
-    <issue
-        id="AutoboxingStateCreation"
-        message="Prefer `mutableFloatStateOf` instead of `mutableStateOf`"
-        errorLine1="    val uiScale by remember { mutableStateOf(appSettings.uiScale) }"
-        errorLine2="                              ~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/org/njarasoa/fijerena/feature/movie/MovieDetailsScreen.kt"
-            line="134"
-            column="31"/>
     </issue>
 
     <issue
@@ -393,19 +657,107 @@
         errorLine2="                                                 ~~~~~~~~~~~~~~">
         <location
             file="src/main/java/org/njarasoa/fijerena/feature/movie/MovieDetailsScreen.kt"
-            line="263"
+            line="307"
             column="50"/>
     </issue>
 
     <issue
         id="AutoboxingStateCreation"
+        message="Prefer `mutableLongStateOf` instead of `mutableStateOf`"
+        errorLine1="    var catchupAskedAtSec by remember { mutableStateOf(0L) }"
+        errorLine2="                                        ~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/org/njarasoa/fijerena/feature/player/TvPlayerScreen.kt"
+            line="246"
+            column="41"/>
+    </issue>
+
+    <issue
+        id="AutoboxingStateCreation"
+        message="Prefer `mutableLongStateOf` instead of `mutableStateOf`"
+        errorLine1="        ?: remember { mutableStateOf(0L) }"
+        errorLine2="                      ~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/org/njarasoa/fijerena/ui/player/components/overlays/TvStatsOverlay.kt"
+            line="162"
+            column="23"/>
+    </issue>
+
+    <issue
+        id="AutoboxingStateCreation"
         message="Prefer `mutableIntStateOf` instead of `mutableStateOf`"
-        errorLine1="    var selectedTabIndex by rememberSaveable { mutableStateOf(0) }"
-        errorLine2="                                               ~~~~~~~~~~~~~~">
+        errorLine1="        ?: remember { mutableStateOf(0) }"
+        errorLine2="                      ~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/org/njarasoa/fijerena/feature/movie/MovieDetailsScreen.kt"
-            line="305"
-            column="48"/>
+            file="src/main/java/org/njarasoa/fijerena/ui/player/components/overlays/TvStatsOverlay.kt"
+            line="165"
+            column="23"/>
+    </issue>
+
+    <issue
+        id="AutoboxingStateCreation"
+        message="Prefer `mutableIntStateOf` instead of `mutableStateOf`"
+        errorLine1="        ?: remember { mutableStateOf(0) }"
+        errorLine2="                      ~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/org/njarasoa/fijerena/ui/player/components/overlays/TvStatsOverlay.kt"
+            line="167"
+            column="23"/>
+    </issue>
+
+    <issue
+        id="AutoboxingStateCreation"
+        message="Prefer `mutableLongStateOf` instead of `mutableStateOf`"
+        errorLine1="        ?: remember { mutableStateOf(0L) }"
+        errorLine2="                      ~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/org/njarasoa/fijerena/ui/player/components/overlays/TvStatsOverlay.kt"
+            line="172"
+            column="23"/>
+    </issue>
+
+    <issue
+        id="AutoboxingStateCreation"
+        message="Prefer `mutableLongStateOf` instead of `mutableStateOf`"
+        errorLine1="        ?: remember { mutableStateOf(0L) }"
+        errorLine2="                      ~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/org/njarasoa/fijerena/ui/player/components/overlays/TvStatsOverlay.kt"
+            line="174"
+            column="23"/>
+    </issue>
+
+    <issue
+        id="AutoboxingStateCreation"
+        message="Prefer `mutableIntStateOf` instead of `mutableStateOf`"
+        errorLine1="        ?: remember { mutableStateOf(0) }"
+        errorLine2="                      ~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/org/njarasoa/fijerena/ui/player/components/overlays/TvStatsOverlay.kt"
+            line="176"
+            column="23"/>
+    </issue>
+
+    <issue
+        id="AutoboxingStateCreation"
+        message="Prefer `mutableFloatStateOf` instead of `mutableStateOf`"
+        errorLine1="        ?: remember { mutableStateOf(0f) }"
+        errorLine2="                      ~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/org/njarasoa/fijerena/ui/player/components/overlays/TvStatsOverlay.kt"
+            line="179"
+            column="23"/>
+    </issue>
+
+    <issue
+        id="AutoboxingStateCreation"
+        message="Prefer `mutableFloatStateOf` instead of `mutableStateOf`"
+        errorLine1="        ?: remember { mutableStateOf(0f) }"
+        errorLine2="                      ~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/org/njarasoa/fijerena/ui/player/components/overlays/TvStatsOverlay.kt"
+            line="191"
+            column="23"/>
     </issue>
 
     <issue
@@ -414,218 +766,20 @@
         errorLine1="    var targetRotation by remember { mutableStateOf(0f) }"
         errorLine2="                                     ~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/org/njarasoa/fijerena/feature/movie/MovieDetailsScreen.kt"
-            line="342"
-            column="38"/>
-    </issue>
-
-    <issue
-        id="AutoboxingStateCreation"
-        message="Prefer `mutableFloatStateOf` instead of `mutableStateOf`"
-        errorLine1="    val uiScale by remember { mutableStateOf(appSettings.uiScale) }"
-        errorLine2="                              ~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/org/njarasoa/fijerena/feature/provider/ProviderSelectionScreen.kt"
-            line="83"
-            column="31"/>
-    </issue>
-
-    <issue
-        id="AutoboxingStateCreation"
-        message="Prefer `mutableFloatStateOf` instead of `mutableStateOf`"
-        errorLine1="    val uiScale by remember { mutableStateOf(appSettings.uiScale) }"
-        errorLine2="                              ~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/org/njarasoa/fijerena/feature/search/SearchScreen.kt"
-            line="157"
-            column="31"/>
-    </issue>
-
-    <issue
-        id="AutoboxingStateCreation"
-        message="Prefer `mutableFloatStateOf` instead of `mutableStateOf`"
-        errorLine1="    var targetRotation by remember { mutableStateOf(0f) }"
-        errorLine2="                                     ~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/org/njarasoa/fijerena/feature/category/components/StreamList.kt"
+            file="src/main/java/org/njarasoa/fijerena/feature/category/components/TwoColumnLayout.kt"
             line="182"
             column="38"/>
     </issue>
 
     <issue
-        id="AutoboxingStateCreation"
-        message="Prefer `mutableFloatStateOf` instead of `mutableStateOf`"
-        errorLine1="    val uiScale by remember { mutableStateOf(appSettings.uiScale) }"
-        errorLine2="                              ~~~~~~~~~~~~~~">
+        id="NotShrinkingResources"
+        message="If enabling minification, also set isShrinkResources = true"
+        errorLine1="            isMinifyEnabled = true"
+        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/org/njarasoa/fijerena/feature/provider/TvAddProviderScreen.kt"
-            line="92"
-            column="31"/>
-    </issue>
-
-    <issue
-        id="AutoboxingStateCreation"
-        message="Prefer `mutableFloatStateOf` instead of `mutableStateOf`"
-        errorLine1="    val uiScale by remember { mutableStateOf(appSettings.uiScale) }"
-        errorLine2="                              ~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/org/njarasoa/fijerena/feature/epg/TvEpgGuideScreen.kt"
-            line="63"
-            column="31"/>
-    </issue>
-
-    <issue
-        id="AutoboxingStateCreation"
-        message="Prefer `mutableIntStateOf` instead of `mutableStateOf`"
-        errorLine1="    var hour by remember { mutableStateOf(parts.getOrNull(0)?.toIntOrNull()?.coerceIn(0, 23) ?: 0) }"
-        errorLine2="                           ~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/org/njarasoa/fijerena/feature/epg/TvEpgManagementScreen.kt"
-            line="1044"
-            column="28"/>
-    </issue>
-
-    <issue
-        id="AutoboxingStateCreation"
-        message="Prefer `mutableIntStateOf` instead of `mutableStateOf`"
-        errorLine1="        mutableStateOf("
-        errorLine2="        ~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/org/njarasoa/fijerena/feature/epg/TvEpgManagementScreen.kt"
-            line="1046"
-            column="9"/>
-    </issue>
-
-    <issue
-        id="AutoboxingStateCreation"
-        message="Prefer `mutableLongStateOf` instead of `mutableStateOf`"
-        errorLine1="        ?: remember { mutableStateOf(0L) }"
-        errorLine2="                      ~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/org/njarasoa/fijerena/ui/player/components/overlays/TvStatsOverlay.kt"
-            line="127"
-            column="23"/>
-    </issue>
-
-    <issue
-        id="AutoboxingStateCreation"
-        message="Prefer `mutableLongStateOf` instead of `mutableStateOf`"
-        errorLine1="        ?: remember { mutableStateOf(0L) }"
-        errorLine2="                      ~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/org/njarasoa/fijerena/ui/player/components/overlays/TvStatsOverlay.kt"
-            line="129"
-            column="23"/>
-    </issue>
-
-    <issue
-        id="AutoboxingStateCreation"
-        message="Prefer `mutableIntStateOf` instead of `mutableStateOf`"
-        errorLine1="        ?: remember { mutableStateOf(0) }"
-        errorLine2="                      ~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/org/njarasoa/fijerena/ui/player/components/overlays/TvStatsOverlay.kt"
-            line="133"
-            column="23"/>
-    </issue>
-
-    <issue
-        id="AutoboxingStateCreation"
-        message="Prefer `mutableLongStateOf` instead of `mutableStateOf`"
-        errorLine1="        ?: remember { mutableStateOf(0L) }"
-        errorLine2="                      ~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/org/njarasoa/fijerena/ui/player/components/overlays/TvStatsOverlay.kt"
-            line="135"
-            column="23"/>
-    </issue>
-
-    <issue
-        id="AutoboxingStateCreation"
-        message="Prefer `mutableIntStateOf` instead of `mutableStateOf`"
-        errorLine1="        ?: remember { mutableStateOf(0) }"
-        errorLine2="                      ~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/org/njarasoa/fijerena/ui/player/components/overlays/TvStatsOverlay.kt"
-            line="137"
-            column="23"/>
-    </issue>
-
-    <issue
-        id="AutoboxingStateCreation"
-        message="Prefer `mutableLongStateOf` instead of `mutableStateOf`"
-        errorLine1="        ?: remember { mutableStateOf(0L) }"
-        errorLine2="                      ~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/org/njarasoa/fijerena/ui/player/components/overlays/TvStatsOverlay.kt"
-            line="139"
-            column="23"/>
-    </issue>
-
-    <issue
-        id="AutoboxingStateCreation"
-        message="Prefer `mutableLongStateOf` instead of `mutableStateOf`"
-        errorLine1="        ?: remember { mutableStateOf(0L) }"
-        errorLine2="                      ~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/org/njarasoa/fijerena/ui/player/components/overlays/TvStatsOverlay.kt"
-            line="141"
-            column="23"/>
-    </issue>
-
-    <issue
-        id="AutoboxingStateCreation"
-        message="Prefer `mutableIntStateOf` instead of `mutableStateOf`"
-        errorLine1="        ?: remember { mutableStateOf(0) }"
-        errorLine2="                      ~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/org/njarasoa/fijerena/ui/player/components/overlays/TvStatsOverlay.kt"
-            line="143"
-            column="23"/>
-    </issue>
-
-    <issue
-        id="AutoboxingStateCreation"
-        message="Prefer `mutableFloatStateOf` instead of `mutableStateOf`"
-        errorLine1="        ?: remember { mutableStateOf(0f) }"
-        errorLine2="                      ~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/org/njarasoa/fijerena/ui/player/components/overlays/TvStatsOverlay.kt"
-            line="145"
-            column="23"/>
-    </issue>
-
-    <issue
-        id="AutoboxingStateCreation"
-        message="Prefer `mutableFloatStateOf` instead of `mutableStateOf`"
-        errorLine1="        ?: remember { mutableStateOf(0f) }"
-        errorLine2="                      ~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/org/njarasoa/fijerena/ui/player/components/overlays/TvStatsOverlay.kt"
-            line="147"
-            column="23"/>
-    </issue>
-
-    <issue
-        id="AutoboxingStateCreation"
-        message="Prefer `mutableFloatStateOf` instead of `mutableStateOf`"
-        errorLine1="        ?: remember { mutableStateOf(0f) }"
-        errorLine2="                      ~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/org/njarasoa/fijerena/ui/player/components/overlays/TvStatsOverlay.kt"
-            line="159"
-            column="23"/>
-    </issue>
-
-    <issue
-        id="UseKtx"
-        message="Use the KTX extension function `SharedPreferences.edit` instead?"
-        errorLine1="        prefs.edit().putBoolean(&quot;hints_dismissed&quot;, true).apply()"
-        errorLine2="        ~~~~~~~~~~~~">
-        <location
-            file="src/main/java/org/njarasoa/fijerena/ui/player/PlayerScreenState.kt"
-            line="104"
-            column="9"/>
+            file="build.gradle.kts"
+            line="118"
+            column="13"/>
     </issue>
 
     <issue
@@ -635,7 +789,7 @@
         errorLine2="                   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="build.gradle.kts"
-            line="118"
+            line="192"
             column="20"/>
     </issue>
 

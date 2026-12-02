@@ -8,7 +8,7 @@
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/org/njarasoa/fijerena/core/network/jellyfin/JellyfinMediaProvider.kt"
-            line="713"
+            line="778"
             column="13"/>
     </issue>
 
@@ -19,7 +19,7 @@
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/org/njarasoa/fijerena/core/network/jellyfin/JellyfinMediaProvider.kt"
-            line="715"
+            line="780"
             column="13"/>
     </issue>
 
@@ -30,139 +30,117 @@
         errorLine2="                            ~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/org/njarasoa/fijerena/core/network/SettingsExportManager.kt"
-            line="192"
+            line="406"
             column="29"/>
     </issue>
 
     <issue
-        id="GradleDependency"
-        message="A newer version of `compileSdk` than 36 is available: 37"
-        errorLine1="    compileSdk = 36"
-        errorLine2="    ~~~~~~~~~~~~~~~">
+        id="MissingQuantity"
+        message="For locale &quot;fr&quot; (French) the following quantity should also be defined: `many` (e.g. &quot;1000000 de jours&quot;)"
+        errorLine1="    &lt;plurals name=&quot;settings_export_item_added_format&quot;>"
+        errorLine2="    ^">
         <location
-            file="build.gradle.kts"
-            line="18"
-            column="5"/>
-    </issue>
-
-    <issue
-        id="MissingTranslation"
-        message="&quot;error_saved_login_lost&quot; is not translated in &quot;mg&quot; (Malagasy)"
-        errorLine1="    &lt;string name=&quot;error_saved_login_lost&quot;>This device lost a saved login (its secure key store was reset). Edit the source and enter the password again.&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/strings.xml"
-            line="18"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="PluralsCandidate"
-        message="Formatting %d followed by words (&quot;added&quot;): This should probably be a plural rather than a string"
-        errorLine1="    &lt;string name=&quot;settings_export_item_added_format&quot;>%1$d added&lt;/string>"
-        errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/strings.xml"
-            line="29"
-            column="5"/>
-    </issue>
-
-    <issue
-        id="PluralsCandidate"
-        message="Formatting %d followed by words (&quot;overwritten&quot;): This should probably be a plural rather than a string"
-        errorLine1="    &lt;string name=&quot;settings_export_item_overwritten_format&quot;>%1$d overwritten&lt;/string>"
-        errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/strings.xml"
-            line="30"
-            column="5"/>
-    </issue>
-
-    <issue
-        id="PluralsCandidate"
-        message="Formatting %d followed by words (&quot;skipped&quot;): This should probably be a plural rather than a string"
-        errorLine1="    &lt;string name=&quot;settings_export_item_skipped_format&quot;>%1$d skipped&lt;/string>"
-        errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/strings.xml"
-            line="31"
-            column="5"/>
-    </issue>
-
-    <issue
-        id="PluralsCandidate"
-        message="Formatting %d followed by words (&quot;favorite&quot;): This should probably be a plural rather than a string"
-        errorLine1="    &lt;string name=&quot;settings_export_summary_favorites_format&quot;>%1$d favorite(s) restored&lt;/string>"
-        errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/strings.xml"
+            file="src/main/res/values-fr/strings.xml"
             line="33"
             column="5"/>
     </issue>
 
     <issue
-        id="PluralsCandidate"
-        message="Formatting %d followed by words (&quot;watch&quot;): This should probably be a plural rather than a string"
-        errorLine1="    &lt;string name=&quot;settings_export_summary_watch_state_format&quot;>%1$d watch history item(s) restored&lt;/string>"
-        errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        id="MissingQuantity"
+        message="For locale &quot;fr&quot; (French) the following quantity should also be defined: `many` (e.g. &quot;1000000 de jours&quot;)"
+        errorLine1="    &lt;plurals name=&quot;settings_export_item_overwritten_format&quot;>"
+        errorLine2="    ^">
         <location
-            file="src/main/res/values/strings.xml"
-            line="34"
+            file="src/main/res/values-fr/strings.xml"
+            line="37"
             column="5"/>
     </issue>
 
     <issue
-        id="PluralsCandidate"
-        message="Formatting %d followed by words (&quot;favorite&quot;): This should probably be a plural rather than a string"
-        errorLine1="    &lt;string name=&quot;provider_copy_result_favorites_format&quot;>%1$d favorite(s) copied&lt;/string>"
-        errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        id="MissingQuantity"
+        message="For locale &quot;fr&quot; (French) the following quantity should also be defined: `many` (e.g. &quot;1000000 de jours&quot;)"
+        errorLine1="    &lt;plurals name=&quot;settings_export_item_skipped_format&quot;>"
+        errorLine2="    ^">
         <location
-            file="src/main/res/values/strings.xml"
+            file="src/main/res/values-fr/strings.xml"
             line="41"
             column="5"/>
     </issue>
 
     <issue
-        id="PluralsCandidate"
-        message="Formatting %d followed by words (&quot;watch&quot;): This should probably be a plural rather than a string"
-        errorLine1="    &lt;string name=&quot;provider_copy_result_watch_state_format&quot;>%1$d watch history item(s) copied&lt;/string>"
-        errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        id="MissingQuantity"
+        message="For locale &quot;fr&quot; (French) the following quantity should also be defined: `many` (e.g. &quot;1000000 de jours&quot;)"
+        errorLine1="    &lt;plurals name=&quot;settings_export_summary_favorites_format&quot;>"
+        errorLine2="    ^">
         <location
-            file="src/main/res/values/strings.xml"
-            line="42"
+            file="src/main/res/values-fr/strings.xml"
+            line="46"
             column="5"/>
     </issue>
 
     <issue
-        id="PluralsCandidate"
-        message="Formatting %d followed by words (&quot;stale&quot;): This should probably be a plural rather than a string"
-        errorLine1="    &lt;string name=&quot;epg_freshness_stale_suffix_format&quot;> • %1$d stale&lt;/string>"
-        errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        id="MissingQuantity"
+        message="For locale &quot;fr&quot; (French) the following quantity should also be defined: `many` (e.g. &quot;1000000 de jours&quot;)"
+        errorLine1="    &lt;plurals name=&quot;settings_export_summary_watch_state_format&quot;>"
+        errorLine2="    ^">
         <location
-            file="src/main/res/values/strings.xml"
-            line="52"
+            file="src/main/res/values-fr/strings.xml"
+            line="50"
             column="5"/>
     </issue>
 
     <issue
-        id="PluralsCandidate"
-        message="Formatting %d followed by words (&quot;never&quot;): This should probably be a plural rather than a string"
-        errorLine1="    &lt;string name=&quot;epg_freshness_never_run_suffix_format&quot;> • %1$d never run&lt;/string>"
-        errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        id="MissingQuantity"
+        message="For locale &quot;fr&quot; (French) the following quantity should also be defined: `many` (e.g. &quot;1000000 de jours&quot;)"
+        errorLine1="    &lt;plurals name=&quot;provider_copy_result_favorites_format&quot;>"
+        errorLine2="    ^">
         <location
-            file="src/main/res/values/strings.xml"
-            line="53"
+            file="src/main/res/values-fr/strings.xml"
+            line="60"
             column="5"/>
     </issue>
 
     <issue
-        id="PluralsCandidate"
-        message="Formatting %d followed by words (&quot;retries&quot;): This should probably be a plural rather than a string"
-        errorLine1="    &lt;string name=&quot;epg_error_task_failed_retries_format&quot;>Task failed after %1$d retries&lt;/string>"
-        errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        id="MissingQuantity"
+        message="For locale &quot;fr&quot; (French) the following quantity should also be defined: `many` (e.g. &quot;1000000 de jours&quot;)"
+        errorLine1="    &lt;plurals name=&quot;provider_copy_result_watch_state_format&quot;>"
+        errorLine2="    ^">
         <location
-            file="src/main/res/values/strings.xml"
-            line="58"
+            file="src/main/res/values-fr/strings.xml"
+            line="64"
+            column="5"/>
+    </issue>
+
+    <issue
+        id="MissingQuantity"
+        message="For locale &quot;fr&quot; (French) the following quantity should also be defined: `many` (e.g. &quot;1000000 de jours&quot;)"
+        errorLine1="    &lt;plurals name=&quot;epg_freshness_stale_count&quot;>"
+        errorLine2="    ^">
+        <location
+            file="src/main/res/values-fr/strings.xml"
+            line="78"
+            column="5"/>
+    </issue>
+
+    <issue
+        id="MissingQuantity"
+        message="For locale &quot;fr&quot; (French) the following quantity should also be defined: `many` (e.g. &quot;1000000 de jours&quot;)"
+        errorLine1="    &lt;plurals name=&quot;epg_freshness_never_run_count&quot;>"
+        errorLine2="    ^">
+        <location
+            file="src/main/res/values-fr/strings.xml"
+            line="82"
+            column="5"/>
+    </issue>
+
+    <issue
+        id="MissingQuantity"
+        message="For locale &quot;fr&quot; (French) the following quantity should also be defined: `many` (e.g. &quot;1000000 de jours&quot;)"
+        errorLine1="    &lt;plurals name=&quot;epg_error_task_failed_retries_format&quot;>"
+        errorLine2="    ^">
+        <location
+            file="src/main/res/values-fr/strings.xml"
+            line="89"
             column="5"/>
     </issue>
 
@@ -173,7 +151,7 @@
         errorLine2="            ^">
         <location
             file="src/main/java/org/njarasoa/fijerena/core/network/MediaProviderFactory.kt"
-            line="196"
+            line="179"
             column="13"/>
     </issue>
 
@@ -184,7 +162,7 @@
         errorLine2="        ^">
         <location
             file="src/main/java/org/njarasoa/fijerena/core/network/xmltv/EpgFileManager.kt"
-            line="102"
+            line="140"
             column="9"/>
     </issue>
 
@@ -195,7 +173,7 @@
         errorLine2="        ^">
         <location
             file="src/main/java/org/njarasoa/fijerena/core/network/xmltv/epgindex/EpgIndexer.kt"
-            line="115"
+            line="141"
             column="9"/>
     </issue>
 
@@ -206,19 +184,30 @@
         errorLine2="        ^">
         <location
             file="src/main/java/org/njarasoa/fijerena/core/network/xtream/ProviderSyncManager.kt"
-            line="46"
+            line="47"
             column="9"/>
     </issue>
 
     <issue
-        id="UsableSpace"
-        message="Consider also using `StorageManager#getAllocatableBytes` and `allocateBytes` which will consider clearable cached data"
-        errorLine1="            val availableSpace = context.dataDir.usableSpace"
-        errorLine2="                                                 ~~~~~~~~~~~">
+        id="StaticFieldLeak"
+        message="Do not place Android context classes in static fields (static reference to `WantedTitles` which has field `context` pointing to `Context`); this is a memory leak"
+        errorLine1="        @Volatile"
+        errorLine2="        ^">
         <location
-            file="src/main/java/org/njarasoa/fijerena/core/network/xmltv/EpgFileManager.kt"
-            line="286"
-            column="50"/>
+            file="src/main/java/org/njarasoa/fijerena/core/network/wanted/WantedTitles.kt"
+            line="235"
+            column="9"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX extension function `SharedPreferences.edit` instead?"
+        errorLine1="        prefs.edit().putString(key(providerId, username), json.toString()).apply()"
+        errorLine2="        ~~~~~~~~~~~~">
+        <location
+            file="src/main/java/org/njarasoa/fijerena/core/network/xtream/LoginStatusStore.kt"
+            line="55"
+            column="9"/>
     </issue>
 
     <issue
@@ -228,7 +217,7 @@
         errorLine2="                ^">
         <location
             file="src/main/java/org/njarasoa/fijerena/core/network/MediaProviderFactory.kt"
-            line="214"
+            line="211"
             column="17"/>
     </issue>
 
@@ -239,7 +228,7 @@
         errorLine2="                ^">
         <location
             file="src/main/java/org/njarasoa/fijerena/core/network/MediaProviderFactory.kt"
-            line="221"
+            line="218"
             column="17"/>
     </issue>
 
@@ -250,7 +239,7 @@
         errorLine2="                   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="build.gradle.kts"
-            line="57"
+            line="69"
             column="20"/>
     </issue>
 
@@ -261,7 +250,7 @@
         errorLine2="                   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="build.gradle.kts"
-            line="64"
+            line="76"
             column="20"/>
     </issue>
 
@@ -272,7 +261,7 @@
         errorLine2="                   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="build.gradle.kts"
-            line="67"
+            line="79"
             column="20"/>
     </issue>
 
