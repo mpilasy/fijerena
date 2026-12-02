@@ -1,8 +1,10 @@
 # Catalogue footprint
 
-**Status:** Phases 1 and 2 built and tested 2026-12-02 (database v34), not released. The release
-waits until the catalogue database is measured on the real TVs (Device Info → Storage), before and
-after.
+**Status:** Phases 1 and 2 done 2026-12-02 (database v34) and released after the real-TV check
+(user, 2026-12-02). Real TVs, release build, 2026-12-02 (Device Info → Storage): mdarcy
+`xtream_v2.db` 97.5 MB, `epg_index.db` 247.4 MB, 6.3 GB free of 11.6 GB; Bravia `xtream_v2.db`
+87.2 MB, `epg_index.db` 242.6 MB, 1.3 GB free of 4.1 GB. So the saving there is about 13 to 15 MB
+for each TV; the guide database is 2.5 times the catalogue (the guide database footprint plan).
 
 ## Goal
 
@@ -144,5 +146,5 @@ what the user sees or to how fast the lists open.
 
 | Phase | Status |
 |---|---|
-| 1 | Done 2026-12-02 on a branch (with Phase 2, one commit); not released |
-| 2 | Done 2026-12-02 on a branch; not released. Before release: measure the real TVs |
+| 1 | Done 2026-12-02 (with Phase 2, one commit), released |
+| 2 | Done 2026-12-02, released; measured on the real TVs first |

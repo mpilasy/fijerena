@@ -17,10 +17,8 @@ is active, partly done or deliberately deferred. When it is finished or dropped 
 
 ## Next Up
 
-1. **Catalogue footprint** (Phases 1–2 built on a branch and walked on both emulators, 2026-12-02):
-   one migration (v34) drops the repeated indexes and stores each source's common image address
-   start once; the TV emulator's 327 MB catalogue measured 277 MB after the rewrite. The release
-   waits for the database size on the real TVs (Device Info → Storage).
+1. **Guide database footprint** (to plan, 2026-12-02): `epg_index.db` is about 245 MB on each real
+   TV, 2.5 times the catalogue.
 
 ## Backlog
 
@@ -57,7 +55,7 @@ or a device before it becomes work.
 |---|---|---|---|
 | 2026-12-02 | [M3U in the merged lists](20261202_m3u-merge-plan.md) | A Remote M3U source's channels and video files in the merged lists, Search and the guide from a local copy of its playlist; Browse goes | Decisions taken 2026-12-02 (M3U-D1 to M3U-D7); not scheduled |
 | 2026-12-01 | [Future UI enhancements](20261201_future-ui-enhancements-plan.md) | UI ideas from another IPTV app's screenshots that are not planned yet (quality badges, resume chip, name tags as chips, chart rank, all versions, Settings counts and pins) | Accent picker and frosted glass done 2026-12-02; the other ideas not picked |
-| 2026-11-12 | [Catalogue footprint](20261112_catalogue-footprint-plan.md) | A smaller catalogue database (most of the app's footprint): drop indexes that repeat another, store each source's common image address start once | Phases 1–2 built 2026-12-02 (v34; CF-Q1 to CF-Q3 decided), not released: measure the real TVs first |
+| 2026-11-12 | [Catalogue footprint](20261112_catalogue-footprint-plan.md) | A smaller catalogue database (most of the app's footprint): drop indexes that repeat another, store each source's common image address start once | Phases 1–2 done and released 2026-12-02 (about 13–15 MB on each real TV); archive after the release |
 | 2026-11-01 | [Home row order](20261101_home-row-order-plan.md) | Each profile orders (and may hide) its Home rows on TV and phone; the order syncs to every device of the profile | Planned 2026-11-01; open questions HO-Q1 to HO-Q3 |
 | 2026-10-31 | [Jellyfin in the merged lists](20261031_jellyfin-merge-plan.md) | A Jellyfin source's films and shows in the merged lists, Search and Home rows from a local copy of its library; watch history and favourites kept current with the Jellyfin server both ways | Phases 1–2 and Phase 3 lite released 2026-12-02 (v0.10.20261202181105); full Phase 3 in the backlog |
 | 2026-10-24 | [Tablet layout](20261024_tablet-layout-plan.md) | The phone app as a good tablet app: both orientations, a navigation rail, wider grids, and list-and-details panes, without changing the phone | Shelved 2026-10-24; decisions taken, not started |
