@@ -1,6 +1,6 @@
 # Release Notes
 
-## Unreleased
+## Version: 0.10.20261202025129
 
 - (TV, Phone) **Plain app name:** the app's name shows as Fijerena, without the trademark sign.
 
