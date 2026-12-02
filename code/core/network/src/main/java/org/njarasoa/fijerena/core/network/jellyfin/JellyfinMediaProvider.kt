@@ -699,7 +699,7 @@ class JellyfinMediaProvider(
         return PlaybackStatus(
             positionMs = posMs,
             durationMs = durMs,
-            isCompleted = ud.played,
+            isCompleted = ud.isWatched(),
             itemName = item.name,
             categoryId = item.parentId,
         )
@@ -724,7 +724,7 @@ class JellyfinMediaProvider(
                             PlaybackStatus(
                                 positionMs = posMs,
                                 durationMs = durMs,
-                                isCompleted = ud?.played ?: false,
+                                isCompleted = ud?.isWatched() ?: false,
                                 itemName = item.name,
                                 categoryId = item.parentId,
                             )
@@ -850,6 +850,12 @@ class JellyfinMediaProvider(
         kind: Kind?,
     ): String = if (kind == null) id else ids.localIds(listOf(id), kind)[id]?.id ?: id
 
+    /**
+     * Watched, with no resume point: Jellyfin keeps Played from an earlier watch when a rewatch
+     * stops part-way and saves the new resume point beside it. Its own clients resume then too.
+     */
+    private fun JellyfinUserData.isWatched(): Boolean = played && playbackPositionTicks == 0L
+
     private fun unknownItem(id: String) = NoSuchElementException("No Jellyfin item for local id $id")
 
     /**
@@ -922,6 +928,9 @@ class JellyfinMediaProvider(
                             .toEpochMilli()
                     }.getOrNull()
                 } ?: 0L,
+            // The server's lists (Recent, Favourites) merge with other sources' rows: each row
+            // names its source, or the list takes it for its own source's.
+            providerId = providerId,
         )
     }
 

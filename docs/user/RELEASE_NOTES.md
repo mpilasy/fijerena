@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- (TV, Phone) **Jellyfin resume points:** a Jellyfin film or episode that you watched before and start again now shows "Resume from …" and continues where you stopped. Before, a title marked as played on the server always started from the beginning. In Recent and Favourites, Jellyfin titles now show the Jellyfin source badge and open from the Jellyfin source, not from another source of the list.
 - (TV) **Clock on by default:** a TV shows the clock at the top right until you turn off Show Clock in Settings → This Device. A phone keeps it off by default.
 - (TV, Phone) **Share What's Playing on for new group members:** a device that joins a sync group now shares what it plays with the group. You can turn this off in the live sync settings.
 

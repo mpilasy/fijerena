@@ -216,6 +216,16 @@ Phase 2 notes:
   reported "no resume point" for Robots was the bridge copy (badge JEL is the Xtream bridge, the
   Jellyfin source has its own badge), stopped at 1.3 %: below `RESUME_MIN_PERCENT` (2 %), so no
   Resume and no progress bar, as designed. At 3 min 27 s it shows Resume and resumes there.
+- Resume point fix 2026-12-02: on the real Jellyfin source, Robots stopped at 52 % lost its
+  resume point. The server had it, but the item was also Played from an earlier watch, and
+  `JellyfinMediaProvider` read Played as completed, which hides Resume. Now completed means Played
+  with no resume point (`isWatched()`), as in Jellyfin's own clients. Also, the server's Recent and
+  Favourites rows had no source (`providerId` 0), so the merged list gave them its own source: a
+  wrong badge, and the row opened on that source. `toDomainItem` now sets the source. Walked on the
+  phone emulator: Robots (Jellyfin) shows "Resume from 47:11" and resumes there, then 47:39 after a
+  replay; an episode resumes at 10:46; Recent shows Robots first with the Jellyfin badge. Left for
+  Phase 3 (DEVELOPING.md Known Issues): no progress bar on Jellyfin rows in the lists, and a show in
+  progress is not in TV Shows Recent.
 
 ## Risks
 

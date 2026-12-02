@@ -340,6 +340,43 @@ class JellyfinLocalCatalogueTest {
         }
 
     @Test
+    fun aRewatchOfAPlayedFilmKeepsItsResumePoint() =
+        runTest {
+            synced()
+            // Jellyfin keeps Played from an earlier watch and saves the new resume point beside it.
+            val rewatch =
+                JellyfinItem(
+                    id = FILM_A,
+                    name = "Harbour Lights",
+                    type = "Movie",
+                    runTimeTicks = 60_000_000_000L,
+                    userData = JellyfinUserData(playbackPositionTicks = 30_000_000_000L, played = true),
+                )
+            val watched = rewatch.copy(userData = JellyfinUserData(playbackPositionTicks = 0L, played = true))
+            coEvery { api.getItemById(FILM_A) } returns Result.success(rewatch)
+            coEvery { api.getItems(parentId = null, includeItemTypes = null, sortBy = any(), sortOrder = any(), ids = any()) } returns
+                Result.success(listOf(rewatch))
+            val provider = provider()
+            val film = filmA.toString()
+
+            val position = provider.getPlaybackPosition(film)
+            assertEquals(3_000_000L, position?.positionMs)
+            assertEquals(false, position?.isCompleted)
+            assertEquals(
+                false,
+                provider
+                    .getPlaybackPositions(listOf(film))
+                    .getOrThrow()
+                    .getValue(film)
+                    .isCompleted,
+            )
+
+            // Watched to the end: Jellyfin clears the resume point, and the film reads as watched.
+            coEvery { api.getItemById(FILM_A) } returns Result.success(watched)
+            assertEquals(true, provider.getPlaybackPosition(film)?.isCompleted)
+        }
+
+    @Test
     fun anEpisodePlayedFromTheMergedListReportsItsSession() =
         runTest {
             synced()
@@ -376,7 +413,14 @@ class JellyfinLocalCatalogueTest {
                 )
             coEvery { api.getRecentlyPlayed(includeItemTypes = "Series", limit = any()) } returns
                 Result.success(listOf(JellyfinItem(id = SHOW, name = "Night Desk", type = "Series")))
+            coEvery { api.getResumableItems(includeItemTypes = "Movie", limit = any()) } returns
+                Result.success(listOf(JellyfinItem(id = FILM_B, name = "Shark Lagoon", type = "Movie")))
             val provider = provider()
+
+            // Each row names its source: the merged lists open it there, and its badge shows it.
+            val resume = provider.getResumeItems(ContentType.MOVIES)!!.getOrThrow()
+            assertEquals(listOf(filmB.toString() to P), resume.map { it.id to it.providerId })
+            assertEquals(listOf(P, P), provider.getFavoriteItems(ContentType.MOVIES)!!.getOrThrow().map { it.providerId })
 
             val favourites = provider.getFavoriteItems(ContentType.MOVIES)!!.getOrThrow()
             assertEquals(listOf(filmA.toString(), NEW_FILM), favourites.map { it.id })
