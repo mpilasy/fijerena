@@ -27,6 +27,8 @@ are in the browse polish plan (archived); this file keeps the others.
 | "All versions" on a title | TV, phone | Medium | A button with the number of copies of a title across sources ("All versions 3"), to pick one |
 | Counts beside Settings sections | TV | Small | The number of items in each Settings section, and the number of entries beside Logs |
 | Pin a setting to a quick list | TV | Medium | Hold OK on a Settings row to put it in a short list at the top |
+| Accent colour picker | TV, phone | Small | An "Accent Colour" row in each profile's look, with about 8 preset swatches that replace the theme's accent; the text on the accent follows (white or black). Today each of the 15 themes has one fixed accent |
+| Real frosted glass | Phone | Medium | `GlassPanel` blurs only its own flat fill, so it shows a tint, not glass. Blur what is behind it (player controls, bottom bar, sheets) with the Haze library. Android 12+ only; Android 9–11 keep the tint. Not on TV: the Shields run Android 11, and the blur costs GPU time on TV boxes |
 
 ## Not proposed
 
