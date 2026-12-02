@@ -139,6 +139,10 @@ fijerena/
 
 Issues that are known and left alone on purpose. Each says how to see it and why it stays.
 
+- **TV Edit Source: Down from the bottom buttons does nothing (seen 2026-12-02).** On the TV Edit
+  Source screen, Down from Cancel or Save connection does not move focus; only Right from Save
+  connection reaches the right column (Sync data now). Seen once on the TV emulator during the
+  catalogue footprint walk; not checked against the focus contract yet.
 - **Old Jellyfin history rows in `watch_state` (seen 2026-12-02).** Before 2026-12-02,
   `saveLastPlayedItem` also wrote a `watch_state` row (play time and title, no position) for each
   Jellyfin play; it now writes none for a server-backed source. The old rows stay. Only the settings
