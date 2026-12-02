@@ -1,5 +1,6 @@
 package org.njarasoa.fijerena.feature.settings.components
 
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -8,13 +9,17 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -41,8 +46,10 @@ import org.njarasoa.fijerena.ui.theme.Spacing
  * row drawn in that Look). With [previewIn], a tap only marks an option: the dialog is drawn in
  * that option's theme, and OK saves it ([onSelect]); Cancel keeps the old one. [sourceName] gives
  * an option its source as the badge at the end of its label (a copy of a title); [labelMaxLines]
- * cuts a long label with "…".
+ * cuts a long label with "…". The list opens scrolled to the saved option, so a long list (the colour
+ * themes, the accent colours) shows it without a scroll.
  */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun <T> SettingsPickerDialog(
     title: String,
@@ -59,6 +66,8 @@ fun <T> SettingsPickerDialog(
 ) {
     var marked by remember { mutableStateOf(selected) }
     val checked = if (previewIn != null) marked else selected
+    val saved = remember { selected }
+    val savedRow = remember { BringIntoViewRequester() }
     val dialog: @Composable () -> Unit = {
         CinemaAlertDialog(
             onDismissRequest = onDismiss,
@@ -66,6 +75,12 @@ fun <T> SettingsPickerDialog(
             text = {
                 Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
                     options.forEach { (label, value) ->
+                        if (value == saved) {
+                            LaunchedEffect(Unit) {
+                                withFrameNanos { }
+                                savedRow.bringIntoView()
+                            }
+                        }
                         val row: @Composable () -> Unit = {
                             // A Look's name as a heading, where its title font shows (Cinema's serif).
                             CinemaRadioRow(
@@ -73,11 +88,13 @@ fun <T> SettingsPickerDialog(
                                 onClick = { if (previewIn != null) marked = value else onSelect(value) },
                                 label = label,
                                 modifier =
-                                    if (inLook != null) {
-                                        Modifier.lookOutline(value == checked).padding(horizontal = Spacing.sm)
-                                    } else {
-                                        Modifier
-                                    },
+                                    (if (value == saved) Modifier.bringIntoViewRequester(savedRow) else Modifier).then(
+                                        if (inLook != null) {
+                                            Modifier.lookOutline(value == checked).padding(horizontal = Spacing.sm)
+                                        } else {
+                                            Modifier
+                                        },
+                                    ),
                                 labelIsName = inLook != null,
                                 trailing = preview?.let { { it(value) } },
                                 sourceName = sourceName(value),
