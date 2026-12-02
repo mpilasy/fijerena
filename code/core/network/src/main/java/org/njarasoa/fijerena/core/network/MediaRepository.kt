@@ -99,6 +99,15 @@ fun WatchedItem.resumeProgress(): Float? =
     if (isCompleted || !isResumableAt(playbackPosition, duration)) null else playbackPosition.toFloat() / duration.toFloat()
 
 /**
+ * A list's progress bars and watched checks by item id, read from the server of a source that keeps
+ * watch state there (Jellyfin): see [MediaRepository.getServerListMarks].
+ */
+data class ListMarks(
+    val progress: Map<String, Float>,
+    val watched: Set<String>,
+)
+
+/**
  * The title a Recent card names, for [oneRowPerTitle]: a film's or a show's name; null for a
  * channel or a card for a lone episode (two channels or two episodes can share a name).
  */
@@ -445,6 +454,13 @@ class MediaRepository(
 
     val supportsRemoveFromRecent: Boolean
         get() = !usesServerUserData
+
+    /**
+     * Whether the source keeps watch state on its server (Jellyfin): its rows' progress bars and
+     * watched checks come from [getServerListMarks], not from `watch_state`.
+     */
+    val keepsWatchStateOnServer: Boolean
+        get() = usesServerUserData
 
     /**
      * Whether anything can be marked watched or unwatched here — a film or an episode ([setWatched]),
@@ -2155,8 +2171,8 @@ class MediaRepository(
 
     /**
      * Server-backed providers own the resume/recency semantics themselves, so the two endpoints
-     * are merged rather than re-filtered: resume items first, then recently-played minus
-     * anything already shown. Providers implementing only one endpoint degrade to just that one.
+     * are merged rather than re-filtered: newest first, each title once. Providers implementing
+     * only one endpoint degrade to just that one.
      */
     suspend fun getRecentItemsSuspend(contentType: String): List<MediaItem> {
         val items =
@@ -2168,10 +2184,9 @@ class MediaRepository(
                     coroutineScope {
                         val resumeItems = async { mediaProvider.getResumeItems(contentType)?.getOrNull().orEmpty() }
                         val recentlyPlayed = async { mediaProvider.getRecentlyPlayed(contentType)?.getOrNull().orEmpty() }
-                        val resume = resumeItems.await()
-                        val shown = resume.mapTo(HashSet()) { it.id }
-                        // Newest first, as every Recent: the two lists are each the server's newest first.
-                        (resume + recentlyPlayed.await().filter { it.id !in shown }).sortedByDescending { it.lastPlayedAt }
+                        // Newest first, as every Recent; a title in both lists (a show with one
+                        // episode in progress and one watched) once, where it was played last.
+                        (resumeItems.await() + recentlyPlayed.await()).sortedByDescending { it.lastPlayedAt }.distinctBy { it.id }
                     }.let { withoutHiddenCategories(it, contentType) }
                 }
             } else {
@@ -2480,6 +2495,40 @@ class MediaRepository(
                 getPlaybackPositions(itemIds, contentType)
             }
         return result
+    }
+
+    /**
+     * The progress bars and watched checks of a list's rows [itemIds], read from the server of a
+     * source that keeps watch state there (Jellyfin), in one batched read. A film or an episode has
+     * a bar in the resumable band only ([isResumableAt]), as for every source; a show has its share
+     * of watched episodes. Null for any other source, or when the server did not answer.
+     */
+    suspend fun getServerListMarks(
+        itemIds: List<String>,
+        contentType: String,
+    ): ListMarks? {
+        if (!usesServerUserData || itemIds.isEmpty()) return null
+        val statuses = provider?.getPlaybackPositions(itemIds)?.getOrNull() ?: return null
+        val progress = HashMap<String, Float>()
+        val watched = HashSet<String>()
+        for ((id, status) in statuses) {
+            val showShare = status.playedFraction
+            when {
+                status.isCompleted || (showShare != null && showShare >= 1f) -> {
+                    watched.add(id)
+                }
+
+                showShare != null -> {
+                    if (showShare > 0f) progress[id] = showShare
+                }
+
+                isResumableAt(status.positionMs, status.durationMs) -> {
+                    progress[id] =
+                        status.positionMs.toFloat() / status.durationMs.toFloat()
+                }
+            }
+        }
+        return ListMarks(progress, watched)
     }
 
     /**

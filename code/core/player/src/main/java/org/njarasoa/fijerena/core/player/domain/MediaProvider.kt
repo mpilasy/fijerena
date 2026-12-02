@@ -250,4 +250,6 @@ data class PlaybackStatus(
     val isCompleted: Boolean,
     val itemName: String? = null,
     val categoryId: String? = null,
+    /** For a show: the share of its episodes watched (0 to 1). Null for a film or an episode. */
+    val playedFraction: Float? = null,
 )

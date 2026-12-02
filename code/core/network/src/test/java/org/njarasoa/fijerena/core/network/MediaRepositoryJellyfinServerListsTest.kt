@@ -14,6 +14,7 @@ import io.mockk.unmockkAll
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -25,6 +26,7 @@ import org.njarasoa.fijerena.core.player.domain.ContentType
 import org.njarasoa.fijerena.core.player.domain.MediaItem
 import org.njarasoa.fijerena.core.player.domain.MediaProvider
 import org.njarasoa.fijerena.core.player.domain.MediaType
+import org.njarasoa.fijerena.core.player.domain.PlaybackStatus
 import org.njarasoa.fijerena.core.player.domain.ProviderCapabilities
 
 /**
@@ -96,13 +98,65 @@ class MediaRepositoryJellyfinServerListsTest {
             assertEquals(listOf("101"), repo.getRecentItemsSuspend(ContentType.MOVIES).map { it.id })
         }
 
+    @Test
+    fun `the server's list marks give a film's resume share, a watched film and a show's watched share`() =
+        runBlocking {
+            val provider =
+                JellyfinLike(
+                    positions =
+                        mapOf(
+                            "101" to PlaybackStatus(positionMs = 30 * MINUTE, durationMs = 100 * MINUTE, isCompleted = false),
+                            "102" to PlaybackStatus(positionMs = 0L, durationMs = 100 * MINUTE, isCompleted = true),
+                            // Barely started: no bar, as for every source.
+                            "103" to PlaybackStatus(positionMs = MINUTE / 2, durationMs = 100 * MINUTE, isCompleted = false),
+                            "201" to PlaybackStatus(positionMs = 0L, durationMs = 0L, isCompleted = false, playedFraction = 0.4f),
+                            "202" to PlaybackStatus(positionMs = 0L, durationMs = 0L, isCompleted = true, playedFraction = 1f),
+                            "203" to PlaybackStatus(positionMs = 0L, durationMs = 0L, isCompleted = false, playedFraction = 0f),
+                        ),
+                )
+            val repo = repository(GROWN_UP, provider)
+
+            assertTrue(repo.keepsWatchStateOnServer)
+            val marks = repo.getServerListMarks(listOf("101", "102", "103", "201", "202", "203"), ContentType.MOVIES)!!
+
+            assertEquals(mapOf("101" to 0.3f, "201" to 0.4f), marks.progress)
+            assertEquals(setOf("102", "202"), marks.watched)
+            assertEquals(listOf(listOf("101", "102", "103", "201", "202", "203")), provider.positionReads)
+        }
+
+    @Test
+    fun `a server that does not answer gives no list marks`() =
+        runBlocking {
+            val repo = repository(GROWN_UP, JellyfinLike(positionsFail = true))
+
+            assertNull(repo.getServerListMarks(listOf("101"), ContentType.MOVIES))
+        }
+
+    @Test
+    fun `TV Shows Recent has one row per show, newest first`() =
+        runBlocking {
+            val provider =
+                JellyfinLike(
+                    resume = listOf(show("301", playedAt = 30L), show("302", playedAt = 10L)),
+                    // The same show from the played list, played later than its resume point.
+                    recent = listOf(show("302", playedAt = 40L), show("303", playedAt = 20L)),
+                )
+            val repo = repository(GROWN_UP, provider)
+
+            assertEquals(listOf("302", "301", "303"), repo.getRecentItemsSuspend(ContentType.TV_SHOWS).map { it.id })
+        }
+
     /** A server-backed source with a local catalogue: its lists and favourite writes, the rest a relaxed mock. */
     private class JellyfinLike(
         val favourites: List<MediaItem> = emptyList(),
         val recent: List<MediaItem> = emptyList(),
+        val resume: List<MediaItem> = emptyList(),
+        val positions: Map<String, PlaybackStatus> = emptyMap(),
+        val positionsFail: Boolean = false,
     ) : MediaProvider by mockk(relaxed = true),
         TmdbCatalogueFeatures by mockk(relaxed = true) {
         val writes = mutableListOf<Pair<String, Boolean>>()
+        val positionReads = mutableListOf<List<String>>()
 
         override val capabilities =
             ProviderCapabilities(
@@ -116,7 +170,12 @@ class MediaRepositoryJellyfinServerListsTest {
 
         override suspend fun getFavoriteItems(contentType: String): kotlin.Result<List<MediaItem>> = kotlin.Result.success(favourites)
 
-        override suspend fun getResumeItems(contentType: String): kotlin.Result<List<MediaItem>> = kotlin.Result.success(emptyList())
+        override suspend fun getResumeItems(contentType: String): kotlin.Result<List<MediaItem>> = kotlin.Result.success(resume)
+
+        override suspend fun getPlaybackPositions(itemIds: List<String>): kotlin.Result<Map<String, PlaybackStatus>> {
+            positionReads += itemIds
+            return if (positionsFail) kotlin.Result.failure(java.io.IOException("down")) else kotlin.Result.success(positions)
+        }
 
         override suspend fun getRecentlyPlayed(contentType: String): kotlin.Result<List<MediaItem>> = kotlin.Result.success(recent)
 
@@ -136,6 +195,20 @@ class MediaRepositoryJellyfinServerListsTest {
         const val LIB_KIDS = "f0000000000000000000000000000004"
         const val LIB_LATE = "f0000000000000000000000000000002"
         const val NEW_FILM = "5e6f7081000000000000000000000005"
+
+        const val MINUTE = 60_000L
+
+        fun show(
+            id: String,
+            playedAt: Long,
+        ) = MediaItem(
+            id = id,
+            name = "Show $id",
+            mediaType = MediaType.SERIES,
+            categoryId = LIB_KIDS,
+            providerId = P,
+            lastPlayedAt = playedAt,
+        )
 
         fun film(
             id: String,

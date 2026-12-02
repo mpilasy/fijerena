@@ -3,6 +3,8 @@
 ## Unreleased
 
 - (TV) **Home backdrop:** when a card on Home gets new art while it has focus, for example when a row loads again as you come back to Home, the backdrop now changes to the new art. Before, it kept the old art until you moved focus.
+- (TV, Phone) **Jellyfin progress in the lists:** Jellyfin films, episodes and shows in Films, TV Shows and Recent now show their progress bar or watched check from the Jellyfin server. A show's bar shows how much of the show you watched. When the server is slow or does not answer, the list shows at once, without these bars.
+- (TV, Phone) **Jellyfin shows in TV Shows Recent:** a Jellyfin show that you are watching now shows in TV Shows Recent, also with only one episode in progress. It shows one row for each show, in the order you played them, and the row opens the show page.
 
 ## Version: 0.10.20261202163353
 

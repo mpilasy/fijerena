@@ -104,6 +104,9 @@ class CategoryViewModel(
         // How long one source may take to list its categories before the list goes on without it.
         private const val SOURCE_LOAD_TIMEOUT_MS = 15_000L
 
+        // How long a list waits for a server's progress marks (Jellyfin) before it shows none.
+        private const val SERVER_MARKS_TIMEOUT_MS = 8_000L
+
         val VIRTUAL_CATEGORY_IDS =
             setOf(
                 FAVORITES_CATEGORY_ID,
@@ -497,6 +500,16 @@ class CategoryViewModel(
     // [watchProgress] by construction: resumeProgress() returns null once isCompleted is set.
     private val _watchedIds = MutableStateFlow<Set<String>>(emptySet())
     val watchedIds: StateFlow<Set<String>> = _watchedIds.asStateFlow()
+
+    // The two halves of [watchProgress] and [watchedIds], by row key: the marks this device keeps,
+    // and those of the sources that keep watch state on their server (Jellyfin). The server's stay
+    // between loads, so a list read again keeps its marks until the server answers again.
+    private var localProgress: Map<String, Float> = emptyMap()
+    private var localWatched: Set<String> = emptySet()
+    private var serverProgress: Map<String, Float> = emptyMap()
+    private var serverWatched: Set<String> = emptySet()
+    private var serverMarksJob: Job? = null
+    private val marksLock = Any()
 
     // Resolved in the init coroutine so the UI thread does not block. Suspend call sites await it,
     // so an early call waits instead of being dropped (see [removeFromRecent]). Synchronous reads
@@ -1098,66 +1111,143 @@ class CategoryViewModel(
         val ct = contentType
         val cats = categories
 
-        withContext(Dispatchers.Default) {
-            val favoriteIds = HashSet<String>()
-            val progressMap = HashMap<String, Float>()
-            val watched = HashSet<String>()
-            // A merged list's rows (Recent, Favourites) each read their own source (Phase 4).
-            for ((source, rows) in streams.groupBy { it.sourceOr(ownSource) }) {
-                val repo = merged.repoFor(source)
-                // Build favorite IDs set using single-lock batch lookups. A Favorite Categories row
-                // is starred by its category, not by its own id. A source that keeps favourites on
-                // its server (Jellyfin) reads them once first.
-                repo.loadServerFavorites(ct)
-                val favItemIds = repo.getFavoriteItemIds(ct)
-                val favCatIds = repo.getFavoriteCategoryIds(ct)
-                rows
-                    .filter { it.id in favItemIds || (it.target as? BrowseTarget.CategoryRef)?.categoryId in favCatIds }
-                    .mapTo(favoriteIds) { sourceKey(source, it.id) }
+        val (progressMap, watched) =
+            withContext(Dispatchers.Default) {
+                localMarks(streams, merged, ownSource, ct, cats)
+            }
+        publishMarks {
+            localProgress = progressMap
+            localWatched = watched
+        }
+        loadServerMarks(streams, merged, ownSource, ct)
+    }
 
-                val positions = repo.getPlaybackPositions(rows.map { it.id }, ct)
-                for ((id, item) in positions) {
-                    // Resumable band only, so a card's bar means the same thing everywhere:
-                    // barely-started and finished items get no bar rather than a sliver or a full one.
-                    item.resumeProgress()?.let { progressMap[sourceKey(source, id)] = it }
-                    if (item.isCompleted) watched.add(sourceKey(source, id))
-                }
-                // Series rows track episodes completed, not minutes: watch history is keyed by
-                // episode, so a series id never resolves through the lookup above. A fully watched
-                // series drops out of the bar map and gets the check instead, matching movies.
-                if (ct == ContentType.TV_SHOWS) {
-                    val seriesProgress = repo.getSeriesWatchProgress()
-                    for (item in rows) {
-                        val fraction = seriesProgress[item.id]
-                        if (fraction != null) {
-                            if (fraction >= 1f) {
-                                watched.add(sourceKey(source, item.id))
-                            } else {
-                                progressMap[sourceKey(source, item.id)] = fraction
-                            }
+    /**
+     * Favourites, and the progress and watched marks that this device keeps (`watch_state`), of
+     * [streams]. Publishes the favourites; gives the marks, by row key.
+     */
+    private suspend fun localMarks(
+        streams: List<MediaItem>,
+        merged: MergedLists,
+        ownSource: Long,
+        ct: String,
+        cats: List<MediaCategory>,
+    ): Pair<Map<String, Float>, Set<String>> {
+        val favoriteIds = HashSet<String>()
+        val progressMap = HashMap<String, Float>()
+        val watched = HashSet<String>()
+        // A merged list's rows (Recent, Favourites) each read their own source (Phase 4).
+        for ((source, rows) in streams.groupBy { it.sourceOr(ownSource) }) {
+            val repo = merged.repoFor(source)
+            // Build favorite IDs set using single-lock batch lookups. A Favorite Categories row
+            // is starred by its category, not by its own id. A source that keeps favourites on
+            // its server (Jellyfin) reads them once first.
+            repo.loadServerFavorites(ct)
+            val favItemIds = repo.getFavoriteItemIds(ct)
+            val favCatIds = repo.getFavoriteCategoryIds(ct)
+            rows
+                .filter { it.id in favItemIds || (it.target as? BrowseTarget.CategoryRef)?.categoryId in favCatIds }
+                .mapTo(favoriteIds) { sourceKey(source, it.id) }
+
+            val positions = repo.getPlaybackPositions(rows.map { it.id }, ct)
+            for ((id, item) in positions) {
+                // Resumable band only, so a card's bar means the same thing everywhere:
+                // barely-started and finished items get no bar rather than a sliver or a full one.
+                item.resumeProgress()?.let { progressMap[sourceKey(source, id)] = it }
+                if (item.isCompleted) watched.add(sourceKey(source, id))
+            }
+            // Series rows track episodes completed, not minutes: watch history is keyed by
+            // episode, so a series id never resolves through the lookup above. A fully watched
+            // series drops out of the bar map and gets the check instead, matching movies.
+            if (ct == ContentType.TV_SHOWS) {
+                val seriesProgress = repo.getSeriesWatchProgress()
+                for (item in rows) {
+                    val fraction = seriesProgress[item.id]
+                    if (fraction != null) {
+                        if (fraction >= 1f) {
+                            watched.add(sourceKey(source, item.id))
+                        } else {
+                            progressMap[sourceKey(source, item.id)] = fraction
                         }
                     }
                 }
-                // TMDB dedup (Phase 5): a different catalogue entry for the same title — a second
-                // language track, a 4K re-rip — completed under its own id. Movies only for now; a
-                // sibling only ever adds a check, never a resume bar, so it can't undo a progress
-                // entry this item already has above.
-                if (ct == ContentType.MOVIES) {
-                    repo.getSiblingCompletedMovieIds().mapTo(watched) { sourceKey(source, it) }
+            }
+            // TMDB dedup (Phase 5): a different catalogue entry for the same title — a second
+            // language track, a 4K re-rip — completed under its own id. Movies only for now; a
+            // sibling only ever adds a check, never a resume bar, so it can't undo a progress
+            // entry this item already has above.
+            if (ct == ContentType.MOVIES) {
+                repo.getSiblingCompletedMovieIds().mapTo(watched) { sourceKey(source, it) }
+            }
+        }
+        _favoriteIds.value = favoriteIds
+
+        // Each category starred by its own source's favourites, by key.
+        val favCatIds = merged.inProfileOrder.associate { it.providerId to it.repo.getFavoriteCategoryIds(ct) }
+        _favoriteCategoryIds.value =
+            cats
+                .filter { !it.isVirtual && it.id in favCatIds[it.providerId.takeIf { source -> source != 0L } ?: ownSource].orEmpty() }
+                .mapTo(HashSet()) { it.key }
+
+        return progressMap to watched
+    }
+
+    /**
+     * Runs [update] on the marks, then gives the marks of both kinds ([localProgress],
+     * [serverProgress]) to the list. Under one lock, so the last publish has the newest of both.
+     */
+    private fun publishMarks(update: () -> Unit) =
+        synchronized(marksLock) {
+            update()
+            _watchProgress.value = localProgress + serverProgress
+            _watchedIds.value = localWatched + serverWatched
+        }
+
+    /**
+     * Reads the marks of [streams]' rows on sources that keep watch state on their server
+     * (Jellyfin) from that server, after the rows show: one batched read per source
+     * ([MediaRepository.getServerListMarks]), each in at most [SERVER_MARKS_TIMEOUT_MS]. A source
+     * that fails or is late has no marks. A newer read cancels this one.
+     */
+    private fun loadServerMarks(
+        streams: List<MediaItem>,
+        merged: MergedLists,
+        ownSource: Long,
+        ct: String,
+    ) {
+        serverMarksJob?.cancel()
+        if (ct == ContentType.LIVE_TV) return
+        val bySource =
+            streams
+                .filter { it.target !is BrowseTarget.CategoryRef }
+                .groupBy { it.sourceOr(ownSource) }
+                .filterKeys { merged.repoFor(it).keepsWatchStateOnServer }
+        if (bySource.isEmpty()) return
+        serverMarksJob =
+            viewModelScope.launchGuarded("CategoryViewModel.serverMarks") {
+                val answers =
+                    coroutineScope {
+                        bySource
+                            .map { (source, rows) ->
+                                async {
+                                    withTimeoutOrNull(SERVER_MARKS_TIMEOUT_MS) {
+                                        merged.repoFor(source).getServerListMarks(rows.map { it.id }.distinct(), ct)
+                                    }?.let { source to it }
+                                }
+                            }.awaitAll()
+                            .filterNotNull()
+                    }
+                val progress = HashMap<String, Float>()
+                val watched = HashSet<String>()
+                for ((source, marks) in answers) {
+                    for ((id, fraction) in marks.progress) progress[sourceKey(source, id)] = fraction
+                    marks.watched.mapTo(watched) { sourceKey(source, it) }
+                }
+                publishMarks {
+                    serverProgress = progress
+                    serverWatched = watched
                 }
             }
-            _favoriteIds.value = favoriteIds
-
-            // Each category starred by its own source's favourites, by key.
-            val favCatIds = merged.inProfileOrder.associate { it.providerId to it.repo.getFavoriteCategoryIds(ct) }
-            _favoriteCategoryIds.value =
-                cats
-                    .filter { !it.isVirtual && it.id in favCatIds[it.providerId.takeIf { source -> source != 0L } ?: ownSource].orEmpty() }
-                    .mapTo(HashSet()) { it.key }
-
-            _watchProgress.value = progressMap
-            _watchedIds.value = watched
-        }
     }
 
     /** Favourite category or not, on [source] (the category's; 0: this list's source). */

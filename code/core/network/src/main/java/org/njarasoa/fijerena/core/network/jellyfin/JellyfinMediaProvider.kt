@@ -24,7 +24,9 @@ import org.njarasoa.fijerena.core.network.tmdb.TmdbRecommendation
 import org.njarasoa.fijerena.core.network.xtream.SyncDelta
 import org.njarasoa.fijerena.core.network.xtream.db.XtreamDatabase
 import org.njarasoa.fijerena.core.player.domain.AudioTechInfo
+import org.njarasoa.fijerena.core.player.domain.BrowseTarget
 import org.njarasoa.fijerena.core.player.domain.ContentType
+import org.njarasoa.fijerena.core.player.domain.EpisodeId
 import org.njarasoa.fijerena.core.player.domain.EpisodeItem
 import org.njarasoa.fijerena.core.player.domain.MediaCategory
 import org.njarasoa.fijerena.core.player.domain.MediaItem
@@ -677,16 +679,14 @@ class JellyfinMediaProvider(
         // No item type for Live TV would ask for every item: Jellyfin has no Live TV here (JM-D2).
         if (!isTitleType(contentType)) return Result.success(emptyList())
         if (!ensureConnected()) return Result.failure(Exception("Not connected"))
-        val jellyfinType = contentTypeToJellyfinType(contentType)
-        return api.getResumableItems(includeItemTypes = jellyfinType).mapLocal(contentType)
+        return api.getResumableItems(includeItemTypes = historyType(contentType)).mapHistory(contentType)
     }
 
     override suspend fun getRecentlyPlayed(contentType: String): Result<List<MediaItem>> {
         // No item type for Live TV would ask for every item: Jellyfin has no Live TV here (JM-D2).
         if (!isTitleType(contentType)) return Result.success(emptyList())
         if (!ensureConnected()) return Result.failure(Exception("Not connected"))
-        val jellyfinType = contentTypeToJellyfinType(contentType)
-        return api.getRecentlyPlayed(includeItemTypes = jellyfinType).mapLocal(contentType)
+        return api.getRecentlyPlayed(includeItemTypes = historyType(contentType)).mapHistory(contentType)
     }
 
     override suspend fun getPlaybackPosition(itemId: String): PlaybackStatus? {
@@ -713,26 +713,36 @@ class JellyfinMediaProvider(
         if (serverIds.isEmpty()) return Result.success(emptyMap())
         val asked = serverIds.entries.groupBy({ JellyfinLocalIds.normalize(it.value) }, { it.key })
 
-        return withAutoReconnect {
-            api.getItems(ids = serverIds.values.distinct().joinToString(",")).map { items ->
-                items
-                    .flatMap { item ->
-                        val ud = item.userData
-                        val posMs = (ud?.playbackPositionTicks ?: 0L) / 10_000
-                        val durMs = (item.runTimeTicks ?: 0L) / 10_000
-                        val status =
-                            PlaybackStatus(
-                                positionMs = posMs,
-                                durationMs = durMs,
-                                isCompleted = ud?.isWatched() ?: false,
-                                itemName = item.name,
-                                categoryId = item.parentId,
-                            )
-                        asked[JellyfinLocalIds.normalize(item.id)].orEmpty().map { it to status }
-                    }.toMap()
+        // A list asks for all its rows at once: the server answers them in calls of at most
+        // POSITIONS_PER_CALL ids, so the address stays short. One failed call fails the read. Text
+        // that is no item id (a list's heading row) never goes to the server.
+        val result = HashMap<String, PlaybackStatus>()
+        val itemIds = serverIds.values.filter { JellyfinItemIds.isServerId(it) }.distinct()
+        for (chunk in itemIds.chunked(POSITIONS_PER_CALL)) {
+            val items = withAutoReconnect { api.getUserDataItems(chunk.joinToString(",")) }.getOrElse { return Result.failure(it) }
+            for (item in items) {
+                val ud = item.userData
+                val status =
+                    PlaybackStatus(
+                        positionMs = (ud?.playbackPositionTicks ?: 0L) / 10_000,
+                        durationMs = (item.runTimeTicks ?: 0L) / 10_000,
+                        isCompleted = ud?.isWatched() ?: false,
+                        itemName = item.name,
+                        categoryId = item.parentId,
+                        playedFraction = if (item.type == "Series") ud?.watchedShare() else null,
+                    )
+                asked[JellyfinLocalIds.normalize(item.id)].orEmpty().forEach { result[it] = status }
             }
         }
+        return Result.success(result)
     }
+
+    /** A show's share of watched episodes (0 to 1), from its UserData; null when the server sent none. */
+    private fun JellyfinUserData.watchedShare(): Float? =
+        when {
+            played -> 1f
+            else -> playedPercentage?.let { (it / 100.0).toFloat().coerceIn(0f, 1f) }
+        }
 
     override suspend fun onPlaybackStarted(itemId: String) {
         if (!isConnected()) return
@@ -879,6 +889,48 @@ class JellyfinMediaProvider(
             local.putAll(ids.localIds(group.map { it.id }, kind))
         }
         return items.map { item -> local[item.id]?.let { item.copy(id = it.id, categoryId = it.categoryId ?: item.categoryId) } ?: item }
+    }
+
+    /**
+     * The item type of the server's history lists (resume, played) for [contentType]: for TV Shows
+     * the episodes, as the server keeps the play state there. A show is in its resume list never,
+     * and in its played list only when every episode is watched.
+     */
+    private fun historyType(contentType: String): String? =
+        if (contentType == ContentType.TV_SHOWS) "Episode" else contentTypeToJellyfinType(contentType)
+
+    /** The server's history list as rows: for TV Shows, one row per show ([toShowRows]). */
+    private suspend fun Result<List<JellyfinItem>>.mapHistory(contentType: String): Result<List<MediaItem>> =
+        if (contentType == ContentType.TV_SHOWS) {
+            fold(onSuccess = { Result.success(it.toShowRows()) }, onFailure = { Result.failure(it) })
+        } else {
+            mapLocal(contentType)
+        }
+
+    /**
+     * Played episodes (the server's newest first) as one row per show, as in the other sources'
+     * Recent: the show's local id, name, poster and library, the newest episode's play time, and
+     * that episode to open the show on. A show with no catalogue row yet keeps its server id; an episode with no show is left
+     * out, as it can open no show page.
+     */
+    private suspend fun List<JellyfinItem>.toShowRows(): List<MediaItem> {
+        val newestPerShow = filter { it.seriesId != null }.distinctBy { JellyfinLocalIds.normalize(it.seriesId!!) }
+        val shows = ids.localIds(newestPerShow.map { it.seriesId!! }, Kind.SHOW)
+        val episodes = ids.localIds(newestPerShow.map { it.id }, Kind.EPISODE)
+        return newestPerShow.map { episode ->
+            val seriesId = episode.seriesId!!
+            val show = shows[seriesId]
+            val showId = show?.id ?: seriesId
+            episode.toDomainItem(categoryId = show?.categoryId ?: "", contentType = ContentType.TV_SHOWS).copy(
+                id = showId,
+                name = episode.seriesName ?: episode.name,
+                mediaType = MediaType.SERIES,
+                thumbnailUrl = api.buildImageUrl(seriesId, "Primary"),
+                // The episode's plot and length are not the show's.
+                metadata = MediaMetadata(),
+                target = BrowseTarget.Series(SeriesId(showId), EpisodeId(episodes[episode.id]?.id ?: episode.id)),
+            )
+        }
     }
 
     private fun contentTypeToJellyfinType(contentType: String): String? =
@@ -1038,6 +1090,9 @@ class JellyfinMediaProvider(
     companion object {
         // Detail data rarely changes for a title: a long TTL avoids a server call on each reopen.
         private const val DETAIL_CACHE_TTL_MS = 7 * 24 * 3600 * 1000L
+
+        // Ids per server call of a list's positions: 100 ids keep the address under 4 KB.
+        private const val POSITIONS_PER_CALL = 100
     }
 }
 

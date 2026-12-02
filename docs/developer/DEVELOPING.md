@@ -139,15 +139,6 @@ fijerena/
 
 Issues that are known and left alone on purpose. Each says how to see it and why it stays.
 
-- **Jellyfin rows have no progress bar in the lists (seen 2026-12-02).** Play a Jellyfin film part-way:
-  its detail page says Resume, but its row in Films Recent or a library has no progress bar.
-  `CategoryViewModel` reads the bars from `watch_state`, which a Jellyfin source does not write. Waits
-  for the local copy of the server's UserData (the Jellyfin merge plan, Phase 3).
-- **A Jellyfin show in progress is not in TV Shows Recent (seen 2026-12-02).** Play a Jellyfin episode
-  part-way: the show is not in TV Shows Recent. The server's resume list has the episode, not the show,
-  and its played list has a show only when every episode is watched. Waits for Phase 3 (Continue
-  Watching for Jellyfin).
-
 - **TV Home kept the old backdrop after Back (seen once 2026-12-02, not seen again).** Back from a
   show page, Home showed the backdrop of the title opened before, not of the card that had focus,
   until focus moved. The trigger was not found again: 2026-12-02 walks on the TV emulator (film and

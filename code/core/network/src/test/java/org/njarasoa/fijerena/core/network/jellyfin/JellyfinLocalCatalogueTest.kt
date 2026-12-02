@@ -26,7 +26,10 @@ import org.njarasoa.fijerena.core.network.xtream.db.XtreamEpisodeEntity
 import org.njarasoa.fijerena.core.network.xtream.db.XtreamSeriesEntity
 import org.njarasoa.fijerena.core.network.xtream.db.XtreamStreamEntity
 import org.njarasoa.fijerena.core.network.xtream.manager.XtreamCategoryExclusionSync
+import org.njarasoa.fijerena.core.player.domain.BrowseTarget
 import org.njarasoa.fijerena.core.player.domain.ContentType
+import org.njarasoa.fijerena.core.player.domain.EpisodeId
+import org.njarasoa.fijerena.core.player.domain.MediaType
 import org.njarasoa.fijerena.core.player.domain.SeriesId
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
@@ -286,7 +289,7 @@ class JellyfinLocalCatalogueTest {
             coVerify { api.reportPlaybackStart(EPISODE, any(), any(), any()) }
             coVerify { api.reportPlaybackStopped(EPISODE, any(), any(), any(), any()) }
 
-            coEvery { api.getItems(parentId = null, includeItemTypes = null, sortBy = any(), sortOrder = any(), ids = any()) } returns
+            coEvery { api.getUserDataItems(any()) } returns
                 Result.success(
                     listOf(
                         JellyfinItem(
@@ -354,8 +357,7 @@ class JellyfinLocalCatalogueTest {
                 )
             val watched = rewatch.copy(userData = JellyfinUserData(playbackPositionTicks = 0L, played = true))
             coEvery { api.getItemById(FILM_A) } returns Result.success(rewatch)
-            coEvery { api.getItems(parentId = null, includeItemTypes = null, sortBy = any(), sortOrder = any(), ids = any()) } returns
-                Result.success(listOf(rewatch))
+            coEvery { api.getUserDataItems(any()) } returns Result.success(listOf(rewatch))
             val provider = provider()
             val film = filmA.toString()
 
@@ -411,8 +413,10 @@ class JellyfinLocalCatalogueTest {
                         JellyfinItem(id = NEW_FILM, name = "Not Synced Yet", type = "Movie"),
                     ),
                 )
-            coEvery { api.getRecentlyPlayed(includeItemTypes = "Series", limit = any()) } returns
-                Result.success(listOf(JellyfinItem(id = SHOW, name = "Night Desk", type = "Series")))
+            coEvery { api.getRecentlyPlayed(includeItemTypes = "Episode", limit = any()) } returns
+                Result.success(
+                    listOf(JellyfinItem(id = EPISODE, name = "Pilot", type = "Episode", seriesId = SHOW, seriesName = "Night Desk")),
+                )
             coEvery { api.getResumableItems(includeItemTypes = "Movie", limit = any()) } returns
                 Result.success(listOf(JellyfinItem(id = FILM_B, name = "Shark Lagoon", type = "Movie")))
             val provider = provider()
@@ -430,6 +434,103 @@ class JellyfinLocalCatalogueTest {
             // A favourite set from the merged list's id goes to the server under its server id.
             provider.setFavorite(filmA.toString(), false)
             coVerify { api.removeFavorite(FILM_A) }
+        }
+
+    @Test
+    fun listPositionsAskTheServerInChunksAndGiveAShowsWatchedShare() =
+        runTest {
+            synced()
+            val asked = mutableListOf<List<String>>()
+            coEvery { api.getUserDataItems(any()) } answers {
+                val ids = firstArg<String>().split(",")
+                asked += ids
+                Result.success(
+                    ids.mapNotNull { id ->
+                        when (id) {
+                            FILM_A -> {
+                                JellyfinItem(
+                                    id = FILM_A,
+                                    name = "Harbour Lights",
+                                    type = "Movie",
+                                    runTimeTicks = 60_000_000_000L,
+                                    userData = JellyfinUserData(playbackPositionTicks = 30_000_000_000L),
+                                )
+                            }
+
+                            SHOW -> {
+                                JellyfinItem(
+                                    id = SHOW,
+                                    name = "Night Desk",
+                                    type = "Series",
+                                    userData = JellyfinUserData(playedPercentage = 25.0),
+                                )
+                            }
+
+                            else -> {
+                                null
+                            }
+                        }
+                    },
+                )
+            }
+            val provider = provider()
+            // 150 items: the server gets them in two calls of at most 100, so the address stays short.
+            // A heading row's id is no item id: it never goes to the server.
+            val others = (1..148).map { "%032x".format(it) } + "chart_header_1"
+
+            val positions = provider.getPlaybackPositions(listOf(filmA.toString(), show.toString()) + others).getOrThrow()
+
+            assertEquals(listOf(100, 50), asked.map { it.size })
+            assertTrue(asked.flatten().none { it.startsWith("chart") })
+            assertEquals(3_000_000L, positions.getValue(filmA.toString()).positionMs)
+            assertNull(positions.getValue(filmA.toString()).playedFraction)
+            assertEquals(0.25f, positions.getValue(show.toString()).playedFraction)
+        }
+
+    @Test
+    fun aShowInProgressComesBackAsItsShowInTvShowsRecent() =
+        runTest {
+            synced()
+
+            fun episodeOf(
+                id: String,
+                played: String,
+            ) = JellyfinItem(
+                id = id,
+                name = "Episode $id",
+                type = "Episode",
+                seriesId = SHOW,
+                seriesName = "Night Desk",
+                userData = JellyfinUserData(lastPlayedDate = played),
+            )
+            coEvery { api.getResumableItems(includeItemTypes = "Episode", limit = any()) } returns
+                Result.success(listOf(episodeOf(EPISODE, "2026-12-02T10:00:00Z")))
+            coEvery { api.getRecentlyPlayed(includeItemTypes = "Episode", limit = any()) } returns
+                Result.success(listOf(episodeOf(NEW_EPISODE, "2026-12-01T10:00:00Z"), episodeOf(EPISODE, "2026-11-30T10:00:00Z")))
+            val provider = provider()
+
+            // The resume list has the episode: the row is its show, under the show's local id, on
+            // this source, in the show's library, and it opens the show on that episode.
+            val resume = provider.getResumeItems(ContentType.TV_SHOWS)!!.getOrThrow()
+            assertEquals(1, resume.size)
+            val row = resume.single()
+            assertEquals(show.toString(), row.id)
+            assertEquals("Night Desk", row.name)
+            assertEquals(P, row.providerId)
+            assertEquals(LIB_SHOWS, row.categoryId)
+            assertEquals(MediaType.SERIES, row.mediaType)
+            assertEquals(BrowseTarget.Series(SeriesId(show.toString()), EpisodeId(episode.toString())), row.target)
+            assertEquals(
+                java.time.Instant
+                    .parse("2026-12-02T10:00:00Z")
+                    .toEpochMilli(),
+                row.lastPlayedAt,
+            )
+
+            // Two episodes of one show: one row, the newest episode's.
+            val played = provider.getRecentlyPlayed(ContentType.TV_SHOWS)!!.getOrThrow()
+            assertEquals(listOf(show.toString()), played.map { it.id })
+            assertEquals(BrowseTarget.Series(SeriesId(show.toString()), EpisodeId(NEW_EPISODE)), played.single().target)
         }
 
     @Test

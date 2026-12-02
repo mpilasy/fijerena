@@ -591,6 +591,30 @@ class JellyfinApiService(
             Result.failure(e)
         }
 
+    /**
+     * The user's state of the items [ids] (comma-separated server ids) for the list marks: name,
+     * run time, library and UserData, no images and no other fields. A show's UserData has its
+     * watched share (`PlayedPercentage`); older servers send it only when `RecursiveItemCount` is
+     * asked for. Keep [ids] to about 100, so the address stays short.
+     */
+    suspend fun getUserDataItems(ids: String): Result<List<JellyfinItem>> =
+        try {
+            val response =
+                client
+                    .get("$serverUrl/Users/$userId/Items") {
+                        parameter("Ids", ids)
+                        parameter("Recursive", true)
+                        parameter("Fields", "ParentId,RecursiveItemCount")
+                        parameter("EnableImages", false)
+                        parameter("EnableUserData", true)
+                    }.body<JellyfinItemsResponse>()
+            Result.success(response.items)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+
     suspend fun getFavoriteItems(
         includeItemTypes: String? = null,
         limit: Int = 50,
