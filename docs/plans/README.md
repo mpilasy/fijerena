@@ -40,6 +40,7 @@ or a device before it becomes work.
 
 | Date | Plan | Goal | Left |
 |---|---|---|---|
+| 2026-12-02 | [M3U in the merged lists](20261202_m3u-merge-plan.md) | A Remote M3U source's channels and video files in the merged lists, Search and the guide from a local copy of its playlist; Browse goes | Decisions taken 2026-12-02 (M3U-D1 to M3U-D7); not scheduled |
 | 2026-12-01 | [Future UI enhancements](20261201_future-ui-enhancements-plan.md) | UI ideas from another IPTV app's screenshots that are not planned yet (quality badges, resume chip, name tags as chips, chart rank, all versions, Settings counts and pins) | Accent picker done; frosted glass in progress; the other ideas not picked |
 | 2026-11-12 | [Catalogue footprint](20261112_catalogue-footprint-plan.md) | A smaller catalogue database (most of the app's footprint): drop indexes that repeat another, store each source's common image address start once | Parked 2026-11-12, not started; CF-Q1 to CF-Q3 open |
 | 2026-11-01 | [Home row order](20261101_home-row-order-plan.md) | Each profile orders (and may hide) its Home rows on TV and phone; the order syncs to every device of the profile | Planned 2026-11-01; open questions HO-Q1 to HO-Q3 |
