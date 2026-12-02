@@ -72,7 +72,7 @@ class CatalogueQueryPlanTest {
                     )
                 }
             },
-            "clearGroupCompletion" to { runBlocking { s.clearGroupCompletion(P, "default", "MOVIES", VOD, "1", 0L) } },
+            "clearGroupCompletion" to { runBlocking { s.clearGroupCompletion(P, listOf(P, P2), "default", "MOVIES", VOD, "1", 0L) } },
             "deleteAll" to { s.deleteAll(P, "NONE") },
             "hasStreams" to { s.hasStreams(P, VOD) },
             "getStreamIds" to { s.getStreamIds(P, VOD) },
@@ -125,7 +125,7 @@ class CatalogueQueryPlanTest {
             "episode.getSiblingCompletedEpisodeIds" to { runBlocking { e.getSiblingCompletedEpisodeIds(P, listOf(P, P2), "default", 1) } },
             "episode.getSiblingCompletedCountsBySeries" to
                 { runBlocking { e.getSiblingCompletedCountsBySeries(P, listOf(P, P2), "default") } },
-            "episode.clearGroupCompletion" to { runBlocking { e.clearGroupCompletion(P, "default", "1", 0L) } },
+            "episode.clearGroupCompletion" to { runBlocking { e.clearGroupCompletion(P, listOf(P, P2), "default", "1", 0L) } },
             "newEpisode.getCheckStates" to { n.getCheckStates(P, ids) },
             "newEpisode.deleteOfGoneShows" to { n.deleteOfGoneShows(P) },
             "jellyfin.streamSlots" to { j.streamSlots(P, VOD, ids) },

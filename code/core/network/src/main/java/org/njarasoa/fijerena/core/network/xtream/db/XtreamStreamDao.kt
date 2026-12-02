@@ -167,13 +167,19 @@ interface XtreamStreamDao : CatalogueImagePrefixQueries {
      * Phase 6 unwatched: clears completion on every `watch_state` row with [itemId]'s `tmdbId` in
      * this content type, or a sibling's completion keeps the check on. `tmdbId IS NOT NULL` is
      * explicit on purpose: an item with no tmdbId must clear only itself.
+     *
+     * A title is one thing across its copies: the rows cleared are in every source of [sourceIds]
+     * (the profile's Xtream sources, as [getSiblingCompletedStreamIds] reads them), matched by
+     * [providerId]'s `tmdbId` for [itemId]. Only completed rows change, and only their flag: a
+     * position stays, as for the pressed copy. The sync triggers queue each changed row.
      */
     @Query(
         "UPDATE watch_state SET isCompleted = 0, updatedAt = :now " +
-            "WHERE providerId = :providerId AND profileId = :profileId AND contentType = :contentType " +
-            "AND itemId IN (" +
-            "SELECT CAST(c.streamId AS TEXT) FROM xtream_streams c " +
-            "WHERE c.providerId = :providerId AND c.type = :streamType AND c.tmdbId IS NOT NULL " +
+            "WHERE providerId IN (:sourceIds) AND profileId = :profileId AND contentType = :contentType " +
+            "AND isCompleted = 1 " +
+            "AND (providerId, itemId) IN (" +
+            "SELECT c.providerId, CAST(c.streamId AS TEXT) FROM xtream_streams c " +
+            "WHERE c.providerId IN (:sourceIds) AND c.type = :streamType AND c.tmdbId IS NOT NULL " +
             "AND c.tmdbId = (" +
             "SELECT tmdbId FROM xtream_streams " +
             "WHERE providerId = :providerId AND type = :streamType AND streamId = CAST(:itemId AS INTEGER)" +
@@ -182,6 +188,7 @@ interface XtreamStreamDao : CatalogueImagePrefixQueries {
     )
     suspend fun clearGroupCompletion(
         providerId: Long,
+        sourceIds: List<Long>,
         profileId: String,
         contentType: String,
         streamType: String,

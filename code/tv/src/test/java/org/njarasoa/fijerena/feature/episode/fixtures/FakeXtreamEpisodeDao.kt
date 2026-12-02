@@ -58,6 +58,7 @@ class FakeXtreamEpisodeDao : XtreamEpisodeDao {
 
     override suspend fun clearGroupCompletion(
         providerId: Long,
+        sourceIds: List<Long>,
         profileId: String,
         itemId: String,
         now: Long,

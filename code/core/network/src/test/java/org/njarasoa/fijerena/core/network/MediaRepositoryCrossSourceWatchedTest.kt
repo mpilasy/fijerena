@@ -111,21 +111,28 @@ class MediaRepositoryCrossSourceWatchedTest {
         coEvery { provider.getEpisodeCountsBySeries() } answers {
             db.episodeDao().countEpisodesBySeries(own).mapKeys { it.key.toString() }
         }
-        coEvery { provider.getCachedSeriesDetail(any()) } answers {
-            val seriesId = firstArg<String>() // a value class: mockk passes the String it wraps
-            val episodes = db.episodeDao().getEpisodes(own, seriesId.toInt())
-            SeriesDetail(
-                id = seriesId,
-                name = "Show $seriesId",
-                episodes =
-                    episodes
-                        .groupBy { (it.season ?: 0).toString() }
-                        .mapValues { (_, list) -> list.map { EpisodeItem(it.id, it.episodeNum, it.title, seasonNumber = it.season) } },
-            )
-        }
+        // SeriesId is a value class: mockk passes the String it wraps.
+        coEvery { provider.getCachedSeriesDetail(any()) } answers { detail(own, firstArg()) }
+        coEvery { provider.getSeriesDetail(any()) } answers { kotlin.Result.success(detail(own, firstArg())) }
         repo.setProvider(provider)
         return repo
     }
+
+    /** [provider]'s stored episodes of [seriesId], as the provider's detail lists them. */
+    private fun detail(
+        provider: Long,
+        seriesId: String,
+    ): SeriesDetail =
+        SeriesDetail(
+            id = seriesId,
+            name = "Show $seriesId",
+            episodes =
+                db
+                    .episodeDao()
+                    .getEpisodes(provider, seriesId.toInt())
+                    .groupBy { (it.season ?: 0).toString() }
+                    .mapValues { (_, list) -> list.map { EpisodeItem(it.id, it.episodeNum, it.title, seasonNumber = it.season) } },
+        )
 
     private fun film(
         provider: Long,
@@ -316,9 +323,10 @@ class MediaRepositoryCrossSourceWatchedTest {
     }
 
     @Test
-    fun `reading marks across sources writes nothing, and B's unwatched leaves A's mark`() {
+    fun `reading marks across sources writes nothing, and marking watched on B writes B only`() {
         film(A, 10, "603")
         film(B, 20, "603")
+        film(B, 21, "604")
         twoCopiesOfAShow()
         completed(A, "10", ContentType.MOVIES)
         completed(A, "a-s2e3", ContentType.TV_SHOWS, seriesId = 100)
@@ -330,14 +338,96 @@ class MediaRepositoryCrossSourceWatchedTest {
             repoB.getContinueWatchingItems()
         }
         assertEquals(emptyList<WatchStateEntity>(), rowsOf(B))
-        // A mark on B stays on B, and unmarking B never changes A's rows.
         runBlocking {
-            repoB.setWatched("20", ContentType.MOVIES, true).getOrThrow()
-            repoB.setWatched("20", ContentType.MOVIES, false).getOrThrow()
-            repoB.setWatched("b-s2e3", ContentType.TV_SHOWS, false).getOrThrow()
+            repoB.setWatched("21", ContentType.MOVIES, true).getOrThrow()
+            repoB.setWatched("b-s2e4", ContentType.TV_SHOWS, true).getOrThrow()
         }
         assertEquals(before, rowsOf(A))
-        assertEquals(listOf("20"), rowsOf(B).map { it.itemId })
+        assertEquals(setOf("21", "b-s2e4"), rowsOf(B).map { it.itemId }.toSet())
+    }
+
+    /** Whether [provider]'s row [itemId] is completed; null when it has no row. */
+    private fun isCompleted(
+        provider: Long,
+        itemId: String,
+    ): Boolean? = rowsOf(provider).firstOrNull { it.itemId == itemId }?.isCompleted
+
+    @Test
+    fun `unwatched on B clears A's mark for the same film and leaves the others`() {
+        film(A, 10, "603")
+        film(B, 20, "603")
+        film(A, 11, "604")
+        film(C, 30, "603")
+        completed(A, "10", ContentType.MOVIES)
+        completed(A, "11", ContentType.MOVIES)
+        completed(C, "30", ContentType.MOVIES)
+        runBlocking { repoB.setWatched("20", ContentType.MOVIES, false).getOrThrow() }
+        assertEquals(false, isCompleted(A, "10"))
+        // Only the completed flag changes, as for the pressed source: the position stays.
+        assertEquals(100L, rowsOf(A).single { it.itemId == "10" }.positionMs)
+        assertEquals(true, isCompleted(A, "11"))
+        assertEquals(true, isCompleted(C, "30"))
+        assertEquals(emptySet<String>(), runBlocking { repoB.getSiblingCompletedMovieIds() })
+    }
+
+    @Test
+    fun `unwatched on B clears A's mark for the same season and episode only`() {
+        twoCopiesOfAShow()
+        show(C, 300, "1399", Triple("c-s2e3", 2, 3))
+        completed(A, "a-s2e3", ContentType.TV_SHOWS, seriesId = 100)
+        completed(A, "a-s2e4", ContentType.TV_SHOWS, seriesId = 100)
+        completed(C, "c-s2e3", ContentType.TV_SHOWS, seriesId = 300)
+        runBlocking { repoB.setWatched("b-s2e3", ContentType.TV_SHOWS, false).getOrThrow() }
+        assertEquals(false, isCompleted(A, "a-s2e3"))
+        assertEquals(true, isCompleted(A, "a-s2e4"))
+        assertEquals(true, isCompleted(C, "c-s2e3"))
+        assertEquals(setOf("b-s2e4"), runBlocking { repoB.getSiblingCompletedEpisodeIds("200") })
+    }
+
+    @Test
+    fun `unwatched on B never clears an episode with no season or episode number`() {
+        show(A, 103, "901", Triple("a-noseason", null, 5), Triple("a-nonumber", 1, 0))
+        show(B, 203, "901", Triple("b-noseason", null, 5), Triple("b-nonumber", 1, 0))
+        completed(A, "a-noseason", ContentType.TV_SHOWS, seriesId = 103)
+        completed(A, "a-nonumber", ContentType.TV_SHOWS, seriesId = 103)
+        runBlocking {
+            repoB.setWatched("b-noseason", ContentType.TV_SHOWS, false).getOrThrow()
+            repoB.setWatched("b-nonumber", ContentType.TV_SHOWS, false).getOrThrow()
+        }
+        assertEquals(true, isCompleted(A, "a-noseason"))
+        assertEquals(true, isCompleted(A, "a-nonumber"))
+    }
+
+    @Test
+    fun `unwatched for a season on B clears that season on A`() {
+        twoCopiesOfAShow()
+        completed(A, "a-s1e1", ContentType.TV_SHOWS, seriesId = 100)
+        completed(A, "a-s2e3", ContentType.TV_SHOWS, seriesId = 100)
+        completed(A, "a-s2e4", ContentType.TV_SHOWS, seriesId = 100)
+        runBlocking { repoB.setEpisodesWatched("200", 2, false).getOrThrow() }
+        assertEquals(false, isCompleted(A, "a-s2e3"))
+        assertEquals(false, isCompleted(A, "a-s2e4"))
+        assertEquals(true, isCompleted(A, "a-s1e1"))
+        // The whole show clears the rest.
+        runBlocking { repoB.setEpisodesWatched("200", null, false).getOrThrow() }
+        assertEquals(false, isCompleted(A, "a-s1e1"))
+        assertEquals(emptyMap<String, Float>(), runBlocking { repoB.getSeriesWatchProgress() }.filterValues { it > 0f })
+    }
+
+    @Test
+    fun `a source outside the profile clears only its own copies`() {
+        film(A, 10, "603")
+        film(C, 30, "603")
+        completed(A, "10", ContentType.MOVIES)
+        completed(C, "30", ContentType.MOVIES)
+        val repoC = repository(C)
+        try {
+            runBlocking { repoC.setWatched("30", ContentType.MOVIES, false).getOrThrow() }
+        } finally {
+            repoC.close()
+        }
+        assertEquals(false, isCompleted(C, "30"))
+        assertEquals(true, isCompleted(A, "10"))
     }
 
     @Test
@@ -352,13 +442,21 @@ class MediaRepositoryCrossSourceWatchedTest {
                 { repoB.getSiblingCompletedMovieIds() },
                 { repoB.getSiblingCompletedEpisodeIds("200") },
                 { repoB.getSeriesWatchProgress() },
+                // The unwatched group clears, which write the profile's other sources' rows.
+                { repoB.setWatched("20", ContentType.MOVIES, false) },
+                { repoB.setWatched("b-s2e3", ContentType.TV_SHOWS, false) },
             )
         val scans = mutableListOf<String>()
         val print = System.getenv("FIJERENA_PRINT_PLANS") != null
         for (read in reads) {
             caught.clear()
             runBlocking { read() }
-            val statements = synchronized(caught) { caught.filter { (sql, _) -> "watch_state w" in sql } }
+            val statements =
+                synchronized(caught) {
+                    caught.filter { (sql, _) ->
+                        "watch_state w" in sql || "(providerId, itemId) IN" in sql
+                    }
+                }
             assertTrue("no cross-source statement caught", statements.isNotEmpty())
             for ((sql, args) in statements) {
                 val lines =

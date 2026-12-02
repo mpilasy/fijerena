@@ -603,8 +603,10 @@ The siblings come from every Xtream source of the profile's source list (`watchM
 `MediaRepository`; a source outside the list, or Jellyfin, reads only its own rows): the completed
 rows are read with `providerId IN (:sourceIds)`, and only the reading source's catalogue rows come
 back, in the categories it shows. An episode with a NULL season or `episodeNum = 0` (the panel sent
-none) never matches. The reads write nothing; an unwatched mark clears the sibling group in its own
-source only. The queries fix their join order with `CROSS JOIN` (no `ANALYZE` statistics), so each
+none) never matches. The reads write nothing, and a watched mark writes only the pressed source's
+row. An unwatched mark (`clearGroupCompletion`) clears `isCompleted` on the completed rows of the
+whole group in every one of those sources, matched by `(providerId, itemId) IN (…)`; positions stay,
+and the sync triggers queue each changed row. The queries fix their join order with `CROSS JOIN` (no `ANALYZE` statistics), so each
 drives from the few completed rows or sibling series through existing indexes; no index was added.
 
 ### Virtual Table: `xtream_streams_fts` (FTS4, added v10)

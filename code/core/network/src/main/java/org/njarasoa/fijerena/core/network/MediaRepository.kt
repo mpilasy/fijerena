@@ -2764,7 +2764,9 @@ class MediaRepository(
      *
      * `watched = true` writes one row; the sibling query (Phase 5) spreads it across the TMDB
      * group. `watched = false` must clear the group here, or a sibling's completion turns the check
-     * back on. The group clear is Xtream only: other sources have no catalogue.
+     * back on. The group clear is Xtream only: other sources have no catalogue. A title is one
+     * thing across its copies, so the group is in every source of [watchMarkSourceIds]: unwatched
+     * here also clears the completed mark of the profile's other Xtream sources' copies.
      */
     suspend fun setWatched(
         itemId: String,
@@ -2803,11 +2805,19 @@ class MediaRepository(
             watchStateDao.markUnwatched(providerId, profileId, itemId, contentType, now)
             when (contentType) {
                 ContentType.MOVIES -> {
-                    streamDao.clearGroupCompletion(providerId, profileId, contentType, XtreamStreamEntity.TYPE_VOD, itemId, now)
+                    streamDao.clearGroupCompletion(
+                        providerId,
+                        markSourceIds(),
+                        profileId,
+                        contentType,
+                        XtreamStreamEntity.TYPE_VOD,
+                        itemId,
+                        now,
+                    )
                 }
 
                 ContentType.TV_SHOWS -> {
-                    episodeDao.clearGroupCompletion(providerId, profileId, itemId, now)
+                    episodeDao.clearGroupCompletion(providerId, markSourceIds(), profileId, itemId, now)
                 }
             }
         }
@@ -2841,6 +2851,7 @@ class MediaRepository(
                 getSeriesDetail(SeriesId(seriesId)).map { detail ->
                     val episodeIds = detail.episodeIdsIn(season)
                     val now = System.currentTimeMillis()
+                    val sourceIds = if (watched) emptyList() else markSourceIds()
                     xtreamDb.value.withTransaction {
                         for (episodeId in episodeIds) {
                             if (watched) {
@@ -2855,7 +2866,7 @@ class MediaRepository(
                                 )
                             } else {
                                 watchStateDao.markUnwatched(providerId, profileId, episodeId, ContentType.TV_SHOWS, now)
-                                episodeDao.clearGroupCompletion(providerId, profileId, episodeId, now)
+                                episodeDao.clearGroupCompletion(providerId, sourceIds, profileId, episodeId, now)
                             }
                         }
                         // The show's own row, from the old one-toggle mark on a show row, would keep
@@ -2912,6 +2923,7 @@ class MediaRepository(
     ) {
         if (usesServerUserData || episodeIds.isEmpty()) return
         val now = System.currentTimeMillis()
+        val sourceIds = if (watched) emptyList() else markSourceIds()
         xtreamDb.value.withTransaction {
             for (episodeId in episodeIds) {
                 if (watched) {
@@ -2926,7 +2938,7 @@ class MediaRepository(
                     )
                 } else {
                     watchStateDao.markUnwatched(providerId, profileId, episodeId, ContentType.TV_SHOWS, now)
-                    episodeDao.clearGroupCompletion(providerId, profileId, episodeId, now)
+                    episodeDao.clearGroupCompletion(providerId, sourceIds, profileId, episodeId, now)
                 }
             }
         }

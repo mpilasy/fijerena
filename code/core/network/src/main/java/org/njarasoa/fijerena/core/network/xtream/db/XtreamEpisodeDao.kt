@@ -167,28 +167,29 @@ interface XtreamEpisodeDao {
      * Same two-level join as [getSiblingCompletedEpisodeIds]: [itemId]'s `(season, episodeNum)` in
      * every sibling series with its series' `tmdbId`. The target is in its own sibling set, so its
      * own row is cleared too, as the direct `markUnwatched` call does.
+     *
+     * A title is one thing across its copies: the sibling series are in every source of
+     * [sourceIds] (the profile's Xtream sources, as [getSiblingCompletedEpisodeIds] reads them).
+     * The match is the read's: the show's `tmdbId`, season and episode number; an episode with a
+     * NULL season or episode 0 clears no sibling. Only completed rows change, and only their flag:
+     * a position stays, as for the pressed copy. The sync triggers queue each changed row.
      */
     @Query(
         "UPDATE watch_state SET isCompleted = 0, updatedAt = :now " +
-            "WHERE providerId = :providerId AND profileId = :profileId " +
-            "AND contentType = '${ContentType.TV_SHOWS}' " +
-            "AND itemId IN (" +
-            "SELECT sib.id FROM xtream_episodes target " +
-            "JOIN xtream_episodes sib " +
-            "ON sib.providerId = target.providerId " +
+            "WHERE providerId IN (:sourceIds) AND profileId = :profileId " +
+            "AND contentType = '${ContentType.TV_SHOWS}' AND isCompleted = 1 " +
+            "AND (providerId, itemId) IN (" +
+            "SELECT sib.providerId, sib.id FROM xtream_episodes target " +
+            "CROSS JOIN xtream_series s1 ON s1.providerId = target.providerId AND s1.seriesId = target.seriesId " +
+            "CROSS JOIN xtream_series s2 ON s2.providerId IN (:sourceIds) AND s2.tmdbId = s1.tmdbId " +
+            "CROSS JOIN xtream_episodes sib ON sib.seriesId = s2.seriesId AND sib.providerId = s2.providerId " +
             "AND sib.season = target.season AND sib.episodeNum = target.episodeNum " +
-            "AND sib.seriesId IN (" +
-            "SELECT s2.seriesId FROM xtream_series s2 " +
-            "WHERE s2.providerId = :providerId AND s2.tmdbId IS NOT NULL " +
-            "AND s2.tmdbId = (" +
-            "SELECT s1.tmdbId FROM xtream_series s1 WHERE s1.providerId = :providerId AND s1.seriesId = target.seriesId" +
-            ")" +
-            ") " +
-            "WHERE target.providerId = :providerId AND target.id = :itemId" +
+            "WHERE target.providerId = :providerId AND target.id = :itemId AND target.episodeNum <> 0" +
             ")",
     )
     suspend fun clearGroupCompletion(
         providerId: Long,
+        sourceIds: List<Long>,
         profileId: String,
         itemId: String,
         now: Long,
