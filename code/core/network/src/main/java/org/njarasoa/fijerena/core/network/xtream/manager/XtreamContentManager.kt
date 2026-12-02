@@ -630,6 +630,8 @@ class XtreamContentManager(
                             val BATCH_SIZE = 2000
 
                             val currentState = streamDao.getStreamSyncState(providerId, type).associateBy { it.streamId }
+                            // Every logo or poster address the server lists, for the common start (CatalogueImagePrefix).
+                            val iconSample = CatalogueImagePrefix.Sample()
                             val seenIds = mutableSetOf<Int>()
                             val movedNums = mutableMapOf<Int, Int>()
                             var inserted = 0
@@ -664,6 +666,7 @@ class XtreamContentManager(
                                     )
 
                                 seenIds.add(it.streamId)
+                                iconSample.add(it.streamIcon)
                                 if (progressThrottle.ready()) CatalogSyncProgress.report(providerId, part, seenIds.size)
                                 val old = currentState[it.streamId]
                                 val oldHash = old?.contentHash
@@ -772,6 +775,7 @@ class XtreamContentManager(
                                     streamDao.deleteByIds(providerId, type, chunk)
                                 }
                             }
+                            streamDao.offerImagePrefix(providerId, type, iconSample)
                             addDelta(SyncDelta(inserted = inserted, updated = updated, deleted = toDelete.size))
 
                             commitAsync { putLong(KEY_STREAMS_TIMESTAMP_PREFIX + type, System.currentTimeMillis()) }
@@ -804,12 +808,16 @@ class XtreamContentManager(
                             val batch = mutableListOf<XtreamSeriesEntity>()
                             val BATCH_SIZE = 1000
                             val currentHashes = seriesDao.getSeriesHashes(providerId)
+                            // As syncStreams' iconSample: every poster and backdrop address the server lists.
+                            val coverSample = CatalogueImagePrefix.Sample()
+                            val backdropSample = CatalogueImagePrefix.Sample()
                             val seenIds = mutableSetOf<Int>()
                             var inserted = 0
                             var updated = 0
 
                             val onSeriesItem: suspend (XtreamSeries) -> Unit = { it ->
                                 val tmdbId = it.tmdb.asString().normalizeTmdbId()
+                                val backdropPath = it.backdropPath?.backdropText()
                                 val contentHash =
                                     XtreamSeriesEntity.computeHash(
                                         seriesId = it.seriesId,
@@ -827,10 +835,12 @@ class XtreamContentManager(
                                         youtubeTrailer = it.youtubeTrailer,
                                         episodeRunTime = it.episodeRunTime.asString(),
                                         categoryId = it.categoryId,
-                                        backdropPath = it.backdropPath?.backdropText(),
+                                        backdropPath = backdropPath,
                                         tmdbId = tmdbId,
                                     )
                                 seenIds.add(it.seriesId)
+                                coverSample.add(it.cover)
+                                backdropSample.add(backdropPath)
                                 if (progressThrottle.ready()) CatalogSyncProgress.report(providerId, CatalogPart.SHOWS, seenIds.size)
                                 val oldHash = currentHashes[it.seriesId]
                                 if (oldHash == null || oldHash != contentHash) {
@@ -853,7 +863,7 @@ class XtreamContentManager(
                                             youtubeTrailer = it.youtubeTrailer,
                                             episodeRunTime = it.episodeRunTime.asString(),
                                             categoryId = it.categoryId,
-                                            backdropPath = it.backdropPath?.backdropText(),
+                                            backdropPath = backdropPath,
                                             contentHash = contentHash,
                                             tmdbId = tmdbId,
                                         ),
@@ -916,6 +926,8 @@ class XtreamContentManager(
                                     seriesDao.deleteByIds(providerId, chunk)
                                 }
                             }
+                            seriesDao.offerImagePrefix(providerId, CatalogueImagePrefix.KIND_COVER, coverSample)
+                            seriesDao.offerImagePrefix(providerId, CatalogueImagePrefix.KIND_BACKDROP, backdropSample)
                             addDelta(SyncDelta(inserted = inserted, updated = updated, deleted = toDelete.size))
 
                             commitAsync { putLong(KEY_STREAMS_TIMESTAMP_PREFIX + "SERIES", System.currentTimeMillis()) }

@@ -1,5 +1,9 @@
 # Release Notes
 
+## Unreleased
+
+- (TV, Phone) **Less storage:** the library of your sources takes about 15% less space on the device. Each source's common start of poster and logo addresses is now stored once, and two database indexes that other indexes made unnecessary are gone. On a test TV with four sources (727,000 films, channels and shows) the library went from 327 MB to 277 MB. The space comes back after the next update of each source, in the background.
+
 ## Version: 0.10.20261202181105
 
 - (TV) **Home backdrop:** when a card on Home gets new art while it has focus, for example when a row loads again as you come back to Home, the backdrop now changes to the new art. Before, it kept the old art until you moved focus.

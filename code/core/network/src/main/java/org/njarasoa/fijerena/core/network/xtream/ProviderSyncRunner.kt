@@ -30,6 +30,7 @@ import org.njarasoa.fijerena.core.network.provider.ProviderEntity
 import org.njarasoa.fijerena.core.network.provider.ProviderRepository
 import org.njarasoa.fijerena.core.network.xmltv.EpgChannelMatcher
 import org.njarasoa.fijerena.core.network.xtream.db.CatalogSearchIndex
+import org.njarasoa.fijerena.core.network.xtream.db.CatalogueImageCompaction
 import org.njarasoa.fijerena.core.network.xtream.db.XtreamDatabase
 import org.njarasoa.fijerena.core.player.diagnostics.CrashLog
 
@@ -170,6 +171,7 @@ object ProviderSyncRunner {
                     // and new episodes come with Phase 3 (the Jellyfin merge plan).
                     is JellyfinMediaProvider -> {
                         val delta = mediaProvider.syncCatalogue(context, provider)
+                        CatalogueImageCompaction.run(context, provider.id)
                         CatalogSearchIndex.compact(context)
                         return Outcome.Success(delta)
                     }
@@ -223,6 +225,10 @@ object ProviderSyncRunner {
         // guide search builds it from the new ones. Not built here: a sync also runs in the
         // background, where the matcher only holds memory.
         EpgChannelMatcher.remove(provider.id)
+
+        // Rows still holding an image address start whole (the catalogue footprint plan, Phase 2);
+        // never fails the sync. Before the merge below, as it moves rows.
+        CatalogueImageCompaction.run(context, provider.id)
 
         // The sync's row-by-row index updates leave the search indexes in many segments:
         // merge them, or they grow to eight times their size (disk-footprint plan, Phase 1).

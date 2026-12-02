@@ -293,7 +293,7 @@ A doc change goes in the same commit as the change it describes.
 
 The incidents behind these rules: [DEVELOPING.md → Performance Lessons](docs/developer/DEVELOPING.md#performance-lessons).
 
-- **Catalogue sync:** a catalogue hash covers content only, never list position (`computeHash` leaves out `num`; a moved row gets `updateNums`). Sync code never writes a catalogue row with a bare `insertAll`: use `insertKeepingDetailCache`.
+- **Catalogue sync:** a catalogue hash covers content only, never list position (`computeHash` leaves out `num`; a moved row gets `updateNums`). Sync code never writes a catalogue row with a bare `insertAll`: use `insertKeepingDetailCache`. Image addresses (`streamIcon`, `cover`, `backdropPath`) are stored without their source's common start (v34): read and write them only through the catalogue DAOs, which join the start back and take it out (DATABASE_SCHEMA.md → "Image addresses (v34)").
 - **Hashes:** a content hash (`contentHash`) never includes the hash field itself.
 - **SharedPreferences JSON** is expensive to read: never in a hot path, a loop or per item without an in-memory cache.
 - **Lookups:** no linear scans inside loops; get per-item data with one indexed query into a map (`getPlaybackPositions(contentType)`).

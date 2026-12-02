@@ -14,6 +14,7 @@ import org.njarasoa.fijerena.core.network.xtream.CatalogPart
 import org.njarasoa.fijerena.core.network.xtream.CatalogSyncProgress
 import org.njarasoa.fijerena.core.network.xtream.ProgressThrottle
 import org.njarasoa.fijerena.core.network.xtream.SyncDelta
+import org.njarasoa.fijerena.core.network.xtream.db.CatalogueImagePrefix
 import org.njarasoa.fijerena.core.network.xtream.db.JellyfinSlotRow
 import org.njarasoa.fijerena.core.network.xtream.db.XtreamCategoryEntity
 import org.njarasoa.fijerena.core.network.xtream.db.XtreamDatabase
@@ -90,6 +91,12 @@ class JellyfinCatalogueSync(
     private var shows = 0
     private val filmsThrottle = ProgressThrottle()
     private val showsThrottle = ProgressThrottle()
+
+    // The image addresses of every item this sync reads, for each kind's common start
+    // (CatalogueImagePrefix); offered after a full sync only, which reads every item.
+    private val posterSample = CatalogueImagePrefix.Sample()
+    private val coverSample = CatalogueImagePrefix.Sample()
+    private val backdropSample = CatalogueImagePrefix.Sample()
 
     private class Library(
         val id: String,
@@ -186,6 +193,11 @@ class JellyfinCatalogueSync(
         }
 
         XtreamCategoryExclusionSync.recompute(categoryDao, streamDao, seriesDao, providerId, categoryFilters())
+        if (full) {
+            streamDao.offerImagePrefix(providerId, XtreamStreamEntity.TYPE_VOD, posterSample)
+            seriesDao.offerImagePrefix(providerId, CatalogueImagePrefix.KIND_COVER, coverSample)
+            seriesDao.offerImagePrefix(providerId, CatalogueImagePrefix.KIND_BACKDROP, backdropSample)
+        }
 
         prefs.edit(commit = true) {
             putLong(KEY_WATERMARK, serverDateMs ?: startMs)
@@ -298,6 +310,7 @@ class JellyfinCatalogueSync(
                 val id = key(item)
                 val slot = page.slots[id] ?: return@mapNotNull null.also { noSlot(id) }
                 val row = filmRow(item, id, slot.localId, category(id))
+                posterSample.add(row.streamIcon)
                 val hashed = row.copy(contentHash = row.copy(contentHash = 0).hashCode())
                 hashed.takeIf { counted(slot, page.hashes[slot.localId], it.contentHash) }
             }
@@ -317,6 +330,8 @@ class JellyfinCatalogueSync(
                 val id = key(item)
                 val slot = page.slots[id] ?: return@mapNotNull null.also { noSlot(id) }
                 val row = showRow(item, id, slot.localId, category(id))
+                coverSample.add(row.cover)
+                backdropSample.add(row.backdropPath)
                 val hashed = row.copy(contentHash = row.copy(contentHash = 0).hashCode())
                 hashed.takeIf { counted(slot, page.hashes[slot.localId], it.contentHash) }
             }

@@ -1,7 +1,8 @@
 # Catalogue footprint
 
-**Status:** Parked 2026-11-12, not started. The user asked to keep the ideas in a plan; nothing is
-decided. Before Phase 1, measure the catalogue database on the real devices (Device Info → Storage).
+**Status:** Phases 1 and 2 built and tested 2026-12-02 (database v34), not released. The release
+waits until the catalogue database is measured on the real TVs (Device Info → Storage), before and
+after.
 
 ## Goal
 
@@ -54,17 +55,94 @@ what the user sees or to how fast the lists open.
 - **A periodic image-cache cleanup by age:** the size limit already bounds the cache, and an age rule
   would only make the app download posters again sooner.
 
-## Open questions
+## Decisions
 
-| ID | Question | Options |
+| ID | Question | Decision (user, 2026-12-02) |
 |---|---|---|
-| CF-Q1 | Do Phase 1 at all? | (a) Yes, with the next database change. (b) No. |
-| CF-Q2 | Do Phase 2 at all? | (a) Yes, after measuring the real devices. (b) No. |
-| CF-Q3 | Phase 2: how to find the common start? | (a) The longest start shared by most of a source's addresses, found at each sync. (b) A fixed list of known image servers (TMDB, Jellyfin). |
+| CF-Q1 | Do Phase 1 at all? | (a) Yes, in the same database migration as Phase 2 (v34): one migration. |
+| CF-Q2 | Do Phase 2 at all? | (a) Yes. Build and test it now; release it after the database is measured on the real TVs. |
+| CF-Q3 | Phase 2: how to find the common start? | (a) The longest start shared by most of a source's addresses, found at each sync, per source (and per kind of address if that saves more). It must work for any server. |
+
+## How it was built (2026-12-02)
+
+- **One start per source and kind.** Kinds: `LIVE` and `VOD` (`xtream_streams.streamIcon`), `COVER`
+  and `BACKDROP` (`xtream_series`). On the TV emulator's catalogue (2026-12-02, 327 MB, schema 33,
+  seven sources, 727,000 rows), one start per kind saves 35.6 MB of the 77.1 MB of addresses, one
+  per source 21.2 MB: channel logos, film posters, show posters and backdrops come from different
+  folders (for example `…/stalker_portal/misc/logos/320/`, `…/t/p/w600_and_h900_bestv2/`,
+  `…/t/p/w1280/`). A second start per kind would add about 4 MB more; not done.
+- **The choice (CF-Q3).** Of the starts that end with `/` (after the host), the one with the highest
+  (count of addresses that hold it) × (length − 1), on a sample of 1,000 addresses (reservoir
+  sampling over every address a full sync reads). "Most" is thus weighed by length: a long start that
+  60% of the addresses hold can win against a short one that all hold. The cut at `/` keeps the start
+  the same when new items come (a numbered file name does not lengthen it). A source's first write of
+  a kind with at least 50 addresses chooses a start; each full sync (Xtream, and Jellyfin's weekly
+  full sync) offers its best start, which takes the place of the stored one only when that saves
+  less than 3/4 of it.
+- **Stored form.** The character U+0001 in place of each copy of the start:
+  `replace(address, prefix, char(1))`, which `replace(stored, char(1), prefix)` reverses exactly
+  (an address never holds U+0001; writes drop it). A backdrop list gets a marker for each address.
+  An address without the start is stored whole.
+- **One place for readers.** The DAO queries join the start back (`CatalogueImagePrefix.STREAM_COLUMNS`,
+  `SERIES_COLUMNS`, and the icon and cover maps of Recent and Favourites), with the start looked up
+  once per query. `insertAll` takes the start out. Mappers, `LocalCatalogue`, search, TMDB features
+  and screens do not change. On the copy, the all-films list query of a 186,000-film source ran in
+  0.30 to 0.38 s against 0.43 s before (sqlite3, desktop); the all-shows query was the same (0.14 s).
+- **A change of start.** The new start waits in `nextPrefix`; rows are then written whole. After the
+  next sync, `CatalogueImageCompaction` writes the marked rows back whole, then the new start takes
+  the place of the old one and the rows are rewritten with it. Each row reads right at each step.
+- **The migration writes no row.** A rewrite in place keeps each page as big as it was: on the copy,
+  one `UPDATE` of the addresses grew the file from 327 MB to 343 MB (the search index grew with the
+  triggers). A rebuild of the two tables in one transaction gave 272 MB, but with a 413 MB WAL: more
+  than a low-storage TV may have free, and a Room migration is one transaction. So `MIGRATION_33_34`
+  only drops the two indexes and adds `catalogue_image_prefix` (184 ms on the copy). Rows without a
+  marker read as they are. After each source's next sync, `CatalogueImageCompaction` moves each row
+  of a pending kind to the end of its table with the marker in place, 1,000 rows per commit (`auto_vacuum
+  = FULL` gives the emptied pages back at each commit), and the sync's search index merge follows.
+  Moving every row, not only those that hold the start, fills the pages: 277 MB against 288 MB, for
+  20% more time.
+- **Measured** with `CatalogueFootprintMeasureTest` (JVM, Robolectric's SQLite):
+
+  | Database | Before | After | Rewrite time | Peak WAL (rewrite) |
+  |---|---|---|---|---|
+  | TV emulator copy, 727,000 rows, 7 sources | 327.1 MB | 277.3 MB (−15%) | 20 s | 11 MB |
+  | Synthetic, 722,000 rows, 4 sources | 295.7 MB | 240.8 MB (−19%) | 14 s | 30 MB |
+
+  The rewrite holds one source's rowids at a time (a `LongArray`, 1.5 MB for 186,000 rows). The JVM
+  heap rose at most 52 MB above its level at the start, garbage included. On a busy desktop the
+  same run took 40 s. A TV is slower, but the rewrite runs once, in the background, and
+  an interrupted one starts again at the next sync. The search index merge after it (as after every
+  sync) peaks at 52 MB of WAL on the copy.
+
+  `dbstat` on the copy, before and after:
+
+  | Part | Before | After |
+  |---|---|---|
+  | `xtream_streams` rows | 119.5 MB | 94.1 MB |
+  | `xtream_series` rows | 115.3 MB | 96.3 MB |
+  | `xtream_streams` indexes | 57.9 MB | 52.9 MB |
+  | `xtream_series` indexes | 8.4 MB | 7.7 MB |
+  | Search (FTS) | 23.5 MB | 23.6 MB |
+
+- **Phase 1 check.** `CatalogueQueryPlanTest` runs every DAO query on the two tables (75 calls) on a
+  real SQLite with the Room schema and checks its `EXPLAIN QUERY PLAN`: none scans either table. The
+  queries that used `(providerId, type)` now use `(providerId, type, categoryId)`; those that used
+  the series `(providerId)` use `(providerId, allowed)`.
+- **Emulator walk (2026-12-02).** The branch build was installed over the release (v33 to v34) on
+  the TV and phone emulators, then Sync data now ran on jellyxtream (Xtream) and njarasoa
+  (Jellyfin). Home, Films (Recent, Favourites), TV Shows, Search and channel logos looked the same
+  before the upgrade, after it and after the rewrite; the list areas of the screenshots matched pixel
+  for pixel. Every stored address read back the same as in a copy taken before the upgrade (0
+  differences in 727,000 rows on the TV, 292,000 on the phone). Device Info, `xtream_v2.db`: TV
+  322.0 MB before, 312.4 MB after; phone 140.7 MB before, 136.4 MB after. Almost all of this is the
+  two dropped indexes: only jellyxtream's rows were rewritten (782 films, 68 shows). The big sources
+  (bears, bearstv, xstream4k) were not synced, so their rows stay whole until their next sync. The
+  Jellyfin source ran a sync of changes only, which offers no start: its rows wait for the weekly
+  full sync.
 
 ## Progress
 
 | Phase | Status |
 |---|---|
-| 1 | Not started |
-| 2 | Not started |
+| 1 | Done 2026-12-02 on a branch (with Phase 2, one commit); not released |
+| 2 | Done 2026-12-02 on a branch; not released. Before release: measure the real TVs |

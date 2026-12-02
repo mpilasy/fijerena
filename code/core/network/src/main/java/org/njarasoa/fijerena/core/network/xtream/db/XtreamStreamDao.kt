@@ -6,6 +6,9 @@ import androidx.room.MapColumn
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import androidx.room.Transaction
+import org.njarasoa.fijerena.core.network.xtream.db.CatalogueImagePrefix.STREAM_COLUMNS
+import org.njarasoa.fijerena.core.network.xtream.db.CatalogueImagePrefix.STREAM_COLUMNS_ANY_TYPE
+import org.njarasoa.fijerena.core.network.xtream.db.CatalogueImagePrefix.STREAM_ICON
 
 /** Bound parameters per statement: SQLite before 3.32 (minSdk 30 ships 3.28) allows 999. */
 internal const val SQLITE_MAX_VARIABLES = 900
@@ -23,11 +26,15 @@ internal const val SQLITE_MAX_VARIABLES = 900
  * (providerId, type, categoryId) index holds the rowid, so SQLite rejects a hidden film from the
  * index alone. With `allowed = 1` it reads every film row: all films of a 182k-film catalogue took
  * 41 ms in place of 21 ms on a desktop, against 24 ms with `rowid`.
+ *
+ * Since v34 a row stores its `streamIcon` without the source's common start (see
+ * [CatalogueImagePrefix]): the queries that return it join the start back ([STREAM_COLUMNS]), and
+ * [insertAll] takes it out. Callers only see whole addresses.
  */
 @Dao
-interface XtreamStreamDao {
+interface XtreamStreamDao : CatalogueImagePrefixQueries {
     @Query(
-        "SELECT * FROM xtream_streams WHERE providerId = :providerId AND type = :type AND categoryId = :categoryId AND (categoryId NOT IN (SELECT categoryId FROM xtream_categories WHERE providerId = :providerId AND type = :type AND excluded = 1) OR rowid IN (SELECT rowid FROM xtream_streams WHERE providerId = :providerId AND allowed = 1)) ORDER BY num ASC",
+        "SELECT $STREAM_COLUMNS FROM xtream_streams s WHERE providerId = :providerId AND type = :type AND categoryId = :categoryId AND (categoryId NOT IN (SELECT categoryId FROM xtream_categories WHERE providerId = :providerId AND type = :type AND excluded = 1) OR rowid IN (SELECT rowid FROM xtream_streams WHERE providerId = :providerId AND allowed = 1)) ORDER BY num ASC",
     )
     fun getStreamsByCategory(
         providerId: Long,
@@ -36,14 +43,14 @@ interface XtreamStreamDao {
     ): List<XtreamStreamEntity>
 
     @Query(
-        "SELECT * FROM xtream_streams WHERE providerId = :providerId AND type = :type AND (categoryId NOT IN (SELECT categoryId FROM xtream_categories WHERE providerId = :providerId AND type = :type AND excluded = 1) OR rowid IN (SELECT rowid FROM xtream_streams WHERE providerId = :providerId AND allowed = 1)) ORDER BY num ASC",
+        "SELECT $STREAM_COLUMNS FROM xtream_streams s WHERE providerId = :providerId AND type = :type AND (categoryId NOT IN (SELECT categoryId FROM xtream_categories WHERE providerId = :providerId AND type = :type AND excluded = 1) OR rowid IN (SELECT rowid FROM xtream_streams WHERE providerId = :providerId AND allowed = 1)) ORDER BY num ASC",
     )
     fun getAllStreams(
         providerId: Long,
         type: String,
     ): List<XtreamStreamEntity>
 
-    @Query("SELECT * FROM xtream_streams WHERE providerId = :providerId AND type = :type ORDER BY num ASC")
+    @Query("SELECT $STREAM_COLUMNS FROM xtream_streams s WHERE providerId = :providerId AND type = :type ORDER BY num ASC")
     fun getAllStreamsIncludingExcluded(
         providerId: Long,
         type: String,
@@ -88,7 +95,7 @@ interface XtreamStreamDao {
     @Query("SELECT COUNT(*) FROM xtream_streams WHERE providerId = :providerId AND type = 'LIVE'")
     fun liveChannelCount(providerId: Long): Int
 
-    @Query("SELECT * FROM xtream_streams WHERE providerId = :providerId AND streamId = :streamId LIMIT 1")
+    @Query("SELECT $STREAM_COLUMNS_ANY_TYPE FROM xtream_streams s WHERE providerId = :providerId AND streamId = :streamId LIMIT 1")
     fun getStreamById(
         providerId: Long,
         streamId: Int,
@@ -100,7 +107,7 @@ interface XtreamStreamDao {
      * not show.
      */
     @Query(
-        "SELECT * FROM xtream_streams WHERE providerId = :providerId AND type = :type " +
+        "SELECT $STREAM_COLUMNS FROM xtream_streams s WHERE providerId = :providerId AND type = :type " +
             "AND tmdbId = :tmdbId AND streamId != :excludeStreamId AND (categoryId NOT IN (SELECT categoryId FROM xtream_categories WHERE providerId = :providerId AND type = :type AND excluded = 1) OR rowid IN (SELECT rowid FROM xtream_streams WHERE providerId = :providerId AND allowed = 1)) ORDER BY name ASC",
     )
     fun getByTmdbId(
@@ -170,8 +177,25 @@ interface XtreamStreamDao {
         now: Long,
     )
 
+    /** Rows as stored: only through [insertAll], which takes the common start out of `streamIcon`. */
     @Insert(onConflict = OnConflictStrategy.REPLACE)
-    fun insertAll(streams: List<XtreamStreamEntity>)
+    fun insertStoredRows(streams: List<XtreamStreamEntity>)
+
+    /** Writes [streams] (whole addresses), each `streamIcon` without its source's common start. */
+    @Transaction
+    fun insertAll(streams: List<XtreamStreamEntity>) {
+        if (streams.isEmpty()) return
+        val stored =
+            streams.groupBy { it.providerId to it.type }.flatMap { (key, rows) ->
+                val (providerId, type) = key
+                val prefix = writeImagePrefix(providerId, type, { rows.mapNotNull { it.streamIcon } }) { hasStreams(providerId, type) }
+                rows.map { row ->
+                    val icon = CatalogueImagePrefix.encode(row.streamIcon, prefix)
+                    if (icon === row.streamIcon) row else row.copy(streamIcon = icon)
+                }
+            }
+        insertStoredRows(stored)
+    }
 
     @Query("DELETE FROM xtream_streams WHERE providerId = :providerId AND type = :type")
     fun deleteAll(
@@ -254,7 +278,8 @@ interface XtreamStreamDao {
     }
 
     @Query(
-        "SELECT streamId, streamIcon FROM xtream_streams WHERE providerId = :providerId AND type = :type AND streamId IN (:ids) AND streamIcon IS NOT NULL",
+        "SELECT s.streamId, $STREAM_ICON AS streamIcon FROM xtream_streams s " +
+            "WHERE providerId = :providerId AND type = :type AND streamId IN (:ids) AND streamIcon IS NOT NULL",
     )
     fun getIconsByIds(
         providerId: Long,
@@ -335,7 +360,7 @@ interface XtreamStreamDao {
 
     @Query(
         """
-        SELECT s.* FROM xtream_streams s
+        SELECT $STREAM_COLUMNS FROM xtream_streams s
         WHERE s.rowid IN (
             SELECT docid FROM xtream_streams_fts WHERE xtream_streams_fts MATCH :query
         )

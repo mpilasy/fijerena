@@ -106,6 +106,16 @@ class XtreamDatabaseMigrationTest {
         }
 
     /**
+     * Rolls a fresh database back to v33: without `catalogue_image_prefix`, with the two indexes v34
+     * dropped. The seeded rows have no image address, so no row holds a marker of a start.
+     */
+    private fun undoCatalogueFootprint(db: androidx.sqlite.db.SupportSQLiteDatabase) {
+        db.execSQL("DROP TABLE `catalogue_image_prefix`")
+        db.execSQL("CREATE INDEX IF NOT EXISTS `index_xtream_streams_providerId_type` ON `xtream_streams` (`providerId`, `type`)")
+        db.execSQL("CREATE INDEX IF NOT EXISTS `index_xtream_series_providerId` ON `xtream_series` (`providerId`)")
+    }
+
+    /**
      * Rolls a fresh database back to v32: without the streams', series' and episodes'
      * `serverItemId` columns. `DROP COLUMN` needs SQLite 3.35 (the bundled SQLite is 3.49).
      */
@@ -185,6 +195,7 @@ class XtreamDatabaseMigrationTest {
         seedDb.streamDao().insertAll(listOf(stream(1, "c1")))
         seedDb.seriesDao().insertAll(listOf(XtreamSeriesEntity(seriesId = 2, providerId = 42L, name = "Show", categoryId = "c2")))
         val rawDb = seedDb.openHelper.writableDatabase
+        undoCatalogueFootprint(rawDb) // v34, added back by MIGRATION_33_34
         dropServerItemIdColumns(rawDb) // v33, added back by MIGRATION_32_33
         dropWishlistSchema(rawDb) // v26 and v27, added back by MIGRATION_25_26 and 26_27
         dropFactsColumns(rawDb) // v28, added back by MIGRATION_27_28
@@ -231,6 +242,7 @@ class XtreamDatabaseMigrationTest {
                 ).openHelperFactory(BundledSqlite.factory())
                 .build()
         val rawDb = seedDb.openHelper.writableDatabase
+        undoCatalogueFootprint(rawDb) // v34, added back by MIGRATION_33_34
         dropServerItemIdColumns(rawDb) // v33, added back by MIGRATION_32_33
         dropWishlistSchema(rawDb) // v26 and v27, added back by MIGRATION_25_26 and 26_27
         dropFactsColumns(rawDb) // v28, added back by MIGRATION_27_28
@@ -323,6 +335,7 @@ class XtreamDatabaseMigrationTest {
             FavoriteStateEntity(42L, ProfileEntity.DEFAULT_ID, "m1", "MOVIES", FavoriteKind.STREAM, "Film", "c1", 1L),
         )
         val rawDb = seedDb.openHelper.writableDatabase
+        undoCatalogueFootprint(rawDb) // v34, added back by MIGRATION_33_34
         dropServerItemIdColumns(rawDb) // v33, added back by MIGRATION_32_33
         dropWishlistSchema(rawDb) // v26 and v27, added back by MIGRATION_25_26 and 26_27
         dropFactsColumns(rawDb) // v28, added back by MIGRATION_27_28
@@ -368,6 +381,7 @@ class XtreamDatabaseMigrationTest {
                 ).openHelperFactory(BundledSqlite.factory())
                 .build()
         val rawDb = seedDb.openHelper.writableDatabase
+        undoCatalogueFootprint(rawDb) // v34, added back by MIGRATION_33_34
         dropServerItemIdColumns(rawDb) // v33, added back by MIGRATION_32_33
         dropWishlistSchema(rawDb) // v26 and v27, added back by MIGRATION_25_26 and 26_27
         dropFactsColumns(rawDb) // v28, added back by MIGRATION_27_28
@@ -404,6 +418,7 @@ class XtreamDatabaseMigrationTest {
                 ).openHelperFactory(BundledSqlite.factory())
                 .build()
         val rawDb = seedDb.openHelper.writableDatabase
+        undoCatalogueFootprint(rawDb) // v34, added back by MIGRATION_33_34
         dropServerItemIdColumns(rawDb) // v33, added back by MIGRATION_32_33
         dropWishlistSchema(rawDb) // v26 and v27, added back by MIGRATION_25_26 and 26_27
         dropFactsColumns(rawDb) // v28, added back by MIGRATION_27_28
@@ -453,6 +468,7 @@ class XtreamDatabaseMigrationTest {
         seedDb.categoryDao().insertAll(listOf(XtreamCategoryEntity("c1", 42L, "News", type = XtreamCategoryEntity.TYPE_LIVE)))
         seedDb.streamDao().insertAll(listOf(stream(1, "c1")))
         val rawDb = seedDb.openHelper.writableDatabase
+        undoCatalogueFootprint(rawDb) // v34, added back by MIGRATION_33_34
         dropServerItemIdColumns(rawDb) // v33, added back by MIGRATION_32_33
         dropWishlistSchema(rawDb) // v26 and v27, added back by MIGRATION_25_26 and 26_27
         dropFactsColumns(rawDb) // v28, added back by MIGRATION_27_28

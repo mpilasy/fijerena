@@ -318,7 +318,7 @@ damages the index. A staged refresh with a clean index updates the index in thes
 ---
 
 ## 3. Xtream Cache Database (`xtream_v2.db`)
-**Version:** 33
+**Version:** 34
 
 **Never dropped for a missing migration.** `fallbackToDestructiveMigrationFrom(1..6)` only: those
 pre-`MIGRATION_7_8` versions held rebuildable catalogue alone. Every later version holds user data
@@ -356,7 +356,27 @@ only), see the same plan; v31 added `tags` on `favorite_state`, see the favourit
 episodes of followed shows, local only), see the new episode alerts plan; v33 added `serverItemId` on
 `xtream_streams`, `xtream_series` and `xtream_episodes` (nullable, no default, no index; three
 `ADD COLUMN`s, no row is written): a Jellyfin source's films, shows and episodes are stored here too,
-see the Jellyfin merge plan and "Jellyfin rows" below.)
+see the Jellyfin merge plan and "Jellyfin rows" below; v34 dropped the indexes `xtream_streams
+(providerId, type)` and `xtream_series (providerId)`, which start other indexes, and added
+`catalogue_image_prefix`: image addresses are stored without their source's common start, see
+"Image addresses (v34)" below. The step writes no row.)
+
+**Image addresses (v34).** `xtream_streams.streamIcon`, `xtream_series.cover` and
+`xtream_series.backdropPath` are stored without the common start of their source and kind (`LIVE`,
+`VOD`, `COVER`, `BACKDROP`), which `catalogue_image_prefix` holds once: the character U+0001 stands
+in place of each copy of the start (`replace(address, prefix, char(1))`). An address without the
+start, or written while the kind has none, is stored whole. The DAO queries join the start back
+(`CatalogueImagePrefix.STREAM_COLUMNS`, `SERIES_COLUMNS`) and `insertAll` takes it out, so every
+reader and writer sees whole addresses; a raw query must do the same. The start is the one that
+saves the most bytes on a sample of 1,000 addresses: of the starts that end with `/`, the highest
+(count) × (length − 1). A source's first write of a kind with at least 50 addresses chooses it;
+each full catalogue sync offers its own best start, which takes the place of the stored one only
+when that saves less than 3/4 of it. After each sync of a source, `CatalogueImageCompaction`
+rewrites the rows a new or changed start leaves: marked rows back to whole addresses when the start
+changes, then every row of a pending kind moved to the end of its table (a new rowid; the search
+index follows through its triggers) with the marker in place, 1,000 rows per commit. Rows rewritten
+in place keep their pages, so they are moved: on the TV emulator's 327 MB catalogue (727,000 rows)
+this gave 277 MB in about 20 s on a desktop JVM, with an 11 MB WAL peak.
 
 **Jellyfin rows (v33).** `JellyfinCatalogueSync` copies a Jellyfin source's films (`xtream_streams`,
 `type` = `VOD`), shows (`xtream_series`), every episode (`xtream_episodes`) and its film and show
@@ -402,7 +422,7 @@ backs Xtream, SMB, Local, and Remote M3U through them. They live here because th
 | `num` | INTEGER | Provider-supplied ordering number |
 | `name` | TEXT | Stream name |
 | `categoryId` | TEXT | Foreign key to `xtream_categories` |
-| `streamIcon` | TEXT | Thumbnail URL |
+| `streamIcon` | TEXT | Thumbnail URL, without its source's common start since v34 (see "Image addresses (v34)" above) |
 | `epgChannelId` | TEXT | External EPG reference |
 | `streamType` | TEXT | Protocol hint |
 | `added` | TEXT | Timestamp from provider |
@@ -429,7 +449,7 @@ backs Xtream, SMB, Local, and Remote M3U through them. They live here because th
 | `allowed` | INTEGER | 1: a Parental controls exception lets a child see this film although its category is excluded (added v25, default 0). Set by `XtreamCategoryExclusionSync` for this device's active profile, a child one only; never on a live channel or in an adult category. A sync that rewrites the row resets it, and the recompute after the sync sets it again |
 | `serverItemId` | TEXT? | The Jellyfin item id of a Jellyfin source's film, no dashes, lower case (added v33); null for Xtream. `streamId` is then its local id (see "Jellyfin rows" above). No index: read back by primary key |
 
-**Indices:** `(providerId, type)`, `(categoryId, providerId)`, `(providerId, type, categoryId)`, `(providerId, tmdbId)` (added v15, for TMDB sibling dedup), `(providerId, allowed)` (added v25). `(providerId, type, categoryId, excluded)` was dropped in v24
+**Indices:** `(categoryId, providerId)`, `(providerId, type, categoryId)`, `(providerId, tmdbId)` (added v15, for TMDB sibling dedup), `(providerId, allowed)` (added v25). `(providerId, type, categoryId, excluded)` was dropped in v24, `(providerId, type)` in v34 (`(providerId, type, categoryId)` serves the same queries)
 
 ### Table: `xtream_series`
 | Column | Type | Description |
@@ -439,7 +459,7 @@ backs Xtream, SMB, Local, and Remote M3U through them. They live here because th
 | `num` | INTEGER | Provider-supplied ordering number |
 | `name` | TEXT | Series title |
 | `categoryId` | TEXT | Foreign key to `xtream_categories` |
-| `cover` | TEXT | Poster URL |
+| `cover` | TEXT | Poster URL, without its source's common start since v34 |
 | `plot` | TEXT | Series summary |
 | `cast` | TEXT | Cast members |
 | `director` | TEXT | Director info |
@@ -450,7 +470,7 @@ backs Xtream, SMB, Local, and Remote M3U through them. They live here because th
 | `rating5based` | REAL | Numerical score |
 | `youtubeTrailer` | TEXT | YouTube video ID |
 | `episodeRunTime` | TEXT | Nominal episode runtime |
-| `backdropPath` | TEXT | Comma-separated backdrop URLs |
+| `backdropPath` | TEXT | Comma-separated backdrop URLs, each without its source's common start since v34 |
 | `contentHash` | INTEGER | Catalogue fields hash; a sync rewrites the row only when it changes. Excludes `num` (list position). A rewrite keeps the detail-cache columns but clears `episodesFetchedAt` |
 | `excluded` | INTEGER | Unused since v24 (visibility follows the category); kept because dropping a column needs SQLite 3.35 |
 | `contentRating` | TEXT | Age/content classification rating (added v12) |
@@ -462,7 +482,7 @@ backs Xtream, SMB, Local, and Remote M3U through them. They live here because th
 | `allowed` | INTEGER | As `xtream_streams.allowed`, for series (added v25, default 0) |
 | `serverItemId` | TEXT? | As `xtream_streams.serverItemId`, for a show (added v33) |
 
-**Indices:** `(providerId)`, `(categoryId, providerId)`, `(providerId, tmdbId)` (added v18, for the TMDB sibling-dedup joins below), `(providerId, allowed)` (added v25). `(providerId, categoryId, excluded)` was dropped in v24
+**Indices:** `(categoryId, providerId)`, `(providerId, tmdbId)` (added v18, for the TMDB sibling-dedup joins below), `(providerId, allowed)` (added v25). `(providerId, categoryId, excluded)` was dropped in v24, `(providerId)` in v34 (the two indexes that start with `providerId` serve its queries)
 
 ### Table: `xtream_episodes`
 | Column | Type | Description |
@@ -488,6 +508,19 @@ backs Xtream, SMB, Local, and Remote M3U through them. They live here because th
 | `serverItemId` | TEXT? | As `xtream_streams.serverItemId`, for an episode (added v33); `id` is then its local id as text and `seriesId` its show's local id |
 
 **Indices:** `(seriesId, providerId)`, `(providerId)`, `(providerId, season, episodeNum)` (added v18, for the sibling-episode joins below)
+
+### Table: `catalogue_image_prefix` (added v34)
+The common start of each source's image addresses of one kind; see "Image addresses (v34)" above.
+
+| Column | Type | Description |
+|--------|------|-------------|
+| `providerId` | INTEGER (PK) | Foreign key to `providers.id` |
+| `kind` | TEXT (PK) | `LIVE` or `VOD` (`xtream_streams.streamIcon` of that type), `COVER` or `BACKDROP` (`xtream_series.cover`, `.backdropPath`) |
+| `prefix` | TEXT | What U+0001 stands for in the rows of this kind. Never replaced while rows use it |
+| `nextPrefix` | TEXT? | A start that saves more, found by a full sync. While it is set, rows are written whole and `CatalogueImageCompaction` writes the marked rows back whole; then it becomes `prefix` |
+| `pending` | INTEGER | 1: rows of this kind can still hold `prefix` whole (written before it existed, or before a change); `CatalogueImageCompaction` rewrites them and sets 0 |
+
+**Indices:** the primary key only. Deleted with the source's catalogue (last, after its rows).
 
 ### Table: `xtream_epg_cache` (added v13)
 Per-stream cache of the source's own EPG (Xtream `get_simple_data_table`), the fallback wherever the
@@ -744,11 +777,11 @@ provider or profile are covered by that one's tombstone.
 Catalog entries (`xtream_streams`, `xtream_series`, `xtream_episodes`, `xtream_categories`, `favorite_state`, `xtream_epg_cache`, and `watch_state`) reside in `xtream_v2.db`, while the provider entities that own them live in `providers.db`. Because SQLite cannot enforce cross-database foreign key cascades, deleting a provider in `providers.db` does not automatically purge its rows in `xtream_v2.db`.
 
 1. **Cascaded Provider Deletion:** `ProviderRepository.deleteProvider(id)` cascades through all catalog tables in `xtream_v2.db` (and the provider's `sync_tombstone` / `sync_version` rows), clears its SharedPreferences (`provider_creds_{id}`, `media_cache_{id}`, `xtream_cache_{id}`) and deletes every profile's `provider_creds_{id}_profile_*` / `media_cache_{id}_profile_*`, and removes its EPG sources with their `epg_index.db` rows. Catalogue rows go 1,000 per commit (`deleteInBatches`), and no `VACUUM` follows: see 6.
-2. **Orphan Pruning (`pruneOrphanedCatalogData`):** Sweeps only the downloaded catalogue (`xtream_streams`, `xtream_series`, `xtream_episodes`, `new_episode`, `xtream_categories`, `xtream_epg_cache`) for `providerId NOT IN (valid ids)`, in the same 1,000-row commits, plus orphaned cache SharedPreferences (`media_cache_*`, `xtream_cache_*`). **Never `favorite_state` or `watch_state`**: "orphaned" is inferred from `providers.db`, and whenever the two files disagree (a reset or restored `providers.db`, a provider synced in between the read and the delete) the inference is wrong — it used to delete every favourite and history row. Those go only with `deleteProvider`. Orphaned credential files (`provider_creds_*`) and EPG sources (without sync tombstones) are removed only by the user's "Shrink Database". The provider list is read again before each step. See the next level rock solid resilience plan → R-02.
+2. **Orphan Pruning (`pruneOrphanedCatalogData`):** Sweeps only the downloaded catalogue (`xtream_streams`, `xtream_series`, `xtream_episodes`, `new_episode`, `xtream_categories`, `xtream_epg_cache`, `catalogue_image_prefix`) for `providerId NOT IN (valid ids)`, in the same 1,000-row commits, plus orphaned cache SharedPreferences (`media_cache_*`, `xtream_cache_*`). **Never `favorite_state` or `watch_state`**: "orphaned" is inferred from `providers.db`, and whenever the two files disagree (a reset or restored `providers.db`, a provider synced in between the read and the delete) the inference is wrong — it used to delete every favourite and history row. Those go only with `deleteProvider`. Orphaned credential files (`provider_creds_*`) and EPG sources (without sync tombstones) are removed only by the user's "Shrink Database". The provider list is read again before each step. See the next level rock solid resilience plan → R-02.
 3. **Safety Circuit Breaker:** If `validProviderIds.isEmpty()`, `pruneOrphanedCatalogData()` immediately aborts and returns `(0, 0)`, preventing accidental deletion if provider loading ever returned empty.
 4. **Automatic Background Maintenance:** `sweepOrphanedCatalogData` (never throws; a full disk or locked database is recorded in the crash log and skipped) runs during scheduled `EpgSyncWorker` runs, and at app start only when `orphan_sweep_pending` is set — a provider deletion was interrupted. It used to run unguarded from the nav hosts' composition on every start, a full scan of the catalogue tables competing with Home's first queries, and an exception there crashed every launch (R-03, R-17).
 5. **Manual Maintenance ("Shrink Database"):** Exposed in Settings → Sources & Guide → "Shrink Database" (`SettingsViewModel.pruneDatabase()`), passing `userRequested = true` to force compaction and report rows removed and bytes reclaimed.
-6. **Space and the WAL:** `xtream_v2.db` runs `auto_vacuum = FULL`, so freed pages go back to the filesystem as rows are deleted — a `VACUUM` only defragments. In WAL mode a `VACUUM` first rewrites the whole database into `xtream_v2.db-wal`: measured 258 MB on a 263 MB database, room a low-storage TV may not have. It therefore runs only for the manual "Shrink Database" (`userRequested = true`, followed by `PRAGMA wal_checkpoint(TRUNCATE)`), never automatically. Deleting in 1,000-row commits keeps the WAL peak at ~13 MB for a 285k-row provider (one unbounded `DELETE`: 70 MB).
+6. **Space and the WAL:** `xtream_v2.db` runs `auto_vacuum = FULL`, so freed pages go back to the filesystem as rows are deleted — a `VACUUM` only defragments. In WAL mode a `VACUUM` first rewrites the whole database into `xtream_v2.db-wal`: measured 258 MB on a 263 MB database, room a low-storage TV may not have. It therefore runs only for the manual "Shrink Database" (`userRequested = true`, followed by `PRAGMA wal_checkpoint(TRUNCATE)`), never automatically. Deleting in 1,000-row commits keeps the WAL peak at ~13 MB for a 285k-row provider (one unbounded `DELETE`: 70 MB). The image address rewrite after the upgrade to v34 also runs in 1,000-row commits (11 MB WAL peak); one transaction for the whole catalogue (as a Room migration would be) made a 413 MB WAL on a 327 MB database.
 
 ---
 

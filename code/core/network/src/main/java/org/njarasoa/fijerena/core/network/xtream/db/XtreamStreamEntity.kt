@@ -7,8 +7,9 @@ import androidx.room.Index
 @Entity(
     tableName = "xtream_streams",
     primaryKeys = ["streamId", "providerId", "type"],
+    // No (providerId, type) index since v34: the (providerId, type, categoryId) one serves the same
+    // queries (the catalogue footprint plan, Phase 1).
     indices = [
-        Index(value = ["providerId", "type"]),
         Index(value = ["categoryId", "providerId"]),
         // Composite index covering getStreamsByCategory query (providerId + type + categoryId)
         Index(value = ["providerId", "type", "categoryId"]),
@@ -25,6 +26,8 @@ data class XtreamStreamEntity(
     val num: Int,
     val name: String,
     val streamType: String,
+    // Always the whole address here. The row stores it without the source's common start (v34):
+    // the DAO takes the start out and joins it back (see CatalogueImagePrefix).
     val streamIcon: String? = null,
     val epgChannelId: String? = null,
     val added: String? = null,

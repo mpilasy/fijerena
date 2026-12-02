@@ -7,8 +7,9 @@ import androidx.room.Index
 @Entity(
     tableName = "xtream_series",
     primaryKeys = ["seriesId", "providerId"],
+    // No (providerId) index since v34: (providerId, tmdbId) and (providerId, allowed) start with it
+    // (the catalogue footprint plan, Phase 1).
     indices = [
-        Index(value = ["providerId"]),
         Index(value = ["categoryId", "providerId"]),
         // Backs XtreamSeriesDao.getByTmdbId() and the sibling-series lookups in XtreamEpisodeDao
         // (getSiblingCompletedEpisodeIds/getSiblingCompletedCountsBySeries/clearGroupCompletion).
@@ -22,6 +23,8 @@ data class XtreamSeriesEntity(
     val providerId: Long,
     val num: Int? = null,
     val name: String,
+    // cover and backdropPath: whole addresses here, stored without the common start (v34), as
+    // XtreamStreamEntity.streamIcon.
     val cover: String? = null,
     val plot: String? = null,
     val cast: String? = null,

@@ -6,17 +6,22 @@ import androidx.room.MapColumn
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import androidx.room.Transaction
+import org.njarasoa.fijerena.core.network.xtream.db.CatalogueImagePrefix.SERIES_COLUMNS
+import org.njarasoa.fijerena.core.network.xtream.db.CatalogueImagePrefix.SERIES_COVER
 
 /**
  * Series follow their category's `excluded` flag, as streams do — see [XtreamStreamDao]. An allowed
  * series shows too (`OR allowed = 1`). SQLite reads each series row here anyway: all series of a
  * 48k-series catalogue took 12 ms against 11 ms before, so the `rowid` form of [XtreamStreamDao] is
  * not necessary.
+ *
+ * Since v34 a row stores `cover` and `backdropPath` without the source's common starts, as
+ * [XtreamStreamDao] does for `streamIcon` ([SERIES_COLUMNS]).
  */
 @Dao
-interface XtreamSeriesDao {
+interface XtreamSeriesDao : CatalogueImagePrefixQueries {
     @Query(
-        "SELECT * FROM xtream_series WHERE providerId = :providerId AND categoryId = :categoryId AND (categoryId NOT IN (SELECT categoryId FROM xtream_categories WHERE providerId = :providerId AND type = 'SERIES' AND excluded = 1) OR allowed = 1) ORDER BY name ASC",
+        "SELECT $SERIES_COLUMNS FROM xtream_series s WHERE providerId = :providerId AND categoryId = :categoryId AND (categoryId NOT IN (SELECT categoryId FROM xtream_categories WHERE providerId = :providerId AND type = 'SERIES' AND excluded = 1) OR allowed = 1) ORDER BY name ASC",
     )
     fun getSeriesByCategory(
         providerId: Long,
@@ -24,11 +29,11 @@ interface XtreamSeriesDao {
     ): List<XtreamSeriesEntity>
 
     @Query(
-        "SELECT * FROM xtream_series WHERE providerId = :providerId AND (categoryId NOT IN (SELECT categoryId FROM xtream_categories WHERE providerId = :providerId AND type = 'SERIES' AND excluded = 1) OR allowed = 1) ORDER BY name ASC",
+        "SELECT $SERIES_COLUMNS FROM xtream_series s WHERE providerId = :providerId AND (categoryId NOT IN (SELECT categoryId FROM xtream_categories WHERE providerId = :providerId AND type = 'SERIES' AND excluded = 1) OR allowed = 1) ORDER BY name ASC",
     )
     fun getAllSeries(providerId: Long): List<XtreamSeriesEntity>
 
-    @Query("SELECT * FROM xtream_series WHERE providerId = :providerId AND seriesId = :seriesId LIMIT 1")
+    @Query("SELECT $SERIES_COLUMNS FROM xtream_series s WHERE providerId = :providerId AND seriesId = :seriesId LIMIT 1")
     fun getSeriesById(
         providerId: Long,
         seriesId: Int,
@@ -36,7 +41,7 @@ interface XtreamSeriesDao {
 
     /** As [XtreamStreamDao.getByTmdbId], for series. */
     @Query(
-        "SELECT * FROM xtream_series WHERE providerId = :providerId " +
+        "SELECT $SERIES_COLUMNS FROM xtream_series s WHERE providerId = :providerId " +
             "AND tmdbId = :tmdbId AND seriesId != :excludeSeriesId AND (categoryId NOT IN (SELECT categoryId FROM xtream_categories WHERE providerId = :providerId AND type = 'SERIES' AND excluded = 1) OR allowed = 1) ORDER BY name ASC",
     )
     fun getByTmdbId(
@@ -45,8 +50,32 @@ interface XtreamSeriesDao {
         excludeSeriesId: Int,
     ): List<XtreamSeriesEntity>
 
+    /** Rows as stored: only through [insertAll], which takes the common starts out of the addresses. */
     @Insert(onConflict = OnConflictStrategy.REPLACE)
-    fun insertAll(series: List<XtreamSeriesEntity>)
+    fun insertStoredRows(series: List<XtreamSeriesEntity>)
+
+    /** Writes [series] (whole addresses), each `cover` and `backdropPath` without its source's common start. */
+    @Transaction
+    fun insertAll(series: List<XtreamSeriesEntity>) {
+        if (series.isEmpty()) return
+        val stored =
+            series.groupBy { it.providerId }.flatMap { (providerId, rows) ->
+                val hasRows = { hasSeries(providerId) }
+                val cover = writeImagePrefix(providerId, CatalogueImagePrefix.KIND_COVER, { rows.mapNotNull { it.cover } }, hasRows)
+                val backdrop =
+                    writeImagePrefix(providerId, CatalogueImagePrefix.KIND_BACKDROP, { rows.mapNotNull { it.backdropPath } }, hasRows)
+                rows.map { row ->
+                    val storedCover = CatalogueImagePrefix.encode(row.cover, cover)
+                    val storedBackdrop = CatalogueImagePrefix.encode(row.backdropPath, backdrop)
+                    if (storedCover === row.cover && storedBackdrop === row.backdropPath) {
+                        row
+                    } else {
+                        row.copy(cover = storedCover, backdropPath = storedBackdrop)
+                    }
+                }
+            }
+        insertStoredRows(stored)
+    }
 
     @Query("DELETE FROM xtream_series WHERE providerId = :providerId")
     fun deleteAll(providerId: Long)
@@ -111,7 +140,9 @@ interface XtreamSeriesDao {
         String,
     >
 
-    @Query("SELECT seriesId, cover FROM xtream_series WHERE providerId = :providerId AND seriesId IN (:ids) AND cover IS NOT NULL")
+    @Query(
+        "SELECT s.seriesId, $SERIES_COVER AS cover FROM xtream_series s WHERE providerId = :providerId AND seriesId IN (:ids) AND cover IS NOT NULL",
+    )
     fun getCoversByIds(
         providerId: Long,
         ids: List<Int>,
@@ -156,7 +187,7 @@ interface XtreamSeriesDao {
 
     @Query(
         """
-        SELECT s.* FROM xtream_series s
+        SELECT $SERIES_COLUMNS FROM xtream_series s
         WHERE s.rowid IN (
             SELECT docid FROM xtream_series_fts WHERE xtream_series_fts MATCH :query
         )

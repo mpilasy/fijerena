@@ -58,6 +58,8 @@ class ProviderRepository(
                 "xtream_categories",
                 "favorite_state",
                 "xtream_epg_cache",
+                // Last: the image address starts are read until their rows are gone.
+                "catalogue_image_prefix",
             )
 
         /**
@@ -70,7 +72,15 @@ class ProviderRepository(
          * → R-02.
          */
         internal val ORPHAN_SWEEP_TABLES =
-            listOf("xtream_streams", "xtream_series", "xtream_episodes", "new_episode", "xtream_categories", "xtream_epg_cache")
+            listOf(
+                "xtream_streams",
+                "xtream_series",
+                "xtream_episodes",
+                "new_episode",
+                "xtream_categories",
+                "xtream_epg_cache",
+                "catalogue_image_prefix",
+            )
 
         private val CACHE_PREFS_PREFIXES = listOf("media_cache_", "xtream_cache_")
         private const val CREDENTIALS_PREFS_PREFIX = "provider_creds_"

@@ -29,6 +29,7 @@ import org.njarasoa.fijerena.core.network.xmltv.epgindex.execPragma
         FollowedSportEntity::class,
         GameReminderEntity::class,
         NewEpisodeEntity::class,
+        CatalogueImagePrefixEntity::class,
     ],
     version = XtreamDatabase.DB_VERSION,
     exportSchema = true,
@@ -61,6 +62,8 @@ abstract class XtreamDatabase : RoomDatabase() {
     abstract fun newEpisodeDao(): NewEpisodeDao
 
     abstract fun jellyfinCatalogueDao(): JellyfinCatalogueDao
+
+    abstract fun catalogueImagePrefixDao(): CatalogueImagePrefixDao
 
     companion object {
         @Volatile
@@ -552,7 +555,29 @@ abstract class XtreamDatabase : RoomDatabase() {
                 }
             }
 
-        const val DB_VERSION = 33
+        /**
+         * Migration 33→34, the catalogue footprint plan: drops the two indexes that start another
+         * index (`xtream_streams (providerId, type)`, `xtream_series (providerId)`) and adds
+         * `catalogue_image_prefix`, the common start of each source's image addresses (see
+         * [CatalogueImagePrefix]). No row is written here: rows without a marker read as they are,
+         * and CatalogueImageCompaction rewrites them after each source's next sync, 1,000 rows per
+         * commit. Rewriting them here, in Room's one migration transaction, made a 413 MB WAL on the
+         * TV emulator's 327 MB catalogue: more than a low-storage TV may have free.
+         */
+        // internal, not private: exercised directly by XtreamDatabaseMigration33To34Test.
+        internal val MIGRATION_33_34 =
+            object : Migration(33, 34) {
+                override fun migrate(db: SupportSQLiteDatabase) {
+                    db.execSQL("DROP INDEX IF EXISTS `index_xtream_streams_providerId_type`")
+                    db.execSQL("DROP INDEX IF EXISTS `index_xtream_series_providerId`")
+                    db.execSQL(
+                        "CREATE TABLE IF NOT EXISTS `catalogue_image_prefix` (`providerId` INTEGER NOT NULL, `kind` TEXT NOT NULL, " +
+                            "`prefix` TEXT NOT NULL, `nextPrefix` TEXT, `pending` INTEGER NOT NULL, PRIMARY KEY(`providerId`, `kind`))",
+                    )
+                }
+            }
+
+        const val DB_VERSION = 34
         internal const val DB_NAME = "xtream_v2.db"
 
         // Versions before MIGRATION_7_8 held nothing but rebuildable catalogue — the only jump
@@ -632,6 +657,7 @@ abstract class XtreamDatabase : RoomDatabase() {
                 MIGRATION_30_31,
                 MIGRATION_31_32,
                 MIGRATION_32_33,
+                MIGRATION_33_34,
             )
 
         fun getInstance(context: Context): XtreamDatabase =
