@@ -19,9 +19,6 @@ is active, partly done or deliberately deferred. When it is finished or dropped 
 
 1. **Jellyfin in the merged lists:** Phases 1–2 and the Quick Connect token sync released in
    v0.10.20261202134530 (2026-12-02). Use it for a while (JM-D6), then Phase 3.
-2. **Real frosted glass** (in progress 2026-12-02, the future UI enhancements plan): phone done on its
-   branch; now the TV surfaces over the poster backdrop (side menu, card strips, detail panels). Walk on
-   the TV, Pixel and Android 9 emulators before a release.
 
 ## Left Over From Finished Plans
 

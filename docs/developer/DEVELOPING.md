@@ -139,6 +139,10 @@ fijerena/
 
 Issues that are known and left alone on purpose. Each says how to see it and why it stays.
 
+- **TV Home keeps the old backdrop after Back (seen 2026-12-02).** Open a show from a Home row,
+  press Back: Home shows the backdrop of the title opened before, not of the card that has focus,
+  until focus moves again. Seen on the TV emulator during the frosted glass walk; not caused by the
+  glass. Not chased yet.
 - **Media3 leaks display listeners (left alone 2026-11-23).** In a process that has played video
   for a long time, each display change (the TV turns on or off) writes a burst of
   `MessageQueue` warnings: "Handler (android.hardware.display.DisplayManagerGlobal$DisplayListenerDelegate)
