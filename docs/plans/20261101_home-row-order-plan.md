@@ -10,7 +10,7 @@ and live sync takes it to every device the profile is on (user, 2026-11-01).
 ## What exists (survey 2026-11-01)
 
 - **Rows are in a fixed order** on both screens, in the order of the `HomeShelf` enum
-  (tv/.../contentselection/HomeCardFocus.kt):
+  (code/tv/.../contentselection/HomeCardFocus.kt):
   1. The Wishlist banner (titles that just became available).
   2. Continue Watching.
   3. Recent Channels.

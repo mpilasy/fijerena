@@ -31,4 +31,4 @@ follows the [Code of Conduct](../.github/CODE_OF_CONDUCT.md).
 | [EPG_INDEX_STORAGE.md](developer/EPG_INDEX_STORAGE.md) | Why the EPG index grew to 87% dead space, the PRAGMA/Requery traps behind it, and how to read DB state from a file header |
 | [DCO](developer/DCO) | Developer Certificate of Origin for sign-offs |
 | [plans/](plans/README.md) | Open plans for multi-phase work (CONTRIBUTING.md → Plans) |
-| [server/README.md](../server/README.md) | Live sync server: develop, deploy, self-host, API |
+| [code/server/README.md](../code/server/README.md) | Live sync server: develop, deploy, self-host, API |

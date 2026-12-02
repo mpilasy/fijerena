@@ -1,6 +1,6 @@
 name: Release
 
-# A tag v<versionName> (gradle.properties) builds both apps' release APKs, signs them with the
+# A tag v<versionName> (code/gradle.properties) builds both apps' release APKs, signs them with the
 # release key (release plan D7) and publishes them as a GitHub Release. See docs/developer/RUN_GUIDE.md → "Releasing".
 on:
   push:
@@ -35,12 +35,14 @@ jobs:
       # The local Java home goes; the build's heap rises from 2.5 GB to 4 GB, because the release
       # dex merge of the phone app ran out of memory at 2.5 GB (the runner has 16 GB).
       - name: Fit gradle.properties to the runner
+        working-directory: code
         run: |
           sed -i '/^org.gradle.java.home=/d' gradle.properties
           sed -i 's/^org.gradle.jvmargs=-Xmx2560m /org.gradle.jvmargs=-Xmx4g /' gradle.properties
           grep -q '^org.gradle.jvmargs=-Xmx4g ' gradle.properties
 
       - name: The tag matches the version
+        working-directory: code
         run: |
           version="$(sed -n 's/^fijerena.versionName=//p' gradle.properties)"
           if [ "$GITHUB_REF_NAME" != "v$version" ]; then
@@ -63,6 +65,7 @@ jobs:
       # No unit tests here: a tag is pushed only after Android Build has passed on the same code
       # (docs/developer/RUN_GUIDE.md → Releasing), so running them again only made a release 5 minutes longer.
       - name: Build signed release APKs
+        working-directory: code
         env:
           FIJERENA_KEYSTORE_PASSWORD: ${{ secrets.FIJERENA_KEYSTORE_PASSWORD }}
           FIJERENA_KEY_ALIAS: ${{ secrets.FIJERENA_KEY_ALIAS }}
@@ -73,8 +76,8 @@ jobs:
       - name: Collect the APKs
         run: |
           mkdir dist
-          cp tv/build/outputs/apk/release/tv-release.apk "dist/fijerena-tv-$VERSION.apk"
-          cp mobile/build/outputs/apk/release/mobile-release.apk "dist/fijerena-phone-$VERSION.apk"
+          cp code/tv/build/outputs/apk/release/tv-release.apk "dist/fijerena-tv-$VERSION.apk"
+          cp code/mobile/build/outputs/apk/release/mobile-release.apk "dist/fijerena-phone-$VERSION.apk"
           (cd dist && sha256sum *.apk > SHA256SUMS)
 
       # The notes are docs/user/RELEASE_NOTES.md's first section (the one for this release).

@@ -5,7 +5,7 @@
 Only the latest release gets security fixes. Before you report a problem, make sure that it occurs
 in the [latest release](https://github.com/mpilasy/fijerena/releases/latest), or on `main`.
 
-This policy covers the two apps (TV and phone) and the live sync server in `server/`. The
+This policy covers the two apps (TV and phone) and the live sync server in `code/server/`. The
 development tools in `tools/` are not for production use, and are not covered.
 
 ## Report a Vulnerability

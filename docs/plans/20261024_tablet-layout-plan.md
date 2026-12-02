@@ -11,14 +11,14 @@ with its details beside it), without a third APK and without changing the phone.
 
 ## Today
 
-- `mobile/src/main/AndroidManifest.xml`: `MainActivity` has `android:screenOrientation="portrait"`.
+- `code/mobile/src/main/AndroidManifest.xml`: `MainActivity` has `android:screenOrientation="portrait"`.
   `RequestOrientation` turns the player to `SENSOR_LANDSCAPE` and the category list to `SENSOR`.
-- No window size classes or tablet checks anywhere in `mobile/` or `core/ui`.
+- No window size classes or tablet checks anywhere in `code/mobile/` or `core/ui`.
 - `targetSdk` 35: Android 16 ignores orientation locks on large screens only for apps that target
   36, so today's lock still applies on tablets.
 - The bottom bar (`MobileBottomBar`: Home, Live TV, Movies, TV Shows, the profile slot) is the only
   navigation.
-- Phone screens (`mobile/.../feature/`): home, contentselection, category (Live TV and the film and
+- Phone screens (`code/mobile/.../feature/`): home, contentselection, category (Live TV and the film and
   series lists), movie, episode, epg and epgbrowser (TV Guide), search, wanted, settings, provider
   (Sources, Add/Edit Source), profile, player, safemode.
 

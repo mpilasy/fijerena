@@ -17,13 +17,14 @@ Unified guide for building, installing, and deploying Fijerena across both **And
     (`docs/developer/DATABASE_SCHEMA.md` → Which SQLite), so the SQL is the same on every Android version.
     Test on the `Phone_API28` and `TV_API28` emulators (Android 9) when a change touches media
     codecs, diagnostics or system APIs. Lint at 26 (measured 2026-11-30): 18 calls in 9 files.
-- **Gradle:** 9.8.2 via the `./gradlew` wrapper (AGP 9.4.1); sources compile to Java 21
+- **Gradle:** 9.8.2 via the `./gradlew` wrapper (AGP 9.4.1); sources compile to Java 21. The Gradle root is `code/`: open `code/` in Android Studio
 - **Host tools:** `adb`; `sqlite3` for the backup/restore scripts and `deploy-tv-ip.sh`; `python3` for the focus walks
-- **TMDB key (optional, entered in the app):** release builds carry no key. Debug builds seed it once from `TMDB_API_KEY` in `local.properties` on a device that has never had a key set or removed (not synced; a key entered or removed in Settings wins). Otherwise enter your own in the running app: Settings → Sources & Guide → Film and Show Details (TMDB) → paste the key (v3 API key or v4 read access token) → Test → Save. On an emulator, typing it is easiest over adb while the field is open for editing: `adb shell input text <key>`. With a sync group it reaches the group's other devices on its own. Without a key TMDB lookups are skipped. A git worktree has no `local.properties` of its own — copy or symlink the main checkout's (the SDK path).
+- **TMDB key (optional, entered in the app):** release builds carry no key. Debug builds seed it once from `TMDB_API_KEY` in `code/local.properties` on a device that has never had a key set or removed (not synced; a key entered or removed in Settings wins). Otherwise enter your own in the running app: Settings → Sources & Guide → Film and Show Details (TMDB) → paste the key (v3 API key or v4 read access token) → Test → Save. On an emulator, typing it is easiest over adb while the field is open for editing: `adb shell input text <key>`. With a sync group it reaches the group's other devices on its own. Without a key TMDB lookups are skipped. A git worktree has no `code/local.properties` of its own — copy or symlink the main checkout's (the SDK path).
 
 Verify environment:
 ```bash
 javac -version   # Should report 21.x.x
+cd code
 ./gradlew -v     # Verifies Gradle and JVM compatibility
 ```
 
@@ -31,9 +32,10 @@ javac -version   # Should report 21.x.x
 
 ## Building the Application
 
-AGP builds APKs under each module's standard build directory:
-- **TV APK:** `tv/build/outputs/apk/debug/tv-debug.apk`
-- **Mobile APK:** `mobile/build/outputs/apk/debug/mobile-debug.apk`
+Run every `./gradlew` command in this guide in `code/`, the Gradle root. Run the `scripts/` from
+the repository root. AGP builds APKs under each module's standard build directory:
+- **TV APK:** `code/tv/build/outputs/apk/debug/tv-debug.apk`
+- **Mobile APK:** `code/mobile/build/outputs/apk/debug/mobile-debug.apk`
 
 ### Debug Builds (Development)
 
@@ -56,7 +58,7 @@ timings taken on an emulator are only meaningful on such a build. Release builds
 > [!IMPORTANT]
 > **Incremental deploys, clean on demand:** the deploy scripts build incrementally (no `clean`, since 2026-10-02), so a repeat deploy takes seconds. A stale intermediate DEX shard after changes across modules (`core:*` consumed by `:tv`/`:mobile`) shows up as a `NoClassDefFoundError` at runtime; if that happens, clean and deploy again:
 > ```bash
-> ./gradlew clean && scripts/deploy-tv-emulator.sh   # or whichever deploy script
+> (cd code && ./gradlew clean) && scripts/deploy-tv-emulator.sh   # or whichever deploy script
 > ```
 
 ### Release Builds (Production)
@@ -69,7 +71,7 @@ timings taken on an emulator are only meaningful on such a build. Release builds
 Signed with the release key when one is configured (see Releasing below), otherwise unsigned
 (`*-release-unsigned.apk`; sign them, e.g. with `apksigner`, before installing). R8 shrinks and
 optimises the code and keeps the class names (`-dontobfuscate`); the rules are in each app's
-`proguard-rules.pro` (the same file in `tv/` and `mobile/`).
+`proguard-rules.pro` (the same file in `code/tv/` and `code/mobile/`).
 
 ---
 
@@ -78,6 +80,7 @@ optimises the code and keeps the class names (`-dontobfuscate`); the rules are i
 Run style checks and tests before committing code:
 
 ```bash
+cd code
 # Code style inspection (ktlint)
 ./gradlew ktlintCheck
 
@@ -90,6 +93,7 @@ Run style checks and tests before committing code:
 
 # Run unit tests (what CI runs)
 ./gradlew testDebugUnitTest
+cd ..
 
 # Source gates (see CONTRIBUTING.md, constraints 7, 13 and 14, and the TV focus rules)
 scripts/check-cancellation.sh       # catch (Exception) in suspend code rethrows CancellationException
@@ -106,17 +110,17 @@ CI runs on pushes to `main` (each workflow has its own path filter) and by hand 
 the instrumented tests also run nightly. The workflows are under `.github/workflows/`:
 - `checks.yml`: a grep for blanket destructive Room fallbacks and the six gates above.
 - `android-build.yml` (not for docs-only, server-only or focus-walk changes): ktlint, unit tests,
-  Android Lint, a check that the build left `core/network/schemas` unchanged, `assembleDebug`, then
+  Android Lint, a check that the build left `code/core/network/schemas` unchanged, `assembleDebug`, then
   `assembleDebugAndroidTest` so the instrumented tests keep compiling.
   Both APKs are uploaded as artifacts from `main` and manual runs only. Gradle runs on JDK 21
-  (`gradle/gradle-daemon-jvm.properties`).
-- `server.yml` (only when `server/` changes): the sync server's `npm ci && npm test`.
+  (`code/gradle/gradle-daemon-jvm.properties`).
+- `server.yml` (only when `code/server/` changes): the sync server's `npm ci && npm test`.
 - `instrumented-tests.yml`, nightly at 06:17 UTC or by hand: `connectedDebugAndroidTest` for
   `core:network` and `mobile` on a phone emulator, with the test reports uploaded as artifacts; and
   the TV walk (job `tv-walk`, see "Focus Walks" → "Nightly TV Walk in CI").
   Compose UI tests run on the JVM with Robolectric, among the unit tests: `robolectric.properties`
-  in `tv/src/test/resources` (a plain `Application`, a 960 × 540 dp TV screen) and
-  `mobile/src/test/resources` (a plain `Application`; a test sets its screen with `@Config(qualifiers)`).
+  in `code/tv/src/test/resources` (a plain `Application`, a 960 × 540 dp TV screen) and
+  `code/mobile/src/test/resources` (a plain `Application`; a test sets its screen with `@Config(qualifiers)`).
 
 `./gradlew connectedAndroidTest` uninstalls the app and wipes its data on every connected device, so
 the build refuses it without `-PallowConnectedTest=true`. Pass the flag only with real devices
@@ -145,8 +149,8 @@ Then update the tests that read the files, and their recording date in the test 
 
 The XMLTV, TMDB, Jellyfin and sync fixtures are not recorded: they are `var-` files written by
 hand (from the XMLTV DTD, the TMDB and Jellyfin API references and the sync server's code). The
-sync samples under `core/network/src/test/resources/fixtures/sync/` are read by the server's
-vitest suite too (`server/test/samples.test.ts`): a protocol change updates the samples, and both
+sync samples under `code/core/network/src/test/resources/fixtures/sync/` are read by the server's
+vitest suite too (`code/server/test/samples.test.ts`): a protocol change updates the samples, and both
 the Kotlin and the server tests must pass.
 
 ---
@@ -318,7 +322,7 @@ scripts/deploy-mobile-usb.sh [<device-id>]
 
 Downloadable APKs are published on the repository's GitHub Releases page by
 `.github/workflows/release.yml`, when a tag `v<version>` is pushed. Both apps share one version,
-`fijerena.versionName` / `fijerena.versionCode` in `gradle.properties`; the workflow refuses a tag
+`fijerena.versionName` / `fijerena.versionCode` in `code/gradle.properties`; the workflow refuses a tag
 that doesn't match `versionName`. It builds `assembleRelease` signed with the
 release key (release plan D7: one key for both apps), and publishes `fijerena-tv-<version>.apk`,
 `fijerena-phone-<version>.apk` and `SHA256SUMS`, with `docs/user/RELEASE_NOTES.md`'s first section as
@@ -340,7 +344,7 @@ gh secret set FIJERENA_KEY_ALIAS --body fijerena
 gh secret set FIJERENA_KEY_PASSWORD        # prompts (the store password, unless keytool asked for another)
 ```
 
-To sign release builds locally too, add a `keystore.properties` at the repository root (ignored by
+To sign release builds locally too, add a `keystore.properties` in `code/` (the Gradle root; ignored by
 git, as are `*.jks` and `*.keystore`):
 
 ```properties
@@ -354,7 +358,7 @@ Without the key (no `FIJERENA_*` environment variables, no `keystore.properties`
 still builds, unsigned (`*-release-unsigned.apk`).
 
 **Baseline profiles.** Each app ships a baseline profile
-(`<app>/src/main/generated/baselineProfiles/`, committed) of its start-up, Home and first-screen
+(`code/<app>/src/main/generated/baselineProfiles/`, committed) of its start-up, Home and first-screen
 code. An APK installed outside the Play Store is not compiled at install: the app writes the profile
 at its first launch, and Android compiles with it in idle maintenance (usually at night). The deploy
 scripts do not wait for that: after they install a release or localRelease build,
@@ -380,7 +384,7 @@ helps; generate it again when start-up, Home or navigation changes much, and at 
 1. If start-up, Home or navigation changed much since the last baseline profiles, or they are
    older than a month, generate them again and commit them (Baseline profiles above).
 2. Raise `fijerena.versionCode` by one (every release, or the APK won't install over the last one)
-   and set `fijerena.versionName` in `gradle.properties` to `0.<minor>.<UTC time>`: the minor
+   and set `fijerena.versionName` in `code/gradle.properties` to `0.<minor>.<UTC time>`: the minor
    version, then the release's time in UTC as `YYYYMMDDHHMMSS`
    (`echo 0.9.$(date -u +%Y%m%d%H%M%S)`), for example `0.9.20261111170052`. The time only grows,
    so each release sorts after the last; raise the minor version for a larger change.
@@ -540,7 +544,7 @@ adb -s <device-id> shell pm dump <pkg> | grep -A 2 GameReminderRescheduleReceive
 ### Focus Walks
 
 Settings' and the two-pane browse's focus order is checked by Robolectric focus tests
-(`tv/src/test`, the `FocusWalk` helper, one `*FocusTest` class per group or screen). They need no
+(`code/tv/src/test`, the `FocusWalk` helper, one `*FocusTest` class per group or screen). They need no
 device and run in CI with the other unit tests. To run them alone:
 
 ```bash

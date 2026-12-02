@@ -159,7 +159,7 @@ Guide.
 ## Live Sync and Send to TV
 
 Live sync keeps your profiles, sources, favourites and progress the same on all your devices. It
-is optional, and it needs a sync server that you host yourself (see [server/README.md](../../server/README.md)).
+is optional, and it needs a sync server that you host yourself (see [code/server/README.md](../../code/server/README.md)).
 The Fijerena project does not run a sync server and never gets your sync data. Everything is
 encrypted on your device before it is sent. The server cannot read it or tell who it belongs to.
 

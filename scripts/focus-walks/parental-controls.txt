@@ -15,7 +15,7 @@
 # the Profiles group, focus on its first row (text depends on the device, unasserted); Back goes
 # to the rail. A child's page has Parental controls under Admin, which opens this group, focus
 # on its first list (not walked here). Phase 3 lines edited by hand, not re-run in English.
-# Settings focus tests (2026-10-24, Phase 3): SettingsParentalControlsFocusTest (tv/src/test,
+# Settings focus tests (2026-10-24, Phase 3): SettingsParentalControlsFocusTest (code/tv/src/test,
 # feature/settings) now checks the group's rows, a list to its end, Back and Left to the row, and
 # the link to Profiles; ParentalListContentTest checks a word removed and put back on the list
 # alone. This walk keeps a word removed and put back in Settings, and Check a source with the

@@ -48,9 +48,9 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 GATE = ROOT / "scripts" / "check-fixture-privacy.sh"
 DESTINATIONS = {
-    "xtream": ROOT / "core/player/src/test/resources/fixtures/xtream",
-    "m3u": ROOT / "core/network/src/test/resources/fixtures/m3u",
-    "xmltv": ROOT / "core/network/src/test/resources/fixtures/xmltv",
+    "xtream": ROOT / "code/core/player/src/test/resources/fixtures/xtream",
+    "m3u": ROOT / "code/core/network/src/test/resources/fixtures/m3u",
+    "xmltv": ROOT / "code/core/network/src/test/resources/fixtures/xmltv",
 }
 M3U_URL = "https://iptv-org.github.io/iptv/index.m3u"
 LOCAL_HOSTS = {"127.0.0.1", "localhost"}

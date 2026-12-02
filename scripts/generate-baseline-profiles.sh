@@ -1,6 +1,6 @@
 #!/bin/bash
 # Generate the baseline profiles of both apps on the emulators and write them to
-# <app>/src/main/generated/baselineProfiles (the baseline profile plan,
+# code/<app>/src/main/generated/baselineProfiles (the baseline profile plan,
 # docs/developer/RUN_GUIDE.md → Releasing → Baseline profiles). Commit the result.
 # Usage: scripts/generate-baseline-profiles.sh [tv|mobile]
 #
@@ -89,15 +89,15 @@ for app in "${APPS[@]}"; do
 
     echo "== $app on $SERIAL"
     # ANDROID_SERIAL: AGP runs the tests on this device only. allowConnectedTest: the root build
-    # refuses connected test tasks without it (build.gradle.kts).
+    # refuses connected test tasks without it (code/build.gradle.kts).
     STAMP="$(mktemp)"
-    ANDROID_SERIAL="$SERIAL" ./gradlew ":$app:generateBaselineProfile" \
+    ANDROID_SERIAL="$SERIAL" code/gradlew -p code ":$app:generateBaselineProfile" \
         -PallowConnectedTest=true \
         -Pandroid.injected.androidTest.leaveApksInstalledAfterRun=true \
         -Pandroid.testInstrumentationRunnerArguments.androidx.benchmark.enabledRules=BaselineProfile
     # The task can end "successful" with no profile (an install that failed, a journey that
     # found nothing): stop when this run did not write the profile.
-    PROFILE="$app/src/main/generated/baselineProfiles/baseline-prof.txt"
+    PROFILE="code/$app/src/main/generated/baselineProfiles/baseline-prof.txt"
     WRITTEN="$(find "$PROFILE" -newer "$STAMP" 2>/dev/null | wc -l)"
     rm -f "$STAMP"
     if [ ! -s "$PROFILE" ] || [ "$WRITTEN" -eq 0 ]; then

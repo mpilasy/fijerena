@@ -35,7 +35,7 @@ jobs:
       # the rock solid stability resilience plan → F-20, F-33.
       - name: User-data databases have no blanket destructive fallback
         run: |
-          if grep -rnE 'fallbackToDestructiveMigration(OnDowngrade)?\(' --include='*.kt' core/network/src/main | grep -v 'EpgIndexDatabase'; then
+          if grep -rnE 'fallbackToDestructiveMigration(OnDowngrade)?\(' --include='*.kt' code/core/network/src/main | grep -v 'EpgIndexDatabase'; then
             echo "xtream_v2.db / providers.db hold user data: use fallbackToDestructiveMigrationFrom(<pre-user-data versions>) only."
             exit 1
           fi

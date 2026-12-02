@@ -6,7 +6,7 @@ on:
     paths-ignore:
       - 'docs/**'
       - '**.md'
-      - 'server/**'
+      - 'code/server/**'
       - 'scripts/focus-walks/**'
       - '.github/workflows/checks.yml'
       - '.github/workflows/server.yml'
@@ -26,7 +26,7 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      # gradle/gradle-daemon-jvm.properties asks for a JDK 21 daemon, and auto-download is off.
+      # code/gradle/gradle-daemon-jvm.properties asks for a JDK 21 daemon, and auto-download is off.
       - name: Set up JDK 21
         uses: actions/setup-java@v4
         with:
@@ -47,8 +47,8 @@ jobs:
       - name: Read the Robolectric version and test SDK levels
         id: robolectric
         run: |
-          echo "version=$(sed -n 's/^robolectric = "\(.*\)"$/\1/p' gradle/libs.versions.toml)" >> "$GITHUB_OUTPUT"
-          levels=$(grep -rhoE --include='*.kt' '@Config\([^)]*sdk *= *\[[0-9, ]+\]' core tv mobile | grep -oE '[0-9]+' | sort -un | paste -sd- -)
+          echo "version=$(sed -n 's/^robolectric = "\(.*\)"$/\1/p' code/gradle/libs.versions.toml)" >> "$GITHUB_OUTPUT"
+          levels=$(grep -rhoE --include='*.kt' '@Config\([^)]*sdk *= *\[[0-9, ]+\]' code/core code/tv code/mobile | grep -oE '[0-9]+' | sort -un | paste -sd- -)
           echo "levels=${levels:-none}" >> "$GITHUB_OUTPUT"
 
       - name: Cache the Robolectric Android jars
@@ -59,11 +59,12 @@ jobs:
           restore-keys: robolectric-${{ steps.robolectric.outputs.version }}-
 
       - name: Grant execute permission for gradlew
-        run: chmod +x gradlew
+        run: chmod +x code/gradlew
 
       # The local Java home goes; the build's heap rises from 2.5 GB to 4 GB, because the release
       # dex merge of the phone app ran out of memory at 2.5 GB (the runner has 16 GB).
       - name: Fit gradle.properties to the runner
+        working-directory: code
         run: |
           sed -i '/^org.gradle.java.home=/d' gradle.properties
           sed -i 's/^org.gradle.jvmargs=-Xmx2560m /org.gradle.jvmargs=-Xmx4g /' gradle.properties
@@ -74,13 +75,14 @@ jobs:
       # the debug APKs and the instrumented tests' build (the tests themselves run nightly,
       # instrumented-tests.yml).
       - name: Lint, unit tests, Android Lint and debug APKs
+        working-directory: code
         run: ./gradlew ktlintCheck testDebugUnitTest lintDebug assembleDebug assembleDebugAndroidTest
 
       - name: Room schemas are committed and current
         run: |
-          if [ -n "$(git status --porcelain -- core/network/schemas)" ]; then
-            git status --porcelain -- core/network/schemas
-            echo "The build changed a Room schema: bump the database version, add its Migration, and commit core/network/schemas/."
+          if [ -n "$(git status --porcelain -- code/core/network/schemas)" ]; then
+            git status --porcelain -- code/core/network/schemas
+            echo "The build changed a Room schema: bump the database version, add its Migration, and commit code/core/network/schemas/."
             exit 1
           fi
 
@@ -89,7 +91,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: mobile-debug-apk
-          path: mobile/build/outputs/apk/debug/*.apk
+          path: code/mobile/build/outputs/apk/debug/*.apk
           retention-days: 14
 
       - name: Upload TV APK
@@ -97,7 +99,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: tv-debug-apk
-          path: tv/build/outputs/apk/debug/*.apk
+          path: code/tv/build/outputs/apk/debug/*.apk
           retention-days: 14
 
   # Each build on main saves a new copy of the Gradle caches (each 0.5 GB or more), but the next

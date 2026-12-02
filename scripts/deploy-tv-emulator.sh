@@ -53,10 +53,10 @@ if [ "$IS_STREAMING" = true ]; then
     fi
 fi
 
-./gradlew ":tv:assemble${VARIANT^}"
+code/gradlew -p code ":tv:assemble${VARIANT^}"
 # An APK short of classes crashes at start: never install one (see deploy-all.sh).
 scripts/check-apk-classes.py tv "$VARIANT"
 
-adb -s "$SERIAL" install -r "tv/build/outputs/apk/$VARIANT/tv-$VARIANT.apk"
+adb -s "$SERIAL" install -r "code/tv/build/outputs/apk/$VARIANT/tv-$VARIANT.apk"
 
 echo "Installed on $SERIAL"

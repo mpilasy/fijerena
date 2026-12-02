@@ -63,7 +63,7 @@ while IFS= read -r file; do
         echo "$hits"
         failures=$((failures + 1))
     fi
-done < <(grep -rlE --include='*.kt' "$SUSPEND_CODE" core/*/src/main tv/src/main mobile/src/main | sort)
+done < <(grep -rlE --include='*.kt' "$SUSPEND_CODE" code/core/*/src/main code/tv/src/main code/mobile/src/main | sort)
 
 if [ "$failures" -gt 0 ]; then
     echo

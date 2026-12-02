@@ -53,7 +53,7 @@ Tables and columns are in [DATABASE_SCHEMA.md](DATABASE_SCHEMA.md) (`epg_source`
 
 ### EpgFileManager
 
-**Singleton** (`core/network/.../xmltv/EpgFileManager.kt`) running the multi-source download-ingest pipeline. One pipeline serves every provider. A run covers a list of guide sources, each one time, also when several providers read it (a shared guide source downloads one time). The run's providers are the links of its guide sources (`epg_source_provider`). Screens read `stateFor(providerId)` or `stateFor(providerIds)`, which shows the run when one of its providers is in the set, and `Idle` for any other run.
+**Singleton** (`code/core/network/.../xmltv/EpgFileManager.kt`) running the multi-source download-ingest pipeline. One pipeline serves every provider. A run covers a list of guide sources, each one time, also when several providers read it (a shared guide source downloads one time). The run's providers are the links of its guide sources (`epg_source_provider`). Screens read `stateFor(providerId)` or `stateFor(providerIds)`, which shows the run when one of its providers is in the set, and `Idle` for any other run.
 
 **Key design decisions:**
 - OkHttp client derived from `NetworkModule.okHttpClient`: 60-second connect timeout, 3-minute read timeout
@@ -149,7 +149,7 @@ Older builds also created `xtream://<providerId>` sources for an Xtream-API inge
 
 ### RefreshQueue
 
-**Singleton** (`core/network/.../queue/RefreshQueue.kt`) providing priority-based task execution with up to 3 tasks running concurrently (`Semaphore(3)`) — not strictly sequential.
+**Singleton** (`code/core/network/.../queue/RefreshQueue.kt`) providing priority-based task execution with up to 3 tasks running concurrently (`Semaphore(3)`) — not strictly sequential.
 
 - Uses a `PriorityQueue<QueuedTask>` with a `Channel<Unit>(CONFLATED)` trigger
 - Tasks are deduplicated by `id` against both the pending queue and already-executing tasks (`activeTasks`, guarded by the same mutex as the queue) — a duplicate submission coalesces into the running task's `Deferred` instead of racing a second execution
@@ -158,7 +158,7 @@ Older builds also created `xtream://<providerId>` sources for an Xtream-API inge
 
 ### XmltvParser
 
-**Object** (`core/network/.../xmltv/XmltvParser.kt`): streaming XMLTV parsing with `XmlPullParser`, used by `EpgIndexer`.
+**Object** (`code/core/network/.../xmltv/XmltvParser.kt`): streaming XMLTV parsing with `XmlPullParser`, used by `EpgIndexer`.
 
 - `parseChannelForIndex(parser, sourceId)` -> `EpgChannelEntity`
 - `parseProgrammeForIndex(parser, sourceId, timezoneOverrideHours)` -> `EpgProgrammeEntity`. A programme without `stop` (the XMLTV DTD lets a feed leave it out) lasts `NO_STOP_LENGTH_SECONDS` (4 hours); `clipOverlaps` then ends it at the next start on its channel. Without `start`, `channel` or a title it is skipped.
@@ -175,7 +175,7 @@ Older builds also created `xtream://<providerId>` sources for an Xtream-API inge
 |---|---|---|
 | `EpgSyncWorker` | periodic, unique `epg_sync` (all devices) | Runs as a foreground service (`setForeground`, data-sync type on API 34+) so DNS keeps working in Doze. Waits up to 15 s for an active network. Runs at the shortest guide-source interval (see `scheduleAutoRefresh`), so with no guide source on, it doesn't run at all. Works on the sources Search the guide reads (`GuideScope.searchedProviders`: every source of the profile in use that can have channels — all but Jellyfin and SMB): first `ProviderRepository.sweepOrphanedCatalogData(onlyIfPending = false)` (never throws), then each provider's guide sources due by their own interval (`EpgRefreshSchedule.isDue`: never ingested, or older than their interval less one hour; an off source only if never ingested) — or all their enabled sources with input `force=true` — in one `EpgFileManager.processAllSources()` run over the distinct guide sources (`sourcesToRefresh`; a guide source that several providers read is in it one time), directly inside `doWork()`, not `RefreshQueue` and never a launched coroutine, so the wake lock covers download, ingest, swap and FTS rebuild. Retries (`BackoffPolicy.LINEAR`, 10 minutes; WorkManager's ~30 s default just keeps hammering a source that is rate-limiting) when every source of the run failed or the run threw, up to 5 times; a `CancellationException` propagates as a cancellation. |
 | `EpgFtsRebuildWorker` | one-shot, unique `epg_fts_rebuild` (`KEEP`) | Enqueued by `EpgFileManager.initialize()` when `fts_stale` was left set (the process died mid-rebuild) or an incremental update left its row in `epg_fts_progress`. Foreground, like the sync worker. First continues the incremental update where it stopped (`resumeIncrementalIndex`, waiting while something plays); runs the full `rebuildFtsAndUpdateState()` only when the index is stale or nothing was left to continue; then `incrementalVacuum()`; up to 3 retries. |
-| `EpgSyncDebugReceiver` | one-shot, unique `epg_sync_debug` (`REPLACE`) | Debug builds only (`core/network/src/debug`), guarded by `android.permission.DUMP` so only the adb shell can send it. Enqueues `EpgSyncWorker` with `force=true` and the same backoff. Trigger: `adb shell am broadcast -a org.njarasoa.fijerena.DEBUG_EPG_SYNC -p org.njarasoa.fijerena` |
+| `EpgSyncDebugReceiver` | one-shot, unique `epg_sync_debug` (`REPLACE`) | Debug builds only (`code/core/network/src/debug`), guarded by `android.permission.DUMP` so only the adb shell can send it. Enqueues `EpgSyncWorker` with `force=true` and the same backoff. Trigger: `adb shell am broadcast -a org.njarasoa.fijerena.DEBUG_EPG_SYNC -p org.njarasoa.fijerena` |
 
 ---
 
@@ -185,7 +185,7 @@ Older builds also created `xtream://<providerId>` sources for an Xtream-API inge
 
 ### EpgIndexer
 
-**Singleton** (`core/network/.../xmltv/epgindex/EpgIndexer.kt`) building the index from XMLTV streams. All writes take its `writeMutex`.
+**Singleton** (`code/core/network/.../xmltv/epgindex/EpgIndexer.kt`) building the index from XMLTV streams. All writes take its `writeMutex`.
 
 **State machine (`EpgIndexState`):** `NotIndexed` -> `Indexing(progressPercent, channelsIndexed, programmesIndexed)` -> `Optimizing(channelCount, programmeCount)` -> `Indexed(channelCount, programmeCount, indexedAtMs)` | `Failed(reason)`. A refresh of an index that is already `Indexed` stays `Indexed` until its rebuild (`Optimizing`).
 
@@ -212,7 +212,7 @@ A one-day channel schedule for one list of live channels: a category, or Recent 
 
 ### XmltvEpgService
 
-**Class** (`core/network/.../xmltv/XmltvEpgService.kt`, one per provider) bridging the index into `EpgResponse`.
+**Class** (`code/core/network/.../xmltv/XmltvEpgService.kt`, one per provider) bridging the index into `EpgResponse`.
 
 **Guide pages (GD4):** `MediaRepository.getGuideForItemsInWindow(items, dayStart, dayEnd)` answers one page of rows for the selected day: `XmltvEpgService.getEpgForChannelsInWindow` matches the page's channels and runs **one** index query, `EpgIndexDao.getProgrammesInWindow` (`channel_id IN (…) AND source_id IN (…) AND end_epoch > :windowStart AND start_epoch < :windowEnd`, only the columns a cell draws, no join; plan: `SEARCH epg_programme USING INDEX idx_programme_dedup (channel_id=? AND source_id=? AND start_epoch<?)` — no new index). A programme straddling either edge of the day is in; one ending exactly at midnight or starting exactly at the next is not. A channel indexed from several sources keeps one programme per start time. No parsed cache on this path (the ViewModel caches pages). The index answers whenever it knows these channels — rows in the window, or, when the window is empty, `getLatestEndForChannels` finds programmes elsewhere (the answer then carries `GuideData.latestEndSec`, "the data stops before this day"); only when it knows nothing about them does the page go to the source's native EPG (`provider.getEpgBulk`, cached in `xtream_epg_cache`), fetched whole and cut to the window (`windowListings`, the same predicate). `GuideData.source` says which answered (`XMLTV` or `NATIVE`), `updatedAtMs` the index build time or the newest `xtream_epg_cache` row. Debug builds log each page: `GuidePage: guide page: 30 channels from the index in N ms` (or `from the source EPG`).
 
@@ -222,7 +222,7 @@ A one-day channel schedule for one list of live channels: a category, or Recent 
 
 ### EpgViewModel
 
-**ViewModel** (`core/ui/.../viewmodels/EpgViewModel.kt`) driving both grids.
+**ViewModel** (`code/core/ui/.../viewmodels/EpgViewModel.kt`) driving both grids.
 
 **State (GD1):**
 - `Loading`
@@ -246,13 +246,13 @@ There is no in-grid search (GD5, G-9): the grid's Search opens "Search the guide
 
 ### Grid Layout
 
-**Layout engine** (`core/ui/.../guide/GuideLayout.kt`, GD2, unit-tested in `GuideLayoutTest`): pure Kotlin, shared by both platforms. One horizontal scale per platform (TV 1 h = 240 dp, `DP_PER_MINUTE`; phone 1 h = 160 dp, `PHONE_DP_PER_MINUTE`; the caller converts with its density and UI scale) maps epoch seconds onto a canvas whose x = 0 is the selected day's local midnight: `xFor`, `timeAt`, `widthFor` (true duration — a short programme is never stretched to fit its label; `GuideCell.labelFits` is false below the minimum label width and the label is dropped, the slot keeps its width), `visibleRange` / `composeRange` (the viewport ± one viewport, quantised to half-viewport steps, empty until the viewport is measured), `cellsIn` (a row's programmes overlapping a range, clipped to the day, so a programme straddling midnight starts at x = 0), `tickMarks` (every 30 min on the clock's half-hours), and `programAt` (the programme on at a time, else the nearest — the Up/Down rule).
+**Layout engine** (`code/core/ui/.../guide/GuideLayout.kt`, GD2, unit-tested in `GuideLayoutTest`): pure Kotlin, shared by both platforms. One horizontal scale per platform (TV 1 h = 240 dp, `DP_PER_MINUTE`; phone 1 h = 160 dp, `PHONE_DP_PER_MINUTE`; the caller converts with its density and UI scale) maps epoch seconds onto a canvas whose x = 0 is the selected day's local midnight: `xFor`, `timeAt`, `widthFor` (true duration — a short programme is never stretched to fit its label; `GuideCell.labelFits` is false below the minimum label width and the label is dropped, the slot keeps its width), `visibleRange` / `composeRange` (the viewport ± one viewport, quantised to half-viewport steps, empty until the viewport is measured), `cellsIn` (a row's programmes overlapping a range, clipped to the day, so a programme straddling midnight starts at x = 0), `tickMarks` (every 30 min on the clock's half-hours), and `programAt` (the programme on at a time, else the nearest — the Up/Down rule).
 
-**TV** (`tv/.../feature/epg/TvEpgGuideScreen.kt` + `TvGuideGrid.kt`, GD2): `TvEpgGuideScreen` renders `Loading`, `Ready` and `NoListings` inside `TvGuideGrid`'s chrome and only `NoGuide` / `Error` as `TvErrorState`. The header holds the title, a "date · N of M channels have listings · source · updated …" line (plus the dev-stats line for a Nerd), a line with the focused programme's title · time (a short cell drops its label, GD4 — this is where it can always be read) and, on the right of it, "Listings end at <time>" when now is on the day shown and past its last listing (instead of rows that go silently empty), and a row of labelled buttons — Previous Day, Now, Next Day, Search, Refresh — that keep their icon and text visible when focused. Below it a fixed channel column (`epgChannelColumnWidth`) and a time canvas: the ruler and every row are placed by `GuideLayout` and scrolled by **one** `ScrollState` (each row is a `Layout` of cells at `xFor(start)`, never a `LazyRow`, never a shared `LazyListState`), in a vertical `LazyColumn` under the pinned ruler. Rows compose only the cells in `composeRange`. A vertical now line is drawn across the ruler and the rows, past cells are dimmed, the on-air cell has an accent bar and accent title. The canvas ignores bring-into-view (`LocalBringIntoViewSpec` set to a no-op), so only the grid's own moves scroll it. `NoListings` shows "No listings", the reason and Refresh in the same chrome, so day navigation stays available.
+**TV** (`code/tv/.../feature/epg/TvEpgGuideScreen.kt` + `TvGuideGrid.kt`, GD2): `TvEpgGuideScreen` renders `Loading`, `Ready` and `NoListings` inside `TvGuideGrid`'s chrome and only `NoGuide` / `Error` as `TvErrorState`. The header holds the title, a "date · N of M channels have listings · source · updated …" line (plus the dev-stats line for a Nerd), a line with the focused programme's title · time (a short cell drops its label, GD4 — this is where it can always be read) and, on the right of it, "Listings end at <time>" when now is on the day shown and past its last listing (instead of rows that go silently empty), and a row of labelled buttons — Previous Day, Now, Next Day, Search, Refresh — that keep their icon and text visible when focused. Below it a fixed channel column (`epgChannelColumnWidth`) and a time canvas: the ruler and every row are placed by `GuideLayout` and scrolled by **one** `ScrollState` (each row is a `Layout` of cells at `xFor(start)`, never a `LazyRow`, never a shared `LazyListState`), in a vertical `LazyColumn` under the pinned ruler. Rows compose only the cells in `composeRange`. A vertical now line is drawn across the ruler and the rows, past cells are dimmed, the on-air cell has an accent bar and accent title. The canvas ignores bring-into-view (`LocalBringIntoViewSpec` set to a no-op), so only the grid's own moves scroll it. `NoListings` shows "No listings", the reason and Refresh in the same chrome, so day navigation stays available.
 
 Focus (decided by `GuideFocus` in `onPreviewKeyEvent`, not by geometric search): first open lands on the on-air cell of the first channel with a programme on now (else the first channel with listings), with now about a third in from the canvas's left edge. Left/Right move by programme and scroll the canvas so the new cell's start is on screen; Left from a row's first programme goes to its channel cell, Left on a channel cell goes to the navigation rail, Right from a channel cell goes to the on-air cell when now is on screen, else the cell at the canvas's left edge. Up/Down keep the **time**: the target row's cell containing the focused cell's start (its visible start when it began off-screen), else the nearest; the time sticks across rows until a horizontal move, and a row without listings lands on its channel cell without losing it. Channel Up/Down page by the visible row count. **Paging (GD4):** a row whose page has not loaded is its channel cell over an empty track, so Up/Down and Channel Up/Down walk it like a row without listings — focus lands on the channel cell and the kept time survives; the move scrolls the row on screen, which asks for its page, and when the page arrives (focus still on that channel cell, inside the grid) focus moves on to the cell at the kept time. Up from the first row is the only way into the header (lands on the last button used, else Previous Day); Down from the header returns to the last cell. "Now" on today scrolls to now and focuses the on-air cell of the current row; on another day it reloads today and then does the same. Day changes keep focus on the button pressed. Opened with a `focusChannelId`, first open lands in that channel's row instead (on its channel cell while its page loads, then on the on-air cell). Search opens "Search the guide" on this guide's channels; Back from it lands on the Search button (`NavReturnFocus`). Back on the grid leaves the guide — intercepted in `onPreviewKeyEvent` on the root. **OK (GD6):** on a programme it opens the programme's details panel, whose "Watch channel" opens the Live TV preview on that channel — and "Watch from start", first and focused, replays it from the channel's archive when `CatchupAvailability.isPlayable` says so (catch-up; past cells it holds carry a replay mark); on a channel cell it opens the preview directly. Long-press OK or the Menu key on either kind of cell opens the channel's row actions (favourite, and Remove from Recent in the Recent guide). Both are dialogs: Back closes them and focus returns to the cell (`NavReturnFocus`). `scripts/focus-walks/guide.txt` walks it.
 
-**Mobile** (`mobile/.../feature/epg/MobileEpgGuideScreen.kt` + `MobileGuideGrid.kt`, GD3): the top bar's title is "TV Guide · <category>" on one line (ellipsized) with the "N of M channels have listings · source · updated …" line beneath it (dev stats, for a Nerd, sit dimmed under the bar). Below it date tabs — past days back to the longest archive among the channels (catch-up, at most a week; the row opens on Today), Today, Tomorrow, then the next five weekdays (`DAY_TAB_COUNT` = 7; a tab calls `EpgViewModel.loadEpgData(date)`) — and a "Now" chip; the tabs stay while a day loads and in `NoListings` (message + Refresh). The grid is the TV's construction at phone scale: a fixed channel column (`posterWidth`; logo with the name beneath, or the name alone) and a time canvas where the pinned ruler and every row are `horizontalScroll` windows onto **one** `ScrollState`, each row a `Layout` of cells at `xFor(start)` with their true width (label dropped below `minLabelWidthPx`), composing only `composeRange`, in a vertical `LazyColumn`; a horizontal drag on any row or the ruler moves them all. Each row has a dimmed track, so a channel without listings is its channel cell and an empty track. Now line, dimmed past cells, on-air cell with an accent bar and accent title. First open puts now a third in from the left edge; "Now" scrolls there (animated) on today, or loads today and then does. The scroll and list states live in the screen and are saveable, so a day change keeps the time of day and a return from the dock keeps the position. Tap a programme → `ModalBottomSheet` with title, channel, day and time, description, Close and "Watch channel" (`onProgramSelected` → the Live TV dock), and "Watch from start" when the archive holds it (catch-up); replayable past cells carry a replay mark; tap a channel → tune (`onChannelSelected`). Pull-to-refresh (`PullToRefreshBox`) runs `forceRefresh`. **Paging (GD4):** the grid reports the `LazyListState`'s visible rows to `EpgViewModel.onRowsVisible`; rows of pages not loaded yet are their channel cell and an empty track until the page lands. "Listings end at <time>" sits above the grid when now is on the day shown and past its last listing. The top bar's Search opens "Search the guide" on this guide's channels (GD5); a `focusChannelId` scrolls the grid to that row on first open.
+**Mobile** (`code/mobile/.../feature/epg/MobileEpgGuideScreen.kt` + `MobileGuideGrid.kt`, GD3): the top bar's title is "TV Guide · <category>" on one line (ellipsized) with the "N of M channels have listings · source · updated …" line beneath it (dev stats, for a Nerd, sit dimmed under the bar). Below it date tabs — past days back to the longest archive among the channels (catch-up, at most a week; the row opens on Today), Today, Tomorrow, then the next five weekdays (`DAY_TAB_COUNT` = 7; a tab calls `EpgViewModel.loadEpgData(date)`) — and a "Now" chip; the tabs stay while a day loads and in `NoListings` (message + Refresh). The grid is the TV's construction at phone scale: a fixed channel column (`posterWidth`; logo with the name beneath, or the name alone) and a time canvas where the pinned ruler and every row are `horizontalScroll` windows onto **one** `ScrollState`, each row a `Layout` of cells at `xFor(start)` with their true width (label dropped below `minLabelWidthPx`), composing only `composeRange`, in a vertical `LazyColumn`; a horizontal drag on any row or the ruler moves them all. Each row has a dimmed track, so a channel without listings is its channel cell and an empty track. Now line, dimmed past cells, on-air cell with an accent bar and accent title. First open puts now a third in from the left edge; "Now" scrolls there (animated) on today, or loads today and then does. The scroll and list states live in the screen and are saveable, so a day change keeps the time of day and a return from the dock keeps the position. Tap a programme → `ModalBottomSheet` with title, channel, day and time, description, Close and "Watch channel" (`onProgramSelected` → the Live TV dock), and "Watch from start" when the archive holds it (catch-up); replayable past cells carry a replay mark; tap a channel → tune (`onChannelSelected`). Pull-to-refresh (`PullToRefreshBox`) runs `forceRefresh`. **Paging (GD4):** the grid reports the `LazyListState`'s visible rows to `EpgViewModel.onRowsVisible`; rows of pages not loaded yet are their channel cell and an empty track until the page lands. "Listings end at <time>" sits above the grid when now is on the day shown and past its last listing. The top bar's Search opens "Search the guide" on this guide's channels (GD5); a `focusChannelId` scrolls the grid to that row on first open.
 
 ---
 
@@ -262,7 +262,7 @@ Full-text search across the indexed guide of every source of the profile in use 
 
 ### XmltvSearchService
 
-**Class** (`core/network/.../xmltv/XmltvSearchService.kt`). Searches the enabled guide sources it is given (`GuideScope.sourceIds`; `GuideScope.providerIdsBySourceId` maps each guide source to the searched providers that read it, in the profile's source order); returns `null` when the index is `NotIndexed`. Each programme-search step has a 10 s timeout.
+**Class** (`code/core/network/.../xmltv/XmltvSearchService.kt`). Searches the enabled guide sources it is given (`GuideScope.sourceIds`; `GuideScope.providerIdsBySourceId` maps each guide source to the searched providers that read it, in the profile's source order); returns `null` when the index is `NotIndexed`. Each programme-search step has a 10 s timeout.
 
 **Programme search (`search`), in order; no XML-scan fallback exists:**
 1. **Raw FTS query** — preserves user-provided FTS operators (AND/OR/NOT/NEAR, as whole words) and quotes; otherwise appends a prefix wildcard `*` to the last token. Typically <100ms. (`EpgSearchPath.FTS_PHRASE`)
@@ -276,7 +276,7 @@ Programme search covers every programme that hasn't ended yet, with no upper lim
 
 ### EpgBrowserViewModel
 
-**ViewModel** (`core/ui/.../viewmodels/EpgBrowserViewModel.kt`) orchestrating search and paging. One mode, programme titles; queries shorter than 2 characters are ignored; each search is added to the profile's EPG search history.
+**ViewModel** (`code/core/ui/.../viewmodels/EpgBrowserViewModel.kt`) orchestrating search and paging. One mode, programme titles; queries shorter than 2 characters are ignored; each search is added to the profile's EPG search history.
 
 **States:** `Idle` | `NoEpgFile` | `Searching` | `IndexBusy(query, refreshing)` | `Results(query, dateGroups, totalPrograms, totalAirings, truncated, searchTimeMs, searchedFromIndex, searchPath)` | `Error(message)`
 
@@ -290,9 +290,9 @@ Results are grouped by start date (Today, Tomorrow, weekday name, or full date f
 
 **Search's Guide tab** (2026-10-13, the search guide tab plan): the body of both screens is a pane of its own (`TvGuideSearchPane`, `MobileGuideSearchPane`, the field's text hoisted to the host), which Search's Guide tab hosts with no category context and its own `EpgBrowserViewModel` made when the tab is first shown; the tab shows when `SearchViewModel.hasGuide` (a profile source with live channels, followed on every write to the profile's sources, so a local source's playlist added later shows it). The rules for when the tabs show and what a switch runs are shared from core/ui (`SearchTabs.kt`).
 
-**TV** (`tv/.../feature/epgbrowser/TvEpgBrowserScreen.kt`): GlassPanel search, LazyColumn with date group headers, D-pad navigable, search source indicator, an "In <category> only" toggle. The header has **TV Guide** (`EpgGuide` for Recent; Back from the grid lands on it), Refresh, then **Guide sources** (when the profile has a source with live channels, `EpgBrowserViewModel.guideSourceOwners`) opening the one Guide Sources page (`EpgManagement()`, providerId 0, no source chooser); Back lands on that button (its own `NavReturnFocus`, which also holds off the search field's first-open focus).
+**TV** (`code/tv/.../feature/epgbrowser/TvEpgBrowserScreen.kt`): GlassPanel search, LazyColumn with date group headers, D-pad navigable, search source indicator, an "In <category> only" toggle. The header has **TV Guide** (`EpgGuide` for Recent; Back from the grid lands on it), Refresh, then **Guide sources** (when the profile has a source with live channels, `EpgBrowserViewModel.guideSourceOwners`) opening the one Guide Sources page (`EpgManagement()`, providerId 0, no source chooser); Back lands on that button (its own `NavReturnFocus`, which also holds off the search field's first-open focus).
 
-**Mobile** (`mobile/.../feature/epgbrowser/MobileEpgBrowserScreen.kt`): Scaffold, LazyColumn with sticky date headers and expandable programme cards, the same toggles; the top bar's actions are TV Guide, Refresh and Guide sources, as on TV.
+**Mobile** (`code/mobile/.../feature/epgbrowser/MobileEpgBrowserScreen.kt`): Scaffold, LazyColumn with sticky date headers and expandable programme cards, the same toggles; the top bar's actions are TV Guide, Refresh and Guide sources, as on TV.
 
 ---
 
@@ -358,7 +358,7 @@ A disk-backed tier for `EpgChannelMatcher` (a `providers.db` table so a cold sta
 
 ## File Inventory
 
-### Core Services (`core/network/.../xmltv/`)
+### Core Services (`code/core/network/.../xmltv/`)
 
 | File | Type | Description |
 |------|------|-------------|
@@ -375,16 +375,16 @@ A disk-backed tier for `EpgChannelMatcher` (a `providers.db` table so a cold sta
 | `EpgFtsRebuildWorker.kt` | CoroutineWorker | FTS rebuild after an interrupted one |
 | `src/debug/.../EpgSyncDebugReceiver.kt` | BroadcastReceiver | Debug-only adb trigger for `EpgSyncWorker` |
 
-`EpgSourceEntity.kt`, `EpgSourceDao.kt`, `EpgPipelineStatsEntity.kt` and `EpgPipelineStatsDao.kt` live in `core/network/.../provider/`, since their tables are in `providers.db`. `AutoXmltvSources.kt` and `XtreamSessionManager.kt` (automatic guide source) and `XtreamEpgManager.kt` (native EPG, `xtream_epg_cache`) are in `core/network/.../xtream/manager/`.
+`EpgSourceEntity.kt`, `EpgSourceDao.kt`, `EpgPipelineStatsEntity.kt` and `EpgPipelineStatsDao.kt` live in `code/core/network/.../provider/`, since their tables are in `providers.db`. `AutoXmltvSources.kt` and `XtreamSessionManager.kt` (automatic guide source) and `XtreamEpgManager.kt` (native EPG, `xtream_epg_cache`) are in `code/core/network/.../xtream/manager/`.
 
-### Queue (`core/network/.../queue/`)
+### Queue (`code/core/network/.../queue/`)
 
 | File | Type | Description |
 |------|------|-------------|
 | `RefreshQueue.kt` | Singleton | Priority-based task executor, up to 3 tasks at once, de-duplicated by id, with cancel support |
 | `RefreshTask.kt` | Interface + object | Task contract (id, priority, execute) and the `RefreshPriority` constants |
 
-### SQLite Indexing (`core/network/.../xmltv/epgindex/`)
+### SQLite Indexing (`code/core/network/.../xmltv/epgindex/`)
 
 | File | Type | Description |
 |------|------|-------------|
@@ -402,9 +402,9 @@ A disk-backed tier for `EpgChannelMatcher` (a `providers.db` table so a cold sta
 
 ### Models Elsewhere
 
-`core/player/.../model/EpgModels.kt`: `EpgProgram`, `EpgResponse`, `EpgChannelRow`, `TimeSlot`. `MediaRepository.kt`: `GuideData`, `GuideSource`.
+`code/core/player/.../model/EpgModels.kt`: `EpgProgram`, `EpgResponse`, `EpgChannelRow`, `TimeSlot`. `MediaRepository.kt`: `GuideData`, `GuideSource`.
 
-### ViewModels (`core/ui/.../viewmodels/`)
+### ViewModels (`code/core/ui/.../viewmodels/`)
 
 | File | Type | Description |
 |------|------|-------------|
@@ -418,17 +418,17 @@ A disk-backed tier for `EpgChannelMatcher` (a `providers.db` table so a cold sta
 
 | File | Platform | Description |
 |------|----------|-------------|
-| `core/ui/.../guide/GuideLayout.kt` | Shared | Time → x layout engine for the guide grids |
-| `tv/.../feature/epg/TvEpgGuideScreen.kt` | TV | TV Guide screen |
-| `tv/.../feature/epg/TvGuideGrid.kt` | TV | Grid (header, channels + time canvas, focus, details panel, row actions) |
-| `tv/.../feature/epgbrowser/TvEpgBrowserScreen.kt` | TV | "Search the guide" |
-| `tv/.../feature/epg/TvEpgManagementScreen.kt` | TV | Guide sources |
-| `tv/.../feature/settings/components/GuideSettingsRows.kt` | TV | Guide data maintenance row and sub-pane |
-| `mobile/.../feature/epg/MobileEpgGuideScreen.kt` | Mobile | TV Guide screen (date tabs, details sheet) |
-| `mobile/.../feature/epg/MobileGuideGrid.kt` | Mobile | Grid (channel column + time canvas on `GuideLayout`) |
-| `mobile/.../feature/epgbrowser/MobileEpgBrowserScreen.kt` | Mobile | "Search the guide" |
-| `mobile/.../feature/epg/MobileEpgManagementScreen.kt` | Mobile | Guide sources |
-| `mobile/.../feature/settings/components/GuideSettingsRows.kt` | Mobile | Guide data maintenance row and dialog |
+| `code/core/ui/.../guide/GuideLayout.kt` | Shared | Time → x layout engine for the guide grids |
+| `code/tv/.../feature/epg/TvEpgGuideScreen.kt` | TV | TV Guide screen |
+| `code/tv/.../feature/epg/TvGuideGrid.kt` | TV | Grid (header, channels + time canvas, focus, details panel, row actions) |
+| `code/tv/.../feature/epgbrowser/TvEpgBrowserScreen.kt` | TV | "Search the guide" |
+| `code/tv/.../feature/epg/TvEpgManagementScreen.kt` | TV | Guide sources |
+| `code/tv/.../feature/settings/components/GuideSettingsRows.kt` | TV | Guide data maintenance row and sub-pane |
+| `code/mobile/.../feature/epg/MobileEpgGuideScreen.kt` | Mobile | TV Guide screen (date tabs, details sheet) |
+| `code/mobile/.../feature/epg/MobileGuideGrid.kt` | Mobile | Grid (channel column + time canvas on `GuideLayout`) |
+| `code/mobile/.../feature/epgbrowser/MobileEpgBrowserScreen.kt` | Mobile | "Search the guide" |
+| `code/mobile/.../feature/epg/MobileEpgManagementScreen.kt` | Mobile | Guide sources |
+| `code/mobile/.../feature/settings/components/GuideSettingsRows.kt` | Mobile | Guide data maintenance row and dialog |
 
 ### Integration Points
 

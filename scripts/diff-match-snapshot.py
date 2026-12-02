@@ -20,7 +20,7 @@ How to take a snapshot (no device is used; the data is a copy of the app's datab
   MATCH_SNAPSHOT_DATA=<dir with epg_index.db, xtream_v2.db, providers.db> \\
   MATCH_SNAPSHOT_GAMES=<games dir or games.json> \\
   MATCH_SNAPSHOT_DIR=<output dir> \\
-  ./gradlew :core:network:testDebugUnitTest --tests '*MatchSnapshot*' --rerun
+  code/gradlew -p code :core:network:testDebugUnitTest --tests '*MatchSnapshot*' --rerun
 """
 
 import csv

@@ -21,7 +21,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-SOURCES = ["core", "tv", "mobile"]
+SOURCES = ["code/core", "code/tv", "code/mobile"]
 
 PROPERTY = re.compile(
     r"^(?:(?:private|protected|internal|public|override|open|final|lateinit|const|abstract)\s+)*"

@@ -174,7 +174,7 @@ for i in "${!SERIALS[@]}"; do
     [[ " ${TASKS[*]} " == *" $task "* ]] || TASKS+=("$task")
 done
 echo "Building: ${TASKS[*]}"
-./gradlew "${TASKS[@]}"
+code/gradlew -p code "${TASKS[@]}"
 
 # Another Gradle build of this project during this one (an editor importing it) can leave an APK
 # short of classes, and it then crashes at start: never install one that is.
@@ -211,7 +211,7 @@ for i in "${!SERIALS[@]}"; do
                 echo "Not debuggable: no backup possible; an install with the same key keeps the data."
             fi
         fi
-        adb -s "$serial" install -r "$module/build/outputs/apk/$variant/$module-$variant.apk" </dev/null
+        adb -s "$serial" install -r "code/$module/build/outputs/apk/$variant/$module-$variant.apk" </dev/null
         "$ROOT_DIR/scripts/compile-baseline-profile.sh" "$serial" "$pkg" "$variant"
     ) >"$LOG_DIR/$i.log" 2>&1 &
     # Keyed by the device's index: a skipped (playing) device leaves a gap in SERIALS.

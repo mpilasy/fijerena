@@ -12,17 +12,18 @@ Source paths below are relative to each module's `src/main/java/org/njarasoa/fij
 
 ```
 fijerena/
-  mobile/            app: phone/tablet
-  tv/                app: Android TV
-  core/
-    player/          Media3 player and playback service, domain models, Xtream API client,
-                     device detection, diagnostics (crash log, safe mode)
-    network/         provider implementations, repositories, Room databases, EPG pipeline,
-                     catalogue sync, profiles, live-sync engine, settings export
-    ui/              shared ViewModels, theme tokens, shared components, AppContainer,
-                     live-sync manager, TV Guide layout engine
-    navigation/      Screen routes, navigateOnce, ContentType
-  server/            live-sync server (Cloudflare Worker / Docker)
+  code/                the Gradle root (settings.gradle.kts, gradle/, gradlew)
+    mobile/            app: phone/tablet
+    tv/                app: Android TV
+    core/
+      player/          Media3 player and playback service, domain models, Xtream API client,
+                       device detection, diagnostics (crash log, safe mode)
+      network/         provider implementations, repositories, Room databases, EPG pipeline,
+                       catalogue sync, profiles, live-sync engine, settings export
+      ui/              shared ViewModels, theme tokens, shared components, AppContainer,
+                       live-sync manager, TV Guide layout engine
+      navigation/      Screen routes, navigateOnce, ContentType
+    server/            live-sync server (Cloudflare Worker / Docker)
 ```
 
 ### Dependency Graph
@@ -214,7 +215,7 @@ Before each playback the app negotiates the stream with `POST /Items/{id}/Playba
 
 ## Navigation
 
-Type-safe routes (`kotlinx.serialization`, Navigation Compose) defined once in `core:navigation` `Screen.kt` and used by `tv/navigation/TvNavHost.kt` and `mobile/navigation/MobileNavHost.kt`. The `Screen` list, the navigation tree, back-stack rules and TV focus rules are kept only in [NAVIGATION_GUIDE.md](NAVIGATION_GUIDE.md).
+Type-safe routes (`kotlinx.serialization`, Navigation Compose) defined once in `core:navigation` `Screen.kt` and used by `code/tv/navigation/TvNavHost.kt` and `code/mobile/navigation/MobileNavHost.kt`. The `Screen` list, the navigation tree, back-stack rules and TV focus rules are kept only in [NAVIGATION_GUIDE.md](NAVIGATION_GUIDE.md).
 
 ## EPG System
 
@@ -251,9 +252,9 @@ CinemaThemeHolder (object)          current palette for non-composable code
 LocalCinemaTheme (CompositionLocal) composable access
 UiStyle / LocalUiStyle / UiStyleHolder   look and feel, the same way
 
-core/ui/.../theme/CinemaColors.kt   Cinema* colours read from the active palette
-tv/.../ui/theme/CinemaColors.kt     re-exports (computed get() properties)
-mobile/.../ui/theme/Color.kt        re-exports (computed get() properties)
+code/core/ui/.../theme/CinemaColors.kt   Cinema* colours read from the active palette
+code/tv/.../ui/theme/CinemaColors.kt     re-exports (computed get() properties)
+code/mobile/.../ui/theme/Color.kt        re-exports (computed get() properties)
 ```
 
 ### Palettes
@@ -282,11 +283,11 @@ Midnight, Ember, Aurora, Graphite, Amethyst, Indigo, Royal and Clay have a groun
 
 ### Look and Feel (`UiStyle`)
 
-`core/ui/.../theme/UiStyle.kt` carries shape (corner radii; corners are always rounded, the cut corners went with Serif), font family, type weight and tracking, dialog position and scrim, grid spacing and focus effect, and icon style. Fifteen presets, each with its own font (Standard the system font; `UiFonts`, bundled under `licenses/fonts/`), shown as **Standard** (`material`), **Rounded** (`cupertino`), **Sharp** (`roku`), **Balanced** (`bravia`), **Modern** (`modern`, default), **Cinema** (`cinema`), **Soft** (`soft`), **Grotesk** (`grotesk`), **Console** (`console`: Antonio titles and labels over Inter, labels in capitals, pills, no zoom or glow; `UiTypeTokens.labelFontFamily` and `capsLabels`, `UiGridTokens.flat`) **Meadow** (`meadow`: Klee One titles over Zen Maru Gothic, both cut to Latin, round 20 dp corners), **Bold** (`bold`), **Groove** (`groove`), **Spotlight** (`spotlight`), **Calm** (`calm`) and **Dial** (`dial`: Modern's fonts, 12 dp cards, pill buttons and chips, chip labels in spaced capitals; `UiTypeTokens.chipLabel`); **Serif** (`serif`) went on 2026-10-19 and reads as Cinema (`styleById`) — chosen per profile on its page (`AppSettings.uiStyleId`, stored as `ui_style_id_<profileId>`). Any palette combines with any style. Both reach the screens through `CinemaTheme` (`theme/CinemaTheme.kt`: colour, text, shape and border roles) and the style classes; the rules are in CONTRIBUTING.md → Design system.
+`code/core/ui/.../theme/UiStyle.kt` carries shape (corner radii; corners are always rounded, the cut corners went with Serif), font family, type weight and tracking, dialog position and scrim, grid spacing and focus effect, and icon style. Fifteen presets, each with its own font (Standard the system font; `UiFonts`, bundled under `licenses/fonts/`), shown as **Standard** (`material`), **Rounded** (`cupertino`), **Sharp** (`roku`), **Balanced** (`bravia`), **Modern** (`modern`, default), **Cinema** (`cinema`), **Soft** (`soft`), **Grotesk** (`grotesk`), **Console** (`console`: Antonio titles and labels over Inter, labels in capitals, pills, no zoom or glow; `UiTypeTokens.labelFontFamily` and `capsLabels`, `UiGridTokens.flat`) **Meadow** (`meadow`: Klee One titles over Zen Maru Gothic, both cut to Latin, round 20 dp corners), **Bold** (`bold`), **Groove** (`groove`), **Spotlight** (`spotlight`), **Calm** (`calm`) and **Dial** (`dial`: Modern's fonts, 12 dp cards, pill buttons and chips, chip labels in spaced capitals; `UiTypeTokens.chipLabel`); **Serif** (`serif`) went on 2026-10-19 and reads as Cinema (`styleById`) — chosen per profile on its page (`AppSettings.uiStyleId`, stored as `ui_style_id_<profileId>`). Any palette combines with any style. Both reach the screens through `CinemaTheme` (`theme/CinemaTheme.kt`: colour, text, shape and border roles) and the style classes; the rules are in CONTRIBUTING.md → Design system.
 
 ### UI Scale (TV)
 
-Settings → This Device → Text & Grid Size: Auto (the default, worked out from the screen), or 0.4, 0.6, 0.8 or 1.0 (`AppSettings.uiScaleChoice`). TV `MainActivity` replaces `LocalDensity` with `Density(density = original * uiScale, fontScale = original)`, so every `dp` and `sp` scales; the `.scaled()` extensions in `tv/.../ui/theme/UiScale.kt` are no-ops to avoid double scaling. `LocalUiScale` (core:ui) still carries the factor. Mobile has no UI scale.
+Settings → This Device → Text & Grid Size: Auto (the default, worked out from the screen), or 0.4, 0.6, 0.8 or 1.0 (`AppSettings.uiScaleChoice`). TV `MainActivity` replaces `LocalDensity` with `Density(density = original * uiScale, fontScale = original)`, so every `dp` and `sp` scales; the `.scaled()` extensions in `code/tv/.../ui/theme/UiScale.kt` are no-ops to avoid double scaling. `LocalUiScale` (core:ui) still carries the factor. Mobile has no UI scale.
 
 ### Design Token Files
 
@@ -313,7 +314,7 @@ A 15-style scale (48 sp down to 14 sp): display and headline styles in Manrope, 
 
 - Scale, outline and shadow come from `LocalUiStyle.current.grid` through `TvFocusTokens`: focus scale 1.0 (Sharp, outline only) to 1.09 (Rounded); outline 3 dp when the style uses one, never below `minFocusBorderWidth` (2 dp).
 - A content row lifts by half the style's focus scale (`focusedScaleContent`). A row as wide as its list lifts by `focusedScaleRow` (at most 2%): Settings rows, and the sports rows with icon actions beside them (`TvCardLooks.listRow(wide = true)`: game, result and best-team rows, 16 dp from the icons), so a focused row never grows onto its panel's edge or the icons beside it.
-- Modifiers: `tv/ui/components/modifiers/FocusModifiers.kt`. Focus behaviour (panes, return focus, retries) is the contract in [NAVIGATION_GUIDE.md](NAVIGATION_GUIDE.md#tv-focus).
+- Modifiers: `code/tv/ui/components/modifiers/FocusModifiers.kt`. Focus behaviour (panes, return focus, retries) is the contract in [NAVIGATION_GUIDE.md](NAVIGATION_GUIDE.md#tv-focus).
 
 ### Safe Margins (TV Overscan)
 
@@ -323,7 +324,7 @@ A 15-style scale (48 sp down to 14 sp): display and headline styles in Manrope, 
 
 `GlassPanel`, `CinemaThumbnail`, `GradientOverlay`, `CinemaAlertDialog`, `BadgedTitle` / `LanguageBadge` / `CinemaBadge` / `RatingBadge`, `WatchedBadge`, `ProfileAvatar`, `EmbeddedPlayerSurface`, `RetryWhenOnline`, `AppLoadingScreen`, `QrCode`, `TitleLogoOrText`, up-next timing (`UpNext.kt`), the player's wait (`WaitIndicator.kt`: `WaitIndicator`, `PlayerWait`, `StreamBadge`, `rememberSceneTint`).
 
-### TV Components (`tv/ui/components/`)
+### TV Components (`code/tv/ui/components/`)
 
 - **Buttons** (`buttons/CinemaButton.kt`): `CinemaButton`, `CinemaPrimaryButton`, `CinemaSecondaryButton`, `CinemaIconButton`, `CinemaDangerButton`, `CinemaDangerIconButton`
 - **Detail screens:** `TvDetailHero`, `AmbientBackdrop`, `RelatedTitlesRow`, `TvSectionTabs`, `TvActionMenu`
@@ -351,7 +352,7 @@ Both apps share these. Several have a `…ViewModelFactory` for manual injection
 | `ProfilesViewModel` | Profiles and the "Who's watching?" picker |
 | `SyncSettingsViewModel` | Live sync setup, pairing, devices |
 | `DiagnosticsViewModel` | Crash log and process-exit history |
-| `DeviceInfoViewModel` | Device info sections (`core/ui/.../deviceinfo/`), Share text |
+| `DeviceInfoViewModel` | Device info sections (`code/core/ui/.../deviceinfo/`), Share text |
 | `SafeModeViewModel` | Safe mode's Clear caches |
 | `PlaybackViewModel` | Playback control over `StreamingPlaybackService` |
 
@@ -361,7 +362,7 @@ Both apps share these. Several have a `…ViewModelFactory` for manual injection
 
 ## Screen Inventory
 
-### TV (`tv/`)
+### TV (`code/tv/`)
 
 | Screen | File | Description |
 |--------|------|-------------|
@@ -395,7 +396,7 @@ Live TV and category parts (`feature/category/components/`): `TwoColumnLayout`, 
 
 Player parts (`ui/player/`): `PlayerScreenState`, `PlayerKeyHandler`, `PlayerEffects`; `components/overlays/` `TvPlayerControlsOverlay` (OSD), `TvStatsOverlay`, `TvTuningOverlay`, `TvUpNextOverlay`, `TvSlowConnectionBanner`; `components/dialogs/` audio, subtitle, quality and chapter pickers.
 
-### Mobile (`mobile/`)
+### Mobile (`code/mobile/`)
 
 | Screen | File | Description |
 |--------|------|-------------|
@@ -450,6 +451,6 @@ Building, installing and device discovery: [RUN_GUIDE.md](RUN_GUIDE.md).
 - **SMB:** `com.hierynomus:smbj`
 - **Encryption:** `androidx.security:security-crypto` (EncryptedSharedPreferences)
 - **Background:** WorkManager (guide refresh, FTS rebuild, catalogue sync)
-- **Lint:** ktlint (`./gradlew ktlintCheck`)
+- **Lint:** ktlint (`./gradlew ktlintCheck`, in `code/`)
 
-**Open-source licences:** the AboutLibraries Gradle plugin builds the list at build time from the real dependencies, offline (`offlineMode`); the fonts and every licence text are in `config/aboutlibraries/`. `config/aboutlibraries/libraries/` adds what the plugin cannot see (FFmpeg in Jellyfin's decoder, OkHttp's Public Suffix List) and licence corrections tagged `licence-override` (an MIT or BSD library with its own copyright line; CameraX with libyuv's BSD licence). A correction replaces the generic licence it duplicates; one for a library the app does not ship (no version) is left out.
+**Open-source licences:** the AboutLibraries Gradle plugin builds the list at build time from the real dependencies, offline (`offlineMode`); the fonts and every licence text are in `code/config/aboutlibraries/`. `code/config/aboutlibraries/libraries/` adds what the plugin cannot see (FFmpeg in Jellyfin's decoder, OkHttp's Public Suffix List) and licence corrections tagged `licence-override` (an MIT or BSD library with its own copyright line; CameraX with libyuv's BSD licence). A correction replaces the generic licence it duplicates; one for a library the app does not ship (no version) is left out.

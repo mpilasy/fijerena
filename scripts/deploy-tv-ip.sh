@@ -132,7 +132,7 @@ for TARGET in "${REACHABLE[@]}"; do
 done
 
 command -v sqlite3 >/dev/null || { echo "ERROR: sqlite3 is needed to back up the TVs' user data (apt install sqlite3)." >&2; exit 1; }
-./gradlew ":tv:assemble${VARIANT^}"
+code/gradlew -p code ":tv:assemble${VARIANT^}"
 # An APK short of classes crashes at start: never install one (see deploy-all.sh).
 scripts/check-apk-classes.py tv "$VARIANT"
 mkdir -p "$BACKUP_DIR"
@@ -166,7 +166,7 @@ for TARGET in "${REACHABLE[@]}"; do
         else
             echo "No existing Fijerena install on $TARGET — nothing to back up."
         fi
-        adb -s "$TARGET" install -r "tv/build/outputs/apk/$VARIANT/tv-$VARIANT.apk"
+        adb -s "$TARGET" install -r "code/tv/build/outputs/apk/$VARIANT/tv-$VARIANT.apk"
         echo "Installed on $TARGET"
         "$ROOT_DIR/scripts/compile-baseline-profile.sh" "$TARGET" org.njarasoa.fijerena "$VARIANT"
     ) &

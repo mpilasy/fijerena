@@ -14,7 +14,7 @@
 # Never press OK on Delete.
 # Written 2026-10-03 from the plan, Auto-refresh added 2026-10-04 (P5b), re-recorded 2026-10-04;
 # selection toggle replaced by the on/off switch 2026-10-06 (guide on/off clarity, Phase 2).
-# Settings focus tests (2026-10-24, Phase 3): GuideSourcesFocusTest (tv/src/test, feature/epg) now
+# Settings focus tests (2026-10-24, Phase 3): GuideSourcesFocusTest (code/tv/src/test, feature/epg) now
 # checks the row's buttons, the auto-refresh picker and the moves to Add and Guide Data
 # Maintenance. This walk keeps Back to Edit Source.
 @start Use this guide

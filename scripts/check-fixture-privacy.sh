@@ -15,12 +15,12 @@
 #   - an Authorization header.
 #
 # Run locally: scripts/check-fixture-privacy.sh [file or folder...]
-# With no argument it checks every core/*/src/test/resources/fixtures folder.
+# With no argument it checks every code/core/*/src/test/resources/fixtures folder.
 set -euo pipefail
 
 if [ $# -eq 0 ]; then
     cd "$(dirname "${BASH_SOURCE[0]}")/.."
-    set -- core/*/src/test/resources/fixtures
+    set -- code/core/*/src/test/resources/fixtures
 fi
 
 files=()

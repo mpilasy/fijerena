@@ -1,10 +1,10 @@
 *.iml
 .gradle
-/local.properties
+/code/local.properties
 .idea/
 .DS_Store
-/build
-/captures
+/code/build
+/code/captures
 .externalNativeBuild
 .cxx
 local.properties
@@ -26,7 +26,7 @@ local.properties
 /epg_browser.png
 
 # Release signing key and its passwords (release plan D7): never committed.
-/keystore.properties
+/code/keystore.properties
 *.jks
 *.keystore
 

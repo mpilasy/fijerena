@@ -6,28 +6,29 @@ and the [User Guide](../user/USER_GUIDE.md).
 ## Building
 
 Prerequisites: **JDK 21**, the **Android SDK** (API level 37), and optionally Android Studio (a
-release that supports AGP 9.4).
+release that supports AGP 9.4). The Gradle root is `code/`: open `code/` in Android Studio, and run
+`./gradlew` in `code/`. Run the `scripts/` from the repository root.
 
 ```bash
 git clone https://github.com/mpilasy/fijerena.git
-cd fijerena
+cd fijerena/code
 ./gradlew assembleDebug            # both apps
 ./gradlew :tv:assembleDebug        # TV only   (or scripts/build-tv.sh)
 ./gradlew :mobile:assembleDebug    # phone only (or scripts/build-mobile.sh)
 ```
 
-Outputs: `tv/build/outputs/apk/debug/tv-debug.apk` and
-`mobile/build/outputs/apk/debug/mobile-debug.apk`. Debug builds also include x86 and x86_64 so
+Outputs: `code/tv/build/outputs/apk/debug/tv-debug.apk` and
+`code/mobile/build/outputs/apk/debug/mobile-debug.apk`. Debug builds also include x86 and x86_64 so
 emulators run natively.
 
 Nothing is required to build. No release build carries a TMDB key. A debug build takes the key in
-`TMDB_API_KEY` in your `local.properties`, if you set one (see
+`TMDB_API_KEY` in your `code/local.properties`, if you set one (see
 [docs/developer/RUN_GUIDE.md](RUN_GUIDE.md) → Prerequisites). Otherwise, for TMDB details, enter your own
 key (v3 API key or v4 read access token, free from themoviedb.org → Settings → API) in the app:
 Settings → Sources & Guide → Film and Show Details (TMDB). Without a key, nothing is sent to TMDB.
 
 `./gradlew :tv:assembleRelease` and `:mobile:assembleRelease` build release APKs, signed when the
-`FIJERENA_*` signing variables or a `keystore.properties` provide a key, unsigned otherwise (see
+`FIJERENA_*` signing variables or a `code/keystore.properties` provide a key, unsigned otherwise (see
 [docs/developer/RUN_GUIDE.md](RUN_GUIDE.md) → Releasing).
 
 ## Installing a Development Build
@@ -53,9 +54,11 @@ Device discovery, backup/restore, logs and debugging are in
 ## Checks
 
 ```bash
+cd code
 ./gradlew ktlintCheck          # code style (ktlintFormat fixes it)
 ./gradlew lintDebug            # Android Lint; each module's lint-baseline.xml holds the old warnings
 ./gradlew testDebugUnitTest    # unit tests
+cd ..
 scripts/check-cancellation.sh && scripts/check-viewmodel-launch.sh && scripts/check-focus-retry.sh
 scripts/check-init-order.py
 scripts/check-design-system.sh
@@ -63,12 +66,13 @@ scripts/check-fixture-privacy.sh
 scripts/check-commit-messages.sh   # commits not yet on origin/main
 ```
 
-CI runs on every push to `main` (and by hand); other branches run nothing until merged. `checks.yml`: the destructive-fallback grep and the six `scripts/check-*` gates. `android-build.yml` (skipped for docs-only, server-only and focus-walk changes): ktlint, unit tests, Android Lint, the Room schema check, `assembleDebug`, then compiles the instrumented tests; APKs are uploaded only from `main` or a manual run. `server.yml` (only when `server/` changes): the sync server's tests. `release.yml` runs on a `v*` tag matching `fijerena.versionName` in `gradle.properties`: `assembleRelease` signed with the release key from secrets (no unit tests: tag only code that Android Build passed), and a GitHub Release with both APKs and `SHA256SUMS` ([RUN_GUIDE.md](RUN_GUIDE.md) → Releasing). `instrumented-tests.yml` runs nightly, by hand, and on a push to `main` that changes its own workflow file: `connectedDebugAndroidTest` for `core:network` and `mobile` on a phone emulator, and the TV walk: the debug TV app on a TV emulator with the fake Xtream source and a seeded test household, then the walks in `scripts/focus-walks/ci-walks.txt`. Compose UI tests are Robolectric unit tests (`src/test`), never `androidTest`: they run in CI and touch no device.
+CI runs on every push to `main` (and by hand); other branches run nothing until merged. `checks.yml`: the destructive-fallback grep and the six `scripts/check-*` gates. `android-build.yml` (skipped for docs-only, server-only and focus-walk changes): ktlint, unit tests, Android Lint, the Room schema check, `assembleDebug`, then compiles the instrumented tests; APKs are uploaded only from `main` or a manual run. `server.yml` (only when `code/server/` changes): the sync server's tests. `release.yml` runs on a `v*` tag matching `fijerena.versionName` in `code/gradle.properties`: `assembleRelease` signed with the release key from secrets (no unit tests: tag only code that Android Build passed), and a GitHub Release with both APKs and `SHA256SUMS` ([RUN_GUIDE.md](RUN_GUIDE.md) → Releasing). `instrumented-tests.yml` runs nightly, by hand, and on a push to `main` that changes its own workflow file: `connectedDebugAndroidTest` for `core:network` and `mobile` on a phone emulator, and the TV walk: the debug TV app on a TV emulator with the fake Xtream source and a seeded test household, then the walks in `scripts/focus-walks/ci-walks.txt`. Compose UI tests are Robolectric unit tests (`src/test`), never `androidTest`: they run in CI and touch no device.
 
 ```bash
 # Instrumentation tests (requires a connected device/emulator).
 # WARNING: this uninstalls the app and wipes its data on EVERY connected device;
 # disconnect real devices first, or target one emulator with ANDROID_SERIAL.
+cd code
 ./gradlew connectedAndroidTest
 ```
 
@@ -94,9 +98,9 @@ CI runs on every push to `main` (and by hand); other branches run nothing until 
 | Navigation | Navigation Compose | 2.10.2 |
 | Coroutines | kotlinx.coroutines | 1.11.0 |
 | SMB Client | smbj (Hierynomus) | 0.15.0 |
-| Sync server | TypeScript on Cloudflare Workers / workerd | see `server/package.json` |
+| Sync server | TypeScript on Cloudflare Workers / workerd | see `code/server/package.json` |
 
-`gradle/libs.versions.toml` is authoritative. Minimum SDK 28 (Android 9), target SDK 35, compile SDK 37; release ABIs arm64-v8a and armeabi-v7a.
+`code/gradle/libs.versions.toml` is authoritative. Minimum SDK 28 (Android 9), target SDK 35, compile SDK 37; release ABIs arm64-v8a and armeabi-v7a.
 
 Architecture in one line: multi-module MVVM (ViewModel + StateFlow), provider types mapped to shared
 domain models, one `MediaRepository` per source, manual DI through `AppContainer`. See
@@ -106,20 +110,23 @@ domain models, one `MediaRepository` per source, manual DI through `AppContainer
 
 ```
 fijerena/
-├── mobile/                    # Phone app (touch UI)
-│   └── baselineprofile/      # The phone app's baseline profile journeys (Macrobenchmark, emulator only)
-├── tv/                        # Android TV app (10-foot UI)
-│   └── baselineprofile/      # The TV app's baseline profile journeys (Macrobenchmark, emulator only)
-├── core/
-│   ├── player/               # Media3 player, playback service, domain models, diagnostics (CrashLog, SafeMode, AppScopes)
-│   ├── network/              # Source implementations, API clients, Room databases, EPG pipeline, live sync client
-│   ├── ui/                   # Shared ViewModels, Compose components, design tokens, strings, AppContainer
-│   └── navigation/           # Type-safe Screen definitions
-├── server/                   # Live sync server (Cloudflare Worker / workerd Docker image)
+├── code/                     # The Gradle root (open it in Android Studio); project paths :tv, :mobile, :core:*
+│   ├── mobile/               # Phone app (touch UI)
+│   │   └── baselineprofile/  # The phone app's baseline profile journeys (Macrobenchmark, emulator only)
+│   ├── tv/                   # Android TV app (10-foot UI)
+│   │   └── baselineprofile/  # The TV app's baseline profile journeys (Macrobenchmark, emulator only)
+│   ├── core/
+│   │   ├── player/           # Media3 player, playback service, domain models, diagnostics (CrashLog, SafeMode, AppScopes)
+│   │   ├── network/          # Source implementations, API clients, Room databases, EPG pipeline, live sync client
+│   │   ├── ui/               # Shared ViewModels, Compose components, design tokens, strings, AppContainer
+│   │   └── navigation/       # Type-safe Screen definitions
+│   ├── server/               # Live sync server (Cloudflare Worker / workerd Docker image)
+│   ├── config/aboutlibraries/ # Licence texts for the open-source licences list
+│   ├── gradle/               # Gradle wrapper, version catalogue (libs.versions.toml)
+│   └── settings.gradle.kts   # Also build.gradle.kts, gradle.properties (version), gradlew
 ├── scripts/                  # Build, deploy, backup/restore, CI checks, TV focus walks
 ├── tools/                    # Development only: jellyfin-xtream and fake-xtream test panels
 ├── docs/                     # Technical documentation
-├── gradle/                   # Version catalogue (libs.versions.toml)
 ├── licenses/fonts/           # Licences of the bundled fonts
 └── CONTRIBUTING.md           # Coding rules and conventions
 ```
@@ -262,4 +269,4 @@ space for a full copy of the database, so the app never runs one by itself. See
    messages" gives the types and scopes.
 7. Sign off each commit (`git commit -s`) to certify the [Developer Certificate of Origin](DCO).
 
-By contributing you agree that your contribution is licensed under the project's licence: [GPL-3.0-or-later](../../LICENSE) for the apps, [AGPL-3.0-or-later](../../server/LICENSE) for the sync server in `server/`.
+By contributing you agree that your contribution is licensed under the project's licence: [GPL-3.0-or-later](../../LICENSE) for the apps, [AGPL-3.0-or-later](../../code/server/LICENSE) for the sync server in `code/server/`.

@@ -4,9 +4,9 @@ on:
   push:
     branches: [main]
     paths:
-      - 'server/**'
+      - 'code/server/**'
       # The sample messages that the server's tests share with the app's (samples.test.ts).
-      - 'core/network/src/test/resources/fixtures/sync/**'
+      - 'code/core/network/src/test/resources/fixtures/sync/**'
       - '.github/workflows/server.yml'
   workflow_dispatch:
 
@@ -28,8 +28,8 @@ jobs:
         with:
           node-version: '24'
           cache: 'npm'
-          cache-dependency-path: server/package-lock.json
+          cache-dependency-path: code/server/package-lock.json
 
       - name: Sync server tests
-        working-directory: server
+        working-directory: code/server
         run: npm ci && npm test

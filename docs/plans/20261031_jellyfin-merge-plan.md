@@ -31,7 +31,7 @@ a Jellyfin source has only its own **Browse <source>** entry, and is read live f
 
 - **Shared layer, works for any source:** `MediaItem` with `providerId` / `sourceKey`,
   `MediaProvider.resolvePlayableStream`, the row-per-source routing and the source badges in
-  `MergedLists` (core/ui/.../history/MergedLists.kt), the `watch_state` and `favorite_state`
+  `MergedLists` (code/core/ui/.../history/MergedLists.kt), the `watch_state` and `favorite_state`
   schemas (text item ids).
 - **Merge gates:** each merge point is an `"XTREAM"` filter: `MergedLists` (:176, :207-211,
   :237-256), `CategoryViewModel.mergedCategories` (:711), `ProfileSections` (:53-89),
@@ -44,7 +44,7 @@ a Jellyfin source has only its own **Browse <source>** entry, and is read live f
   `MediaRepository` looks titles up by `toIntOrNull()` for posters, ratings, category backfill,
   Up Next, marking every copy watched and parental controls (:952, :1557, :1607, :1819-1831,
   :2072-2247, :2355-2420).
-- **Jellyfin client** (core/network/.../jellyfin/): libraries from `/Users/{id}/Views`; items from
+- **Jellyfin client** (code/core/network/.../jellyfin/): libraries from `/Users/{id}/Views`; items from
   `/Users/{id}/Items` with no paging and no time limit; seasons and episodes per show; playback
   through `POST /Items/{id}/PlaybackInfo`; progress reported to `/Sessions/Playing*`; favourites
   written to `/Users/{id}/FavoriteItems/{id}`; state read from each item's `UserData`.

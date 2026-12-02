@@ -2,7 +2,7 @@
 # The nightly TV walk on a CI emulator (instrumented-tests.yml → TV walk): installs the debug TV
 # app, seeds the test household, opens the app on the profile picker and runs the walks listed in
 # scripts/focus-walks/ci-walks.txt. The fake Xtream server (tools/fake-xtream/server.py) must
-# already run on the host's port 8090, and tv/build/outputs/apk/debug/tv-debug.apk must exist.
+# already run on the host's port 8090, and code/tv/build/outputs/apk/debug/tv-debug.apk must exist.
 # Output goes to walk-output/: the walk log, and on a failure a screenshot, a UI dump and logcat.
 # One file and not the runner's script lines: the emulator runner runs each line on its own.
 # Usage: scripts/ci-tv-walk.sh [serial, default emulator-5554]
@@ -26,7 +26,7 @@ save_state() {
 }
 
 run() {
-    adb -s "$SERIAL" install -r tv/build/outputs/apk/debug/tv-debug.apk || return 1
+    adb -s "$SERIAL" install -r code/tv/build/outputs/apk/debug/tv-debug.apk || return 1
     scripts/seed-test-household.sh "$SERIAL" || return 1
     adb -s "$SERIAL" shell am start -n "$PKG/.MainActivity" </dev/null || return 1
     # The first start opens the databases and checks the source: let the profile picker settle.

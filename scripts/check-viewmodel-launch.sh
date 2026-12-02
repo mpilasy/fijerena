@@ -2,8 +2,8 @@
 # Gate for the next level rock solid resilience plan → R-09.
 #
 # An exception escaping a bare `viewModelScope.launch` crashes the app (and, in an init block,
-# can leave the screen spinning forever). ViewModel coroutines under core/ui/.../viewmodels use
-# `launchGuarded` (core/ui/.../utils/LaunchGuarded.kt) instead: it rethrows cancellation, logs and
+# can leave the screen spinning forever). ViewModel coroutines under code/core/ui/.../viewmodels use
+# `launchGuarded` (code/core/ui/.../utils/LaunchGuarded.kt) instead: it rethrows cancellation, logs and
 # records anything else in CrashLog, and hands it to an onError that sets the screen's error state.
 #
 # Each file's count of bare `viewModelScope.launch` calls must equal its entry in
@@ -47,11 +47,11 @@ while IFS= read -r file; do
         echo "$file: $count bare viewModelScope.launch, allow-list says $limit — lower its entry in $ALLOWLIST."
         failures=$((failures + 1))
     fi
-done < <(find core/ui/src/main/java -path '*/viewmodels/*' -name '*.kt' | sort)
+done < <(find code/core/ui/src/main/java -path '*/viewmodels/*' -name '*.kt' | sort)
 
 if [ "$failures" -gt 0 ]; then
     echo
-    echo "$failures problem(s). New ViewModel coroutines use launchGuarded (core/ui/.../utils/LaunchGuarded.kt);"
+    echo "$failures problem(s). New ViewModel coroutines use launchGuarded (code/core/ui/.../utils/LaunchGuarded.kt);"
     echo "mark a deliberate bare launch with '// launch-ok: <reason>' (see $ALLOWLIST)."
     exit 1
 fi

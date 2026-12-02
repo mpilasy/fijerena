@@ -21,7 +21,7 @@ ads, no crash reporting and no tracking. The app has no server of its own.
 | **Your own sync server** | Encrypted data that only your devices can read, with nothing that names you | Only if you set up live sync |
 
 **Live sync is optional, and the server is yours.** To use live sync, you set up your own sync
-server (see [server/README.md](server/README.md)). The Fijerena project does not run a sync server,
+server (see [code/server/README.md](code/server/README.md)). The Fijerena project does not run a sync server,
 does not offer one, and never gets your sync data. Everything is encrypted end to end on your
 devices before it is sent, and the server cannot read it or tell who it belongs to.
 
@@ -74,7 +74,7 @@ The rest of this page gives the details.
   services. Their own privacy policies apply to those requests.
 - **Live sync, only if you set it up, to a server that you run.** Live sync is off until you
   turn it on. It needs a sync server that you set up yourself (a Cloudflare Worker or a Docker
-  image, see [server/README.md](server/README.md)), or one that someone you trust runs for you.
+  image, see [code/server/README.md](code/server/README.md)), or one that someone you trust runs for you.
   The Fijerena project does not run a sync server, does not offer one, and has no access to any
   sync server or to your sync data. We want nothing to do with it: the data goes only from your
   devices to the server whose address you enter.

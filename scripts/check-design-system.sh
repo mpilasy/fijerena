@@ -1,7 +1,7 @@
 #!/bin/bash
 # Gate for the design system plan.
 #
-# Every look comes from the colour theme and Look and Feel through CinemaTheme (core/ui/.../theme)
+# Every look comes from the colour theme and Look and Feel through CinemaTheme (code/core/ui/.../theme)
 # and a style class per kind of element; feature code uses components and decides no look itself.
 # This counts, per Kotlin file outside the theme and component code, the places that do:
 #   - a colour literal (Color(0x…), Color.White / Black / …)
@@ -23,7 +23,7 @@
 #     DialogProperties), outside the dialog and sheet components (a file in ui/components named
 #     *Dialog*, *Sheet*, *Overlay* or *Panel*): use the phone CinemaSheet, the app's
 #     CinemaAlertDialog or TvOverlayPanel, which follow the Look and Feel
-#   - outside the components (ui/components, core/ui/components): a raw panel or list row (Surface(,
+#   - outside the components (ui/components, code/core/ui/components): a raw panel or list row (Surface(,
 #     ListItem() and a fill or outline set in place (.background(, .border() — CinemaPanel /
 #     Modifier.panel (PanelFill, PanelCorner, PanelOutline), TV TvPanel, TvCard with a TvCardLooks
 #     look, the focus modifiers (FocusModifiers.kt), the phone CinemaChoiceRow and SettingsListRow
@@ -81,9 +81,9 @@ WINDOW_COMPONENT='/ui/components/[^/]*(Dialog|Sheet|Overlay|Panel)[^/]*\.kt$'
 # Raw icon buttons and icon colours: counted outside the icon components only.
 ICON_PATTERN='(^|[^A-Za-z0-9_.])IconButton\(|(^|[^A-Za-z0-9_])(tint|iconTint)[[:space:]]*=([^=]|$)'
 ICON_COMPONENTS=(
-    core/ui/src/main/java/org/njarasoa/fijerena/core/ui/components/CinemaIcon.kt
-    mobile/src/main/java/org/njarasoa/fijerena/ui/components/buttons/IconAction.kt
-    tv/src/main/java/org/njarasoa/fijerena/ui/components/buttons/TvIconAction.kt
+    code/core/ui/src/main/java/org/njarasoa/fijerena/core/ui/components/CinemaIcon.kt
+    code/mobile/src/main/java/org/njarasoa/fijerena/ui/components/buttons/IconAction.kt
+    code/tv/src/main/java/org/njarasoa/fijerena/ui/components/buttons/TvIconAction.kt
 )
 
 # Raw panels, list rows, fills and outlines: counted outside the component folders only.
@@ -91,7 +91,7 @@ PANEL_PATTERN='(^|[^A-Za-z0-9_])(Surface|ListItem)\(|\.(background|border)\('
 
 is_component() {
     case "$1" in
-    */ui/components/* | core/ui/src/main/java/org/njarasoa/fijerena/core/ui/components/*) return 0 ;;
+    */ui/components/* | code/core/ui/src/main/java/org/njarasoa/fijerena/core/ui/components/*) return 0 ;;
     *) return 1 ;;
     esac
 }
@@ -121,7 +121,7 @@ count_file() {
 }
 
 files() {
-    find tv/src/main/java mobile/src/main/java core/ui/src/main/java -name '*.kt' \
+    find code/tv/src/main/java code/mobile/src/main/java code/core/ui/src/main/java -name '*.kt' \
         -not -path '*/theme/*' -not -name '*Style.kt' -not -name '*Defaults.kt' | sort
 }
 
@@ -156,12 +156,12 @@ while IFS= read -r file; do
 done < <(files)
 
 # A button's text follows the button's colour (scripts/check-button-text-tone.py).
-if ! python3 "$(dirname "$0")/check-button-text-tone.py" tv/src/main mobile/src/main core/ui/src/main; then
+if ! python3 "$(dirname "$0")/check-button-text-tone.py" code/tv/src/main code/mobile/src/main code/core/ui/src/main; then
     failures=$((failures + 1))
 fi
 
 # Text cut to a number of lines ends with an ellipsis (scripts/check-text-overflow.py).
-if ! python3 "$(dirname "$0")/check-text-overflow.py" tv/src/main mobile/src/main core/ui/src/main; then
+if ! python3 "$(dirname "$0")/check-text-overflow.py" code/tv/src/main code/mobile/src/main code/core/ui/src/main; then
     failures=$((failures + 1))
 fi
 
@@ -169,14 +169,14 @@ fi
 while IFS= read -r file; do
     echo "$file: uses the core CinemaAlertDialog — use the app's own (ui/components/CinemaAlertDialog.kt)."
     failures=$((failures + 1))
-done < <(grep -rl --include='*.kt' 'org\.njarasoa\.fijerena\.core\.ui\.components\.CinemaAlertDialog' tv/src/main mobile/src/main |
+done < <(grep -rl --include='*.kt' 'org\.njarasoa\.fijerena\.core\.ui\.components\.CinemaAlertDialog' code/tv/src/main code/mobile/src/main |
     grep -v '/ui/components/CinemaAlertDialog\.kt$' || true)
 
 # The phone's dialog button is drawn only by the components (the app dialog and the CinemaButton family).
 while IFS= read -r hit; do
     echo "$hit: CinemaDialogActionButton outside ui/components — give the dialog DialogAction data, use rows for a list of actions, or the CinemaButton family on a page."
     failures=$((failures + 1))
-done < <(grep -rn --include='*.kt' 'CinemaDialogActionButton(' mobile/src/main | grep -v '/ui/components/' | cut -d: -f1,2 || true)
+done < <(grep -rn --include='*.kt' 'CinemaDialogActionButton(' code/mobile/src/main | grep -v '/ui/components/' | cut -d: -f1,2 || true)
 
 # Feedback and empty states (the consistency round 2 plan, Phase 3). Lines are
 # file:line hits of Kotlin code (not comments, not lines marked `// look-ok: <reason>` or under one).
@@ -204,21 +204,21 @@ code_hits() {
 while IFS= read -r hit; do
     echo "$hit: SnackbarHost or Toast outside ui/components — send AppNotices.show(text), or an Undo to LocalCinemaSnackbar (phone) / TvUndoBar (TV)."
     failures=$((failures + 1))
-done < <(code_hits '(^|[^A-Za-z0-9_])SnackbarHost\(|Toast[[:space:]]*\.makeText|^[[:space:]]*\.makeText\(' tv/src/main/java mobile/src/main/java core/ui/src/main/java |
+done < <(code_hits '(^|[^A-Za-z0-9_])SnackbarHost\(|Toast[[:space:]]*\.makeText|^[[:space:]]*\.makeText\(' code/tv/src/main/java code/mobile/src/main/java code/core/ui/src/main/java |
     grep -v '/ui/components/' || true)
 
 # TvUndoBar places itself, under the list in the screen's column: callers give it no alignment or padding.
 while IFS= read -r hit; do
     echo "$hit: TvUndoBar given an alignment or a padding — it places itself; put it in the column under the list."
     failures=$((failures + 1))
-done < <(code_hits 'TvUndoBar\(.*\.(align|padding)\(' tv/src/main/java || true)
+done < <(code_hits 'TvUndoBar\(.*\.(align|padding)\(' code/tv/src/main/java || true)
 
 # "Nothing here" is MobileEmptyState / TvEmptyState: no CinemaText of a *_no_results* / *_empty*
 # string outside the *EmptyState components (the string on the CinemaText's line or in its call).
 while IFS= read -r hit; do
     echo "$hit: an empty-state text built by hand — use MobileEmptyState (phone) or TvEmptyState (TV)."
     failures=$((failures + 1))
-done < <(find tv/src/main/java mobile/src/main/java -name '*.kt' -not -name '*EmptyState*' | sort | while IFS= read -r f; do
+done < <(find code/tv/src/main/java code/mobile/src/main/java -name '*.kt' -not -name '*EmptyState*' | sort | while IFS= read -r f; do
     awk '
         $0 ~ /^[[:space:]]*(\/\/|\*|\/\*)/ { next }
         /(^|[^A-Za-z0-9_])CinemaText\(/ { open = FNR }
@@ -272,7 +272,7 @@ while IFS= read -r file; do
             }
         }
     ' "$file"
-done < <(find tv/src/main/java mobile/src/main/java -name '*.kt' | sort) >"${TMPDIR:-/tmp}/dialog-gate.$$"
+done < <(find code/tv/src/main/java code/mobile/src/main/java -name '*.kt' | sort) >"${TMPDIR:-/tmp}/dialog-gate.$$"
 while IFS= read -r hit; do
     echo "$hit"
     failures=$((failures + 1))
@@ -282,14 +282,14 @@ rm -f "${TMPDIR:-/tmp}/dialog-gate.$$"
 while IFS= read -r hit; do
     echo "$hit: a Cancel row — Cancel is the dialog's cancel action (DialogAction), not a row."
     failures=$((failures + 1))
-done < <(grep -rn -A3 --include='*.kt' -E '(^|[^A-Za-z0-9_])(TvInputListItem|TvRadioRow)\(' tv/src/main |
+done < <(grep -rn -A3 --include='*.kt' -E '(^|[^A-Za-z0-9_])(TvInputListItem|TvRadioRow)\(' code/tv/src/main |
     grep -E 'onClick[[:space:]]*=[[:space:]]*onDismiss([^A-Za-z0-9_]|$)' | grep -v '/ui/components/' |
     sed -E 's/^([^:]+)-([0-9]+)-.*/\1:\2/' || true)
 
 while IFS= read -r hit; do
     echo "$hit: a raw drop-down — use an action menu (CinemaActionMenu, TvActionMenu) or a picker dialog."
     failures=$((failures + 1))
-done < <(grep -rn --include='*.kt' -E '(^|[^A-Za-z0-9_.])(DropdownMenu(Item)?|ExposedDropdownMenu(Box)?)\(' tv/src/main mobile/src/main |
+done < <(grep -rn --include='*.kt' -E '(^|[^A-Za-z0-9_.])(DropdownMenu(Item)?|ExposedDropdownMenu(Box)?)\(' code/tv/src/main code/mobile/src/main |
     grep -v '/ui/components/' | cut -d: -f1,2 || true)
 # Leftover raw Material (the consistency round 2 plan, Phase 4): an icon is
 # CinemaIcon / TvIcon with a tone, the phone's slider CinemaSlider, pull to refresh
@@ -298,7 +298,7 @@ done < <(grep -rn --include='*.kt' -E '(^|[^A-Za-z0-9_.])(DropdownMenu(Item)?|Ex
 while IFS= read -r hit; do
     echo "$hit: raw Icon, Slider, PullToRefreshBox or TooltipBox outside ui/components — use CinemaIcon / TvIcon (with a tone), CinemaSlider, CinemaPullToRefresh or CinemaTooltip."
     failures=$((failures + 1))
-done < <(code_hits '(^|[^A-Za-z0-9_.])(Icon|Slider|PullToRefreshBox|TooltipBox)\(' tv/src/main/java mobile/src/main/java core/ui/src/main/java |
+done < <(code_hits '(^|[^A-Za-z0-9_.])(Icon|Slider|PullToRefreshBox|TooltipBox)\(' code/tv/src/main/java code/mobile/src/main/java code/core/ui/src/main/java |
     grep -v '/ui/components/' || true)
 
 # A tappable row is a row component (phone CinemaRow, SettingsListRow, CinemaChoiceRow, a
@@ -308,7 +308,7 @@ done < <(code_hits '(^|[^A-Za-z0-9_.])(Icon|Slider|PullToRefreshBox|TooltipBox)\
 while IFS= read -r hit; do
     echo "$hit: a raw clickable / combinedClickable / toggleable / selectable outside ui/components — use CinemaRow, SettingsListRow, CinemaChoiceRow, CinemaCard(onClick) or TvCard; mark a tap target that is not a row with // look-ok: <reason>."
     failures=$((failures + 1))
-done < <(code_hits '\.(clickable|combinedClickable|toggleable|selectable)([^A-Za-z0-9_]|$)' tv/src/main/java mobile/src/main/java core/ui/src/main/java |
+done < <(code_hits '\.(clickable|combinedClickable|toggleable|selectable)([^A-Za-z0-9_]|$)' code/tv/src/main/java code/mobile/src/main/java code/core/ui/src/main/java |
     grep -v '/ui/components/' || true)
 
 # Phone lists end clear of the bottom bar: a phone page (a file that calls MobileScreenHeader) with
@@ -318,7 +318,7 @@ done < <(code_hits '\.(clickable|combinedClickable|toggleable|selectable)([^A-Za
 while IFS= read -r file; do
     echo "$file: a phone page with a scrolling list and no LocalDockInset — end the list with LocalDockInset.current of space (contentPadding or padding), or mark a scroll that is not under the bar with // dock-ok: <reason>."
     failures=$((failures + 1))
-done < <(find mobile/src/main/java -name '*.kt' -not -path '*/ui/components/*' | sort | while IFS= read -r f; do
+done < <(find code/mobile/src/main/java -name '*.kt' -not -path '*/ui/components/*' | sort | while IFS= read -r f; do
     if grep -qE '(^|[^A-Za-z0-9_])(LazyColumn|LazyVerticalGrid|LazyVerticalStaggeredGrid|verticalScroll)\(' "$f" &&
         grep -q 'MobileScreenHeader(' "$f" && ! grep -q 'LocalDockInset' "$f" && ! grep -q '// dock-ok:' "$f"; then
         echo "$f"
@@ -326,7 +326,7 @@ done < <(find mobile/src/main/java -name '*.kt' -not -path '*/ui/components/*' |
 done)
 
 # Choice and toggle rows (the consistency round 2 plan, Phase 2):
-#   - a check box, radio or switch outside the components (ui/components, core/ui/components): a
+#   - a check box, radio or switch outside the components (ui/components, code/core/ui/components): a
 #     row of options is a toggle row (phone CinemaCheckRow / CinemaRadioRow / CinemaSwitchRow, TV
 #     TvCheckRow / TvRadioRow / TvSwitchRow), the whole row tappable. A card's own control is marked
 #     `// look-ok: <reason>` on its line or the line above.
@@ -336,18 +336,18 @@ done)
 while IFS= read -r hit; do
     echo "$hit: a check box, radio or switch built into a row by hand — use CinemaCheckRow / CinemaRadioRow / CinemaSwitchRow (phone) or TvCheckRow / TvRadioRow / TvSwitchRow (TV)."
     failures=$((failures + 1))
-done < <(code_hits '(^|[^A-Za-z0-9_])(CinemaCheckbox|CinemaRadioButton|CinemaSwitch)\(' tv/src/main/java mobile/src/main/java core/ui/src/main/java |
+done < <(code_hits '(^|[^A-Za-z0-9_])(CinemaCheckbox|CinemaRadioButton|CinemaSwitch)\(' code/tv/src/main/java code/mobile/src/main/java code/core/ui/src/main/java |
     grep -v '/ui/components/' || true)
 
 while IFS= read -r hit; do
     echo "$hit: TvOptionRow is retired — use TvRadioRow, the one single-choice row."
     failures=$((failures + 1))
-done < <(code_hits '(^|[^A-Za-z0-9_])TvOptionRow\(' tv/src/main/java || true)
+done < <(code_hits '(^|[^A-Za-z0-9_])TvOptionRow\(' code/tv/src/main/java || true)
 
 while IFS= read -r hit; do
     echo "$hit: CinemaChoiceRow given content — give it label, icon and supportingText as data."
     failures=$((failures + 1))
-done < <(find mobile/src/main/java -name '*.kt' | sort | while IFS= read -r f; do
+done < <(find code/mobile/src/main/java -name '*.kt' | sort | while IFS= read -r f; do
     awk '
         $0 ~ /^[[:space:]]*(\/\/|\*|\/\*)/ { next }
         /(^|[^A-Za-z0-9_])CinemaChoiceRow\(/ && !/fun CinemaChoiceRow/ {
@@ -366,7 +366,7 @@ done || true)
 while IFS= read -r hit; do
     echo "$hit: a loading state built from MitadyLoading in a large role — use TvLoadingState (TV) or MobileLoadingState (phone)."
     failures=$((failures + 1))
-done < <(find tv/src/main/java mobile/src/main/java -name '*.kt' | sort | while IFS= read -r f; do
+done < <(find code/tv/src/main/java code/mobile/src/main/java -name '*.kt' | sort | while IFS= read -r f; do
     awk '
         $0 ~ /^[[:space:]]*(\/\/|\*|\/\*)/ { next }
         /(^|[^A-Za-z0-9_])MitadyLoading\(/ { open = FNR }
@@ -380,47 +380,47 @@ done || true)
 while IFS= read -r hit; do
     echo "$hit: a raw Material control by its full name — use the component (CinemaTextField, CinemaSpinner, CinemaProgressBar, …)."
     failures=$((failures + 1))
-done < <(code_hits 'androidx\.compose\.material3\.(Button|TextButton|OutlinedButton|TextField|OutlinedTextField|Switch|Checkbox|RadioButton|FilterChip|AlertDialog|Card|HorizontalDivider|Text|Icon|Slider|CircularProgressIndicator|LinearProgressIndicator)\(' tv/src/main/java mobile/src/main/java core/ui/src/main/java || true)
+done < <(code_hits 'androidx\.compose\.material3\.(Button|TextButton|OutlinedButton|TextField|OutlinedTextField|Switch|Checkbox|RadioButton|FilterChip|AlertDialog|Card|HorizontalDivider|Text|Icon|Slider|CircularProgressIndicator|LinearProgressIndicator)\(' code/tv/src/main/java code/mobile/src/main/java code/core/ui/src/main/java || true)
 
 # No marquee on the phone: touch has no focus to end one, so it scrolls for as long as the text
 # shows and cuts its start; a long text ends with "…". A marquee is for TV focus only (phone walk A, item 5).
 while IFS= read -r hit; do
     echo "$hit: a marquee on the phone — let the text end with \"…\" (TextOverflow.Ellipsis); bounceMarquee is for TV focus only."
     failures=$((failures + 1))
-done < <(code_hits '(bounceMarquee|basicMarquee)\(' mobile/src/main/java || true)
+done < <(code_hits '(bounceMarquee|basicMarquee)\(' code/mobile/src/main/java || true)
 
 # A Settings row says what it does as data (SettingsRowKind): the chevron is for a row that opens
 # a page or a picker only. An empty trailing slot to hide it (the old way) is not allowed.
 while IFS= read -r hit; do
     echo "$hit: an empty trailing slot to hide a Settings row's chevron — give kind = SettingsRowKind.Action."
     failures=$((failures + 1))
-done < <(code_hits 'trailing = \{\}' mobile/src/main/java tv/src/main/java || true)
+done < <(code_hits 'trailing = \{\}' code/mobile/src/main/java code/tv/src/main/java || true)
 
 # Play and Trailer show the play icon, never a "▶" typed into a label (final phone walk, item 9).
 while IFS= read -r hit; do
     echo "$hit: a ▶ glyph in a string — show the play icon (PlayButtonLabel on the phone, CinemaPrimaryButton(icon = CinemaIcons.PlayArrow) on TV)."
     failures=$((failures + 1))
-done < <(grep -n '▶' core/*/src/main/res/values*/strings.xml tv/src/main/res/values*/strings.xml mobile/src/main/res/values*/strings.xml 2>/dev/null || true)
+done < <(grep -n '▶' code/core/*/src/main/res/values*/strings.xml code/tv/src/main/res/values*/strings.xml code/mobile/src/main/res/values*/strings.xml 2>/dev/null || true)
 
 # Text that goes on ends with the ellipsis character "…", never three dots (TV walk, Copy to…).
 while IFS= read -r hit; do
     echo "$hit: three dots in a string — use the ellipsis character …."
     failures=$((failures + 1))
-done < <(grep -n '\.\.\.' core/*/src/main/res/values*/strings.xml tv/src/main/res/values*/strings.xml mobile/src/main/res/values*/strings.xml 2>/dev/null | grep -v '<!--' || true)
+done < <(grep -n '\.\.\.' code/core/*/src/main/res/values*/strings.xml code/tv/src/main/res/values*/strings.xml code/mobile/src/main/res/values*/strings.xml 2>/dev/null | grep -v '<!--' || true)
 
 # French text uses the typographic apostrophe "’", never the straight one (TV and phone walks in
 # French: the two were mixed).
 while IFS= read -r hit; do
     echo "$hit: a straight apostrophe in French — use ’."
     failures=$((failures + 1))
-done < <(grep -n "\\\\'" core/*/src/main/res/values-fr/strings.xml 2>/dev/null || true)
+done < <(grep -n "\\\\'" code/core/*/src/main/res/values-fr/strings.xml 2>/dev/null || true)
 
 # A count with a noun is a <plurals>, never a string with "%d" before the noun ("1 sources de
 # guide"). Flags a count followed by a word of three letters or more; units and "of"/"sur" pass.
 while IFS= read -r hit; do
     echo "$hit: a count with a noun in a <string> — make it a <plurals> (CONTRIBUTING → Strings)."
     failures=$((failures + 1))
-done < <(grep -nE '<string name="[^"]*"( [^>]*)?>[^<]*%([0-9]\$)?d [[:alpha:]À-ÿ]{3,}' core/*/src/main/res/values*/strings.xml 2>/dev/null \
+done < <(grep -nE '<string name="[^"]*"( [^>]*)?>[^<]*%([0-9]\$)?d [[:alpha:]À-ÿ]{3,}' code/core/*/src/main/res/values*/strings.xml 2>/dev/null \
     | grep -v 'tools:ignore="PluralsCandidate"' \
     | grep -vE '%([0-9]\$)?d (sur|of|fps|MHz|Mbps|kbps|Mbit|kbit|min|amin|ora|minitra|andro|passages|runs)\b' || true)
 
@@ -430,7 +430,7 @@ done < <(grep -nE '<string name="[^"]*"( [^>]*)?>[^<]*%([0-9]\$)?d [[:alpha:]À-
 while IFS= read -r hit; do
     echo "$hit: MobileScreenHeader without a title — give title (and subtitle) as text; the content form is for a tab root only."
     failures=$((failures + 1))
-done < <(python3 - mobile/src/main/java <<'PY' || true
+done < <(python3 - code/mobile/src/main/java <<'PY' || true
 import pathlib
 import re
 import sys
@@ -458,7 +458,7 @@ PY
 while IFS= read -r hit; do
     echo "$hit: a watched action in a menu with its own icon — use CinemaIcons.MarkWatched / CinemaIcons.MarkUnwatched."
     failures=$((failures + 1))
-done < <(python3 - tv/src/main/java mobile/src/main/java <<'PY' || true
+done < <(python3 - code/tv/src/main/java code/mobile/src/main/java <<'PY' || true
 import pathlib
 import re
 import sys

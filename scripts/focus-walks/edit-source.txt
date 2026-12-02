@@ -10,7 +10,7 @@
 # Left/Right inside their row.
 # Stream format and playlist type are settings rows (title, description, value ›) like
 # Settings'; OK opens the same picker. Re-recorded 2026-10-17 after the Settings reorganisation.
-# Settings focus tests (2026-10-24, Phase 3): SourcesFocusTest (tv/src/test, feature/provider) now
+# Settings focus tests (2026-10-24, Phase 3): SourcesFocusTest (code/tv/src/test, feature/provider) now
 # checks both columns. This walk keeps the way to Guide sources and Back to its row.
 @start Edit Source name
 DOWN	Edit Server URL

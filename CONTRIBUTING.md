@@ -11,7 +11,7 @@ Fijerena is a native Android media player (Kotlin, Jetpack Compose) for Xtream I
 
 - **Devices:** NVIDIA Shield, Chromecast with Google TV, Sony Bravia, Android phones and tablets. `minSdk` 28, `targetSdk` 35, `compileSdk` 37. A call to an API newer than 28 needs a version check (lint `NewApi`).
 - **Artwork:** a new image or font adds its source and licence line to `README.md` → "Artwork and Fonts".
-- **Licence:** the apps are GPL-3.0-or-later (`LICENSE`), the sync server AGPL-3.0-or-later (`server/LICENSE`). A new dependency must be free software compatible with GPLv3: no proprietary SDKs (F-Droid rejects them).
+- **Licence:** the apps are GPL-3.0-or-later (`LICENSE`), the sync server AGPL-3.0-or-later (`code/server/LICENSE`). A new dependency must be free software compatible with GPLv3: no proprietary SDKs (F-Droid rejects them).
 - **Sign-off (DCO):** every contributor commit has a `Signed-off-by: Name <email>` line (`git commit -s`), which certifies the [Developer Certificate of Origin 1.1](docs/developer/DCO). A contribution has the licence of the part it changes.
 
 **Commit messages:** use [Conventional Commits 1.0.0](https://www.conventionalcommits.org/en/v1.0.0/):
@@ -36,7 +36,7 @@ Signed-off-by: Name <email>
 
 ## Tech Stack
 
-The versions are in `gradle/libs.versions.toml` ([DEVELOPING.md](docs/developer/DEVELOPING.md) → "Tech Stack"). Rules ([why](docs/developer/DEVELOPING.md#libraries-and-pins)):
+The versions are in `code/gradle/libs.versions.toml` ([DEVELOPING.md](docs/developer/DEVELOPING.md) → "Tech Stack"). Rules ([why](docs/developer/DEVELOPING.md#libraries-and-pins)):
 
 - Sources compile to Java 21.
 - Robolectric Compose tests use the v2 `createComposeRule` (`androidx.compose.ui.test.junit4.v2`).
@@ -113,7 +113,7 @@ Every interactive composable is D-pad navigable, and every TV screen follows thi
 7. **Destructive actions are never the first or default focus, and always confirm.** Exception: the removal of one row is immediate, with Undo (Row actions). Clearing a whole list (Clear Recent, recent searches) asks once with Cancel focused (`ClearSearchHistoryDialog`), then focus goes to the search field.
 8. **The focused control never disappears under focus:** a control that hides on a scroll or state change stays while focused, or hands focus on first. A "Focus lost, given back" entry in Logs (`MainActivity.dispatchKeyEvent`) is a bug to fix on that screen.
 
-The primitives (`tv/.../ui/components/input/`) and the other TV rules:
+The primitives (`code/tv/.../ui/components/input/`) and the other TV rules:
 
 - **Land focus with `requestFocusWithRetry`** (`FocusRetry.kt`) from a `LaunchedEffect`, never `requestFocus()` in a `try`/`catch` or `runCatching`. Act on its Boolean result, and pass a `fallback` when there is an obvious second target. `scripts/check-focus-retry.sh` enforces it ([why](docs/developer/DEVELOPING.md#focus-retry)).
 - **Back returns focus (`NavReturnFocus.kt`):** a control that navigates calls `returnFocus.leaveFrom(key, listState)` first and has `Modifier.navReturnFocusTarget(returnFocus, key)`; each screen has one `NavReturnFocusEffect` (`rememberNavReturnFocus()`). A first-open focus effect skips while `returnFocus.key != null` (or `isReturn`).
@@ -131,7 +131,7 @@ The primitives (`tv/.../ui/components/input/`) and the other TV rules:
 - **Day headings:** a day over games or airings is `TvDayHeading` / `MobileDayHeading`, with a band behind it only while pinned.
 - **Source badges** (Nerd only; `SourceBadge` draws nothing otherwise) end the title line on every list row, category row and Home card, and in every picker or dialog row that names a source (`sourceFilterLabel` for the search filter). A picker row takes the source as data (`sourceName`), never "name · source" or "source (n)" in its label.
 - **Detail pages:** the hero actions, all icon actions but Play, go: Play or Resume (`ButtonKind.Main`), Start over, Favourite, Watched (Mark show watched), Wishlist, Trailer, More (TV); the phone puts Send to TV after Trailer while a TV can take it. The show page's compact header keeps Play as `Main`.
-- **Truncated text ends with "…":** a text with `maxLines` sets `overflow = TextOverflow.Ellipsis`, also under `bounceMarquee` (`scripts/check-text-overflow.py`). A marquee is for TV focus only (the gate fails `bounceMarquee` / `basicMarquee` under `mobile/`). Where a card has room, the title takes two lines (`minLines = 2`). A short name on a narrow tile is `CinemaWordLines`.
+- **Truncated text ends with "…":** a text with `maxLines` sets `overflow = TextOverflow.Ellipsis`, also under `bounceMarquee` (`scripts/check-text-overflow.py`). A marquee is for TV focus only (the gate fails `bounceMarquee` / `basicMarquee` under `code/mobile/`). Where a card has room, the title takes two lines (`minLines = 2`). A short name on a narrow tile is `CinemaWordLines`.
 - **Focus look** comes from `TvFocusTokens`, `LocalUiStyle.current.grid` and `FocusModifiers.kt`. A focused button, tab or chip turns solid white with dark content, so its content inherits the surface colour: no fixed `tint`, and a `CinemaText` in a button keeps `TextTone.Inherit` (`scripts/check-button-text-tone.py`). A focused card lifts with `cardFocusGlow` (`cardFocusBorder` in a Look that does not scale); rows, inputs, tiles, the rail and avatars keep the white outline. Avoid complex animations on mid-range TV chipsets.
 - **Action buttons are icons** (TV `TvIconAction` / `CinemaIconButton`; phone `IconAction` / `CinemaIconButton`, `DetailIconAction` on detail pages), never a raw `IconButton`. The label shows only while focused on TV and in a long-press tooltip on the phone, and is the content description. Play and Resume show the play icon (`PlayButtonLabel`, `CinemaPrimaryButton(icon = CinemaIcons.PlayArrow)`), never "▶" in a string. An icon's colour is a `TextTone` (`tone =`, `iconTone =`), never `tint =`; a delete icon is `TextTone.Danger`. **Add** is an Add icon action in the page header, else at the end of the list. Text stays for dialog buttons, a screen's single main action, form submits and setting value rows; never change icons into text buttons without a maintainer's decision. The gate checks raw `IconButton(`, `Icon(`, `tint =` and "▶".
 - **Lists are plain `LazyColumn`/`LazyRow`**, never `TvLazyColumn`/`TvLazyRow` ([why](docs/developer/DEVELOPING.md#libraries-and-pins)).
@@ -141,7 +141,7 @@ The primitives (`tv/.../ui/components/input/`) and the other TV rules:
 - **Error and empty states:** a real failure is `TvErrorState` / `MobileErrorState` (Retry, auto-retry when online). Every "nothing here" is `TvEmptyState` / `MobileEmptyState` (an action only when it helps), never a `CinemaText` of a `*_no_results*` / `*_empty*` string (the gate checks it); a search with no results uses `search_no_results_query_format` or its kin. A TV empty state that changes as the user types gives `takeFocus = false`.
 - **Feedback:** no `Toast` and no screen's own `SnackbarHost`: a short message goes through `AppNotices.show(text)` (`core:ui`). Undo after a removal is the phone's `LocalCinemaSnackbar.current.show(name) { … }` or the TV's `TvUndoBar` in the screen's column under the list (the list takes `Modifier.weight(1f)`), with no alignment or padding. A removal from Favourites, Recent or the Wishlist has Undo everywhere. Exception: a message while the app can be behind another app stays a `Toast`, marked `// look-ok:`. The gate checks this.
 - **Shared TV pieces:** a screen header is `TvScreenHeader`; list rows take their look from `TvListRowDefaults`, settings and input rows from `TvInputDefaults`; channel logos go through `CinemaThumbnail` with `ThumbnailContentType.LIVE_TV`; provider separator rows (`#### … ####`) are non-focusable headings, never played, zapped to or counted. Never scale sizes per screen: Text & grid size scales the app through `LocalDensity` at the root.
-- **Focus walks:** a change to a screen's focus order updates its Robolectric focus test (`tv/src/test`, `FocusWalk`) in the same commit, or its walk in `scripts/focus-walks/` where no test covers that move ([RUN_GUIDE.md](docs/developer/RUN_GUIDE.md) → "Focus Walks").
+- **Focus walks:** a change to a screen's focus order updates its Robolectric focus test (`code/tv/src/test`, `FocusWalk`) in the same commit, or its walk in `scripts/focus-walks/` where no test covers that move ([RUN_GUIDE.md](docs/developer/RUN_GUIDE.md) → "Focus Walks").
 
 ### 3. Safe Margins (TV Overscan)
 
@@ -166,7 +166,7 @@ Every TV root container uses `Spacing.tvSafeMarginHorizontal` and `Spacing.tvSaf
 
 - **One return statement** per function.
 - **A parser change adds or updates a fixture:** a change to code that reads provider data (Xtream, XMLTV, M3U, Jellyfin, TMDB, sports, sync) comes with a fixture and a test that reads it, in `src/test/resources/fixtures/<kind>/` (Xtream in `core/player`, the others in `core/network`), loaded with `fixture("<kind>/<file>")`. A `rec-<action>` file is a recorded answer cleaned by `scripts/record-provider-fixtures.py` ([RUN_GUIDE.md](docs/developer/RUN_GUIDE.md) → Recording Provider Fixtures); a hand-written `var-<action>-<quirk>` file has a test that names the quirk's source. A new file is at most 16 KB, with 3 to 5 items per list. Tests parse with `XtreamJson` and `TmdbJson`, never a copy. A sync protocol change updates `fixtures/sync/`, which the server's tests also read. No login, provider host, address, token or private title in a fixture (`scripts/check-fixture-privacy.sh`).
-- **Lint:** `./gradlew ktlintCheck` checks the style (rules in `.editorconfig`), `./gradlew ktlintFormat` fixes it. Keep ktlint-gradle at 14.1 or later. The development environment is Ubuntu Linux.
+- **Lint:** `./gradlew ktlintCheck` (in `code/`, the Gradle root) checks the style (rules in `.editorconfig`), `./gradlew ktlintFormat` fixes it. Keep ktlint-gradle at 14.1 or later. The development environment is Ubuntu Linux.
 
 ---
 
@@ -225,7 +225,7 @@ The pipeline, the index and the search are in [EPG_GUIDE.md](docs/developer/EPG_
 - **Admin wording:** "Admin" in UI text, "admin" in code (`AppSettings.isAdmin`, `ProfileActor.isAdmin`, `isAdminOnly`, `AdminGroup`); never "Expert" or "developer mode".
 - **PIN:** a profile's optional PIN is asked only before what changes shared setup or another profile: once per session when the first Admin section opens (`SettingsGroup.adminOnly`, `AdminGroup`; a new row needs no guard of its own) and on the screens they open (`isPinGuarded`). Never on opening Settings or Your Profile, picking a profile or at launch, except the child lock (`SwitchLock.ON`, off in code).
 - **Profile roles (Child, Admin, Nerd):** synced flags per profile. `ProfileRules` (core/ui) decides who changes what; editors only hide what is not allowed. Never gate a management action on Nerd. A child is never a Nerd: `nerdMode` reads false for a child, and every path that makes a profile a child clears the flag. Only an admin adds a Nerd or changes another adult's Nerd; an adult changes its own with no PIN. No "last Nerd" guard, and Nerd is never copied from Admin.
-- **TMDB is opt-in:** no release build has a key (a debug build seeds one from `TMDB_API_KEY` in `local.properties`); the user enters theirs (`TmdbKeyStore`, synced as `tmdb_api_key`). Every TMDB call goes through `TmdbApiService`, which throws before a request when there is no key; a 401 marks the key rejected. Check `hasApiKey()` before TMDB work, and keep a TMDB-only section (logo, related rows, age rating) absent, not empty, when it gets nothing.
+- **TMDB is opt-in:** no release build has a key (a debug build seeds one from `TMDB_API_KEY` in `code/local.properties`); the user enters theirs (`TmdbKeyStore`, synced as `tmdb_api_key`). Every TMDB call goes through `TmdbApiService`, which throws before a request when there is no key; a 401 marks the key rejected. Check `hasApiKey()` before TMDB work, and keep a TMDB-only section (logo, related rows, age rating) absent, not empty, when it gets nothing.
 - **Sports sources are gated and followed-only:** every sports call goes through `SportsData` / `SportsApi` (`core:network/sports`). Admin's **Sports** switch (`AppSettings.showSports`) gates all of it: off, no sports API call and no sports UI. No sports call or UI for a child profile. Read only what the profile follows (`FollowedSports`); a page opened from search reads its games once. A game's channels come from `ReminderChannelFinder.liveChannels` and show only the profile's channels, guide programmes and event channels that carry it (`GameChannelMatcher`); a network's name only finds channels, never shows as where the game is on. No TV-rights or broadcaster data.
 - **Deleting a source:** `ProviderRepository.deleteProvider` deletes its rows from every catalogue table of `xtream_v2.db` (1,000 per commit) and its SharedPreferences (`provider_creds_*`, `media_cache_*`, `xtream_cache_*`). A circuit breaker stops deletions when the valid provider list is empty. `sweepOrphanedCatalogData` runs in `EpgSyncWorker`, and at start only after an interrupted deletion (`orphan_sweep_pending`); it removes downloaded catalogue only and never throws.
 - **No automatic `VACUUM`:** it runs only from Settings' Shrink Database, the only path that also removes orphaned credential files and EPG sources ([why](docs/developer/DEVELOPING.md#database-maintenance)).
@@ -253,7 +253,7 @@ Commands, CI gates and workflows are in [DEVELOPING.md](docs/developer/DEVELOPIN
 - **Use the deploy scripts**, never `gradlew` + `adb install` by hand. They ask before they stop active playback. `scripts/app-package.sh <serial>` prints a device's app package.
 - **Never install to real hardware without a backup of the app data first:** `adb install -r` can erase the data with no warning. `deploy-tv-ip.sh` and `deploy-mobile-usb.sh` back up first and skip a device whose backup failed; any other install to a real device runs `scripts/backup-app-data.sh <serial> <out.tar.gz>` first. Exception: `deploy-mobile-usb.sh` installs the `localRelease` build, which cannot be backed up, with a warning. Permission to deploy is not permission to skip the backup. See RUN_GUIDE.md → "Backup & Restore".
 - **Never uninstall or clear app data** (`adb uninstall`, `pm clear`) to fix a deploy (an install over the app on an emulator is fine); `scripts/uninstall-app.sh` is the only approved uninstall. `./gradlew connectedAndroidTest` uninstalls the app on every connected device: run it on one emulator only (`ANDROID_SERIAL`).
-- **Stale DEX:** after a `NoClassDefFoundError` that follows changes across modules, run `./gradlew clean` and deploy again.
+- **Stale DEX:** after a `NoClassDefFoundError` that follows changes across modules, run `./gradlew clean` in `code/` and deploy again.
 - **Finding devices:** run `adb mdns services` first, `arp -a` only if it finds nothing. Identify a device by `getprop ro.build.characteristics` or `adb devices -l`, never by IP address or port.
 
 ---
@@ -278,7 +278,7 @@ A doc change goes in the same commit as the change it describes.
 - each new SharedPreferences key (backfill or purge flags such as `watch_state_migrated_v1` too) in the §4 scalar-keys table;
 - for a replaced SharedPreferences blob, remove its §4 key and add a **Retired:** note that names the new table and its backfill hook.
 
-**Commit the generated Room schema** (`core/network/schemas/<database class>/<version>.json`, for `xtream_v2.db` and `providers.db`) with the migration. CI fails when a build leaves a change there or finds a blanket `fallbackToDestructiveMigration(`.
+**Commit the generated Room schema** (`code/core/network/schemas/<database class>/<version>.json`, for `xtream_v2.db` and `providers.db`) with the migration. CI fails when a build leaves a change there or finds a blanket `fallbackToDestructiveMigration(`.
 
 ### Plans
 

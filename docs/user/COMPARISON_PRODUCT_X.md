@@ -23,7 +23,7 @@ Product X is a name for this document only.
 | Game reminders | No | Yes: TV banner and phone notification; every game of a team with one switch |
 | Wishlist | No | Yes: tells you when a source adds a title you want |
 | New episodes | No | Yes: Home shows new episodes of the shows you follow |
-| Sync between devices | Local Wi-Fi sync and a backup file | Self-hosted sync server, end-to-end encrypted (`server/`) |
+| Sync between devices | Local Wi-Fi sync and a backup file | Self-hosted sync server, end-to-end encrypted (`code/server/`) |
 | Between devices | Phone pairs over local Wi-Fi to enter a source | Send to TV, stop a TV from the phone, Now Playing, PIN entry on the phone ("Use my phone") |
 | Profiles | Profiles with PIN, a simple kids mode, hidden categories | Roles (Admin, Child, Nerd) and Parental Controls with 5 word lists |
 | More than one source | Pick one source at a time | One catalogue across sources; a title watched on one source shows as watched on the others |
@@ -33,7 +33,7 @@ Product X is a name for this document only.
 | Look | Accent colours, frosted glass | Themes and Look and Feel |
 | Android | Android 8 and later; Fire OS 7 | Android 9 and later; Fire OS 7 installs but is not tested |
 | Languages | 26, with right-to-left layout | English, French, Malagasy |
-| Code | Engine, TV app, phone app and libmpv in separate repositories | One repository: `tv`, `mobile`, `core:*`, `server/` |
+| Code | Engine, TV app, phone app and libmpv in separate repositories | One repository (`code/`): `tv`, `mobile`, `core:*`, `server/` |
 
 ## Resource Use (Measured 2026-11-30)
 

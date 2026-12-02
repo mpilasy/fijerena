@@ -140,7 +140,7 @@ a few lines, and it removes the only failure here that actually bites users.
 
 ### Phase 1: `SecretStore`
 
-New file: `core/network/src/main/java/org/njarasoa/fijerena/core/network/security/SecretStore.kt`
+New file: `code/core/network/src/main/java/org/njarasoa/fijerena/core/network/security/SecretStore.kt`
 
 ```
 class SecretStore(context: Context, storeName: String) {
@@ -178,7 +178,7 @@ Keystore key is intact.
 | `MediaProviderFactory.kt` | `getJellyfinSessionPrefs()` → `SecretStore`; the `catch → null` becomes redundant |
 
 Delete the four `@Suppress("DEPRECATION")` blocks and their comments. Drop
-`androidx.security:security-crypto` from `core/network/build.gradle.kts` **one
+`androidx.security:security-crypto` from `code/core/network/build.gradle.kts` **one
 release after** the migration ships, so upgraders from older builds still have
 the legacy reader available.
 

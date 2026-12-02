@@ -2,7 +2,7 @@
 
 <div align="center">
 
-<img src="core/ui/src/main/res/drawable-xxxhdpi/app_logo.png" alt="Fijerena logo" width="160">
+<img src="code/core/ui/src/main/res/drawable-xxxhdpi/app_logo.png" alt="Fijerena logo" width="160">
 
 **Watch Live TV, films and TV shows from your own sources, on your Android TV and your phone.**
 
@@ -64,8 +64,8 @@ ask.
 
 <table>
   <tr>
-    <td align="center"><a href="https://apps.obtainium.imranr.dev/redirect?r=obtainium%3A%2F%2Fapp%2F%257B%2522id%2522%253A%2522org.njarasoa.fijerena.mobile%2522%252C%2522url%2522%253A%2522https%253A%252F%252Fgithub.com%252Fmpilasy%252Ffijerena%2522%252C%2522author%2522%253A%2522mpilasy%2522%252C%2522name%2522%253A%2522Fijerena%2522%252C%2522additionalSettings%2522%253A%2522%257B%255C%2522apkFilterRegEx%255C%2522%253A%255C%2522fijerena-phone%255C%2522%257D%2522%257D"><img src="core/ui/src/main/res/drawable-nodpi/badge_obtainium.png" alt="Get the phone app on Obtainium" height="80"></a><br><b>Phone App</b></td>
-    <td align="center"><a href="https://apps.obtainium.imranr.dev/redirect?r=obtainium%3A%2F%2Fapp%2F%257B%2522id%2522%253A%2522org.njarasoa.fijerena%2522%252C%2522url%2522%253A%2522https%253A%252F%252Fgithub.com%252Fmpilasy%252Ffijerena%2522%252C%2522author%2522%253A%2522mpilasy%2522%252C%2522name%2522%253A%2522Fijerena%2520TV%2522%252C%2522additionalSettings%2522%253A%2522%257B%255C%2522apkFilterRegEx%255C%2522%253A%255C%2522fijerena-tv%255C%2522%257D%2522%257D"><img src="core/ui/src/main/res/drawable-nodpi/badge_obtainium.png" alt="Get the TV app on Obtainium" height="80"></a><br><b>TV App</b></td>
+    <td align="center"><a href="https://apps.obtainium.imranr.dev/redirect?r=obtainium%3A%2F%2Fapp%2F%257B%2522id%2522%253A%2522org.njarasoa.fijerena.mobile%2522%252C%2522url%2522%253A%2522https%253A%252F%252Fgithub.com%252Fmpilasy%252Ffijerena%2522%252C%2522author%2522%253A%2522mpilasy%2522%252C%2522name%2522%253A%2522Fijerena%2522%252C%2522additionalSettings%2522%253A%2522%257B%255C%2522apkFilterRegEx%255C%2522%253A%255C%2522fijerena-phone%255C%2522%257D%2522%257D"><img src="code/core/ui/src/main/res/drawable-nodpi/badge_obtainium.png" alt="Get the phone app on Obtainium" height="80"></a><br><b>Phone App</b></td>
+    <td align="center"><a href="https://apps.obtainium.imranr.dev/redirect?r=obtainium%3A%2F%2Fapp%2F%257B%2522id%2522%253A%2522org.njarasoa.fijerena%2522%252C%2522url%2522%253A%2522https%253A%252F%252Fgithub.com%252Fmpilasy%252Ffijerena%2522%252C%2522author%2522%253A%2522mpilasy%2522%252C%2522name%2522%253A%2522Fijerena%2520TV%2522%252C%2522additionalSettings%2522%253A%2522%257B%255C%2522apkFilterRegEx%255C%2522%253A%255C%2522fijerena-tv%255C%2522%257D%2522%257D"><img src="code/core/ui/src/main/res/drawable-nodpi/badge_obtainium.png" alt="Get the TV app on Obtainium" height="80"></a><br><b>TV App</b></td>
   </tr>
 </table>
 
@@ -76,7 +76,7 @@ filter**.
 **GitHub**: download the APK from the latest release and open it. Android asks you to allow your
 browser or file manager to install apps.
 
-<a href="https://github.com/mpilasy/fijerena/releases/latest"><img src="core/ui/src/main/res/drawable-nodpi/badge_github.png" alt="Get it on GitHub" height="80"></a>
+<a href="https://github.com/mpilasy/fijerena/releases/latest"><img src="code/core/ui/src/main/res/drawable-nodpi/badge_github.png" alt="Get it on GitHub" height="80"></a>
 
 Each [GitHub release](https://github.com/mpilasy/fijerena/releases) has two APKs:
 - **Phone** (`fijerena-phone-<version>.apk`): the touch app, `org.njarasoa.fijerena.mobile`.
@@ -146,7 +146,7 @@ you add and for making sure that your use of them is legal where you are. The fu
 - **[Feature reference](docs/user/FEATURES.md):** every feature in full detail.
 - **[Comparison](docs/user/COMPARISON_PRODUCT_X.md):** Fijerena beside another open-source IPTV app, with measured memory and CPU.
 - **[Fijerena in two minutes](docs/user/PITCH.md):** what it is, who it is for and why, for a quick conversation.
-- **[Sync server](server/README.md):** how to host your own live sync server.
+- **[Sync server](code/server/README.md):** how to host your own live sync server.
 - **Found a problem or have an idea?** [Open an issue](https://github.com/mpilasy/fijerena/issues).
 - **Found a security problem?** Do not open an issue. Report it in private as [SECURITY.md](.github/SECURITY.md) says.
 
@@ -160,10 +160,10 @@ part follows the [Code of Conduct](.github/CODE_OF_CONDUCT.md).
 
 Copyright © 2026 Orinasa Njarasoa
 
-The Android apps (`tv/`, `mobile/`, `core/`) are free software: you can redistribute and/or modify
+The Android apps (`code/tv/`, `code/mobile/`, `code/core/`) are free software: you can redistribute and/or modify
 them under the terms of the **GNU General Public License, version 3 or (at your option) any later
-version** ([GPL-3.0-or-later](LICENSE)). The sync server in `server/` is licensed under the **GNU
-Affero General Public License, version 3 or later** ([AGPL-3.0-or-later](server/LICENSE)).
+version** ([GPL-3.0-or-later](LICENSE)). The sync server in `code/server/` is licensed under the **GNU
+Affero General Public License, version 3 or later** ([AGPL-3.0-or-later](code/server/LICENSE)).
 
 The APKs also contain Jellyfin's FFmpeg decoder, which is licensed under the GPL version 3 only.
 An APK as a whole can therefore be passed on only under the GPL version 3; the project's own code
@@ -177,20 +177,20 @@ for details.
 
 ### Artwork and Fonts
 
-- **App icon and logo** (`mobile/src/main/res/drawable-*/ic_launcher_foreground.png`, the
-  `ic_launcher*.webp` mipmaps of both apps, `core/ui/src/main/res/drawable-*/app_logo.png`): the
+- **App icon and logo** (`code/mobile/src/main/res/drawable-*/ic_launcher_foreground.png`, the
+  `ic_launcher*.webp` mipmaps of both apps, `code/core/ui/src/main/res/drawable-*/app_logo.png`): the
   Earth is "The Blue Marble", photographed by the crew of Apollo 17 on 7 December 1972 (NASA photo
   AS17-148-22727), which is in the public domain as a work of NASA. The red/cyan 3D glasses over
   it were drawn for this project (2026-10-26) and are licensed with the app under
   GPL-3.0-or-later.
-- **Store badges** (`core/ui/src/main/res/drawable-nodpi/`): the Obtainium badge
+- **Store badges** (`code/core/ui/src/main/res/drawable-nodpi/`): the Obtainium badge
   (`badge_obtainium.png`) is by Imran Remtulla, from [Obtainium](https://github.com/ImranR98/Obtainium),
   licensed under the GPL version 3 only. The GitHub badge (`badge_github.png`) is by Kunzisoft, from
   [Github-badge](https://github.com/Kunzisoft/Github-badge), licensed under CC BY-SA 3.0.
-- **Manrope** (`tv/` and `mobile/` `res/font/manrope_variable.ttf`): Copyright 2018 The Manrope
+- **Manrope** (`code/tv/` and `code/mobile/` `res/font/manrope_variable.ttf`): Copyright 2018 The Manrope
   Project Authors, licensed under the SIL Open Font License 1.1
   ([licenses/fonts/manrope-OFL.txt](licenses/fonts/manrope-OFL.txt)).
-- **Look and Feel fonts** (`core/ui/src/main/res/font/`): Antonio, Barlow, Barlow Condensed,
+- **Look and Feel fonts** (`code/core/ui/src/main/res/font/`): Antonio, Barlow, Barlow Condensed,
   IBM Plex Sans, Inter, Klee One, Lexend, Manrope, Nunito, Source Serif 4, Space Grotesk and
   Zen Maru Gothic, each licensed under the SIL Open Font License 1.1
   ([licenses/fonts/](licenses/fonts)).
@@ -202,4 +202,4 @@ for details.
 - **Ktor** - networking
 - **android-youtube-player** (Pierfrancesco Soffritti) - plays trailers in the app
 - **Hierynomus** - the smbj SMB client library
-- The open-source libraries listed in `gradle/libs.versions.toml`
+- The open-source libraries listed in `code/gradle/libs.versions.toml`

@@ -21,7 +21,7 @@
 # Settings focus tests (2026-10-24, Phase 3): the rail and every group's rows are now checked by
 # the Robolectric tests SettingsRailFocusTest, SettingsProfilesFocusTest,
 # SettingsProfilePageFocusTest, SettingsPlaybackDisplayFocusTest, SettingsSourcesGuideFocusTest,
-# SettingsSyncBackupFocusTest and SettingsAboutFocusTest (tv/src/test, feature/settings). This walk
+# SettingsSyncBackupFocusTest and SettingsAboutFocusTest (code/tv/src/test, feature/settings). This walk
 # keeps only the start focus. Back on the rail (it leaves Settings) is the move no test can make;
 # it is not recorded yet.
 # Settings guarded by page (2026-10-25): an Admin's rail is Profiles, Parental Controls, Playback,

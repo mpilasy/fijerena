@@ -37,7 +37,7 @@ if [ -z "$SERIAL" ]; then
     SERIAL="${CANDIDATES[0]}"
 fi
 
-./gradlew ":mobile:assemble${VARIANT^}"
+code/gradlew -p code ":mobile:assemble${VARIANT^}"
 # An APK short of classes crashes at start: never install one (see deploy-all.sh).
 scripts/check-apk-classes.py mobile "$VARIANT"
 
@@ -60,7 +60,7 @@ else
     echo "No existing Fijerena install on $SERIAL — nothing to back up."
 fi
 
-adb -s "$SERIAL" install -r "mobile/build/outputs/apk/$VARIANT/mobile-$VARIANT.apk"
+adb -s "$SERIAL" install -r "code/mobile/build/outputs/apk/$VARIANT/mobile-$VARIANT.apk"
 
 echo "Installed on $SERIAL"
 scripts/compile-baseline-profile.sh "$SERIAL" org.njarasoa.fijerena.mobile "$VARIANT"

@@ -50,6 +50,7 @@ jobs:
       # The local Java home goes; the build's heap rises from 2.5 GB to 4 GB, because the release
       # dex merge of the phone app ran out of memory at 2.5 GB (the runner has 16 GB).
       - name: Fit gradle.properties to the runner
+        working-directory: code
         run: |
           sed -i '/^org.gradle.java.home=/d' gradle.properties
           sed -i 's/^org.gradle.jvmargs=-Xmx2560m /org.gradle.jvmargs=-Xmx4g /' gradle.properties
@@ -63,6 +64,7 @@ jobs:
 
       # Build the APKs before the emulator boots, so it isn't idle during the build.
       - name: Build test APKs
+        working-directory: code
         run: ./gradlew ${{ matrix.build }}
 
       # The emulator's system image, kept between runs: the runner's download of it failed some
@@ -93,6 +95,7 @@ jobs:
           # -PallowConnectedTest: the build refuses connected tests without it (they uninstall the app); a CI
           # emulator has no data to lose. The emulator is then killed outright: the TV image ignores the
           # runner's shutdown and the job hung until its timeout.
+          working-directory: code
           script: ./gradlew ${{ matrix.tasks }} -PallowConnectedTest=true; status=$?; pkill -9 qemu-system || true; exit $status
 
       - name: Upload test reports
@@ -129,6 +132,7 @@ jobs:
       # The local Java home goes; the build's heap rises from 2.5 GB to 4 GB, because the release
       # dex merge of the phone app ran out of memory at 2.5 GB (the runner has 16 GB).
       - name: Fit gradle.properties to the runner
+        working-directory: code
         run: |
           sed -i '/^org.gradle.java.home=/d' gradle.properties
           sed -i 's/^org.gradle.jvmargs=-Xmx2560m /org.gradle.jvmargs=-Xmx4g /' gradle.properties
@@ -145,6 +149,7 @@ jobs:
 
       # Before the emulator boots, so it isn't idle during the build.
       - name: Build the TV app
+        working-directory: code
         run: ./gradlew :tv:assembleDebug
 
       # The emulator reaches the runner at 10.0.2.2. The server runs until the job ends.

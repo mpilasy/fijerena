@@ -19,7 +19,7 @@ build took away and that other code refers to stops R8 itself ("Missing class");
 in the `-dontwarn` rules of proguard-rules.pro are let through.
 
 Usage: scripts/check-apk-classes.py <tv|mobile> <variant> [apk]
-       (default apk: <module>/build/outputs/apk/<variant>/<module>-<variant>.apk)
+       (default apk: code/<module>/build/outputs/apk/<variant>/<module>-<variant>.apk)
 """
 
 import json
@@ -34,9 +34,9 @@ ROOT = Path(__file__).resolve().parent.parent
 
 def class_dirs(module: str, variant: str) -> list[Path]:
     lib_variant = "debug" if variant == "debug" else "release"
-    dirs = [ROOT / module / "build/intermediates/built_in_kotlinc" / variant / f"compile{variant[0].upper()}{variant[1:]}Kotlin/classes"]
+    dirs = [ROOT / "code" / module / "build/intermediates/built_in_kotlinc" / variant / f"compile{variant[0].upper()}{variant[1:]}Kotlin/classes"]
     lib_task = f"compile{lib_variant.capitalize()}Kotlin"
-    dirs += sorted(ROOT.glob(f"core/*/build/intermediates/built_in_kotlinc/{lib_variant}/{lib_task}/classes"))
+    dirs += sorted(ROOT.glob(f"code/core/*/build/intermediates/built_in_kotlinc/{lib_variant}/{lib_task}/classes"))
     return dirs
 
 
@@ -103,7 +103,7 @@ def mapping_id(mapping: Path) -> str | None:
 def entry_points(module: str, variant: str) -> set[str]:
     """The classes that the manifest and layouts name, from AGP's keep rules, as descriptors;
     not the platform's own (a layout's android.widget.Space is never in the APK)."""
-    rules = ROOT / module / f"build/intermediates/aapt_proguard_file/{variant}/process{variant[0].upper()}{variant[1:]}Resources/aapt_rules.txt"
+    rules = ROOT / "code" / module / f"build/intermediates/aapt_proguard_file/{variant}/process{variant[0].upper()}{variant[1:]}Resources/aapt_rules.txt"
     names = set()
     if rules.is_file():
         for match in re.finditer(r"^-keep class (\S+) ", rules.read_text(encoding="utf-8"), re.MULTILINE):
@@ -118,7 +118,7 @@ def main() -> int:
         print(__doc__, file=sys.stderr)
         return 2
     module, variant = sys.argv[1], sys.argv[2]
-    apk = Path(sys.argv[3]) if len(sys.argv) == 4 else ROOT / module / f"build/outputs/apk/{variant}/{module}-{variant}.apk"
+    apk = Path(sys.argv[3]) if len(sys.argv) == 4 else ROOT / "code" / module / f"build/outputs/apk/{variant}/{module}-{variant}.apk"
     dirs = [d for d in class_dirs(module, variant) if d.is_dir()]
     if not dirs:
         print(f"check-apk-classes: no compiled classes found for {module} {variant}", file=sys.stderr)
@@ -137,7 +137,7 @@ def main() -> int:
         if len(map_ids) != 1 or None in map_ids:
             print(f"check-apk-classes: {apk.name} mixes dex files from different builds.", file=sys.stderr)
             return 1
-        mapping = ROOT / module / f"build/outputs/mapping/{variant}/mapping.txt"
+        mapping = ROOT / "code" / module / f"build/outputs/mapping/{variant}/mapping.txt"
         if not mapping.is_file() or mapping_id(mapping) != next(iter(map_ids)):
             print(f"check-apk-classes: {apk.name} does not match this build's {mapping}.", file=sys.stderr)
             return 1
@@ -153,7 +153,7 @@ def main() -> int:
             print(f"  {name}", file=sys.stderr)
         print(
             "Do not install it. Stop any other Gradle build of this project (an editor importing it),\n"
-            "then rebuild with: ./gradlew clean && ./gradlew --no-build-cache <task>",
+            "then rebuild in code/ with: ./gradlew clean && ./gradlew --no-build-cache <task>",
             file=sys.stderr,
         )
         return 1

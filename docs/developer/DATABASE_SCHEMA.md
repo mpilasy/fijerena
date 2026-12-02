@@ -2,7 +2,7 @@
 
 This document details the complete database schema for the Fijerena application, including Room SQLite databases and structured SharedPreferences storage.
 
-Room's own exported schema for `xtream_v2.db` and `providers.db` is committed under `core/network/schemas/` (one JSON per version, from `xtream_v2.db` v24 and `providers.db` v15 on). This document is the prose; those files are the exact shape Room validates against. `epg_index.db` exports none (`exportSchema = false`).
+Room's own exported schema for `xtream_v2.db` and `providers.db` is committed under `code/core/network/schemas/` (one JSON per version, from `xtream_v2.db` v24 and `providers.db` v15 on). This document is the prose; those files are the exact shape Room validates against. `epg_index.db` exports none (`exportSchema = false`).
 
 **Which SQLite:** every database opens with the bundled SQLite (requery `sqlite-android` 3.49,
 `BundledSqlite` in `core:network`), not the system SQLite, since 2026-11-30. Before that date only
@@ -781,7 +781,7 @@ curates, so eviction there is the intended behaviour rather than data loss.
 
 ## 5. App Global Settings (SharedPreferences)
 
-Located in `app_settings.xml`. Backed by `AppSettings` (`core/network/.../AppSettings.kt`).
+Located in `app_settings.xml`. Backed by `AppSettings` (`code/core/network/.../AppSettings.kt`).
 
 | Key | Type | Description |
 |-----|------|-------------|
