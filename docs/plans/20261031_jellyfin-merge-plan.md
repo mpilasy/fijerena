@@ -253,8 +253,9 @@ Phase 3 notes:
   stays off. Jellyfin clears the resume point on both calls, so marking a Continue Watching film on
   Jellyfin has no Undo (TV and phone). Continue Watching: `JellyfinMediaProvider.getContinueWatching`
   (the two resume lists, films and episodes, one card per show from its newest episode, with position
-  and the source), read by `MediaRepository.getContinueWatchingItems` in at most 5 s and filtered by
-  library; MergedLists merges it by last played. No "Up next" for Jellyfin cards yet (full Phase 3).
+  and the source), read by `MediaRepository.getContinueWatchingItems` (at first in at most 5 s; since
+  the kept cards fix below, with no time limit) and filtered by library; MergedLists merges it by last
+  played. No "Up next" for Jellyfin cards yet (full Phase 3).
 - Track choice (user 2026-12-02, option 1): a Jellyfin film's or episode's audio and subtitle choice
   stays on the device, as for the other sources; the server keeps position, watched state and
   favourites. `MediaRepository.savePlaybackPosition` keeps only the track indexes for a
@@ -284,6 +285,25 @@ Phase 3 notes:
   progress saves send nothing. Removing the source removes the records (the server's provider
   cascade; locally the preference files and version rows go with the source). Nothing goes to
   `watch_state` or to the Jellyfin server.
+- Continue Watching kept cards (fix 2026-12-02, seen on a phone): a Jellyfin film with a server
+  resume point was sometimes missing from Home → Continue Watching and came back on a later load.
+  Cause: `getContinueWatchingItems` gave the server at most 5 s (`withTimeoutOrNull`) for
+  `getContinueWatching` (a sign-in when the session is cold, then two resume list reads with
+  `MediaSources` and `UserData`); on the first Home load after a start, or on a busy device, the
+  read took longer, the cards were dropped and nothing read them again until the next Home load.
+  Fix (user design): the profile's `media_cache` preferences keep the server's last good answer
+  (`server_continue_watching`, the newest 30 cards, the fields that draw a card and open its title,
+  image addresses without the token; `ServerContinueWatching`). `MediaRepository.continueWatchingItems`
+  is a flow: the kept cards at once, then the server's answer with no time limit, when it is not the
+  same. The read runs in the repository's own scope, so it ends and is kept when Home is left, and a
+  load that starts during a read waits for the same one: still one read per Home load. A failed read
+  keeps the cards; a new answer replaces them, so a card the server no longer lists goes.
+  `MergedLists.continueWatching` combines the sources' flows; TV and phone Home collect it, and the
+  phone changes only the Continue Watching row on the late value. A watched mark (`setWatched`,
+  `setEpisodesWatched`) takes the title's card (a film, or the show of the episode) out at once and
+  reads the server again; a play's stop (`onPlaybackStopped`, after the stop report) reads it again.
+  The kept cards go with the source (its `media_cache` files) and with the Default profile
+  (`isDefaultProfileKey`).
 
 ## Risks
 

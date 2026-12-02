@@ -425,13 +425,16 @@ fun ContentTypeSelectionScreen(
     }
 
     // The "Jump Back In" shelf: loaded again on a provider switch and on every ON_RESUME, so a return
-    // from playback shows the new progress.
+    // from playback shows the new progress. A Jellyfin source's cards come at once from its last
+    // answer, then again when its server answers.
     LaunchedEffect(mergedLists) {
         // A removal's Undo belongs to the source it was made on.
         undoBar.dismiss()
         val merged = mergedLists ?: return@LaunchedEffect
-        continueWatchingItems = merged.continueWatching()
-        continueWatchingLoaded = true
+        merged.continueWatching().collect {
+            continueWatchingItems = it
+            continueWatchingLoaded = true
+        }
     }
     LaunchedEffect(mergedLists, supportedContentTypes) {
         val merged = mergedLists ?: return@LaunchedEffect
@@ -519,7 +522,7 @@ fun ContentTypeSelectionScreen(
                 if (event == Lifecycle.Event.ON_RESUME && merged != null) {
                     coroutineScope.launch {
                         homeDrawn.await()
-                        continueWatchingItems = merged.continueWatching()
+                        merged.continueWatching().collect { continueWatchingItems = it }
                     }
                     if (ContentType.LIVE_TV in supportedContentTypes) {
                         coroutineScope.launch {
@@ -1011,11 +1014,14 @@ fun ContentTypeSelectionScreen(
     }
     // The shelf again after a watched mark; a card it no longer has hands focus on (an episode's
     // card turns into its show's "Up next" and stays).
+    // A Jellyfin card marked watched goes at once; the server's new answer comes after.
     val reloadContinueWatching: suspend (MergedLists, String?) -> Unit = { merged, focusedKey ->
-        val oldKeys = shelfKeys(HomeShelf.CONTINUE_WATCHING)
-        continueWatchingItems = merged.continueWatching()
-        if (focusedKey != null && focusedKey in oldKeys && focusedKey !in shelfKeys(HomeShelf.CONTINUE_WATCHING)) {
-            focusAfterChange(HomeShelf.CONTINUE_WATCHING, oldKeys, focusedKey)
+        merged.continueWatching().collect { items ->
+            val oldKeys = shelfKeys(HomeShelf.CONTINUE_WATCHING)
+            continueWatchingItems = items
+            if (focusedKey != null && focusedKey in oldKeys && focusedKey !in shelfKeys(HomeShelf.CONTINUE_WATCHING)) {
+                focusAfterChange(HomeShelf.CONTINUE_WATCHING, oldKeys, focusedKey)
+            }
         }
     }
 

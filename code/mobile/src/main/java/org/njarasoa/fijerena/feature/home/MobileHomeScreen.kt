@@ -278,7 +278,14 @@ fun MobileHomeScreen(
         if (lists == null) return@LaunchedEffect
         merged = lists
         val settings = AppSettings(context.applicationContext)
-        rows = loadRows(lists, supportedTypes, child = settings.isChildProfile(settings.activeProfileId))
+        val child = settings.isChildProfile(settings.activeProfileId)
+        // Continue Watching first gives a Jellyfin source's cards from its last answer, then its
+        // server's new answer, however late: only that row changes then.
+        var first = true
+        lists.continueWatching().collect { cards ->
+            rows = if (first) loadRows(lists, supportedTypes, child, cards) else rows?.copy(continueWatching = cards)
+            first = false
+        }
     }
     // The TMDB chart rows (the TMDB charts plan, Phase 4): read apart from the other rows, as they
     // can ask TMDB, and again when the Admin switch or the Trending rows' switch (follow-up F3:
@@ -1354,18 +1361,20 @@ private fun continueWatchingLine(item: ContinueWatchingItem): String {
 /**
  * Every row from stored data: an offline source holds nothing up. A [child] profile's Home has
  * only Continue watching and its favourite channels, films and shows: no Channels (recent) row
- * (the kids' Home plan, K-D8, the phone's light version).
+ * (the kids' Home plan, K-D8, the phone's light version). [continueWatching]: the first value of
+ * [MergedLists.continueWatching].
  */
 private suspend fun loadRows(
     merged: MergedLists,
     supportedTypes: Set<String>,
     child: Boolean,
+    continueWatching: List<ContinueWatchingItem>,
 ): HomeRows =
     withContext(Dispatchers.IO) {
         val hasLive = ContentType.LIVE_TV in supportedTypes
         val last = if (hasLive) merged.lastWatchedChannel() else null
         HomeRows(
-            continueWatching = merged.continueWatching(),
+            continueWatching = continueWatching,
             channels =
                 if (hasLive && !child) {
                     mergeLiveRow(lastItemId = last?.id, recent = merged.recent(ContentType.LIVE_TV), lastSource = last?.providerId)

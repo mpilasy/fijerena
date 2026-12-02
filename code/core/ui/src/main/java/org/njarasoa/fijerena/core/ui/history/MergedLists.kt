@@ -2,13 +2,17 @@ package org.njarasoa.fijerena.core.ui.history
 
 import android.content.Context
 import android.util.Log
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import org.njarasoa.fijerena.core.network.FavoriteTags
 import org.njarasoa.fijerena.core.network.MediaProviderFactory
@@ -155,9 +159,30 @@ class MergedLists(
     /** Each source's new episode facts (the new episode alerts plan); a source with none is left out. */
     suspend fun newEpisodeFacts(now: Long): List<NewEpisodeFacts> = each { it.getNewEpisodeFacts(now) }.filterNotNull()
 
-    /** The Continue Watching shelf: every source's, newest first, at most [limit]. */
-    suspend fun continueWatching(limit: Int = CONTINUE_WATCHING_LIMIT): List<ContinueWatchingItem> =
-        mergeContinueWatching(each { it.getContinueWatchingItems(limit) }, limit)
+    /**
+     * The Continue Watching shelf: every source's, newest first, at most [limit]. The first value
+     * comes once each source has given its own at once ([MediaRepository.continueWatchingItems]: a
+     * Jellyfin source its kept cards); a new one each time a source's server answers with other
+     * cards, however late. As in [each], a source other than the screen's own that fails has no
+     * cards.
+     */
+    fun continueWatching(limit: Int = CONTINUE_WATCHING_LIMIT): Flow<List<ContinueWatchingItem>> =
+        combine(
+            sources.map { source ->
+                val own = source.repo.continueWatchingItems(limit)
+                if (source.repo === primary) {
+                    own
+                } else {
+                    own.catch { e ->
+                        if (e is CancellationException) throw e
+                        Log.w(TAG, "Source ${source.providerId} left out of Continue Watching", e)
+                        emit(emptyList())
+                    }
+                }
+            },
+        ) { lists -> mergeContinueWatching(lists.toList(), limit) }
+            .distinctUntilChanged()
+            .flowOn(Dispatchers.IO)
 
     /** Recent Categories of [contentType], newest first, each with its source. */
     fun recentCategories(contentType: String): List<SourcedRecentCategory> =

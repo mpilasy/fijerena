@@ -5,8 +5,12 @@ import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -212,6 +216,43 @@ class MergedListsTest {
             )
 
         assertEquals(listOf("b1", "a1", "b2"), merged.map { it.id })
+    }
+
+    @Test
+    fun `continue watching shows a late server's cards when they come, and a failed other source has none`() {
+        fun card(
+            id: String,
+            source: Long,
+            playedAt: Long,
+        ) = ContinueWatchingItem(
+            id,
+            id,
+            null,
+            ContentType.MOVIES,
+            "c",
+            null,
+            0.5f,
+            0L,
+            BrowseTarget.Movie(id),
+            providerId = source,
+            lastPlayedAt = playedAt,
+        )
+        val a = repo(A)
+        val jellyfin = repo(B)
+        val broken = repo(C)
+        every { a.continueWatchingItems(any()) } returns flowOf(listOf(card("a1", A, 5)))
+        // The kept card at once, then the server's answer, later.
+        every { jellyfin.continueWatchingItems(any()) } returns
+            flow {
+                emit(listOf(card("kept", B, 9)))
+                delay(50)
+                emit(listOf(card("fresh", B, 1)))
+            }
+        every { broken.continueWatchingItems(any()) } returns flow { throw java.io.IOException("unreadable") }
+
+        val shelves = runBlocking { lists(a, jellyfin, broken).continueWatching().toList() }
+
+        assertEquals(listOf(listOf("kept", "a1"), listOf("a1", "fresh")), shelves.map { shelf -> shelf.map { it.id } })
     }
 
     @Test

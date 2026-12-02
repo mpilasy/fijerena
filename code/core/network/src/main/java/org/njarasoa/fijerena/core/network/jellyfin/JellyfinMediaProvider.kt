@@ -731,7 +731,8 @@ class JellyfinMediaProvider(
             subtitle = if (contentType == ContentType.TV_SHOWS) name else null,
             contentType = contentType,
             categoryId = row.categoryId,
-            thumbnailUrl = row.thumbnailUrl,
+            // The device keeps the cards (Continue Watching): no token in them. Jellyfin serves images without a login.
+            thumbnailUrl = row.thumbnailUrl?.let(::withoutToken),
             progress = if (durationMs > 0) (positionMs.toFloat() / durationMs.toFloat()).coerceIn(0f, 1f) else 0f,
             remainingMs = (durationMs - positionMs).coerceAtLeast(0L),
             target = row.target ?: BrowseTarget.Movie(row.id),
@@ -1149,3 +1150,8 @@ class JellyfinMediaProvider(
 
 /** How long a refused login is the answer before connect() tries the server again. */
 internal const val REJECTED_LOGIN_RETRY_MS = 30_000L
+
+private val TOKEN_PARAM = Regex("""([?&])api_key=[^&#]*&?""")
+
+/** [url] without its `api_key` parameter. */
+internal fun withoutToken(url: String): String = url.replace(TOKEN_PARAM, "$1").trimEnd('&', '?')

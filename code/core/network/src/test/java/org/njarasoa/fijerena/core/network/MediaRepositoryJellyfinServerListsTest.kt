@@ -13,9 +13,7 @@ import io.mockk.mockkObject
 import io.mockk.mockkStatic
 import io.mockk.unmockkAll
 import io.mockk.verify
-import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.runBlocking
-import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -221,14 +219,6 @@ class MediaRepositoryJellyfinServerListsTest {
         }
 
     @Test
-    fun `a slow server leaves Continue Watching without its cards, in a bounded time`() =
-        runTest {
-            val repo = repository(GROWN_UP, JellyfinLike(continueWatchingHangs = true))
-
-            assertEquals(emptyList<Any>(), repo.getContinueWatchingItems())
-        }
-
-    @Test
     fun `a Jellyfin film's track choice stays on the device and comes back with the server's position`() =
         runBlocking {
             every { context.getSharedPreferences(any(), any()) } returns FakeSharedPreferences()
@@ -414,7 +404,6 @@ class MediaRepositoryJellyfinServerListsTest {
         val detail: SeriesDetail? = null,
         val playedFails: Boolean = false,
         val continueWatching: List<ContinueWatchingItem> = emptyList(),
-        val continueWatchingHangs: Boolean = false,
         val position: PlaybackStatus? = null,
         server: MediaProvider = mockk(relaxed = true),
     ) : MediaProvider by server,
@@ -458,10 +447,7 @@ class MediaRepositoryJellyfinServerListsTest {
 
         override suspend fun getPlaybackPosition(itemId: String): PlaybackStatus? = position
 
-        override suspend fun getContinueWatching(): kotlin.Result<List<ContinueWatchingItem>> {
-            if (continueWatchingHangs) awaitCancellation()
-            return kotlin.Result.success(continueWatching)
-        }
+        override suspend fun getContinueWatching(): kotlin.Result<List<ContinueWatchingItem>> = kotlin.Result.success(continueWatching)
 
         override suspend fun setFavorite(
             itemId: String,

@@ -6,13 +6,18 @@ import android.util.Log
 import androidx.core.content.edit
 import androidx.room.withTransaction
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.last
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
@@ -311,6 +316,9 @@ class MediaRepository(
     private val queueTrackChoice: suspend (localId: String, slot: String) -> Unit = { localId, slot ->
         XtreamDatabase.getInstance(context).syncVersionDao().queue(providerId, profileId, SyncKind.TRACK_CHOICE, localId, slot)
     },
+    // Where the server's Continue Watching read runs ([continueWatchingItems]). Injectable so the
+    // unit tests can run a slow server in virtual time.
+    serverCardsDispatcher: CoroutineDispatcher = Dispatchers.IO,
 ) : Closeable {
     @Volatile
     private var provider: MediaProvider? = null
@@ -401,9 +409,6 @@ class MediaRepository(
         /** How long Continue Watching waits for one show's episode list from the provider. */
         private const val UP_NEXT_FETCH_TIMEOUT_MS = 5_000L
 
-        /** How long Continue Watching waits for a server's resume lists (Jellyfin) before it goes on without them. */
-        private const val SERVER_CONTINUE_WATCHING_TIMEOUT_MS = 5_000L
-
         /** How many removed favourites [removedFavorites] keeps for their Undo. */
         private const val REMOVED_FAVORITES_KEPT = 50
 
@@ -426,9 +431,15 @@ class MediaRepository(
             profileId: String,
         ): String = "media_cache_${providerId}_profile_$profileId"
 
-        /** The Default profile's own keys in the shared `media_cache_<id>`: Recent Categories, bookmarks and Jellyfin track choices. */
+        /**
+         * The Default profile's own keys in the shared `media_cache_<id>`: Recent Categories,
+         * bookmarks, Jellyfin track choices and Jellyfin Continue Watching cards.
+         */
         internal fun isDefaultProfileKey(key: String): Boolean =
-            key.startsWith(KEY_RECENT_CATEGORIES) || key.startsWith("last_") || ServerTrackChoices.isKey(key)
+            key.startsWith(KEY_RECENT_CATEGORIES) ||
+                key.startsWith("last_") ||
+                ServerTrackChoices.isKey(key) ||
+                ServerContinueWatching.isKey(key)
 
         /**
          * Deleting the Default profile: removes what is its own from a provider's shared
@@ -1141,6 +1152,8 @@ class MediaRepository(
         durationMs: Long,
     ) {
         provider?.onPlaybackStopped(itemId, positionMs, durationMs)
+        // The server has the play's position now: its Continue Watching cards are read again.
+        if (usesServerUserData) serverCardsChanged()
     }
 
     // --- Local-only operations (favorites, watch history, playback progress) ---
@@ -1905,79 +1918,165 @@ class MediaRepository(
      *
      * Live TV never appears: [savePlaybackPosition] records no position for a live stream.
      *
-     * Server-backed providers (Jellyfin): the server's resume lists ([MediaProvider.getContinueWatching]),
-     * read in at most [SERVER_CONTINUE_WATCHING_TIMEOUT_MS]; a server that fails or is late gives no
-     * card. The content filters hide them by library, as here.
+     * Server-backed providers (Jellyfin): the server's resume lists ([MediaProvider.getContinueWatching]).
+     * See [continueWatchingItems]. The content filters hide them by library, as here.
+     *
+     * Read once: for a server-backed source, it waits for the server's answer (the last known
+     * cards when the server fails). Home uses [continueWatchingItems], which does not wait.
      */
-    suspend fun getContinueWatchingItems(limit: Int = 10): List<ContinueWatchingItem> {
-        val result =
-            if (usesServerUserData) {
-                val cards =
-                    withTimeoutOrNull(SERVER_CONTINUE_WATCHING_TIMEOUT_MS) { provider?.getContinueWatching()?.getOrNull() }.orEmpty()
-                val (films, shows) = cards.partition { it.contentType == ContentType.MOVIES }
-                val visible =
-                    visibleHistory(
-                        films,
-                        ContentType.MOVIES,
-                        catalogueId = { it.id },
-                        categoryId = { it.categoryId },
-                        title = { it.name },
-                    ) +
-                        visibleHistory(
-                            shows,
-                            ContentType.TV_SHOWS,
-                            catalogueId = { it.id },
-                            categoryId = { it.categoryId },
-                            title = { it.name },
-                        )
-                visible.sortedByDescending { it.lastPlayedAt }.take(limit)
-            } else {
-                // Titles the profile may not see stay out, as in Recent and Favourites ([visibleHistory]).
-                val movieRows =
-                    visibleHistory(
-                        watchStateDao.getResumable(providerId, profileId, ContentType.MOVIES, limit),
-                        ContentType.MOVIES,
-                        catalogueId = { it.itemId },
-                        categoryId = { it.categoryId },
-                        title = { it.itemName },
-                    )
-                // Over-fetched: a finished show whose episodes are unknown drops out below.
-                val latestPerShow =
-                    visibleHistory(
-                        watchStateDao.getRecentSeriesCollapsed(providerId, profileId, ContentType.TV_SHOWS, limit * 3),
-                        ContentType.TV_SHOWS,
-                        catalogueId = { it.seriesId },
-                        categoryId = { it.categoryId },
-                        title = { it.seriesName ?: it.itemName },
-                    )
-                val upNext = upNextForShows(latestPerShow, limit)
-                val seriesRows = latestPerShow.filter { it.isResumable() || upNext[it] != null }.take(limit)
+    suspend fun getContinueWatchingItems(limit: Int = 10): List<ContinueWatchingItem> = continueWatchingItems(limit).last()
 
-                val movieItems =
-                    rehydrateThumbnails(
-                        movieRows.map { it.toWatchedItem().toRecentMediaItem(MediaType.MOVIE) },
-                        ContentType.MOVIES,
-                    )
-                val seriesItems =
-                    rehydrateThumbnails(
-                        seriesRows.map { it.toWatchedItem().toRecentMediaItem(MediaType.SERIES) },
-                        ContentType.TV_SHOWS,
-                    )
-
-                val entries =
-                    movieRows.zip(movieItems) { row, item -> row.toContinueWatchingItem(item, ContentType.MOVIES) } +
-                        seriesRows.zip(seriesItems) { row, item ->
-                            val next = upNext[row]
-                            if (next == null) {
-                                row.toContinueWatchingItem(item, ContentType.TV_SHOWS)
-                            } else {
-                                row.toUpNextItem(item, next)
-                            }
-                        }
-
-                entries.sortedByDescending { it.second }.map { it.first }.take(limit)
+    /**
+     * The Continue Watching shelf ([getContinueWatchingItems]) as Home shows it: at once, then
+     * again when it changes.
+     *
+     * A source with watch state on the device: one value. A server-backed source (Jellyfin): first
+     * the cards of the server's last good answer, kept on the device for this profile
+     * ([ServerContinueWatching]), so the shelf shows at once even when the server is slow, down or
+     * not signed in yet. Then the server is read, with no time limit: the read goes on when the
+     * collector stops (it keeps the answer for the next load), and a load that starts during a read
+     * waits for the same one. A new answer that is not the same as the kept cards comes as a second
+     * value and replaces them: a card the server no longer lists goes. A failed read keeps them.
+     */
+    fun continueWatchingItems(limit: Int = 10): Flow<List<ContinueWatchingItem>> =
+        flow {
+            if (!usesServerUserData) {
+                emit(localContinueWatching(limit))
+                return@flow
             }
-        return result
+            val stored = storedServerCards()
+            emit(serverShelf(stored, limit))
+            val fresh = readServerCards().await() ?: return@flow
+            if (fresh != stored) emit(serverShelf(fresh, limit))
+        }
+
+    // The read of the server's Continue Watching cards under way: a load that starts meanwhile
+    // waits for it rather than send another one.
+    private val serverCardsScope = AppScopes.create("MediaRepository.serverCards", serverCardsDispatcher)
+    private val serverCardsLock = Any()
+    private var serverCardsRead: Deferred<List<ContinueWatchingItem>?>? = null
+
+    private fun storedServerCards(): List<ContinueWatchingItem> =
+        ServerContinueWatching.decode(profileCache.getString(ServerContinueWatching.KEY, null), providerId)
+
+    /**
+     * Reads the server's cards and keeps them on the device; null when the read fails. Gives the
+     * read under way when there is one, unless [afterChange]: a watch state change on the server
+     * (a mark, a play's stop) needs a read that starts after it, so a new one starts once the read
+     * under way ends.
+     */
+    private fun readServerCards(afterChange: Boolean = false): Deferred<List<ContinueWatchingItem>?> =
+        synchronized(serverCardsLock) {
+            val running = serverCardsRead?.takeIf { it.isActive }
+            if (running != null && !afterChange) return running
+            serverCardsScope
+                .async {
+                    running?.join()
+                    val cards =
+                        suspendRunCatching { provider?.getContinueWatching()?.getOrNull() }
+                            .onFailure { Log.w("MediaRepository", "Continue Watching read failed for provider $providerId", it) }
+                            .getOrNull()
+                            ?.take(ServerContinueWatching.KEPT)
+                    if (cards != null) {
+                        withContext(writeDispatcher) {
+                            profileCache.edit(commit = true) { putString(ServerContinueWatching.KEY, ServerContinueWatching.encode(cards)) }
+                        }
+                    }
+                    cards
+                }.also { serverCardsRead = it }
+        }
+
+    /**
+     * After a watch state change on the server: the kept cards that [drop] names go at once, then
+     * the server is read again, in the background ([readServerCards]).
+     */
+    private suspend fun serverCardsChanged(drop: ((ContinueWatchingItem) -> Boolean)? = null) {
+        if (drop != null) {
+            withContext(writeDispatcher) {
+                val stored = storedServerCards()
+                val kept = stored.filterNot(drop)
+                if (kept.size != stored.size) {
+                    profileCache.edit(commit = true) { putString(ServerContinueWatching.KEY, ServerContinueWatching.encode(kept)) }
+                }
+            }
+        }
+        readServerCards(afterChange = true)
+    }
+
+    /** The card of [itemId]: its film or show, or the show whose episode it resumes. */
+    private fun ContinueWatchingItem.isFor(itemId: String): Boolean =
+        id == itemId || (target as? BrowseTarget.Series)?.resumeEpisodeId?.raw == itemId
+
+    /** The server's [cards] that the profile may see, newest first, at most [limit]. */
+    private suspend fun serverShelf(
+        cards: List<ContinueWatchingItem>,
+        limit: Int,
+    ): List<ContinueWatchingItem> {
+        val (films, shows) = cards.partition { it.contentType == ContentType.MOVIES }
+        val visible =
+            visibleHistory(
+                films,
+                ContentType.MOVIES,
+                catalogueId = { it.id },
+                categoryId = { it.categoryId },
+                title = { it.name },
+            ) +
+                visibleHistory(
+                    shows,
+                    ContentType.TV_SHOWS,
+                    catalogueId = { it.id },
+                    categoryId = { it.categoryId },
+                    title = { it.name },
+                )
+        return visible.sortedByDescending { it.lastPlayedAt }.take(limit)
+    }
+
+    /** [getContinueWatchingItems] for a source with watch state on the device. */
+    private suspend fun localContinueWatching(limit: Int): List<ContinueWatchingItem> {
+        // Titles the profile may not see stay out, as in Recent and Favourites ([visibleHistory]).
+        val movieRows =
+            visibleHistory(
+                watchStateDao.getResumable(providerId, profileId, ContentType.MOVIES, limit),
+                ContentType.MOVIES,
+                catalogueId = { it.itemId },
+                categoryId = { it.categoryId },
+                title = { it.itemName },
+            )
+        // Over-fetched: a finished show whose episodes are unknown drops out below.
+        val latestPerShow =
+            visibleHistory(
+                watchStateDao.getRecentSeriesCollapsed(providerId, profileId, ContentType.TV_SHOWS, limit * 3),
+                ContentType.TV_SHOWS,
+                catalogueId = { it.seriesId },
+                categoryId = { it.categoryId },
+                title = { it.seriesName ?: it.itemName },
+            )
+        val upNext = upNextForShows(latestPerShow, limit)
+        val seriesRows = latestPerShow.filter { it.isResumable() || upNext[it] != null }.take(limit)
+
+        val movieItems =
+            rehydrateThumbnails(
+                movieRows.map { it.toWatchedItem().toRecentMediaItem(MediaType.MOVIE) },
+                ContentType.MOVIES,
+            )
+        val seriesItems =
+            rehydrateThumbnails(
+                seriesRows.map { it.toWatchedItem().toRecentMediaItem(MediaType.SERIES) },
+                ContentType.TV_SHOWS,
+            )
+
+        val entries =
+            movieRows.zip(movieItems) { row, item -> row.toContinueWatchingItem(item, ContentType.MOVIES) } +
+                seriesRows.zip(seriesItems) { row, item ->
+                    val next = upNext[row]
+                    if (next == null) {
+                        row.toContinueWatchingItem(item, ContentType.TV_SHOWS)
+                    } else {
+                        row.toUpNextItem(item, next)
+                    }
+                }
+
+        return entries.sortedByDescending { it.second }.map { it.first }.take(limit)
     }
 
     private fun WatchStateEntity.isResumable(): Boolean = !isCompleted && isResumableAt(positionMs, durationMs)
@@ -2641,9 +2740,12 @@ class MediaRepository(
         watched: Boolean,
     ): kotlin.Result<Unit> {
         // A server-backed source (Jellyfin) owns this state: the mark goes to the server only, and a
-        // refused one changes nothing here.
+        // refused one changes nothing here. A title marked watched leaves the kept Continue Watching
+        // cards at once; the server's new answer follows.
         if (usesServerUserData) {
-            return provider?.setPlayed(itemId, watched) ?: kotlin.Result.failure(IllegalStateException("No provider set"))
+            val marked = provider?.setPlayed(itemId, watched) ?: kotlin.Result.failure(IllegalStateException("No provider set"))
+            if (marked.isSuccess) serverCardsChanged(drop = if (watched) ({ it.isFor(itemId) }) else null)
+            return marked
         }
         // This device's mark.
         val now = System.currentTimeMillis()
@@ -2699,7 +2801,10 @@ class MediaRepository(
     ): kotlin.Result<Unit> {
         val result =
             if (usesServerUserData) {
-                setEpisodesPlayedOnServer(seriesId, season, watched)
+                setEpisodesPlayedOnServer(seriesId, season, watched).onSuccess {
+                    // A whole show marked watched leaves the kept Continue Watching cards at once.
+                    serverCardsChanged(drop = if (watched && season == null) ({ it.id == seriesId }) else null)
+                }
             } else {
                 getSeriesDetail(SeriesId(seriesId)).map { detail ->
                     val episodeIds = detail.episodeIdsIn(season)
