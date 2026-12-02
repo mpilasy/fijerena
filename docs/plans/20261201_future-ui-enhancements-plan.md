@@ -1,6 +1,6 @@
 # Future UI enhancements
 
-**Status:** Ideas (2026-12-01). Each one needs a user decision before work starts. Accent colour picker done 2026-12-02; real frosted glass in progress 2026-12-02 (user asked for it, including the still-image method for older Android versions).
+**Status:** Ideas (2026-12-01). Each one needs a user decision before work starts. Accent colour picker done 2026-12-02; real frosted glass done 2026-12-02 (user asked for it, including the still-image method for older Android versions), to walk on the emulators.
 
 Ideas from the TV and phone screenshots of another open-source IPTV app (Product X in
 `docs/user/COMPARISON_PRODUCT_X.md`), checked against Fijerena on 2026-12-01. The ones the user picked
@@ -23,6 +23,17 @@ are in the browse polish plan (archived); this file keeps the others.
   or 8 presets, each with a dark-theme and a light-theme tone and stated black or white text
   (AccentColoursTest checks 4.5:1). Stored per profile in `accent_id_<profileId>`, synced and
   exported; a packaged UI theme does not lock it, like the poster background.
+- **Real frosted glass** (TV, phone; commit `feat(ui): frost glass panels over the backdrop`):
+  every glass surface takes its fill from `Modifier.glassFill` (core:ui `GlassFrost.kt`, values in
+  `CinemaGlass`). Phone on Android 12+: the Haze library (2.1.0) blurs live; the bottom bar, the
+  sheets and the dialogs frost the screen under them (the nav host is the one Haze source; tint at
+  most 0.6 opaque on the bar, 0.7 on sheets and dialogs so secondary text keeps 4.5:1). Phone on Android 9 to 11 and TV on every version: the still-image method, our own
+  code. When the backdrop image changes (300 ms debounce, cancelled by a newer one), a 400 px copy
+  in the backdrop's shape is cut at the centre, its contrast lowered to 0.82 and stack-blurred once
+  on `Dispatchers.Default`; each panel draws the slice under its bounds. Before Android 12 the same
+  image is the backdrop's wash. Panels over video keep the tint (`overVideo`). The theme's glass
+  colour and edge stay; FrostTintContrastTest checks 4.5:1 in every theme. Limit: the still image
+  frosts the backdrop, not a list under a panel.
 
 ## Not picked yet
 
@@ -35,7 +46,6 @@ are in the browse polish plan (archived); this file keeps the others.
 | "All versions" on a title | TV, phone | Medium | A button with the number of copies of a title across sources ("All versions 3"), to pick one |
 | Counts beside Settings sections | TV | Small | The number of items in each Settings section, and the number of entries beside Logs |
 | Pin a setting to a quick list | TV | Medium | Hold OK on a Settings row to put it in a short list at the top |
-| Real frosted glass (**in progress 2026-12-02**) | TV, phone | Medium | `GlassPanel` blurs only its own flat fill, so it shows a tint, not glass. Phone: blur what is behind it (player controls, bottom bar, sheets) with the Haze library on Android 12+; on Android 9–11, the still-image method below (frosts the backdrop, not the list passing under the panel). TV: Product X's still-image method, which works on every Android version (the Shields run Android 11) and costs no GPU time per frame. When the backdrop image changes (the poster backdrop on Home and the detail pages), shrink it to about 400 px wide, lower its contrast and blur it once on the CPU (a Kotlin stack blur, off the main thread). Each glass panel then draws the part of that blurred image that is under it, plus the tint. Limit: only the still backdrop frosts; video and moving lists behind a panel do not. Neither method can frost full-screen video: it draws on a SurfaceView, which the app cannot read, so the player controls, Up Next and channel toasts (most glass panels) keep the tint. Glass would show on the TV Settings, source and guide screens, and on the phone bottom bar and sheets over lists |
 
 ## Not proposed
 

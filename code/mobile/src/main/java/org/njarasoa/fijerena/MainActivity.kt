@@ -13,6 +13,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.njarasoa.fijerena.core.network.AppSettings
 import org.njarasoa.fijerena.core.network.sports.GameReminderAlerts
 import org.njarasoa.fijerena.core.network.sports.GameReminderNotifications
+import org.njarasoa.fijerena.core.ui.components.ProvideGlassFrost
 import org.njarasoa.fijerena.core.ui.history.ProvideSourceBadges
 import org.njarasoa.fijerena.core.ui.theme.LocalPosterBackdrop
 import org.njarasoa.fijerena.core.ui.trailer.TrailerHost
@@ -78,11 +79,13 @@ class MainActivity : ComponentActivity() {
 
             FirstVideoPlayerTheme(themeId = themeId, styleId = uiStyleId, accentId = accentId) {
                 CompositionLocalProvider(LocalPosterBackdrop provides posterBackdrop) {
-                    ProvideSourceBadges {
-                        TrailerHost {
-                            MobileNavHost()
+                    ProvideGlassFrost(isTv = false) {
+                        ProvideSourceBadges {
+                            TrailerHost {
+                                MobileNavHost()
+                            }
+                            PinRequestHost()
                         }
-                        PinRequestHost()
                     }
                 }
             }

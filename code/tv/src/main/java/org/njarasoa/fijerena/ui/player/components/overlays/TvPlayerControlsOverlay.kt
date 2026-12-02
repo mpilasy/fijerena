@@ -367,6 +367,7 @@ fun TvPlayerControlsOverlay(
         // side panel open it is near-opaque to hide the channel list behind it. Its height goes to the
         // player, which lifts the subtitles above it.
         TvGlassPanel(
+            overVideo = true,
             modifier =
                 Modifier
                     .align(BottomCenter)

@@ -30,7 +30,7 @@ Product X is a name for this document only.
 | Logins on one panel | No | Picks a free login when a source has more than one |
 | Audio | Volume boost to 150% | Night Audio: compressor, limiter, speech lift at 2 kHz |
 | Remote keys | Keys can be changed | Fixed keys |
-| Look | Accent colours, frosted glass | Themes and Look and Feel |
+| Look | Accent colours, frosted glass | Themes, Look and Feel, accent colours, frosted glass |
 | Android | Android 8 and later; Fire OS 7 | Android 9 and later; Fire OS 7 installs but is not tested |
 | Languages | 26, with right-to-left layout | English, French, Malagasy |
 | Code | Engine, TV app, phone app and libmpv in separate repositories | One repository (`code/`): `tv`, `mobile`, `core:*`, `server/` |

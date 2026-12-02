@@ -1,0 +1,99 @@
+package org.njarasoa.fijerena.core.ui.theme
+
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.graphics.luminance
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/**
+ * Text on frosted glass reads in every theme (WCAG 4.5:1): the theme's text over its glass tint,
+ * over a mid-grey frost and over the lightest and darkest frost the still image can give (its
+ * contrast is lowered to [CinemaGlass.STILL_CONTRAST]). A sheet frosted on the live blur, over
+ * black and over white, too.
+ */
+class FrostTintContrastTest {
+    private fun contrast(
+        a: Color,
+        b: Color,
+    ): Float {
+        val (hi, lo) = listOf(a.luminance(), b.luminance()).sortedDescending()
+        return (hi + 0.05f) / (lo + 0.05f)
+    }
+
+    private fun grey(v: Int) = Color(v, v, v)
+
+    /** The lightest and darkest channel the still image keeps: 255 and 0 moved towards mid-grey. */
+    private val stillLight = (128 + 127 * CinemaGlass.STILL_CONTRAST).toInt()
+    private val stillDark = (128 - 128 * CinemaGlass.STILL_CONTRAST).toInt()
+
+    @Test
+    fun `text on a glass panel reads over the still image`() {
+        AllPalettes.forEach { palette ->
+            val colors = CinemaColorRoles.from(palette)
+            val tint = CinemaGlass.frostTint(colors.glass, colors.glass)
+            listOf(128, stillLight, stillDark).forEach { frost ->
+                val ratio = contrast(colors.textPrimary, tint.compositeOver(grey(frost)))
+                assertTrue("${palette.id} over grey $frost: $ratio", ratio >= MIN_TEXT_CONTRAST)
+            }
+        }
+    }
+
+    @Test
+    fun `text on a frosted sheet reads over black and white`() {
+        AllPalettes.forEach { palette ->
+            val colors = CinemaColorRoles.from(palette)
+            val tint = CinemaGlass.frostTint(colors.surface, colors.glass)
+            listOf(0, 128, 255).forEach { frost ->
+                val ratio = contrast(colors.textPrimary, tint.compositeOver(grey(frost)))
+                assertTrue("${palette.id} sheet over grey $frost: $ratio", ratio >= MIN_TEXT_CONTRAST)
+            }
+        }
+    }
+
+    @Test
+    fun `the bottom bar's icons and labels read over the live blur`() {
+        AllPalettes.forEach { palette ->
+            val colors = CinemaColorRoles.from(palette)
+            // The bar's fill: the raised surface on the background (MobileDockStyle.barContainer).
+            val bar = colors.surfaceRaised.compositeOver(colors.background)
+            val tint = CinemaGlass.liveFrostTint(bar, colors.glass, CinemaGlass.BAR_FROST_ALPHA)
+            assertTrue("${palette.id}: ${tint.alpha}", tint.alpha <= CinemaGlass.BAR_FROST_ALPHA + ALPHA_STEP)
+            val ratio = contrast(colors.textPrimary, tint.compositeOver(grey(128)))
+            assertTrue("${palette.id} bar over mid-grey: $ratio", ratio >= MIN_TEXT_CONTRAST)
+        }
+    }
+
+    @Test
+    fun `main and secondary text on a sheet or a dialog read over the live blur`() {
+        AllPalettes.forEach { palette ->
+            val colors = CinemaColorRoles.from(palette)
+            // A sheet's and a dialog's fill is the theme's surface (dialogs: surfaceContainerHigh).
+            val tint = CinemaGlass.liveFrostTint(colors.surface, colors.glass)
+            assertTrue("${palette.id}: ${tint.alpha}", tint.alpha <= CinemaGlass.LIVE_FROST_ALPHA + ALPHA_STEP)
+            val ground = tint.compositeOver(grey(128))
+            listOf("main" to colors.textPrimary, "secondary" to colors.textSecondary).forEach { (what, text) ->
+                val ratio = contrast(text, ground)
+                assertTrue("${palette.id} $what text over mid-grey: $ratio", ratio >= MIN_TEXT_CONTRAST)
+            }
+        }
+    }
+
+    @Test
+    fun `a frosted fill is as see-through as the glass, never more opaque`() {
+        val glass = DeepNightPalette.glassBackground
+        val opaque = Color(0xFF202124)
+        assertEquals(glass.alpha, CinemaGlass.frostTint(opaque, glass).alpha)
+        assertEquals(opaque.copy(alpha = glass.alpha), CinemaGlass.frostTint(opaque, glass))
+        val lighter = glass.copy(alpha = glass.alpha / 2)
+        assertEquals(lighter, CinemaGlass.frostTint(lighter, glass))
+    }
+
+    private companion object {
+        const val MIN_TEXT_CONTRAST = 4.5f
+
+        // A colour keeps its alpha in 8 bits: 0.7 is stored as 179 / 255.
+        const val ALPHA_STEP = 1f / 255f
+    }
+}

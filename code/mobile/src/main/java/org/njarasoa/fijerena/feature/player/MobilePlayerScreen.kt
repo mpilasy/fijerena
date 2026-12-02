@@ -1154,6 +1154,7 @@ fun MobilePlayerContent(
                         modifier = Modifier.align(if (seekRippleSide < 0) Alignment.CenterStart else Alignment.CenterEnd),
                     ) {
                         GlassPanel(
+                            overVideo = true,
                             modifier = Modifier.padding(horizontal = CinemaSpacing.xl),
                             panelShape = CinemaTheme.shapes.control,
                         ) {

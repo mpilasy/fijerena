@@ -82,6 +82,7 @@ import org.njarasoa.fijerena.core.ui.components.AppLoadingScreen
 import org.njarasoa.fijerena.core.ui.components.PanelFill
 import org.njarasoa.fijerena.core.ui.components.PinRequest
 import org.njarasoa.fijerena.core.ui.components.PinSession
+import org.njarasoa.fijerena.core.ui.components.glassContentSource
 import org.njarasoa.fijerena.core.ui.components.panel
 import org.njarasoa.fijerena.core.ui.components.rememberPinPromptState
 import org.njarasoa.fijerena.core.ui.di.AppContainer
@@ -666,7 +667,12 @@ fun MobileNavHost(navController: NavHostController = rememberNavController()) {
             NavHost(
                 navController = navController,
                 startDestination = startDestination,
-                modifier = Modifier.consumeWindowInsets(PaddingValues(bottom = dockInset)),
+                // The screens are what the bottom bar, the sheets and the dialogs frost (live blur
+                // only), except while full-screen video shows (the player, a dock that covers the screen).
+                modifier =
+                    Modifier
+                        .glassContentSource(showsVideo = onPlayer || dockCovers)
+                        .consumeWindowInsets(PaddingValues(bottom = dockInset)),
                 // Screen.Player has its own vertical slide, and these defaults apply to the other
                 // screen of a Player transition. Without the Player check that screen slid sideways
                 // while Player slid vertically. Fading the other side lets Player's vertical motion

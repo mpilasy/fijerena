@@ -28,6 +28,8 @@ import coil3.request.allowHardware
 import coil3.toBitmap
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import org.njarasoa.fijerena.core.ui.components.GlassStillWash
+import org.njarasoa.fijerena.core.ui.components.glassBackdrop
 import org.njarasoa.fijerena.core.ui.theme.CinemaAlpha
 import org.njarasoa.fijerena.core.ui.theme.CinemaTheme
 import org.njarasoa.fijerena.core.ui.theme.LocalPosterBackdrop
@@ -41,7 +43,8 @@ import org.njarasoa.fijerena.core.ui.theme.cinemaGround
  * - API 31+ with a non-blank [imageUrl]: blurred, saturated image wash over the gradient.
  * - API < 31 with a non-blank [imageUrl]: there is no `RenderEffect` blur (Shield TVs on Android
  *   11), so the gradient is tinted with the image's dominant colour ([Palette], decoded at 64 px to
- *   stay cheap on old hardware).
+ *   stay cheap on old hardware), and the frosted glass's still image (blurred once on the CPU,
+ *   [GlassStillWash]) shows over it once it is ready.
  * - No image: the gradient wash only.
  * - [blur] false: the API < 31 tint on every device. For screens with live video in front: the GPU
  *   of a weak device (Chromecast HD) cannot redraw the blur under every video frame, and the video
@@ -114,7 +117,14 @@ fun AmbientBackdrop(
             null
         }
 
-    Box(modifier = modifier.fillMaxSize().cinemaGround(palette, extractedTint)) {
+    // The backdrop that glass panels frost. Not with live video in front ([blur] false): a panel over
+    // the video would cover it with the image.
+    Box(modifier = modifier.glassBackdrop(shownUrl.takeIf { blur }).fillMaxSize().cinemaGround(palette, extractedTint)) {
+        // Before Android 12, the frosted glass's still image is the wash, once it is ready, under the
+        // same scrim: the panels then show the image that is behind them.
+        if (blur && !supportsBlur) {
+            GlassStillWash(alpha = imageAlpha, scrim = palette.background.copy(alpha = BACKDROP_SCRIM_ALPHA))
+        }
         Crossfade(
             targetState = crossfadeTarget,
             animationSpec = tween(600),

@@ -350,6 +350,7 @@ fun MobileControlsOverlay(
             // and Next), then a compact icon row: a slim strip, not a tall stack. Its height goes
             // to the player, which lifts the subtitles above it.
             GlassPanel(
+                overVideo = true,
                 modifier =
                     Modifier
                         .fillMaxWidth()

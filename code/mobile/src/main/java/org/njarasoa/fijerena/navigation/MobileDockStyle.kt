@@ -12,7 +12,10 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import org.njarasoa.fijerena.core.ui.components.GlassOver
+import org.njarasoa.fijerena.core.ui.components.glassFill
 import org.njarasoa.fijerena.core.ui.theme.CinemaAccent
+import org.njarasoa.fijerena.core.ui.theme.CinemaGlass
 import org.njarasoa.fijerena.core.ui.theme.CinemaSurfaceVariant
 import org.njarasoa.fijerena.core.ui.theme.CinemaTextPrimary
 import org.njarasoa.fijerena.core.ui.theme.CinemaTheme
@@ -79,11 +82,14 @@ object MobileDockStyle {
     private const val OUTLINE_ALPHA = 0.08f
 }
 
-/** The bar's fill and outline, in [MobileDockStyle.barShape]. */
+/**
+ * The bar's fill and outline, in [MobileDockStyle.barShape]. The fill is glass over the screens:
+ * frosted where the live blur runs (Android 12+), with the screen scrolling under it.
+ */
 @Composable
 fun Modifier.dockBar(): Modifier =
     clip(MobileDockStyle.barShape)
-        .background(MobileDockStyle.barContainer)
+        .glassFill(MobileDockStyle.barShape, MobileDockStyle.barContainer, GlassOver.Content, CinemaGlass.BAR_FROST_ALPHA)
         .border(MobileDockStyle.barOutlineWidth, MobileDockStyle.barOutline, MobileDockStyle.barShape)
 
 /** A tab's pill: [MobileDockStyle.selectedTabContainer] on the tab in use, nothing on the others. */

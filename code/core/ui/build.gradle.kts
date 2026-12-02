@@ -84,9 +84,20 @@ dependencies {
 
     implementation(libs.kotlinx.coroutines.android)
 
+    // Frosted glass on phones with Android 12+ (GlassFrost): the blur of what is behind a panel.
+    // Haze is a Compose Multiplatform library: its org.jetbrains.compose.* modules only point to the
+    // androidx ones, which the BOM gives. Left out as for coil-compose below.
+    implementation(libs.haze.blur) {
+        exclude(group = "org.jetbrains.compose.animation")
+        exclude(group = "org.jetbrains.compose.ui")
+        exclude(group = "org.jetbrains.compose.runtime")
+    }
+
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)
     testImplementation(libs.mockk)
+    // The frosted glass image tests decode and draw real bitmaps on the JVM.
+    testImplementation(libs.robolectric)
     androidTestImplementation(libs.androidx.junit)
     androidTestImplementation(libs.androidx.espresso.core)
 }

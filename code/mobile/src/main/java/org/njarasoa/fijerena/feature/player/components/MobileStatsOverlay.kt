@@ -344,6 +344,7 @@ fun MobileStatsOverlay(
         // Not focusable, no background scrim: gestures pass to the stream underneath.
     ) {
         GlassPanel(
+            overVideo = true,
             modifier =
                 Modifier
                     .align(Alignment.TopEnd)

@@ -72,6 +72,7 @@ fun MobileUpNextOverlay(
         val plot = upNextPlot(episode)
         Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
             GlassPanel(
+                overVideo = true,
                 modifier =
                     Modifier
                         .widthIn(max = MobileDimensions.statsOverlayMaxWidth * 1.5f)
@@ -109,6 +110,7 @@ fun MobileUpNextOverlay(
             }
             if (title != null || plot != null) {
                 GlassPanel(
+                    overVideo = true,
                     modifier = Modifier.width(with(LocalDensity.current) { stripWidthPx.toDp() }),
                     backgroundAlpha = CinemaAlpha.scrim,
                 ) {

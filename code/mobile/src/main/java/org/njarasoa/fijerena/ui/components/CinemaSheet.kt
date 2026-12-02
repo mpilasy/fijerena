@@ -15,10 +15,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.ModalBottomSheetProperties
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Surface
+import androidx.compose.material3.contentColorFor
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -36,8 +36,12 @@ import kotlinx.coroutines.launch
 import org.njarasoa.fijerena.core.ui.R
 import org.njarasoa.fijerena.core.ui.components.ApplyDialogScrim
 import org.njarasoa.fijerena.core.ui.components.CinemaText
+import org.njarasoa.fijerena.core.ui.components.FrostedModalBottomSheet
+import org.njarasoa.fijerena.core.ui.components.GlassOver
 import org.njarasoa.fijerena.core.ui.components.TextRole
 import org.njarasoa.fijerena.core.ui.components.TextTone
+import org.njarasoa.fijerena.core.ui.components.glassFill
+import org.njarasoa.fijerena.core.ui.components.sheetsFrost
 import org.njarasoa.fijerena.core.ui.theme.CinemaIcons
 import org.njarasoa.fijerena.core.ui.theme.CinemaSpacing
 import org.njarasoa.fijerena.core.ui.theme.CinemaTheme
@@ -91,7 +95,7 @@ fun CinemaSheet(
             val close: () -> Unit = {
                 scope.launch { state.hide() }.invokeOnCompletion { if (!state.isVisible) onDismissRequest() }
             }
-            ModalBottomSheet(
+            FrostedModalBottomSheet(
                 onDismissRequest = dismiss,
                 modifier = modifier,
                 sheetState = state,
@@ -127,6 +131,8 @@ fun CinemaSheet(
                         contentAlignment = Alignment.Center,
                     ) {
                         Box(modifier = Modifier.matchParentSize().pointerInput(onDismissRequest) { detectTapGestures { dismiss() } })
+                        val shape = cornerShape(tokens.cornerRadius)
+                        val frost = sheetsFrost()
                         Surface(
                             modifier =
                                 modifier
@@ -135,9 +141,12 @@ fun CinemaSheet(
                                             maxWidth * MobileDimensions.SHEET_CENTRED_WIDTH_FRACTION,
                                             MobileDimensions.sheetCentredMaxWidth,
                                         ),
-                                    ).heightIn(max = maxHeight * MobileDimensions.SHEET_CENTRED_HEIGHT_FRACTION),
-                            shape = cornerShape(tokens.cornerRadius),
-                            color = color,
+                                    ).heightIn(max = maxHeight * MobileDimensions.SHEET_CENTRED_HEIGHT_FRACTION)
+                                    // Frosted over the screens where the live blur runs.
+                                    .then(if (frost) Modifier.glassFill(shape, color, GlassOver.Content) else Modifier),
+                            shape = shape,
+                            color = if (frost) CinemaTheme.colors.clear else color,
+                            contentColor = contentColorFor(color),
                         ) {
                             Column(modifier = Modifier.fillMaxWidth().padding(vertical = CinemaSpacing.md).then(sides)) {
                                 content(onDismissRequest)

@@ -28,6 +28,7 @@ fun ChannelToast(
     currentEpgProgram: EpgProgram? = null,
 ) {
     GlassPanel(
+        overVideo = true,
         modifier =
             Modifier
                 .statusBarsPadding()

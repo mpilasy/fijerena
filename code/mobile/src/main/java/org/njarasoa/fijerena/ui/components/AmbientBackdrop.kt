@@ -18,6 +18,8 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import coil3.compose.AsyncImage
 import coil3.request.ImageRequest
+import org.njarasoa.fijerena.core.ui.components.GlassStillWash
+import org.njarasoa.fijerena.core.ui.components.glassBackdrop
 import org.njarasoa.fijerena.core.ui.theme.CinemaAlpha
 import org.njarasoa.fijerena.core.ui.theme.CinemaTheme
 import org.njarasoa.fijerena.core.ui.theme.LocalPosterBackdrop
@@ -32,7 +34,11 @@ import org.njarasoa.fijerena.core.ui.theme.cinemaGround
  * content without touching that screen's state logic.
  *
  * - API 31+ with a non-blank [imageUrl]: blurred, saturated image wash over the gradient.
- * - API < 31, or no image: gradient wash only.
+ * - API < 31 with a non-blank [imageUrl]: the frosted glass's still image (blurred once on the CPU,
+ *   [GlassStillWash]) over the gradient, once it is ready.
+ * - No image: gradient wash only.
+ *
+ * It is the backdrop that glass panels frost ([glassBackdrop]).
  */
 @Composable
 fun AmbientBackdrop(
@@ -45,10 +51,11 @@ fun AmbientBackdrop(
     val shownUrl = imageUrl.takeIf { LocalPosterBackdrop.current }
     val palette = CinemaTheme.colors
 
-    val crossfadeTarget =
-        shownUrl.takeIf { !it.isNullOrBlank() && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S }
+    val supportsBlur = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+    val crossfadeTarget = shownUrl.takeIf { !it.isNullOrBlank() && supportsBlur }
 
-    Box(modifier = modifier.fillMaxSize().cinemaGround(palette, null)) {
+    Box(modifier = modifier.glassBackdrop(shownUrl).fillMaxSize().cinemaGround(palette, null)) {
+        if (!supportsBlur) GlassStillWash(alpha = imageAlpha, scrim = palette.clear)
         Crossfade(
             targetState = crossfadeTarget,
             animationSpec = tween(600),

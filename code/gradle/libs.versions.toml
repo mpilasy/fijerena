@@ -63,6 +63,8 @@ media3 = "1.9.0"
 # Image Loading
 coil = "3.6.3"
 palette = "1.0.0"
+# Frosted glass on phones with Android 12+: blurs what is behind a glass surface (GlassFrost).
+haze = "2.1.0"
 
 # Google Play Services
 
@@ -170,6 +172,7 @@ coil-compose = { group = "io.coil-kt.coil3", name = "coil-compose", version.ref 
 coil-network-okhttp = { group = "io.coil-kt.coil3", name = "coil-network-okhttp", version.ref = "coil" }
 coil-svg = { group = "io.coil-kt.coil3", name = "coil-svg", version.ref = "coil" }
 androidx-palette = { group = "androidx.palette", name = "palette", version.ref = "palette" }
+haze-blur = { group = "dev.chrisbanes.haze", name = "haze-blur", version.ref = "haze" }
 
 # Google Play Services
 

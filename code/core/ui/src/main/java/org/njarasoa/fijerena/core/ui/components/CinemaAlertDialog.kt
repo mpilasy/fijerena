@@ -17,6 +17,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.ProvideTextStyle
 import androidx.compose.material3.Surface
+import androidx.compose.material3.contentColorFor
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -206,12 +207,18 @@ fun CinemaAlertDialog(
                 FitDialogAboveKeyboard()
                 RecordDialogKeys()
                 ProvideUiScaledDensity {
+                    // Frosted over the screens where the live blur runs (phone, Android 12+).
+                    val frost = sheetsFrost()
                     // A safe margin above and below: a tall dialog stops short of the screen edges
                     // (the TV's overscan margin), and its body yields and scrolls.
                     Surface(
-                        modifier = Modifier.padding(vertical = CinemaSpacing.xl),
+                        modifier =
+                            Modifier
+                                .padding(vertical = CinemaSpacing.xl)
+                                .then(if (frost) Modifier.glassFill(shape, containerColor, GlassOver.Content) else Modifier),
                         shape = shape,
-                        color = containerColor,
+                        color = if (frost) CinemaTheme.colors.clear else containerColor,
+                        contentColor = contentColorFor(containerColor),
                         tonalElevation = AlertDialogDefaults.TonalElevation,
                     ) {
                         Column(modifier = Modifier.padding(CinemaSpacing.lg)) {
@@ -303,7 +310,7 @@ fun CinemaAlertDialog(
         }
 
         DialogPosition.BOTTOM_SHEET -> {
-            ModalBottomSheet(
+            FrostedModalBottomSheet(
                 onDismissRequest = onDismissRequest,
                 modifier = modifier,
                 // Fully open: a half-open sheet leaves its buttons below the screen edge.

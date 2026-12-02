@@ -75,6 +75,7 @@ fun MobileChannelListSheet(
                 ) { onDismiss() },
     ) {
         GlassPanel(
+            overVideo = true,
             modifier =
                 Modifier
                     .align(panelAlignment)

@@ -637,6 +637,7 @@ fun PlayerScreen(
                                 .padding(horizontal = Spacing.tvSafeMarginHorizontal, vertical = Spacing.tvSafeMarginVertical),
                     ) {
                         TvGlassPanel(
+                            overVideo = true,
                             modifier =
                                 Modifier
                                     .align(Alignment.CenterEnd)

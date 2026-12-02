@@ -15,6 +15,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.njarasoa.fijerena.core.network.AppSettings
 import org.njarasoa.fijerena.core.network.sports.GameReminderAlerts
 import org.njarasoa.fijerena.core.player.service.StreamingPlaybackService
+import org.njarasoa.fijerena.core.ui.components.ProvideGlassFrost
 import org.njarasoa.fijerena.core.ui.history.ProvideSourceBadges
 import org.njarasoa.fijerena.core.ui.theme.LocalPosterBackdrop
 import org.njarasoa.fijerena.core.ui.trailer.TrailerHost
@@ -84,18 +85,20 @@ class MainActivity : ComponentActivity() {
                 LocalPosterBackdrop provides posterBackdrop,
             ) {
                 FirstVideoPlayerTheme(themeId = themeId, styleId = uiStyleId, accentId = accentId) {
-                    ProvideSourceBadges {
-                        TrailerHost {
-                            TvNavHost(
-                                onUiScaleChanged = { choice ->
-                                    // This device's setting: an Admin's only, like the language
-                                    // (the profile rules plan, PR-10).
-                                    if (appSettings.isAdmin) {
-                                        appSettings.uiScaleChoice = choice
-                                        uiScale = choice ?: autoUiScale(this@MainActivity)
-                                    }
-                                },
-                            )
+                    ProvideGlassFrost(isTv = true) {
+                        ProvideSourceBadges {
+                            TrailerHost {
+                                TvNavHost(
+                                    onUiScaleChanged = { choice ->
+                                        // This device's setting: an Admin's only, like the language
+                                        // (the profile rules plan, PR-10).
+                                        if (appSettings.isAdmin) {
+                                            appSettings.uiScaleChoice = choice
+                                            uiScale = choice ?: autoUiScale(this@MainActivity)
+                                        }
+                                    },
+                                )
+                            }
                         }
                     }
                 }
