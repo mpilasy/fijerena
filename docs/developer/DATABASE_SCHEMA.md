@@ -588,8 +588,9 @@ silently evicted anything older. See the watch state durable storage plan.
 
 **Indices:** `(providerId, profileId, contentType, lastPlayedAt)`, `(providerId, profileId, seriesId)`
 
-Every read and write is for one provider **and** one profile, including the TMDB sibling joins
-below. Deleting a provider deletes every profile's rows.
+Every read and write is for one provider **and** one profile, except the TMDB sibling reads
+below, which read one profile's completed rows of several providers. Deleting a provider deletes
+every profile's rows.
 
 **TMDB dedup:** a title cached under several catalogue variants (language/quality) is watched once
 and reads as watched everywhere. Movies join `xtream_streams` on a shared `tmdbId`. Episodes cannot —
@@ -597,6 +598,14 @@ episode-level `tmdbId` is effectively never populated by providers — so the ep
 two-level join: `xtream_series` finds sibling series by shared **series-level** `tmdbId`, then
 `xtream_episodes` matches each sibling's `(season, episodeNum)`. Dedup is Xtream-only by
 construction; other providers have no catalogue table to join against and degrade to no dedup.
+
+The siblings come from every Xtream source of the profile's source list (`watchMarkSourceIds` in
+`MediaRepository`; a source outside the list, or Jellyfin, reads only its own rows): the completed
+rows are read with `providerId IN (:sourceIds)`, and only the reading source's catalogue rows come
+back, in the categories it shows. An episode with a NULL season or `episodeNum = 0` (the panel sent
+none) never matches. The reads write nothing; an unwatched mark clears the sibling group in its own
+source only. The queries fix their join order with `CROSS JOIN` (no `ANALYZE` statistics), so each
+drives from the few completed rows or sibling series through existing indexes; no index was added.
 
 ### Virtual Table: `xtream_streams_fts` (FTS4, added v10)
 Full-text search over `xtream_streams.name`. Content table: `xtream_streams`. Tokenizer: `unicode61`.

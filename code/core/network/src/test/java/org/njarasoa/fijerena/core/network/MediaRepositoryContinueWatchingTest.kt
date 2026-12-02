@@ -69,7 +69,7 @@ class MediaRepositoryContinueWatchingTest {
         val show7 = listOf(ep("e1", 1, 1), ep("e2", 1, 2), ep("e3", 2, 1))
         show7.forEach { e -> coEvery { episodeDao.getEpisode(P, e.id) } returns e }
         every { episodeDao.getEpisodes(P, 7) } returns show7
-        coEvery { episodeDao.getSiblingCompletedEpisodeIds(P, any(), any()) } returns emptyList()
+        coEvery { episodeDao.getSiblingCompletedEpisodeIds(P, any(), any(), any()) } returns emptyList()
     }
 
     @After
@@ -90,6 +90,7 @@ class MediaRepositoryContinueWatchingTest {
                 watchStateDao = watchStateDao,
                 episodeDao = episodeDao,
                 categoryDao = categories,
+                markSourceIds = { listOf(P) },
             )
         provider?.let { repo.setProvider(it) }
         return runBlocking { repo.getContinueWatchingItems() }
@@ -157,7 +158,7 @@ class MediaRepositoryContinueWatchingTest {
 
     @Test
     fun `an episode completed in a TMDB sibling counts as watched`() {
-        coEvery { episodeDao.getSiblingCompletedEpisodeIds(P, ProfileEntity.DEFAULT_ID, 7) } returns listOf("e2")
+        coEvery { episodeDao.getSiblingCompletedEpisodeIds(P, listOf(P), ProfileEntity.DEFAULT_ID, 7) } returns listOf("e2")
         val card = shelf(episode("e1", "7", position = 2_400_000, duration = 2_400_000, isCompleted = true)).single()
         assertEquals(BrowseTarget.Series(SeriesId("7"), EpisodeId("e3")), card.target)
     }

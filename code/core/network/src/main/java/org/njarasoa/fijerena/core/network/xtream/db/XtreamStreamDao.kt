@@ -127,25 +127,37 @@ interface XtreamStreamDao : CatalogueImagePrefixQueries {
      * collapses the sibling set before the outer join, so one watched variant cannot duplicate a
      * row. The caller unions the result into the `watched` set it builds from
      * [getPlaybackPositions][org.njarasoa.fijerena.core.network.MediaRepository.getPlaybackPositions].
+     *
+     * The completed rows come from every source in [sourceIds] (the profile's Xtream sources, the
+     * watched on every copy change), so a film finished on one source shows watched on another's
+     * copy. The rows returned are [providerId]'s only, in its visible categories. Read-only.
+     *
+     * Both `CROSS JOIN`s fix the loop order, as SQLite has no table statistics here: first the
+     * profile's completed rows (few), each finding its film by primary key (`c.streamId =
+     * CAST(w.itemId AS INTEGER)`; the text compare keeps the match exact), then each done
+     * `tmdbId` finding [providerId]'s copies by the `(providerId, tmdbId)` index. Without them the
+     * plan read every film with a `tmdbId` in each source, then every film of [providerId].
      */
     @Query(
         "SELECT CAST(s.streamId AS TEXT) AS itemId " +
-            "FROM xtream_streams s " +
-            "JOIN (" +
+            "FROM (" +
             "SELECT c.tmdbId AS tmdbId " +
             "FROM watch_state w " +
-            "JOIN xtream_streams c " +
-            "ON c.providerId = w.providerId AND c.type = :streamType AND CAST(c.streamId AS TEXT) = w.itemId " +
-            "WHERE w.providerId = :providerId AND w.profileId = :profileId AND w.contentType = :contentType " +
+            "CROSS JOIN xtream_streams c " +
+            "ON c.providerId = w.providerId AND c.type = :streamType " +
+            "AND c.streamId = CAST(w.itemId AS INTEGER) AND CAST(c.streamId AS TEXT) = w.itemId " +
+            "WHERE w.providerId IN (:sourceIds) AND w.profileId = :profileId AND w.contentType = :contentType " +
             "AND w.isCompleted = 1 " +
             "AND c.tmdbId IS NOT NULL " +
             "GROUP BY c.tmdbId" +
-            ") done ON s.tmdbId = done.tmdbId " +
-            "WHERE s.providerId = :providerId AND s.type = :streamType " +
+            ") done " +
+            "CROSS JOIN xtream_streams s ON s.providerId = :providerId AND s.tmdbId = done.tmdbId " +
+            "WHERE s.type = :streamType " +
             "AND (s.categoryId NOT IN (SELECT categoryId FROM xtream_categories WHERE providerId = :providerId AND type = :streamType AND excluded = 1) OR s.rowid IN (SELECT rowid FROM xtream_streams WHERE providerId = :providerId AND allowed = 1))",
     )
     suspend fun getSiblingCompletedStreamIds(
         providerId: Long,
+        sourceIds: List<Long>,
         profileId: String,
         contentType: String,
         streamType: String,

@@ -82,7 +82,7 @@ class AllowedItemsQueryTest {
         val ids =
             runBlocking {
                 db.watchStateDao().markWatched(P, PROFILE, "1", ContentType.MOVIES, now = 1L)
-                db.streamDao().getSiblingCompletedStreamIds(P, PROFILE, ContentType.MOVIES, VOD)
+                db.streamDao().getSiblingCompletedStreamIds(P, listOf(P), PROFILE, ContentType.MOVIES, VOD)
             }
         assertEquals(setOf("1", "2"), ids.toSet())
     }

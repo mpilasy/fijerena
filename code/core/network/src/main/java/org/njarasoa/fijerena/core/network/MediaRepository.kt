@@ -28,6 +28,8 @@ import org.njarasoa.fijerena.core.network.catalogue.TmdbCatalogueFeatures
 import org.njarasoa.fijerena.core.network.profile.ProfileEntity
 import org.njarasoa.fijerena.core.network.provider.CategoryFilters
 import org.njarasoa.fijerena.core.network.provider.ParentalRules
+import org.njarasoa.fijerena.core.network.provider.ProviderEntity
+import org.njarasoa.fijerena.core.network.provider.ProviderRepository
 import org.njarasoa.fijerena.core.network.provider.ProviderSettings
 import org.njarasoa.fijerena.core.network.provider.SettingsDatabase
 import org.njarasoa.fijerena.core.network.sync.SyncKind
@@ -294,6 +296,22 @@ internal fun hasGuide(
     enabledGuideSources: Int,
 ): Boolean = supportsNativeEpg != false || enabledGuideSources > 0
 
+/**
+ * The sources whose completed `watch_state` rows count on [ownId]'s copies of a title (the watched
+ * on every copy change): the Xtream sources of the profile's own source list ([profileKeys], as the
+ * merged lists resolve it), when [ownId] is one of them. Otherwise [ownId] alone: a source the
+ * profile does not have, or one that is not Xtream (Jellyfin keeps its marks on its server), keeps
+ * its marks to itself and reads no other's.
+ */
+internal fun watchMarkSourceIds(
+    ownId: Long,
+    providers: List<ProviderEntity>,
+    profileKeys: Set<String>?,
+): List<Long> {
+    val xtream = ProviderRepository.resolveProfileSources(providers, profileKeys).filter { it.type == "XTREAM" }.map { it.id }
+    return if (ownId in xtream) xtream else listOf(ownId)
+}
+
 class MediaRepository(
     private val context: Context,
     private val providerId: Long,
@@ -319,6 +337,16 @@ class MediaRepository(
     // Where the server's Continue Watching read runs ([continueWatchingItems]). Injectable so the
     // unit tests can run a slow server in virtual time.
     serverCardsDispatcher: CoroutineDispatcher = Dispatchers.IO,
+    // The sources whose watched marks also count here ([watchMarkSourceIds]). Read on each call, so
+    // a source turned on or off for the profile counts from the next list load. Injectable because
+    // the unit tests have no Room.
+    private val markSourceIds: suspend () -> List<Long> = {
+        watchMarkSourceIds(
+            providerId,
+            SettingsDatabase.getInstance(context).providerDao().getAllProvidersList(),
+            AppSettings(context).profileSourceKeys(profileId),
+        )
+    },
 ) : Closeable {
     @Volatile
     private var provider: MediaProvider? = null
@@ -1750,15 +1778,16 @@ class MediaRepository(
      * aggregate over `watch_state` divided by the provider's cached episode count. A series the
      * provider can't count has no entry, so it shows no progress rather than a wrong one.
      *
-     * The numerator applies Phase 5 TMDB dedup, so a series watched through one language variant
-     * shows progress on every variant, as its episode list does ([getSiblingCompletedEpisodeIds]).
+     * The numerator applies Phase 5 TMDB dedup, so a series watched through one language variant,
+     * or on another of the profile's Xtream sources, shows progress on every variant, as its episode
+     * list does ([getSiblingCompletedEpisodeIds]).
      */
     suspend fun getSeriesWatchProgress(): Map<String, Float> {
         val totals = provider?.getEpisodeCountsBySeries()
         val result = HashMap<String, Float>()
         if (totals != null && totals.isNotEmpty()) {
             val completedPerSeries = watchStateDao.getSeriesCompletedCounts(providerId, profileId, ContentType.TV_SHOWS)
-            val deduped = episodeDao.getSiblingCompletedCountsBySeries(providerId, profileId)
+            val deduped = episodeDao.getSiblingCompletedCountsBySeries(providerId, markSourceIds(), profileId)
             val completed = HashMap<String, Int>(completedPerSeries.size + deduped.size)
             for (row in completedPerSeries) {
                 completed[row.seriesId] = row.completed
@@ -1784,25 +1813,28 @@ class MediaRepository(
 
     /**
      * TMDB dedup (Phase 5, the watch state durable storage plan): movie ids completed under a
-     * different catalogue entry for the same title (another language track, a 4K copy). Xtream
-     * only: other sources have no catalogue rows, so the query returns nothing for them.
+     * different catalogue entry for the same title (another language track, a 4K copy), in this
+     * source or in another of the profile's Xtream sources ([watchMarkSourceIds]). Xtream only:
+     * other sources have no catalogue rows, so the query returns nothing for them. Only the watched
+     * mark crosses: a resume position belongs to one file, and another copy can differ in length.
      */
     suspend fun getSiblingCompletedMovieIds(): Set<String> =
         streamDao
-            .getSiblingCompletedStreamIds(providerId, profileId, ContentType.MOVIES, XtreamStreamEntity.TYPE_VOD)
+            .getSiblingCompletedStreamIds(providerId, markSourceIds(), profileId, ContentType.MOVIES, XtreamStreamEntity.TYPE_VOD)
             .toSet()
 
     /**
      * TMDB dedup (Phase 5, the watch state durable storage plan) for episodes: episode ids of
      * [seriesId] completed in a different `xtream_series` row with the same `tmdb_id` (a language
-     * or quality variant of the show). A [seriesId] that is not numeric (a source that is not
-     * Xtream) gives no dedup.
+     * or quality variant of the show), in this source or in another of the profile's Xtream
+     * sources ([watchMarkSourceIds]), matched by season and episode number. A [seriesId] that is
+     * not numeric (a source that is not Xtream) gives no dedup.
      */
     suspend fun getSiblingCompletedEpisodeIds(seriesId: String): Set<String> {
         val numericSeriesId = seriesId.toIntOrNull()
         val result =
             if (numericSeriesId != null) {
-                episodeDao.getSiblingCompletedEpisodeIds(providerId, profileId, numericSeriesId).toSet()
+                episodeDao.getSiblingCompletedEpisodeIds(providerId, markSourceIds(), profileId, numericSeriesId).toSet()
             } else {
                 emptySet()
             }

@@ -60,6 +60,7 @@ class MediaRepositorySetWatchedTest {
                 favoriteStateDao = FakeFavoriteStateDao(),
                 streamDao = streamDao,
                 episodeDao = episodeDao,
+                markSourceIds = { listOf(1L) },
             )
     }
 

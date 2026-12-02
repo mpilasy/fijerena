@@ -61,7 +61,17 @@ class CatalogueQueryPlanTest {
             "liveChannelCount" to { s.liveChannelCount(P) },
             "getStreamById" to { s.getStreamById(P, 1) },
             "getByTmdbId" to { s.getByTmdbId(P, VOD, "t1", 0) },
-            "getSiblingCompletedStreamIds" to { runBlocking { s.getSiblingCompletedStreamIds(P, "default", "MOVIES", VOD) } },
+            "getSiblingCompletedStreamIds" to {
+                runBlocking {
+                    s.getSiblingCompletedStreamIds(
+                        P,
+                        listOf(P, P2),
+                        "default",
+                        "MOVIES",
+                        VOD,
+                    )
+                }
+            },
             "clearGroupCompletion" to { runBlocking { s.clearGroupCompletion(P, "default", "MOVIES", VOD, "1", 0L) } },
             "deleteAll" to { s.deleteAll(P, "NONE") },
             "hasStreams" to { s.hasStreams(P, VOD) },
@@ -112,8 +122,9 @@ class CatalogueQueryPlanTest {
             "category.getSeriesCategoryIds" to { c.getSeriesCategoryIds(P, ids) },
             "category.getAllowedItemIds" to { c.getAllowedItemIds(P, "SERIES") },
             "category.getAllowedCategoryIds" to { c.getAllowedCategoryIds(P, "SERIES") },
-            "episode.getSiblingCompletedEpisodeIds" to { runBlocking { e.getSiblingCompletedEpisodeIds(P, "default", 1) } },
-            "episode.getSiblingCompletedCountsBySeries" to { runBlocking { e.getSiblingCompletedCountsBySeries(P, "default") } },
+            "episode.getSiblingCompletedEpisodeIds" to { runBlocking { e.getSiblingCompletedEpisodeIds(P, listOf(P, P2), "default", 1) } },
+            "episode.getSiblingCompletedCountsBySeries" to
+                { runBlocking { e.getSiblingCompletedCountsBySeries(P, listOf(P, P2), "default") } },
             "episode.clearGroupCompletion" to { runBlocking { e.clearGroupCompletion(P, "default", "1", 0L) } },
             "newEpisode.getCheckStates" to { n.getCheckStates(P, ids) },
             "newEpisode.deleteOfGoneShows" to { n.deleteOfGoneShows(P) },
@@ -194,6 +205,7 @@ class CatalogueQueryPlanTest {
 
     private companion object {
         const val P = 4L
+        const val P2 = 5L
         const val VOD = XtreamStreamEntity.TYPE_VOD
         val CATALOGUE = Regex("""\bxtream_(streams|series)\b(?!_fts)""")
 

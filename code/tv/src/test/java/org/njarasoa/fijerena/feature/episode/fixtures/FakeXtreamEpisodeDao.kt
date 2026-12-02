@@ -45,12 +45,14 @@ class FakeXtreamEpisodeDao : XtreamEpisodeDao {
 
     override suspend fun getSiblingCompletedEpisodeIds(
         providerId: Long,
+        sourceIds: List<Long>,
         profileId: String,
         seriesId: Int,
     ): List<String> = emptyList()
 
     override suspend fun getSiblingCompletedCountsBySeries(
         providerId: Long,
+        sourceIds: List<Long>,
         profileId: String,
     ): Map<Int, Int> = emptyMap()
 

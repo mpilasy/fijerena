@@ -151,6 +151,11 @@ for M3U.
   `usesServerUserData` branches read the local copy. The old GUID-keyed rows are remapped or deleted.
 - Live sync keeps skipping Jellyfin state. Mark watched (`/Users/{id}/PlayedItems/{id}`) and Remove
   from Recent come on for Jellyfin; Continue Watching shows Jellyfin titles.
+- **Watched on every copy:** since 2026-12-02 a film or an episode completed on one of the profile's
+  Xtream sources shows watched on the other Xtream sources' copies (same TMDB id; for an episode,
+  the show's TMDB id, season and number; `MediaRepository.getSiblingCompleted*`). Jellyfin is not
+  part of it: its marks are on its server, not in `watch_state`. Matching across Xtream and
+  Jellyfin in both directions waits for the full Phase 3, when the local copy has the Jellyfin rows.
 
 ## Phases
 

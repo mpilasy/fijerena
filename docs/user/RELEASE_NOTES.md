@@ -1,5 +1,9 @@
 # Release Notes
 
+## Unreleased
+
+- (TV, Phone) **Watched on every copy:** a film or an episode that you watched on one of your Xtream sources now also shows as watched on the copies of your other Xtream sources. A film matches by its TMDB id; an episode by the show's TMDB id, season and episode number. A show's progress bar in TV Shows, Up next in Continue Watching and the New Episodes row follow the same rule, so a show half watched on one source also shows half watched on the other. Only the watched check goes across, not the resume point. To clear the mark, mark the title unwatched on the source where you watched it. Sources that the profile does not have, and Jellyfin sources, are not part of it.
+
 ## Version: 0.10.20261202222324
 
 - (TV, Phone) **Smaller guide:** the TV guide takes about half the space on the device. Each programme title and description is now stored once for each guide source, not once for each airing, and the search index has each text once. On a test TV guide with two sources (487,000 programmes) the guide went from 238 MB to 129 MB. The same channels, days and search results stay, descriptions included. After the update the guide downloads again one time, at once: until that refresh ends (some minutes on a TV), the programmes from your guide sources are missing in the TV Guide, in now and next and in Search the guide.
