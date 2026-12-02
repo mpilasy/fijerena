@@ -60,7 +60,7 @@ import org.njarasoa.fijerena.ui.theme.scaled
 import org.njarasoa.fijerena.ui.theme.CornerRadius as CinemaCornerRadius
 
 /**
- * Library data: Sync now (Xtream), the last successful sync, the last failure (its time, reason and
+ * Library data: Sync now (Xtream, Jellyfin), the last successful sync, the last failure (its time, reason and
  * the failures since the last success), totals and per-type counts. Clearing lives in
  * [ProviderDangerZoneSection].
  */
@@ -69,7 +69,7 @@ fun CacheManagementSection(
     cacheStats: XtreamRepository.CacheStats?,
     pane: PaneFocusState,
     syncState: SyncState = SyncState.Idle,
-    isXtream: Boolean = false,
+    syncsCatalogue: Boolean = false,
     lastSyncedAtMs: Long = 0L,
     lastSyncDurationMs: Long = 0L,
     lastSyncError: String? = null,
@@ -88,7 +88,7 @@ fun CacheManagementSection(
     Spacer(modifier = Modifier.height(Spacing.md.scaled(scale)))
 
     cacheStats?.let { stats ->
-        if (isXtream) {
+        if (syncsCatalogue) {
             CinemaPrimaryButton(
                 onClick = onSyncClick,
                 text =
@@ -114,10 +114,10 @@ fun CacheManagementSection(
                     tone = TextTone.Secondary,
                 )
 
-                // The delta means something only for Xtream; other types have no row-level diff. Shown only after a
-                // clean sync: on error the columns still hold the last successful sync's delta
+                // The delta means something only for a catalogue sync; other types have no row-level diff. Shown only
+                // after a clean sync: on error the columns still hold the last successful sync's delta
                 // (ProviderDao.updateSyncStats uses COALESCE), which would read as "this failed run found 5 changes".
-                if (isXtream && lastSyncError == null) {
+                if (syncsCatalogue && lastSyncError == null) {
                     CinemaText(
                         if (lastSyncInserted == 0 && lastSyncUpdated == 0 && lastSyncDeleted == 0) {
                             stringResource(R.string.provider_sync_no_changes)

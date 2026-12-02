@@ -1,5 +1,6 @@
 package org.njarasoa.fijerena.core.network.jellyfin
 
+import android.content.Context
 import io.ktor.client.plugins.ClientRequestException
 import io.ktor.http.HttpStatusCode
 import kotlinx.coroutines.async
@@ -7,7 +8,9 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import org.njarasoa.fijerena.core.network.TtlCache
+import org.njarasoa.fijerena.core.network.provider.ProviderEntity
 import org.njarasoa.fijerena.core.network.provider.RefusedLogins
+import org.njarasoa.fijerena.core.network.xtream.SyncDelta
 import org.njarasoa.fijerena.core.player.domain.AudioTechInfo
 import org.njarasoa.fijerena.core.player.domain.ContentType
 import org.njarasoa.fijerena.core.player.domain.EpisodeItem
@@ -141,8 +144,11 @@ class JellyfinMediaProvider(
                     .filter { library ->
                         when (jellyfinType) {
                             "Movie" -> library.collectionType == "movies"
+
                             "Series" -> library.collectionType == "tvshows"
-                            else -> true
+
+                            // Live TV and any other type: the app does not use Jellyfin's (JM-D2).
+                            else -> false
                         }
                     }.map { library ->
                         MediaCategory(
@@ -600,6 +606,36 @@ class JellyfinMediaProvider(
         playMethods.remove(itemId)
     }
 
+    /**
+     * Copies this source's films, shows and episodes into the local catalogue ([JellyfinCatalogueSync]).
+     * Throws what failed: a refused login, a network failure, an error answer.
+     */
+    suspend fun syncCatalogue(
+        context: Context,
+        entity: ProviderEntity,
+    ): SyncDelta = JellyfinCatalogueSync.create(context, entity, catalogueSource()).run()
+
+    /** The catalogue sync's calls, signed in, with one new sign-in on a 401; a failure throws its cause. */
+    internal fun catalogueSource(): JellyfinCatalogueSource =
+        object : JellyfinCatalogueSource {
+            override suspend fun libraries(): List<JellyfinItem> = signedIn { api.getLibraries() }
+
+            override suspend fun itemsPage(
+                parentId: String?,
+                type: String,
+                startIndex: Int,
+                limit: Int,
+                fields: String?,
+                minDateLastSaved: String?,
+                ids: String?,
+            ): JellyfinItemsPage = signedIn { api.getItemsPage(parentId, type, startIndex, limit, fields, minDateLastSaved, ids) }
+        }
+
+    private suspend fun <T> signedIn(block: suspend () -> Result<T>): T {
+        if (!isConnected()) connect().getOrThrow()
+        return withAutoReconnect(block).getOrThrow()
+    }
+
     private suspend fun ensureConnected(): Boolean {
         if (isConnected()) return true
         return connect().isSuccess
@@ -624,7 +660,8 @@ class JellyfinMediaProvider(
                 if (reconnect.isSuccess) {
                     return block()
                 }
-                return Result.failure(Exception("Authentication failed"))
+                // With the cause: a refused login is a permanent sync failure, a network failure a transient one.
+                return Result.failure(Exception("Authentication failed", reconnect.exceptionOrNull()))
             }
         }
         return result

@@ -771,7 +771,7 @@ fun TvAddProviderScreen(
                                 cacheStats = cacheStats,
                                 pane = settingsPane,
                                 syncState = syncState,
-                                isXtream = selectedType == ProviderType.XTREAM,
+                                syncsCatalogue = MediaProviderFactory.syncsCatalogue(selectedType.name),
                                 lastSyncedAtMs = currentProvider?.lastSyncedAtMs ?: 0L,
                                 lastSyncDurationMs = currentProvider?.lastSyncDurationMs ?: 0L,
                                 lastSyncError = currentProvider?.lastSyncError,

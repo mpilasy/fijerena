@@ -18,6 +18,7 @@ import io.ktor.client.request.prepareGet
 import io.ktor.client.request.setBody
 import io.ktor.client.statement.bodyAsChannel
 import io.ktor.http.ContentType
+import io.ktor.http.HttpHeaders
 import io.ktor.http.contentType
 import io.ktor.serialization.kotlinx.json.json
 import io.ktor.utils.io.jvm.javaio.toInputStream
@@ -306,6 +307,57 @@ class JellyfinApiService(
                 }
             }
     }
+
+    /**
+     * One page of the items of [includeItemTypes] under [parentId] (all levels down), for the
+     * catalogue sync. With [fields] null, only the ids come (no images, no extra fields): the pass
+     * that finds removals. [minDateLastSaved] (ISO 8601) gives only the items changed since then;
+     * [ids] (comma-separated) gives those items only. Never the user's state (`EnableUserData=false`,
+     * the Jellyfin merge plan, JM-D8). Sorted by name, so the pages follow one order.
+     */
+    @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
+    suspend fun getItemsPage(
+        parentId: String?,
+        includeItemTypes: String,
+        startIndex: Int,
+        limit: Int,
+        fields: String?,
+        minDateLastSaved: String? = null,
+        ids: String? = null,
+    ): Result<JellyfinItemsPage> =
+        try {
+            client
+                .prepareGet("$serverUrl/Users/$userId/Items") {
+                    parentId?.let { parameter("ParentId", it) }
+                    parameter("IncludeItemTypes", includeItemTypes)
+                    parameter("Recursive", true)
+                    parameter("SortBy", "SortName")
+                    parameter("SortOrder", "Ascending")
+                    parameter("StartIndex", startIndex)
+                    parameter("Limit", limit)
+                    parameter("EnableUserData", false)
+                    // A missing episode (one the server only knows of) has no file to play.
+                    if (includeItemTypes == "Episode") parameter("IsMissing", false)
+                    if (fields == null) {
+                        parameter("EnableImages", false)
+                    } else {
+                        parameter("Fields", fields)
+                        parameter("ImageTypeLimit", 1)
+                    }
+                    minDateLastSaved?.let { parameter("MinDateLastSaved", it) }
+                    ids?.let { parameter("Ids", it) }
+                }.execute { response ->
+                    val serverDateMs = response.headers[HttpHeaders.Date]?.let(::httpDateMs)
+                    response.bodyAsChannel().toInputStream().use { stream ->
+                        val result = json.decodeFromStream<JellyfinItemsResponse>(stream)
+                        Result.success(JellyfinItemsPage(result.items, result.totalRecordCount, serverDateMs))
+                    }
+                }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
 
     suspend fun getSeasons(seriesId: String): Result<List<JellyfinItem>> =
         try {
@@ -802,6 +854,17 @@ class JellyfinApiService(
         private const val REQUEST_TIMEOUT_MS = 60_000L
     }
 }
+
+/** An HTTP date ("Tue, 01 Dec 2026 10:00:00 GMT") as epoch ms; null when it does not read. */
+internal fun httpDateMs(value: String): Long? =
+    try {
+        java.time.ZonedDateTime
+            .parse(value, java.time.format.DateTimeFormatter.RFC_1123_DATE_TIME)
+            .toInstant()
+            .toEpochMilli()
+    } catch (_: java.time.format.DateTimeParseException) {
+        null
+    }
 
 /** The server refused the username and password (401 / 403): trying them again won't help. */
 class JellyfinLoginRejectedException(

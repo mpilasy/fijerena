@@ -34,4 +34,6 @@ data class XtreamEpisodeEntity(
     /** When [plot] was backfilled from TMDB — synopses go stale far slower than an episode list. */
     val plotFetchedAt: Long? = null,
     val contentHash: Int = 0,
+    /** As XtreamStreamEntity.serverItemId: the Jellyfin item id (v33); null for Xtream. */
+    val serverItemId: String? = null,
 )

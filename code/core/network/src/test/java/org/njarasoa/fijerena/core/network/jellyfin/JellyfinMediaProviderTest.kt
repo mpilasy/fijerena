@@ -9,6 +9,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.njarasoa.fijerena.core.player.domain.ContentType
 import org.njarasoa.fijerena.core.player.domain.SeriesId
 
 class JellyfinMediaProviderTest {
@@ -162,5 +163,23 @@ class JellyfinMediaProviderTest {
             val detail = result.getOrThrow()
             assertEquals(1, detail.seasons.size)
             assertTrue(detail.episodes.isEmpty())
+        }
+
+    @Test
+    fun `Live TV gets no library, films and shows get theirs`() =
+        runTest {
+            every { api.isAuthenticated() } returns true
+            coEvery { api.getLibraries() } returns
+                Result.success(
+                    listOf(
+                        JellyfinItem(id = "f", name = "Films", type = "CollectionFolder", collectionType = "movies"),
+                        JellyfinItem(id = "s", name = "Shows", type = "CollectionFolder", collectionType = "tvshows"),
+                        JellyfinItem(id = "m", name = "Music", type = "CollectionFolder", collectionType = "music"),
+                    ),
+                )
+
+            assertTrue(provider.getCategories(ContentType.LIVE_TV).getOrThrow().isEmpty())
+            assertEquals(listOf("f"), provider.getCategories(ContentType.MOVIES).getOrThrow().map { it.id })
+            assertEquals(listOf("s"), provider.getCategories(ContentType.TV_SHOWS).getOrThrow().map { it.id })
         }
 }

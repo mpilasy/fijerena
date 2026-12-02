@@ -24,15 +24,17 @@ import org.njarasoa.fijerena.core.network.StorageSpace
 import org.njarasoa.fijerena.core.network.StoredError
 import org.njarasoa.fijerena.core.network.XtreamMediaProvider
 import org.njarasoa.fijerena.core.network.isDiskFull
+import org.njarasoa.fijerena.core.network.jellyfin.JellyfinMediaProvider
 import org.njarasoa.fijerena.core.network.networkCause
 import org.njarasoa.fijerena.core.network.provider.ProviderEntity
+import org.njarasoa.fijerena.core.network.provider.ProviderRepository
 import org.njarasoa.fijerena.core.network.xmltv.EpgChannelMatcher
 import org.njarasoa.fijerena.core.network.xtream.db.CatalogSearchIndex
 import org.njarasoa.fijerena.core.network.xtream.db.XtreamDatabase
 import org.njarasoa.fijerena.core.player.diagnostics.CrashLog
 
 /**
- * The one per-provider Xtream sync, shared by [ProviderSyncManager] (manual and periodic
+ * The one per-provider catalogue sync (Xtream, Jellyfin), shared by [ProviderSyncManager] (manual and periodic
  * foreground refresh) and [XtreamSyncWorker] (WorkManager). Classifies a failure as transient or
  * permanent and retries in-run with exponential backoff, as EpgFileManager.downloadSource() does.
  */
@@ -74,8 +76,8 @@ object ProviderSyncRunner {
 
     sealed interface Outcome {
         /**
-         * Sync completed. [delta] is the row-level change count for an Xtream provider, null for
-         * any other provider type (they have no equivalent diff).
+         * Sync completed. [delta] is the row-level change count for an Xtream or Jellyfin provider,
+         * null for any other provider type (they have no equivalent diff).
          */
         data class Success(
             val delta: SyncDelta? = null,
@@ -159,37 +161,23 @@ object ProviderSyncRunner {
                 // A Jellyfin provider opens its encrypted session prefs here (Keystore) — keep it off Main,
                 // which is where ProviderSyncManager's scope runs this.
                 val mediaProvider = withContext(Dispatchers.IO) { MediaProviderFactory.create(provider, context, password) }
-                if (mediaProvider !is XtreamMediaProvider) return Outcome.Success()
+                when (mediaProvider) {
+                    is XtreamMediaProvider -> {
+                        return syncXtream(context, provider, mediaProvider)
+                    }
 
-                if (!mediaProvider.isConnected()) {
-                    // A failed connect says why: a network failure (server down, no connection)
-                    // is retried and reported as such below, not taken for a refused login.
-                    mediaProvider.connect().exceptionOrNull()?.let { failure ->
-                        throw (failure.cause as? Exception) ?: (failure as? Exception) ?: Exception(failure)
+                    // No guide matching and no new episode check: Jellyfin has no channels here,
+                    // and new episodes come with Phase 3 (the Jellyfin merge plan).
+                    is JellyfinMediaProvider -> {
+                        val delta = mediaProvider.syncCatalogue(context, provider)
+                        CatalogSearchIndex.compact(context)
+                        return Outcome.Success(delta)
+                    }
+
+                    else -> {
+                        return Outcome.Success()
                     }
                 }
-                if (!mediaProvider.isConnected()) {
-                    // connect() succeeded yet no session: nothing better to say than the login.
-                    CrashLog.note("catalogue sync failed: ${provider.name}", "connect() returned not-connected")
-                    return Outcome.Permanent(StoredError(ErrorKind.UNAUTHORIZED, raw = "connect() returned not-connected"))
-                }
-
-                val delta = mediaProvider.syncAll()
-
-                // The guide's matcher for this source holds the old streams: dropped, so the next
-                // guide search builds it from the new ones. Not built here: a sync also runs in the
-                // background, where the matcher only holds memory.
-                EpgChannelMatcher.remove(provider.id)
-
-                // The sync's row-by-row index updates leave the search indexes in many segments:
-                // merge them, or they grow to eight times their size (disk-footprint plan, Phase 1).
-                CatalogSearchIndex.compact(context)
-
-                // In the same work (the worker's foreground service, or in-process); a failure here
-                // never fails the sync (the new episode alerts plan).
-                NewEpisodeCheck.runSafely(provider.name) { mediaProvider.checkNewEpisodes() }
-
-                return Outcome.Success(delta)
             } catch (e: CancellationException) {
                 // Worker stopped or timed out: not a sync failure, so nothing is recorded.
                 throw e
@@ -209,6 +197,58 @@ object ProviderSyncRunner {
             }
         }
     }
+
+    /** One try of an Xtream source's sync. Throws a failure for [syncWithRetries] to sort. */
+    private suspend fun syncXtream(
+        context: Context,
+        provider: ProviderEntity,
+        mediaProvider: XtreamMediaProvider,
+    ): Outcome {
+        if (!mediaProvider.isConnected()) {
+            // A failed connect says why: a network failure (server down, no connection)
+            // is retried and reported as such, not taken for a refused login.
+            mediaProvider.connect().exceptionOrNull()?.let { failure ->
+                throw (failure.cause as? Exception) ?: (failure as? Exception) ?: Exception(failure)
+            }
+        }
+        if (!mediaProvider.isConnected()) {
+            // connect() succeeded yet no session: nothing better to say than the login.
+            CrashLog.note("catalogue sync failed: ${provider.name}", "connect() returned not-connected")
+            return Outcome.Permanent(StoredError(ErrorKind.UNAUTHORIZED, raw = "connect() returned not-connected"))
+        }
+
+        val delta = mediaProvider.syncAll()
+
+        // The guide's matcher for this source holds the old streams: dropped, so the next
+        // guide search builds it from the new ones. Not built here: a sync also runs in the
+        // background, where the matcher only holds memory.
+        EpgChannelMatcher.remove(provider.id)
+
+        // The sync's row-by-row index updates leave the search indexes in many segments:
+        // merge them, or they grow to eight times their size (disk-footprint plan, Phase 1).
+        CatalogSearchIndex.compact(context)
+
+        // In the same work (the worker's foreground service, or in-process); a failure here
+        // never fails the sync (the new episode alerts plan).
+        NewEpisodeCheck.runSafely(provider.name) { mediaProvider.checkNewEpisodes() }
+
+        return Outcome.Success(delta)
+    }
+
+    /**
+     * The password a catalogue sync of [entity] connects with, or null when it cannot sync. Xtream:
+     * the stored one, null when there is none. Jellyfin: the source's login password, which may be
+     * empty: a Quick Connect source has none and signs in with its saved session.
+     */
+    fun syncPassword(
+        entity: ProviderEntity,
+        repository: ProviderRepository,
+    ): String? =
+        when (entity.type) {
+            "XTREAM" -> repository.getPassword(entity.id)
+            "JELLYFIN" -> repository.getLogin(entity).password
+            else -> null
+        }
 
     /** A catalogue failure says so up front: the reason alone ("Network error") could read as a connect problem. */
     private fun failureError(

@@ -6,6 +6,7 @@ import androidx.work.*
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.first
 import org.njarasoa.fijerena.core.network.AppSettings
+import org.njarasoa.fijerena.core.network.MediaProviderFactory
 import org.njarasoa.fijerena.core.network.R
 import org.njarasoa.fijerena.core.network.channelindex.ChannelIndex
 import org.njarasoa.fijerena.core.network.friendlyErrorMessage
@@ -16,7 +17,7 @@ import java.util.*
 import java.util.concurrent.TimeUnit
 
 /**
- * Periodic background sync of Xtream providers: schedules XtreamSyncWorker. Manual syncs run
+ * Periodic background sync of the Xtream and Jellyfin providers: schedules XtreamSyncWorker. Manual syncs run
  * in-process ([startManualSync]).
  */
 class ProviderSyncManager private constructor(
@@ -193,9 +194,15 @@ class ProviderSyncManager private constructor(
                     providerRepo.getProviderById(providerId)
                         ?: return@async SyncResult.Failed(context.getString(R.string.error_generic))
                 // No password: the same words as XtreamSessionManager, shown as a lost or wrong login.
+                // A Jellyfin source always has one, maybe empty (Quick Connect): see syncPassword.
                 val password =
-                    withContext(Dispatchers.IO) { providerRepo.getPassword(providerId) }
-                        ?: return@async SyncResult.Failed(friendlyErrorMessage(Exception("Password not stored"), context))
+                    withContext(Dispatchers.IO) {
+                        if (MediaProviderFactory.syncsCatalogue(provider.type)) {
+                            ProviderSyncRunner.syncPassword(provider, providerRepo)
+                        } else {
+                            providerRepo.getPassword(providerId)
+                        }
+                    } ?: return@async SyncResult.Failed(friendlyErrorMessage(Exception("Password not stored"), context))
 
                 val startTime = System.currentTimeMillis()
                 val outcome = ProviderSyncRunner.syncProvider(context, provider, password)
@@ -213,7 +220,9 @@ class ProviderSyncManager private constructor(
                     updated = delta?.updated,
                     deleted = delta?.deleted,
                 )
-                if (outcome is ProviderSyncRunner.Outcome.Success) ChannelIndex.refreshAfterSync(context, providerId)
+                if (outcome is ProviderSyncRunner.Outcome.Success && MediaProviderFactory.hasLiveTv(provider)) {
+                    ChannelIndex.refreshAfterSync(context, providerId)
+                }
                 if (outcome is ProviderSyncRunner.Outcome.Success) {
                     SyncResult.Success
                 } else {

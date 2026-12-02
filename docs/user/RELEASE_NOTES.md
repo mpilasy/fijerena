@@ -1,5 +1,9 @@
 # Release Notes
 
+## Unreleased
+
+- (TV, Phone) **Jellyfin library on the device:** a Jellyfin source now copies its films, shows and episodes to the device when you add it and at each scheduled update, also a source added with Quick Connect. Your Sources and the Home status line show its progress and its last update; the titles join the merged lists in a later version.
+
 ## Version: 0.10.20261202035210
 
 - (TV, Phone) **Accent colours:** each profile can pick an accent colour in its Look rows: Theme Default or one of 8 colours. The colour replaces the theme's accent on main buttons, switches, focus marks and the clock.

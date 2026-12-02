@@ -13,6 +13,7 @@ import android.os.Build
 import android.os.PowerManager
 import androidx.annotation.StringRes
 import kotlinx.coroutines.flow.first
+import org.njarasoa.fijerena.core.network.MediaProviderFactory
 import org.njarasoa.fijerena.core.network.StoredError
 import org.njarasoa.fijerena.core.network.provider.SettingsDatabase
 import org.njarasoa.fijerena.core.network.suspendRunCatching
@@ -74,7 +75,7 @@ internal data class PowerFacts(
 )
 
 /**
- * [catalogSync] is true for a source type the periodic catalog sync covers (Xtream). [lastSyncMs]
+ * [catalogSync] is true for a source type the periodic catalog sync covers (Xtream, Jellyfin). [lastSyncMs]
  * and [durationMs] are the last successful sync's, [failedAtMs] the last failure's (null after a
  * success).
  */
@@ -184,7 +185,14 @@ private suspend fun readSync(context: Context): SyncFacts {
             AppContainer.getInstance(context).providerRepository.getAllProvidersList().map {
                 // The kept error is a code: shown as its message in the app language, without the raw text.
                 val error = it.lastSyncError?.let { stored -> StoredError.message(stored, context, includeRaw = false) }
-                SourceSync(it.name, it.type == "XTREAM", it.lastSyncedAtMs, it.lastSyncDurationMs, it.lastFailedAtMs, error)
+                SourceSync(
+                    it.name,
+                    MediaProviderFactory.syncsCatalogue(it.type),
+                    it.lastSyncedAtMs,
+                    it.lastSyncDurationMs,
+                    it.lastFailedAtMs,
+                    error,
+                )
             }
         }
     val guide =

@@ -57,6 +57,9 @@ data class XtreamStreamEntity(
     // by XtreamCategoryExclusionSync for the profile in use; a sync that rewrites the row resets it.
     @ColumnInfo(defaultValue = "0")
     val allowed: Boolean = false,
+    // The item id on a server that keeps its own ids (a Jellyfin source, v33); null for Xtream.
+    // streamId is then the local id that JellyfinLocalIds gives to this item.
+    val serverItemId: String? = null,
 ) {
     companion object {
         const val TYPE_LIVE = "LIVE"

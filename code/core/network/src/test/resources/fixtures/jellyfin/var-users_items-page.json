@@ -1,0 +1,42 @@
+{
+  "Items": [
+    {
+      "Name": "Film 1",
+      "ServerId": "00000000000000000000000000000a01",
+      "Id": "1a2b3c4d000000000000000000000001",
+      "Container": "mkv",
+      "PremiereDate": "2001-05-04T00:00:00.0000000Z",
+      "DateCreated": "2026-10-01T08:30:00.0000000Z",
+      "DateLastSaved": "2026-11-01T08:30:00.0000000Z",
+      "CommunityRating": 7.1,
+      "RunTimeTicks": 63000000000,
+      "ProductionYear": 2001,
+      "IsFolder": false,
+      "Type": "Movie",
+      "Overview": "Neutral plot text for the first film.",
+      "Genres": ["Drama"],
+      "ProviderIds": { "Tmdb": "1001", "Imdb": "tt0000001" },
+      "ImageTags": { "Primary": "00000000000000000000000000006001" },
+      "BackdropImageTags": [],
+      "LocationType": "FileSystem",
+      "MediaType": "Video"
+    },
+    {
+      "Name": "Film 2",
+      "ServerId": "00000000000000000000000000000a01",
+      "Id": "2b3c4d5e000000000000000000000002",
+      "Container": "mp4",
+      "DateCreated": "2026-10-02T08:30:00.0000000Z",
+      "DateLastSaved": "2026-11-02T08:30:00.0000000Z",
+      "IsFolder": false,
+      "Type": "Movie",
+      "ProviderIds": { "tmdb": "1002" },
+      "ImageTags": {},
+      "BackdropImageTags": [],
+      "LocationType": "FileSystem",
+      "MediaType": "Video"
+    }
+  ],
+  "TotalRecordCount": 302,
+  "StartIndex": 300
+}

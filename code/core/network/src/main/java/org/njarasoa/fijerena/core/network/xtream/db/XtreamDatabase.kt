@@ -60,6 +60,8 @@ abstract class XtreamDatabase : RoomDatabase() {
 
     abstract fun newEpisodeDao(): NewEpisodeDao
 
+    abstract fun jellyfinCatalogueDao(): JellyfinCatalogueDao
+
     companion object {
         @Volatile
         private var INSTANCE: XtreamDatabase? = null
@@ -535,7 +537,22 @@ abstract class XtreamDatabase : RoomDatabase() {
                 }
             }
 
-        const val DB_VERSION = 32
+        /**
+         * Migration 32→33: the server's own item id (`serverItemId`) on the catalogue rows of a
+         * Jellyfin source. Three column adds, nullable, with no default and no index: SQLite writes
+         * no row, so the step is instant on a big catalogue. See the Jellyfin merge plan, JM-D4.
+         */
+        // internal, not private: exercised directly by XtreamDatabaseMigration32To33Test.
+        internal val MIGRATION_32_33 =
+            object : Migration(32, 33) {
+                override fun migrate(db: SupportSQLiteDatabase) {
+                    db.execSQL("ALTER TABLE `xtream_streams` ADD COLUMN `serverItemId` TEXT")
+                    db.execSQL("ALTER TABLE `xtream_series` ADD COLUMN `serverItemId` TEXT")
+                    db.execSQL("ALTER TABLE `xtream_episodes` ADD COLUMN `serverItemId` TEXT")
+                }
+            }
+
+        const val DB_VERSION = 33
         internal const val DB_NAME = "xtream_v2.db"
 
         // Versions before MIGRATION_7_8 held nothing but rebuildable catalogue — the only jump
@@ -614,6 +631,7 @@ abstract class XtreamDatabase : RoomDatabase() {
                 MIGRATION_29_30,
                 MIGRATION_30_31,
                 MIGRATION_31_32,
+                MIGRATION_32_33,
             )
 
         fun getInstance(context: Context): XtreamDatabase =

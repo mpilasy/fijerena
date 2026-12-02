@@ -263,6 +263,10 @@ In the app, add an Xtream source with Server URL `http://10.0.2.2:8080` (emulato
 
 Like a real panel, a series' `last_modified` moves when episodes are added (Jellyfin's `DateLastMediaAdded`, else `DateCreated`), so adding an episode in Jellyfin makes the app fetch that show's episodes again after its next sync. An item that sits in two Jellyfin libraries is listed once, under the first library by name. After editing the bridge, rerun `restart.sh`.
 
+#### Test Source: Jellyfin Catalogue Sync
+
+A Jellyfin source syncs its films, shows and episodes into `xtream_v2.db` (the Jellyfin merge plan, Phase 1). Add a Jellyfin source with `http://10.0.2.2:8096` (password or Quick Connect): its first sync starts at once. Your Sources and Home's status line show "Loading films… N", then "Loading shows… N" (episodes count with the shows), then "Updated …"; Edit Source → Sync Now runs it again. Each Jellyfin row has its Jellyfin id in `serverItemId`; to look at them, copy the database off the device (see Backup & Restore) and run `SELECT streamId, name, categoryId, serverItemId FROM xtream_streams WHERE providerId = <id>`. A later sync asks only for the items saved since the last finished one, and a full sync runs weekly or after the server address or user changes. Logcat tag `JellyfinCatalogueSync` gives each sync's kind and its added, rewritten and deleted rows. Until Phase 2 the merged lists do not show these titles: Browse <source> still reads the server.
+
 #### Test Source: Fake Xtream
 
 `tools/fake-xtream/server.py` (Python 3, stdlib only) is a fake Xtream panel with fixed data, for

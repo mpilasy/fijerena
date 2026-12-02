@@ -105,6 +105,16 @@ class XtreamDatabaseMigrationTest {
             if (cursor.moveToFirst()) cursor.getString(0) else null
         }
 
+    /**
+     * Rolls a fresh database back to v32: without the streams', series' and episodes'
+     * `serverItemId` columns. `DROP COLUMN` needs SQLite 3.35 (the bundled SQLite is 3.49).
+     */
+    private fun dropServerItemIdColumns(db: androidx.sqlite.db.SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE `xtream_streams` DROP COLUMN `serverItemId`")
+        db.execSQL("ALTER TABLE `xtream_series` DROP COLUMN `serverItemId`")
+        db.execSQL("ALTER TABLE `xtream_episodes` DROP COLUMN `serverItemId`")
+    }
+
     /** Rolls a fresh database back to v31: without `new_episode`. */
     private fun dropNewEpisodeTable(db: androidx.sqlite.db.SupportSQLiteDatabase) {
         db.execSQL("DROP TABLE `new_episode`")
@@ -175,6 +185,7 @@ class XtreamDatabaseMigrationTest {
         seedDb.streamDao().insertAll(listOf(stream(1, "c1")))
         seedDb.seriesDao().insertAll(listOf(XtreamSeriesEntity(seriesId = 2, providerId = 42L, name = "Show", categoryId = "c2")))
         val rawDb = seedDb.openHelper.writableDatabase
+        dropServerItemIdColumns(rawDb) // v33, added back by MIGRATION_32_33
         dropWishlistSchema(rawDb) // v26 and v27, added back by MIGRATION_25_26 and 26_27
         dropFactsColumns(rawDb) // v28, added back by MIGRATION_27_28
         dropFollowedSportTable(rawDb) // v29, added back by MIGRATION_28_29
@@ -220,6 +231,7 @@ class XtreamDatabaseMigrationTest {
                 ).openHelperFactory(BundledSqlite.factory())
                 .build()
         val rawDb = seedDb.openHelper.writableDatabase
+        dropServerItemIdColumns(rawDb) // v33, added back by MIGRATION_32_33
         dropWishlistSchema(rawDb) // v26 and v27, added back by MIGRATION_25_26 and 26_27
         dropFactsColumns(rawDb) // v28, added back by MIGRATION_27_28
         dropFollowedSportTable(rawDb) // v29, added back by MIGRATION_28_29
@@ -311,6 +323,7 @@ class XtreamDatabaseMigrationTest {
             FavoriteStateEntity(42L, ProfileEntity.DEFAULT_ID, "m1", "MOVIES", FavoriteKind.STREAM, "Film", "c1", 1L),
         )
         val rawDb = seedDb.openHelper.writableDatabase
+        dropServerItemIdColumns(rawDb) // v33, added back by MIGRATION_32_33
         dropWishlistSchema(rawDb) // v26 and v27, added back by MIGRATION_25_26 and 26_27
         dropFactsColumns(rawDb) // v28, added back by MIGRATION_27_28
         dropFollowedSportTable(rawDb) // v29, added back by MIGRATION_28_29
@@ -355,6 +368,7 @@ class XtreamDatabaseMigrationTest {
                 ).openHelperFactory(BundledSqlite.factory())
                 .build()
         val rawDb = seedDb.openHelper.writableDatabase
+        dropServerItemIdColumns(rawDb) // v33, added back by MIGRATION_32_33
         dropWishlistSchema(rawDb) // v26 and v27, added back by MIGRATION_25_26 and 26_27
         dropFactsColumns(rawDb) // v28, added back by MIGRATION_27_28
         dropFollowedSportTable(rawDb) // v29, added back by MIGRATION_28_29
@@ -390,6 +404,7 @@ class XtreamDatabaseMigrationTest {
                 ).openHelperFactory(BundledSqlite.factory())
                 .build()
         val rawDb = seedDb.openHelper.writableDatabase
+        dropServerItemIdColumns(rawDb) // v33, added back by MIGRATION_32_33
         dropWishlistSchema(rawDb) // v26 and v27, added back by MIGRATION_25_26 and 26_27
         dropFactsColumns(rawDb) // v28, added back by MIGRATION_27_28
         dropFollowedSportTable(rawDb) // v29, added back by MIGRATION_28_29
@@ -438,6 +453,7 @@ class XtreamDatabaseMigrationTest {
         seedDb.categoryDao().insertAll(listOf(XtreamCategoryEntity("c1", 42L, "News", type = XtreamCategoryEntity.TYPE_LIVE)))
         seedDb.streamDao().insertAll(listOf(stream(1, "c1")))
         val rawDb = seedDb.openHelper.writableDatabase
+        dropServerItemIdColumns(rawDb) // v33, added back by MIGRATION_32_33
         dropWishlistSchema(rawDb) // v26 and v27, added back by MIGRATION_25_26 and 26_27
         dropFactsColumns(rawDb) // v28, added back by MIGRATION_27_28
         dropFollowedSportTable(rawDb) // v29, added back by MIGRATION_28_29

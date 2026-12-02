@@ -56,6 +56,19 @@ data class JellyfinItem(
     @SerialName("Taglines") val taglines: List<String> = emptyList(),
     // A series': "Continuing" or "Ended".
     @SerialName("Status") val status: String? = null,
+    // ISO 8601 dates; DateCreated, DateLastSaved and DateLastMediaAdded only when the call asks for
+    // them in Fields (the catalogue sync does).
+    @SerialName("DateCreated") val dateCreated: String? = null,
+    @SerialName("DateLastSaved") val dateLastSaved: String? = null,
+    @SerialName("DateLastMediaAdded") val dateLastMediaAdded: String? = null,
+    @SerialName("PremiereDate") val premiereDate: String? = null,
+)
+
+/** One page of a paged item listing, with the server's clock (the HTTP `Date` header) when it sent one. */
+data class JellyfinItemsPage(
+    val items: List<JellyfinItem>,
+    val totalRecordCount: Int,
+    val serverDateMs: Long? = null,
 )
 
 @Serializable

@@ -1,6 +1,6 @@
 # Jellyfin in the merged lists
 
-**Status:** Planned 2026-10-31; questions answered and design detailed 2026-12-02 (JM-D4 to JM-D9). Not started.
+**Status:** Planned 2026-10-31; questions answered and design detailed 2026-12-02 (JM-D4 to JM-D9). Phase 1 done 2026-12-01; Phase 2 next.
 
 ## Goal
 
@@ -167,7 +167,7 @@ Phase 2 (JM-D6).
 
 | Phase | Status |
 |---|---|
-| 1 | Not started |
+| 1 | Done 2026-12-01. `MIGRATION_32_33` (v33, `serverItemId` on the three tables), `JellyfinLocalIds`, `JellyfinCatalogueDao`, `JellyfinApiService.getItemsPage`, `JellyfinCatalogueSync`, wired into `ProviderSyncRunner`, the worker, Sync Now and the first sync after an add (password and Quick Connect). Changes from the design: (a) the order is id pass, content pass, removal pass, so the content pass already writes each item under its first library by name; (b) the removal pass also fetches by id (100 a time) the items that the id pass found with no row: a page that shifted during the sync, a new library whose items are older than the watermark; (c) the watermark is the server's clock (HTTP `Date`) at the first answer of the sync, not the device clock, so a skewed device clock loses no change; (d) an unchanged row is not written again (`contentHash` = hash of the row), so a weekly full sync rewrites only what changed and the delta counts are true; (e) id pages are 1000 ids, content pages 300; (f) episodes ask `IsMissing=false`; (g) `MediaProviderFactory.syncsCatalogue(type)` (Xtream, Jellyfin) drives the sync, Sync Now, the Your Sources counts and Device info; `hasLocalCatalogue` stays Xtream only for Phase 2; (h) LocalCatalogue has only reads, so the sync writes through its own DAO. Also fixed: `getCategories` gave every library for Live TV; Quick Connect sources never synced; a failed re-sign-in now keeps its cause (401 permanent, network transient). Verified: unit tests (local ids frozen, probing, paging, mapping, ids across syncs, changes-only and removal passes, empty-server guard, library moves, fetch by id, full-sync triggers, failed sync keeps no watermark, FTS, migration 32→33, runner with Jellyfin and Quick Connect, the page query against a local socket), a 50,000-item benchmark (13.6 s on the JVM, 6 MB peak heap growth), ktlint, lint, both debug builds and the script gates. Not yet walked on an emulator |
 | 2 | Not started |
 | 3 | Not started |
 

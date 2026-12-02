@@ -25,7 +25,6 @@ import org.njarasoa.fijerena.core.network.provider.ProviderSettings
 import org.njarasoa.fijerena.core.network.xtream.ProviderSyncManager
 import org.njarasoa.fijerena.core.network.xtream.manager.AutoXmltvSources
 import org.njarasoa.fijerena.core.player.api.XtreamApiService
-import org.njarasoa.fijerena.core.player.domain.ProviderType
 import org.njarasoa.fijerena.core.ui.R
 import org.njarasoa.fijerena.core.ui.di.AppContainer
 import org.njarasoa.fijerena.core.ui.utils.launchGuarded
@@ -192,7 +191,7 @@ class ProviderViewModel(
                             val inProfile = providerRepository.profileSourcesList().map { it.id }.toSet()
                             providersList.associate { entity ->
                                 val status = sourceStatus(context, entity, entity.id in inProfile)
-                                entity.id to if (entity.type == ProviderType.XTREAM.name) status.withCounts(entity.id) else status
+                                entity.id to if (MediaProviderFactory.syncsCatalogue(entity.type)) status.withCounts(entity.id) else status
                             }
                         }
 
@@ -407,6 +406,8 @@ class ProviderViewModel(
                 } else {
                     val newId = providerRepository.addProvider(name, url, username, "", "JELLYFIN", "")
                     providerRepository.saveJellyfinSession(newId, token, userId)
+                    // After the session is saved: the sync signs in with it, as there is no password.
+                    ProviderSyncManager.getInstance(context).startManualSync(newId)
                 }
                 loadProviders()
                 _saveState.value = SaveState.Idle
@@ -485,7 +486,7 @@ class ProviderViewModel(
                 val newId = providerRepository.addProvider(name, url, username, password, type, config, initialSettings)
                 // A new source loads its whole catalogue now, not at the next scheduled sync (up to
                 // 4 h away). Runs in ProviderSyncManager's own scope, so leaving the form doesn't stop it.
-                if (type == "XTREAM") ProviderSyncManager.getInstance(context).startManualSync(newId)
+                if (MediaProviderFactory.syncsCatalogue(type)) ProviderSyncManager.getInstance(context).startManualSync(newId)
             }
             loadProviders()
             _saveState.value = SaveState.Idle

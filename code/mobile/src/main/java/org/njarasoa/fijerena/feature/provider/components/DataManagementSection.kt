@@ -22,6 +22,7 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
+import org.njarasoa.fijerena.core.network.MediaProviderFactory
 import org.njarasoa.fijerena.core.network.XtreamRepository
 import org.njarasoa.fijerena.core.network.provider.ProviderEntity
 import org.njarasoa.fijerena.core.player.diagnostics.Redact
@@ -75,8 +76,8 @@ fun ColumnScope.DataManagementSection(
                 Spacer(modifier = Modifier.height(CinemaSpacing.sm))
 
                 cacheStats?.let { stats ->
-                    // Sync Data button (Xtream only).
-                    if (selectedType == ProviderType.XTREAM) {
+                    // Sync Data button (the sources with a catalogue sync: Xtream, Jellyfin).
+                    if (MediaProviderFactory.syncsCatalogue(selectedType.name)) {
                         CinemaButton(
                             onClick = { viewModel.syncProvider(editId) },
                             enabled = !isBusy && syncState !is SyncState.Syncing,

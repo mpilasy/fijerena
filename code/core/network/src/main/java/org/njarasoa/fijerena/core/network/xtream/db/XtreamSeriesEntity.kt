@@ -54,6 +54,8 @@ data class XtreamSeriesEntity(
     // by XtreamCategoryExclusionSync for the profile in use; a sync that rewrites the row resets it.
     @ColumnInfo(defaultValue = "0")
     val allowed: Boolean = false,
+    // As XtreamStreamEntity.serverItemId: the Jellyfin item id (v33); null for Xtream.
+    val serverItemId: String? = null,
 ) {
     companion object {
         /**

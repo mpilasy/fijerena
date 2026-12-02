@@ -84,8 +84,8 @@ data class SourceSyncState(
 
 /**
  * Home's one line for all the profile's sources (the multi-source search history plan
- * → O3), over the sources that have an update status at all ([total]; a Jellyfin or M3U source
- * never syncs its catalogue). A running sync wins ("Updating 1 of 3…"), then failures ("1 failed"),
+ * → O3), over the sources that have an update status at all ([total]; only an Xtream or Jellyfin
+ * source syncs its catalogue: an M3U, SMB or local source never does). A running sync wins ("Updating 1 of 3…"), then failures ("1 failed"),
  * then the least recent update ("Updated 2 hours ago" — the age of the stalest source, so the line
  * never says the library is fresher than it is); [SourceSyncStatus.NONE] when no source syncs.
  * Only an Admin sees "Updated …": for another profile the line then says nothing ([showUpdated]).

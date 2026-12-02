@@ -9,13 +9,14 @@ import androidx.core.app.NotificationCompat
 import androidx.work.CoroutineWorker
 import androidx.work.ForegroundInfo
 import androidx.work.WorkerParameters
+import org.njarasoa.fijerena.core.network.MediaProviderFactory
 import org.njarasoa.fijerena.core.network.R
 import org.njarasoa.fijerena.core.network.channelindex.ChannelIndex
 import org.njarasoa.fijerena.core.network.provider.ProviderRepository
 import org.njarasoa.fijerena.core.network.trySetForeground
 
 /**
- * WorkManager worker for periodic Xtream catalog sync (all device types).
+ * WorkManager worker for periodic catalogue sync of the Xtream and Jellyfin sources (all device types).
  *
  * Runs as a foreground service (setForeground()) to get past Doze, which blocks DNS on
  * Ethernet-connected Shield TVs in overnight maintenance windows, as for EpgSyncWorker. WorkManager
@@ -61,8 +62,8 @@ class XtreamSyncWorker(
         val providers = providerRepo.getAllProvidersList()
 
         var anyTransientFailure = false
-        providers.filter { it.type == "XTREAM" }.forEach { provider ->
-            val password = providerRepo.getPassword(provider.id)
+        providers.filter { MediaProviderFactory.syncsCatalogue(it.type) }.forEach { provider ->
+            val password = ProviderSyncRunner.syncPassword(provider, providerRepo)
             if (password != null) {
                 val startTime = System.currentTimeMillis()
                 val outcome = ProviderSyncRunner.syncProvider(applicationContext, provider, password)
@@ -80,7 +81,9 @@ class XtreamSyncWorker(
                     updated = delta?.updated,
                     deleted = delta?.deleted,
                 )
-                if (outcome is ProviderSyncRunner.Outcome.Success) ChannelIndex.refreshAfterSync(applicationContext, provider.id)
+                if (outcome is ProviderSyncRunner.Outcome.Success && MediaProviderFactory.hasLiveTv(provider)) {
+                    ChannelIndex.refreshAfterSync(applicationContext, provider.id)
+                }
             }
         }
 

@@ -82,6 +82,13 @@ object MediaProviderFactory {
         }
 
     /**
+     * Whether a provider of [type] copies its catalogue into `xtream_v2.db` with a catalogue sync:
+     * Xtream, and Jellyfin's films and shows (the Jellyfin merge plan, Phase 1). The sync, Sync Now
+     * and the sync status use it. Not a gate of the merged lists: that is [hasLocalCatalogue].
+     */
+    fun syncsCatalogue(type: String): Boolean = type == "XTREAM" || type == "JELLYFIN"
+
+    /**
      * Whether a provider keeps its film and show catalogue on the device (`LocalCatalogue`), so its
      * titles can go into the merged lists, Search and the TMDB features. Xtream only for now; the
      * Jellyfin merge plan adds Jellyfin in Phase 2. From type alone, like [hasLiveTv].

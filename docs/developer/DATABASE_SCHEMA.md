@@ -318,7 +318,7 @@ damages the index. A staged refresh with a clean index updates the index in thes
 ---
 
 ## 3. Xtream Cache Database (`xtream_v2.db`)
-**Version:** 32
+**Version:** 33
 
 **Never dropped for a missing migration.** `fallbackToDestructiveMigrationFrom(1..6)` only: those
 pre-`MIGRATION_7_8` versions held rebuildable catalogue alone. Every later version holds user data
@@ -353,7 +353,22 @@ and cleared their `detailFetchedAt` (and `xtream_series.episodesFetchedAt`), so 
 each film or show fetches its facts once; v29 added `followed_sport` (the teams and leagues a
 profile follows), see the sports teams plan; v30 added `game_reminder` (game reminders, local
 only), see the same plan; v31 added `tags` on `favorite_state`, see the favourite tags plan; v32 added `new_episode` (new
-episodes of followed shows, local only), see the new episode alerts plan.)
+episodes of followed shows, local only), see the new episode alerts plan; v33 added `serverItemId` on
+`xtream_streams`, `xtream_series` and `xtream_episodes` (nullable, no default, no index; three
+`ADD COLUMN`s, no row is written): a Jellyfin source's films, shows and episodes are stored here too,
+see the Jellyfin merge plan and "Jellyfin rows" below.)
+
+**Jellyfin rows (v33).** `JellyfinCatalogueSync` copies a Jellyfin source's films (`xtream_streams`,
+`type` = `VOD`), shows (`xtream_series`), every episode (`xtream_episodes`) and its film and show
+libraries (`xtream_categories`, `categoryId` = the library id; a mixed library is in both `VOD` and
+`SERIES`) into these tables. `serverItemId` holds the Jellyfin item id (no dashes, lower case); it is
+null on every Xtream row. The integer key (`streamId`, `seriesId`; the episode `id` as decimal text)
+is the item's local id (`JellyfinLocalIds`): the first 8 hex digits of the Jellyfin id, AND
+0x7FFFFFFF, never 0, the same on every device. When two items give the same value, an item takes
+the first of the 8 slots from that value on that holds it already, else the first free one; the
+slots are read by primary key, as `serverItemId` has no index. `contentHash` is a hash of the row
+the sync wrote: an unchanged item is not written again. Image URLs carry no `api_key`. Merged lists
+do not show these rows yet (the plan's Phase 2).
 
 Every connection also gets `PRAGMA synchronous = NORMAL` and `PRAGMA journal_size_limit = 10485760`
 (10MB) set on open (added v18, no schema change) — NORMAL trades the fsync-per-transaction durability
@@ -412,6 +427,7 @@ backs Xtream, SMB, Local, and Remote M3U through them. They live here because th
 | `posterPath` | TEXT | Sourced TMDB poster path (added v17) |
 | `facts` | TEXT? | `TitleFacts` as JSON: countries, original title and language, spoken languages, studios, tagline, from TMDB's details call, else the panel's `country` (added v28). Written with the detail cache, kept by a catalogue rewrite |
 | `allowed` | INTEGER | 1: a Parental controls exception lets a child see this film although its category is excluded (added v25, default 0). Set by `XtreamCategoryExclusionSync` for this device's active profile, a child one only; never on a live channel or in an adult category. A sync that rewrites the row resets it, and the recompute after the sync sets it again |
+| `serverItemId` | TEXT? | The Jellyfin item id of a Jellyfin source's film, no dashes, lower case (added v33); null for Xtream. `streamId` is then its local id (see "Jellyfin rows" above). No index: read back by primary key |
 
 **Indices:** `(providerId, type)`, `(categoryId, providerId)`, `(providerId, type, categoryId)`, `(providerId, tmdbId)` (added v15, for TMDB sibling dedup), `(providerId, allowed)` (added v25). `(providerId, type, categoryId, excluded)` was dropped in v24
 
@@ -444,6 +460,7 @@ backs Xtream, SMB, Local, and Remote M3U through them. They live here because th
 | `facts` | TEXT? | As `xtream_streams.facts`, for a show: also its networks, creators, status and TMDB's season and episode counts (added v28) |
 | `episodesFetchedAt` | INTEGER | Timestamp episodes were last fetched/persisted for this series; backs the episode-list cache in `XtreamMediaProvider.getSeriesDetail` (30 days; cleared by a catalogue sync when the series changes; added v19) |
 | `allowed` | INTEGER | As `xtream_streams.allowed`, for series (added v25, default 0) |
+| `serverItemId` | TEXT? | As `xtream_streams.serverItemId`, for a show (added v33) |
 
 **Indices:** `(providerId)`, `(categoryId, providerId)`, `(providerId, tmdbId)` (added v18, for the TMDB sibling-dedup joins below), `(providerId, allowed)` (added v25). `(providerId, categoryId, excluded)` was dropped in v24
 
@@ -468,6 +485,7 @@ backs Xtream, SMB, Local, and Remote M3U through them. They live here because th
 | `tmdbId` | TEXT | TMDB identifier, used for synopsis enrichment (added v9) |
 | `plotFetchedAt` | INTEGER | Timestamp of TMDB synopsis fetch (added v14) |
 | `contentHash` | INTEGER | For stale data detection |
+| `serverItemId` | TEXT? | As `xtream_streams.serverItemId`, for an episode (added v33); `id` is then its local id as text and `seriesId` its show's local id |
 
 **Indices:** `(seriesId, providerId)`, `(providerId)`, `(providerId, season, episodeNum)` (added v18, for the sibling-episode joins below)
 
@@ -857,7 +875,7 @@ The application uses several specialized SharedPreferences files for internal st
 | `epg_file_manager` | `migrated_to_sources_v1` | One-time flag: the legacy global `epg_url` / `epg_timezone_offset` (§5) have been migrated to an `epg_source` row. |
 | `epg_indexer_state` | `fts_stale` | Set while the FTS index doesn't match `epg_programme` (a direct-path ingest or a rebuild in progress). Survives process death: still set at the next start, `EpgFtsRebuildWorker` rebuilds it. |
 | `xmltv_cache_{providerId}` | (none) | Retired: the parsed-EPG cache is in memory now. `XmltvEpgService` deletes this file the first time it reads the index. |
-| `xtream_cache_{providerId}` | timestamps | Xtream catalogue fetch timestamps (`XtreamCacheKeys`, `XtreamContentManager`); `xtream_epg_prefs_purged` marks the one-time purge of the per-stream EPG blobs older builds kept here. `panel_guide_local_as_utc`: whether the source's own guide stamps its local time as UTC (`PanelGuideTimes`), re-measured against its `xmltv.php`. `xtream_cache` (no id) is the legacy single-provider file. |
+| `xtream_cache_{providerId}` | timestamps | Xtream catalogue fetch timestamps (`XtreamCacheKeys`, `XtreamContentManager`); `xtream_epg_prefs_purged` marks the one-time purge of the per-stream EPG blobs older builds kept here. `panel_guide_local_as_utc`: whether the source's own guide stamps its local time as UTC (`PanelGuideTimes`), re-measured against its `xmltv.php`. A Jellyfin source's catalogue sync (`JellyfinCatalogueSync`, v33): `jellyfin_sync_watermark_ms` (the server's clock at the start of the last finished sync; the next one asks for items saved since then minus 1 minute), `jellyfin_full_sync_at_ms` (the last full sync; a full one runs weekly), `jellyfin_sync_login` (a hash of the server address and username; a change makes the next sync full) and `jellyfin_sync_mapping` (the mapping version; a new one makes the next sync full). `xtream_cache` (no id) is the legacy single-provider file. |
 | `category_filters` | `{providerId}_{profileId}` | Category filters (`CategoryFilters` JSON) of one profile on one provider, via `CategoryFiltersStore`. No key = no filters. A new profile copies the creating profile's keys; provider and profile deletion remove theirs. |
 | `provider_creds_{id}` | per-provider | (Encrypted) The source's login, the same for every profile, via `EncryptedSharedPreferences`: `password` (its username is `providers.username`); for Jellyfin also this device's session, `jellyfin_token` and `jellyfin_user_id` (never synced). Xtream extra logins' passwords as `extra_password_<username>` beside the main `password`. |
 | `provider_creds_{id}_profile_{profileId}` | per-provider, per-profile | **Retired.** A profile's own Jellyfin login in older builds (`username`, `password`, `jellyfin_token`, `jellyfin_user_id`). At startup `ProviderRepository.moveJellyfinLoginsToSources` keeps one per source in `provider_creds_{id}` and `providers.username` (the admin profile in use, else the oldest admin, else the most recently used profile) and deletes every one of these files. |

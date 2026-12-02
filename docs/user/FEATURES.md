@@ -49,11 +49,13 @@ Focus starts on a Wishlist or New Episodes banner, else on the first card. Home 
 
 Continue Watching, Channels and the favourite rows cover all the profile's Xtream sources. Each card acts on its own source and shows its source's name on a badge when the profile has more than one.
 
-**Source status line.** Under the app name (TV) or the tab's name (phone), one line covers the sources that sync a catalogue:
-- "Updating…", or "Updating 1 of 3…" with several; with a running count when known ("Loading channels… 1 200", then films, then shows).
+**Source status line.** Under the app name (TV) or the tab's name (phone), one line covers the sources that sync a catalogue (Xtream and Jellyfin):
+- "Updating…", or "Updating 1 of 3…" with several; with a running count when known ("Loading channels… 1 200", then films, then shows; a Jellyfin show's episodes count with the shows).
 - Else "Update failed" ("1 failed" with several).
 - Else, for an admin only, "Updated <how long ago>" for the oldest update.
-- Nothing when no source syncs (Jellyfin, M3U only).
+- Nothing when no source syncs (M3U, SMB or local folders only).
+
+**Jellyfin catalogue sync.** A Jellyfin source copies its films, shows and every episode to the device: at once when you add it (with a password or Quick Connect), then on the same schedule as Xtream sources, and with **Sync Now** in Edit Source. Its film and show libraries are kept (a library of both kinds gives both); Live TV, collections, playlists, music, photos, books, home videos and music videos are left out. A later sync gets only what changed on the server since the last one, finds removed titles and titles moved to another library, and is a full one each week or after the server address or user changes. A server that lists nothing removes nothing. Your Sources shows the source's film and show counts. Watch history and favourites still come from the server. For now, these titles are not yet in the merged lists or Search: **Browse <source>** still reads the server.
 
 OK (TV; focusable only with text) or a tap opens **Your Sources**: each source's status and, after a failure, the cause (raw detail for a Nerd).
 
