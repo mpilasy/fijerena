@@ -13,6 +13,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import org.njarasoa.fijerena.core.network.AppSettings
+import org.njarasoa.fijerena.core.network.MediaProviderFactory
 import org.njarasoa.fijerena.core.network.provider.ProviderRepository
 import org.njarasoa.fijerena.core.network.tmdb.TmdbApiService
 import org.njarasoa.fijerena.core.network.xtream.db.WantedTitleEntity
@@ -43,7 +44,7 @@ class WantedTitles internal constructor(
         /** Where each available title is; a title missing here is not available. */
         val available: Map<Key, List<CatalogueHit>> = emptyMap(),
         val goneFavorites: List<GoneFavorite> = emptyList(),
-        /** Each Xtream source's name by id while the profile has more than one: "Available · panel-a". */
+        /** Each catalogue source's name by id while the profile has more than one: "Available · panel-a". */
         val sourceNames: Map<Long, String> = emptyMap(),
     )
 
@@ -85,11 +86,11 @@ class WantedTitles internal constructor(
     }
 
     private suspend fun compute(profileId: String): State {
-        val xtreamSources =
+        val catalogueSources =
             ProviderRepository(context)
                 .profileSourcesList(profileId)
-                .filter { it.type == XTREAM }
-        val sources = xtreamSources.map { it.id }
+                .filter { MediaProviderFactory.hasLocalCatalogue(it) }
+        val sources = catalogueSources.map { it.id }
         val titles = db.wantedTitleDao().getAll(profileId)
         val lookup = CatalogueLookup(db)
         val available =
@@ -104,7 +105,7 @@ class WantedTitles internal constructor(
             titles,
             available,
             FavoriteCatalogueCheck.run(db, profileId, sources),
-            if (xtreamSources.size > 1) xtreamSources.associate { it.id to it.name } else emptyMap(),
+            if (catalogueSources.size > 1) catalogueSources.associate { it.id to it.name } else emptyMap(),
         )
     }
 
@@ -229,7 +230,6 @@ class WantedTitles internal constructor(
 
     companion object {
         private const val TAG = "WantedTitles"
-        private const val XTREAM = "XTREAM"
         private const val RELEASE_REFRESH_MS = 7L * 24 * 60 * 60 * 1000
 
         @Volatile

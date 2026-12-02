@@ -19,7 +19,7 @@ data class GoneFavorite(
 )
 
 /**
- * Finds a profile's favourite films, shows and channels that their Xtream source no longer lists,
+ * Finds a profile's favourite films, shows and channels that their catalogue source no longer lists,
  * and records the TMDB id of each film and show favourite that is still there. Never deletes or
  * moves a favourite (CONTRIBUTING.md rule 12). A source whose catalogue of a kind is empty (never
  * downloaded, or cleared) is skipped for that kind, so it never flags every favourite. Blocking:

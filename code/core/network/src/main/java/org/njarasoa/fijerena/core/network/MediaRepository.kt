@@ -2134,11 +2134,15 @@ class MediaRepository(
     suspend fun getFavoritesForContentTypeSuspend(contentType: String): List<MediaItem> {
         val result =
             if (usesServerUserData) {
-                provider
-                    ?.getFavoriteItems(contentType)
-                    ?.getOrNull()
-                    ?.also { items -> serverFavoriteIds[contentType] = items.mapTo(HashSet()) { it.id } }
-                    .orEmpty()
+                // Ids mapped to the catalogue's by the provider; the filters hide by library, as in the lists.
+                withoutHiddenCategories(
+                    provider
+                        ?.getFavoriteItems(contentType)
+                        ?.getOrNull()
+                        ?.also { items -> serverFavoriteIds[contentType] = items.mapTo(HashSet()) { it.id } }
+                        .orEmpty(),
+                    contentType,
+                )
             } else {
                 // Sorted again below, as the server's list needs it too.
                 rehydrateRatings(
@@ -2168,7 +2172,7 @@ class MediaRepository(
                         val shown = resume.mapTo(HashSet()) { it.id }
                         // Newest first, as every Recent: the two lists are each the server's newest first.
                         (resume + recentlyPlayed.await().filter { it.id !in shown }).sortedByDescending { it.lastPlayedAt }
-                    }
+                    }.let { withoutHiddenCategories(it, contentType) }
                 }
             } else {
                 rehydrateThumbnails(withoutHiddenCategories(getRecentItemsFromWatchState(contentType), contentType), contentType)
@@ -2201,10 +2205,12 @@ class MediaRepository(
      * use may see. [catalogueId] is the entry's film, channel or series id in the catalogue (null
      * when it has none), [categoryId] the category stored with it (can be blank) and [title] its name.
      *
-     * A grown-up, or any profile on a source that is not Xtream: an entry stays unless its category
-     * is one the content filters hide (and no Parental controls exception allows it).
+     * A grown-up, or any profile on a source without a catalogue on the device: an entry stays
+     * unless its category is one the content filters hide (and no Parental controls exception
+     * allows it).
      *
-     * A child profile on an Xtream source: an entry stays only when it is known to be visible —
+     * A child profile on a source with a catalogue (Xtream, Jellyfin): an entry stays only when it
+     * is known to be visible —
      * its category (the stored one, else the catalogue's) is one the profile sees on this source,
      * or an exception allows it — and its title is not hidden. An entry whose category is unknown
      * (no catalogue yet, or the catalogue does not have it) stays out. The entries stay stored.
@@ -2223,7 +2229,8 @@ class MediaRepository(
                 items
             }
 
-            child != null && type != null && provider is XtreamMediaProvider -> {
+            // A source with a catalogue on the device (Xtream, Jellyfin): it has the TMDB features.
+            child != null && type != null && provider is TmdbCatalogueFeatures -> {
                 val known = knownCategories(items, type, catalogueId, categoryId)
                 withContext(Dispatchers.IO) {
                     val visible = categoryDao.getVisibleCategoryIds(providerId, type).toHashSet()

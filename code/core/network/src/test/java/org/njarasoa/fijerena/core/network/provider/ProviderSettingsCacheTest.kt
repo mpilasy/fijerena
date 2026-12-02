@@ -30,8 +30,8 @@ class ProviderSettingsCacheTest {
     private val dao = mockk<ProviderDao>(relaxed = true)
     private val settingsDb = mockk<SettingsDatabase>(relaxed = true)
 
-    // Jellyfin: applying its filters touches no Xtream catalogue flags.
-    private val provider = ProviderEntity(id = PROVIDER_ID, name = "Jelly", url = "http://jelly.test", username = "me", type = "JELLYFIN")
+    // SMB: no catalogue on the device, so applying its filters touches no catalogue flags.
+    private val provider = ProviderEntity(id = PROVIDER_ID, name = "Share", url = "smb://share.test", username = "me", type = "SMB")
 
     private val adult = CategoryFilters(rules = listOf(CategoryMatcher("Adult")))
 

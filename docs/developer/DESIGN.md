@@ -85,15 +85,30 @@ MediaType (enum)            LIVE_CHANNEL, MOVIE, SERIES, EPISODE, VIDEO_FILE
 TitleLanguage.kt            parseDisplayTitle, episodeOwnTitle, playerEpisodeName
 ```
 
-IDs are `String` throughout (Jellyfin UUIDs, SMB paths, file URIs).
+IDs are `String` throughout (SMB paths, file URIs, Xtream numbers as text).
+
+**Jellyfin ids (the Jellyfin merge plan, Phase 2):** a Jellyfin film, show or episode in the local
+catalogue has a local integer id (`JellyfinLocalIds`: the first 8 hex digits of its Jellyfin id, AND
+0x7FFFFFFF, the next free of 8 slots on a clash). The row keeps the Jellyfin id in `serverItemId`.
+`MediaItem`, `SeriesDetail`, `EpisodeItem`, watch state and favourites use the local id as text, as
+for an Xtream title. `JellyfinMediaProvider` translates at its edge (`JellyfinItemIds`):
+
+- In: a Jellyfin id (32 hex digits, with or without dashes) goes to the server as it is. A decimal
+  id becomes the `serverItemId` of its row, read by primary key in the table of its kind (streams for
+  films, series for shows, episodes for episodes). A call that does not know the kind (playback
+  reports, favourite writes, positions) first uses the ids the provider gave out or resolved last,
+  then the films, shows and episodes tables. A decimal id with no row fails with no server call.
+- Out: every item, detail and episode the provider builds from server data gets the local id of
+  its row (and, in Recent and Favourites, the row's library as its category). An item the catalogue
+  does not have yet keeps its Jellyfin id; it still plays.
 
 ### Provider Implementations (`core:network`)
 
 | File | Role |
 |------|------|
 | `XtreamMediaProvider.kt`, `XtreamMapper.kt`, `XtreamRepository.kt`, `xtream/` | Xtream: API via `XtreamApiService` (core:player `api/`, Ktor), mapping, cached catalogue and sync |
-| `catalogue/LocalCatalogue.kt`, `CatalogueTmdb.kt`, `TmdbCatalogueFeatures.kt` | A source's catalogue on the device, shared by the sources that keep one (Xtream today): `LocalCatalogue` reads the catalogue tables of `xtream_v2.db` into models (categories, titles, search, other copies, counts, profile filter); `CatalogueTmdb` does the TMDB features that need only that catalogue and TMDB (More Like This, charts and actor pages, Cast tab, episode guests, logo, backdrop, trailer). `MediaRepository` asks `provider as? TmdbCatalogueFeatures`, not for a provider type. `MediaProviderFactory.hasLocalCatalogue` tells which source types keep one. |
-| `jellyfin/JellyfinMediaProvider.kt`, `JellyfinApiService.kt`, `JellyfinModels.kt` | Jellyfin REST (Ktor + OkHttp engine) |
+| `catalogue/LocalCatalogue.kt`, `CatalogueTmdb.kt`, `TmdbCatalogueFeatures.kt` | A source's catalogue on the device, shared by the sources that keep one (Xtream, and Jellyfin once its first catalogue sync is done): `LocalCatalogue` reads the catalogue tables of `xtream_v2.db` into models (categories, titles, search, other copies, counts, profile filter); `CatalogueTmdb` does the TMDB features that need only that catalogue and TMDB (More Like This, charts and actor pages, Cast tab, episode guests, logo, backdrop, trailer). `MediaRepository` asks `provider as? TmdbCatalogueFeatures`, not for a provider type. `MediaProviderFactory.hasLocalCatalogue` tells which source types keep one. |
+| `jellyfin/JellyfinMediaProvider.kt`, `JellyfinApiService.kt`, `JellyfinModels.kt` | Jellyfin REST (Ktor + OkHttp engine). Lists, search, other copies and the TMDB features read the `LocalCatalogue` once the catalogue sync (`JellyfinCatalogueSync`) has stored titles, the server before that; details, playback, favourites and watch state go to the server, ids translated by `JellyfinItemIds` |
 | `smb/SmbMediaProvider.kt`, `SmbClient.kt` | SMB shares (smbj) |
 | `local/LocalMediaProvider.kt`, `LocalFileScanner.kt`, `M3uParser.kt` | Local files and M3U playlists |
 | `remote/RemoteM3uMediaProvider.kt`, `BaseM3uMediaProvider.kt` | Remote M3U (fetched, parsed, cached) |
@@ -207,7 +222,7 @@ Before each playback the app negotiates the stream with `POST /Items/{id}/Playba
 ### Search Implementation
 
 - **Xtream:** FTS4 over the synced catalogue, no network call. Each word becomes a prefix term (`the*`) matched against `xtream_streams_fts` / `xtream_series_fts`, up to 200 results per content type. A second FTS query per type counts matches in categories hidden by the content filters (the "N hidden" note); it uses `+s.categoryId` so SQLite drives the lookup from the FTS matches rather than the `categoryId` index (see the CONTRIBUTING.md Performance & Bug Journal).
-- **Jellyfin:** the server's search endpoint.
+- **Jellyfin:** FTS4 over the synced catalogue, as for Xtream; the server's search endpoint only before the first catalogue sync.
 - **Local / Remote M3U:** `BaseM3uMediaProvider.search`, a title match over the loaded playlist.
 - **SMB:** no provider search; `SearchViewModel` scans items already loaded.
 - **Guide:** two-tier FTS4 MATCH on `epg_index.db` (raw query, then a sanitised AND-style retry), with a title-only `LIKE` scan while the index is stale. See [EPG_GUIDE.md](EPG_GUIDE.md).

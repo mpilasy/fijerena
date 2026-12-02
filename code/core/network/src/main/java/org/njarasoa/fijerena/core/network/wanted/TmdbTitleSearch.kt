@@ -4,13 +4,14 @@ import android.content.Context
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.njarasoa.fijerena.core.network.AppSettings
+import org.njarasoa.fijerena.core.network.MediaProviderFactory
 import org.njarasoa.fijerena.core.network.provider.ProviderRepository
 import org.njarasoa.fijerena.core.network.tmdb.TmdbApiService
 import org.njarasoa.fijerena.core.network.xtream.db.XtreamDatabase
 
 /**
  * Search's "Not in your sources" section: the films and shows TMDB finds for a query that none of
- * the profile's Xtream sources has (TMDB id, then title and year, the original title too: TMDB
+ * the profile's catalogue sources has (TMDB id, then title and year, the original title too: TMDB
  * answers in the app language, and the sources often name a title in another). A child profile,
  * or no usable TMDB key, gets nothing, and TMDB is never called then. See the wanted titles plan →
  * Search.
@@ -50,7 +51,7 @@ class TmdbTitleSearch(
         val sources =
             ProviderRepository(context)
                 .profileSourcesList()
-                .filter { it.type == XTREAM }
+                .filter { MediaProviderFactory.hasLocalCatalogue(it) }
                 .map { it.id }
         val lookup = CatalogueLookup(XtreamDatabase.getInstance(context))
         return withContext(Dispatchers.IO) {
@@ -63,6 +64,5 @@ class TmdbTitleSearch(
     companion object {
         const val MIN_QUERY_LENGTH = 3
         const val MAX_RESULTS = 20
-        private const val XTREAM = "XTREAM"
     }
 }

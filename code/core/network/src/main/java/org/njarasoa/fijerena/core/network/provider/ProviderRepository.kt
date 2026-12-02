@@ -897,7 +897,7 @@ class ProviderRepository(
         }
     }
 
-    /** A profile's category filters on a provider; re-applied to Xtream's flags if it is this device's profile. */
+    /** A profile's category filters on a provider; re-applied to the catalogue's flags if it is this device's profile. */
     internal suspend fun applyRemoteCategoryFilters(
         providerId: Long,
         profileId: String,
@@ -906,7 +906,7 @@ class ProviderRepository(
         filtersStore.set(providerId, profileId, filters, queueForSync = false)
         invalidateSettings { it.first == providerId }
         val entity = dao.getProviderById(providerId) ?: return
-        if (profileId == activeProfileId() && entity.type == "XTREAM") {
+        if (profileId == activeProfileId() && MediaProviderFactory.syncsCatalogue(entity.type)) {
             withContext(Dispatchers.IO) {
                 val database = XtreamDatabase.getInstance(context)
                 org.njarasoa.fijerena.core.network.xtream.manager.XtreamCategoryExclusionSync.recompute(
@@ -974,7 +974,7 @@ class ProviderRepository(
 
         // Recompute the exclusion flags now, locally, so a filter change shows at once and not at
         // the next sync. On IO: recompute() makes blocking Room queries.
-        if (entity.type == "XTREAM") {
+        if (MediaProviderFactory.syncsCatalogue(entity.type)) {
             withContext(Dispatchers.IO) {
                 val database =
                     org.njarasoa.fijerena.core.network.xtream.db.XtreamDatabase
@@ -1001,7 +1001,7 @@ class ProviderRepository(
 
     /**
      * Saves [profileId]'s category filters on [providerId] (from the profile's page). Only the
-     * profile in use has them applied now — Xtream's `excluded` flags follow that profile alone;
+     * profile in use has them applied now — the catalogue's `excluded` flags follow that profile alone;
      * another profile's apply when this device switches to it ([applyCategoryFiltersForSwitch]).
      */
     suspend fun setCategoryFilters(
@@ -1015,7 +1015,7 @@ class ProviderRepository(
         if (profileId != activeProfileId()) return
         // Drop the cached provider and repository, and recompute the hidden-category flags locally.
         MediaProviderFactory.providerChanged(providerId)
-        if (entity.type == "XTREAM") {
+        if (MediaProviderFactory.syncsCatalogue(entity.type)) {
             withContext(Dispatchers.IO) {
                 val database = XtreamDatabase.getInstance(context)
                 org.njarasoa.fijerena.core.network.xtream.manager.XtreamCategoryExclusionSync.recompute(
@@ -1059,15 +1059,16 @@ class ProviderRepository(
     }
 
     /**
-     * Xtream bakes category filters into the shared catalogue's `excluded` flags, so on a profile
-     * switch they're recomputed for every Xtream provider whose filters differ between [fromProfileId]
-     * and [toProfileId] — local only, no network. Identical filters (the usual case) cost nothing.
+     * A source with a catalogue (Xtream, Jellyfin) bakes category filters into the shared
+     * catalogue's `excluded` flags, so on a profile switch they're recomputed for every such
+     * provider whose filters differ between [fromProfileId] and [toProfileId] — local only, no
+     * network. Identical filters (the usual case) cost nothing.
      */
     suspend fun applyCategoryFiltersForSwitch(
         fromProfileId: String,
         toProfileId: String,
     ) {
-        dao.getAllProvidersList().filter { it.type == "XTREAM" }.forEach { entity ->
+        dao.getAllProvidersList().filter { MediaProviderFactory.syncsCatalogue(it.type) }.forEach { entity ->
             val fallback = parseProviderSettings(entity.providerSettings).categoryFilters
             val newFilters = filtersStore.get(entity.id, toProfileId, fallback)
             if (filtersStore.get(entity.id, fromProfileId, fallback) == newFilters) return@forEach
@@ -1095,12 +1096,12 @@ class ProviderRepository(
     /**
      * [profileId] became or stopped being a child profile ([AppSettings.isChildProfile]): its
      * filters now read with or without the adult categories, so if it is this device's profile
-     * every Xtream source's hidden categories are recomputed — local only, no network.
+     * every catalogue source's hidden categories are recomputed — local only, no network.
      */
     suspend fun childProfileChanged(profileId: String) {
         invalidateSettings { it.second == profileId }
         if (profileId != activeProfileId()) return
-        dao.getAllProvidersList().filter { it.type == "XTREAM" }.forEach { entity ->
+        dao.getAllProvidersList().filter { MediaProviderFactory.syncsCatalogue(it.type) }.forEach { entity ->
             withContext(Dispatchers.IO) {
                 val database = XtreamDatabase.getInstance(context)
                 org.njarasoa.fijerena.core.network.xtream.manager.XtreamCategoryExclusionSync.recompute(
@@ -1134,7 +1135,7 @@ class ProviderRepository(
 
     /**
      * A Parental controls list changed, here or on another device: when the profile in use is a
-     * child's, every Xtream source's hidden categories are recomputed — local only, no network.
+     * child's, every catalogue source's hidden categories are recomputed — local only, no network.
      */
     suspend fun parentalListsChanged() {
         val profileId = activeProfileId()

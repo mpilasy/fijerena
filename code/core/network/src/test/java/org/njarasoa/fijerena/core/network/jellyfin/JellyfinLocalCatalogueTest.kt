@@ -1,0 +1,395 @@
+package org.njarasoa.fijerena.core.network.jellyfin
+
+import androidx.room.Room
+import androidx.test.platform.app.InstrumentationRegistry
+import io.mockk.coEvery
+import io.mockk.coVerify
+import io.mockk.every
+import io.mockk.mockk
+import kotlinx.coroutines.test.runTest
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.njarasoa.fijerena.core.network.catalogue.TmdbCatalogueFeatures
+import org.njarasoa.fijerena.core.network.provider.CategoryFilters
+import org.njarasoa.fijerena.core.network.provider.CategoryMatcher
+import org.njarasoa.fijerena.core.network.provider.ParentalRules
+import org.njarasoa.fijerena.core.network.tmdb.TmdbApiService
+import org.njarasoa.fijerena.core.network.tmdb.TmdbRecommendation
+import org.njarasoa.fijerena.core.network.xtream.db.XtreamCategoryEntity
+import org.njarasoa.fijerena.core.network.xtream.db.XtreamDatabase
+import org.njarasoa.fijerena.core.network.xtream.db.XtreamEpisodeEntity
+import org.njarasoa.fijerena.core.network.xtream.db.XtreamSeriesEntity
+import org.njarasoa.fijerena.core.network.xtream.db.XtreamStreamEntity
+import org.njarasoa.fijerena.core.network.xtream.manager.XtreamCategoryExclusionSync
+import org.njarasoa.fijerena.core.player.domain.ContentType
+import org.njarasoa.fijerena.core.player.domain.SeriesId
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+
+/**
+ * A Jellyfin source after its catalogue sync: the lists, search and the TMDB features read the
+ * local catalogue, the server calls translate between local ids and server ids, and the server's
+ * Recent and Favourites come back under local ids. Before the first sync, the lists read the server.
+ * Against a real in-memory `xtream_v2.db` under Robolectric, with made-up titles and ids. See the
+ * Jellyfin merge plan, Phase 2.
+ */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [35])
+class JellyfinLocalCatalogueTest {
+    private lateinit var db: XtreamDatabase
+    private val api = mockk<JellyfinApiService>(relaxed = true)
+    private val tmdb = mockk<TmdbApiService>(relaxed = true)
+    private var childRules: ParentalRules? = null
+
+    private val filmA = local(FILM_A)
+    private val filmB = local(FILM_B)
+    private val show = local(SHOW)
+    private val episode = local(EPISODE)
+
+    @Before
+    fun setUp() {
+        db =
+            Room
+                .inMemoryDatabaseBuilder(InstrumentationRegistry.getInstrumentation().targetContext, XtreamDatabase::class.java)
+                .allowMainThreadQueries()
+                .build()
+        every { api.isAuthenticated() } returns true
+        every { api.getUserId() } returns "user"
+    }
+
+    @After
+    fun tearDown() = db.close()
+
+    private fun provider(database: XtreamDatabase? = db) =
+        JellyfinMediaProvider(
+            providerId = P,
+            serverUrl = "http://jellyfin.invalid",
+            username = "user",
+            password = "pass",
+            deviceId = "device",
+            injectedApi = api,
+            database = database,
+            childRules = { childRules },
+            tmdb = tmdb,
+        )
+
+    private fun synced() {
+        db.categoryDao().insertAll(
+            listOf(
+                XtreamCategoryEntity(LIB_FILMS, P, "Films", type = XtreamCategoryEntity.TYPE_VOD),
+                XtreamCategoryEntity(LIB_LATE, P, "Late Night", type = XtreamCategoryEntity.TYPE_VOD),
+                XtreamCategoryEntity(LIB_SHOWS, P, "Shows", type = XtreamCategoryEntity.TYPE_SERIES),
+            ),
+        )
+        db.streamDao().insertAll(
+            listOf(
+                film(filmA, FILM_A, "Harbour Lights", LIB_FILMS, tmdbId = "111"),
+                film(filmB, FILM_B, "Shark Lagoon", LIB_LATE, tmdbId = "222"),
+            ),
+        )
+        db.seriesDao().insertAll(
+            listOf(XtreamSeriesEntity(show, P, name = "Night Desk", categoryId = LIB_SHOWS, tmdbId = "333", serverItemId = SHOW)),
+        )
+        db.episodeDao().insertAll(
+            listOf(
+                XtreamEpisodeEntity(
+                    episode.toString(),
+                    show,
+                    P,
+                    season = 1,
+                    episodeNum = 1,
+                    title = "Pilot",
+                    containerExtension = "mkv",
+                    serverItemId = EPISODE,
+                ),
+            ),
+        )
+    }
+
+    // Lists
+
+    @Test
+    fun listsComeFromTheLocalCatalogueWithLocalIds() =
+        runTest {
+            synced()
+            val provider = provider()
+
+            assertEquals(listOf("Films", "Late Night"), provider.getCategories(ContentType.MOVIES).getOrThrow().map { it.name })
+            assertEquals(listOf(filmA.toString()), provider.getItems(LIB_FILMS, ContentType.MOVIES).getOrThrow().map { it.id })
+            assertEquals(
+                setOf(filmA.toString(), filmB.toString()),
+                provider.getAllItems(ContentType.MOVIES).getOrThrow().mapTo(HashSet()) { it.id },
+            )
+            assertEquals(listOf(show.toString()), provider.getAllItems(ContentType.TV_SHOWS).getOrThrow().map { it.id })
+            assertEquals(mapOf(show.toString() to 1), provider.getEpisodeCountsBySeries())
+            assertEquals("111", provider.getCatalogueTmdbId(filmA.toString(), ContentType.MOVIES))
+            assertEquals(listOf(filmA.toString()), provider.getItemsIfCached(LIB_FILMS, ContentType.MOVIES)?.map { it.id })
+            coVerify(exactly = 0) { api.getLibraries() }
+            coVerify(exactly = 0) { api.getItems(any(), any(), any(), any(), any()) }
+        }
+
+    @Test
+    fun searchUsesTheLocalFullTextIndex() =
+        runTest {
+            synced()
+            val provider = provider()
+
+            assertTrue(provider.capabilities.searchesLocally)
+            assertEquals(listOf(filmA.toString()), provider.search("harb", ContentType.MOVIES)?.getOrThrow()?.map { it.id })
+            assertEquals(listOf(show.toString()), provider.search("night", ContentType.TV_SHOWS)?.getOrThrow()?.map { it.id })
+            coVerify(exactly = 0) { api.searchItems(any(), any(), any()) }
+        }
+
+    @Test
+    fun beforeTheFirstSyncTheListsComeFromTheServer() =
+        runTest {
+            coEvery { api.getLibraries() } returns
+                Result.success(listOf(JellyfinItem(id = LIB_FILMS, name = "Films", type = "CollectionFolder", collectionType = "movies")))
+            coEvery {
+                api.getItems(
+                    parentId = LIB_FILMS,
+                    includeItemTypes = "Movie",
+                    sortBy = any(),
+                    sortOrder = any(),
+                    ids = any(),
+                )
+            } returns
+                Result.success(listOf(JellyfinItem(id = FILM_A, name = "Harbour Lights", type = "Movie")))
+            coEvery { api.searchItems("harb", "Movie", any()) } returns
+                Result.success(listOf(JellyfinItem(id = FILM_A, name = "Harbour Lights", type = "Movie")))
+            val provider = provider()
+
+            assertEquals(listOf("Films"), provider.getCategories(ContentType.MOVIES).getOrThrow().map { it.name })
+            assertEquals(listOf(FILM_A), provider.getItems(LIB_FILMS, ContentType.MOVIES).getOrThrow().map { it.id })
+            assertEquals(listOf(FILM_A), provider.search("harb", ContentType.MOVIES)?.getOrThrow()?.map { it.id })
+        }
+
+    @Test
+    fun liveTvIsAlwaysEmpty() =
+        runTest {
+            synced()
+            val provider = provider()
+
+            assertEquals(emptyList<Any>(), provider.getCategories(ContentType.LIVE_TV).getOrThrow())
+            assertEquals(emptyList<Any>(), provider.getItems(LIB_FILMS, ContentType.LIVE_TV).getOrThrow())
+            assertEquals(emptyList<Any>(), provider.getAllItems(ContentType.LIVE_TV).getOrThrow())
+            assertEquals(emptyList<Any>(), provider.search("harb", ContentType.LIVE_TV)?.getOrThrow())
+            assertEquals(emptyList<Any>(), provider.getRecentlyPlayed(ContentType.LIVE_TV)?.getOrThrow())
+            assertEquals(emptyList<Any>(), provider.getResumeItems(ContentType.LIVE_TV)?.getOrThrow())
+            assertEquals(emptyList<Any>(), provider.getFavoriteItems(ContentType.LIVE_TV)?.getOrThrow())
+            coVerify(exactly = 0) { api.getRecentlyPlayed(any(), any()) }
+            // Also before the first sync, with no server call.
+            assertEquals(emptyList<Any>(), provider(database = null).getCategories(ContentType.LIVE_TV).getOrThrow())
+            coVerify(exactly = 0) { api.getLibraries() }
+        }
+
+    @Test
+    fun hiddenLibrariesAndChildRulesApplyToJellyfinLists() =
+        runTest {
+            synced()
+            XtreamCategoryExclusionSync.recompute(
+                db.categoryDao(),
+                db.streamDao(),
+                db.seriesDao(),
+                P,
+                CategoryFilters(rules = listOf(CategoryMatcher("Late Night"))),
+            )
+            val provider = provider()
+
+            assertEquals(listOf("Films"), provider.getCategories(ContentType.MOVIES).getOrThrow().map { it.name })
+            assertEquals(listOf(filmA.toString()), provider.getAllItems(ContentType.MOVIES).getOrThrow().map { it.id })
+            assertEquals(emptyList<String>(), provider.search("shark", ContentType.MOVIES)?.getOrThrow()?.map { it.id })
+            assertEquals(1, provider.countExcludedSearchMatches("shark", ContentType.MOVIES))
+
+            childRules = ParentalRules(hiddenTitles = listOf("harbour"))
+            assertEquals(emptyList<String>(), provider.getAllItems(ContentType.MOVIES).getOrThrow().map { it.id })
+        }
+
+    // Id translation
+
+    @Test
+    fun aLocalIdGoesToTheServerAsItsServerId() =
+        runTest {
+            synced()
+            coEvery { api.getItemById(FILM_A) } returns Result.success(JellyfinItem(id = FILM_A, name = "Harbour Lights", type = "Movie"))
+            val provider = provider()
+
+            val detail = provider.getMovieDetail(filmA.toString()).getOrThrow()
+
+            assertEquals(filmA.toString(), detail.id)
+            coVerify { api.getItemById(FILM_A) }
+        }
+
+    @Test
+    fun aServerIdIsUsedAsItIsAndComesBackAsTheLocalId() =
+        runTest {
+            synced()
+            val dashed = "1a2b3c4d-0000-0000-0000-000000000001"
+            coEvery { api.getItemById(dashed) } returns Result.success(JellyfinItem(id = FILM_A, name = "Harbour Lights", type = "Movie"))
+            val provider = provider()
+
+            assertEquals(filmA.toString(), provider.getMovieDetail(dashed).getOrThrow().id)
+            coVerify { api.getItemById(dashed) }
+        }
+
+    @Test
+    fun anUnknownLocalIdFailsWithNoServerCall() =
+        runTest {
+            synced()
+            val provider = provider()
+
+            assertTrue(provider.getMovieDetail("12345").isFailure)
+            assertTrue(provider.setFavorite("12345", true)!!.isFailure)
+            assertNull(provider.getPlaybackPosition("12345"))
+            provider.onPlaybackStarted("12345")
+            coVerify(exactly = 0) { api.getItemById(any()) }
+            coVerify(exactly = 0) { api.addFavorite(any()) }
+            coVerify(exactly = 0) { api.reportPlaybackStart(any(), any(), any(), any()) }
+        }
+
+    @Test
+    fun seriesDetailTranslatesTheShowAndItsEpisodes() =
+        runTest {
+            synced()
+            coEvery { api.getItemById(SHOW) } returns Result.success(JellyfinItem(id = SHOW, name = "Night Desk", type = "Series"))
+            coEvery { api.getSeasons(SHOW) } returns
+                Result.success(listOf(JellyfinItem(id = "season", name = "Season 1", type = "Season", indexNumber = 1)))
+            coEvery { api.getItems(parentId = SHOW, includeItemTypes = "Episode", sortBy = any(), sortOrder = any(), ids = any()) } returns
+                Result.success(
+                    listOf(
+                        JellyfinItem(id = EPISODE, name = "Pilot", type = "Episode", indexNumber = 1, parentIndexNumber = 1),
+                        JellyfinItem(id = NEW_EPISODE, name = "Second", type = "Episode", indexNumber = 2, parentIndexNumber = 1),
+                    ),
+                )
+            val provider = provider()
+
+            val detail = provider.getSeriesDetail(SeriesId(show.toString())).getOrThrow()
+
+            assertEquals(show.toString(), detail.id)
+            // The episode not synced yet keeps its server id.
+            assertEquals(listOf(episode.toString(), NEW_EPISODE), detail.episodes["1"]?.map { it.id })
+        }
+
+    @Test
+    fun playbackReportsAndPositionsUseServerIdsAndAnswerInLocalIds() =
+        runTest {
+            synced()
+            val provider = provider()
+
+            provider.onPlaybackStarted(episode.toString())
+            provider.onPlaybackStopped(episode.toString(), 1_000L, 2_000L)
+            coVerify { api.reportPlaybackStart(EPISODE, any(), any(), any()) }
+            coVerify { api.reportPlaybackStopped(EPISODE, any(), any(), any(), any()) }
+
+            coEvery { api.getItems(parentId = null, includeItemTypes = null, sortBy = any(), sortOrder = any(), ids = any()) } returns
+                Result.success(
+                    listOf(
+                        JellyfinItem(
+                            id = FILM_A,
+                            name = "Harbour Lights",
+                            type = "Movie",
+                            runTimeTicks = 60_000_000_000L,
+                            userData = JellyfinUserData(playbackPositionTicks = 30_000_000_000L),
+                        ),
+                    ),
+                )
+            val positions = provider.getPlaybackPositions(listOf(filmA.toString(), "12345")).getOrThrow()
+            assertEquals(setOf(filmA.toString()), positions.keys)
+            assertEquals(3_000_000L, positions.getValue(filmA.toString()).positionMs)
+        }
+
+    @Test
+    fun serverRecentAndFavouritesComeBackUnderLocalIds() =
+        runTest {
+            synced()
+            coEvery { api.getFavoriteItems(includeItemTypes = "Movie", limit = any()) } returns
+                Result.success(
+                    listOf(
+                        JellyfinItem(id = FILM_A, name = "Harbour Lights", type = "Movie"),
+                        JellyfinItem(id = NEW_FILM, name = "Not Synced Yet", type = "Movie"),
+                    ),
+                )
+            coEvery { api.getRecentlyPlayed(includeItemTypes = "Series", limit = any()) } returns
+                Result.success(listOf(JellyfinItem(id = SHOW, name = "Night Desk", type = "Series")))
+            val provider = provider()
+
+            val favourites = provider.getFavoriteItems(ContentType.MOVIES)!!.getOrThrow()
+            assertEquals(listOf(filmA.toString(), NEW_FILM), favourites.map { it.id })
+            assertEquals(listOf(LIB_FILMS, ""), favourites.map { it.categoryId })
+            assertEquals(listOf(show.toString()), provider.getRecentlyPlayed(ContentType.TV_SHOWS)!!.getOrThrow().map { it.id })
+
+            // A favourite set from the merged list's id goes to the server under its server id.
+            provider.setFavorite(filmA.toString(), false)
+            coVerify { api.removeFavorite(FILM_A) }
+        }
+
+    @Test
+    fun aServerThatIsDownGivesFailuresButTheListsStay() =
+        runTest {
+            synced()
+            every { api.isAuthenticated() } returns false
+            coEvery { api.authenticate(any(), any()) } returns Result.failure(java.io.IOException("down"))
+            val provider = provider()
+
+            assertTrue(provider.getFavoriteItems(ContentType.MOVIES)!!.isFailure)
+            assertTrue(provider.getRecentlyPlayed(ContentType.MOVIES)!!.isFailure)
+            // The saved lists need no sign-in.
+            assertEquals(listOf("Films", "Late Night"), provider.getCategories(ContentType.MOVIES).getOrThrow().map { it.name })
+            assertEquals(listOf(filmA.toString()), provider.search("harb", ContentType.MOVIES)?.getOrThrow()?.map { it.id })
+        }
+
+    // TMDB features
+
+    @Test
+    fun theTmdbFeaturesMatchTheJellyfinCatalogue() =
+        runTest {
+            synced()
+            val provider: Any = provider()
+
+            assertTrue(provider is TmdbCatalogueFeatures)
+            val found =
+                (provider as TmdbCatalogueFeatures).findTmdbTitles(
+                    listOf(TmdbRecommendation(id = 111, title = "Harbour Lights"), TmdbRecommendation(id = 999, title = "Elsewhere")),
+                    ContentType.MOVIES,
+                )
+            assertEquals(listOf(filmA.toString(), null), found.map { it?.id })
+        }
+
+    private fun film(
+        localId: Int,
+        serverId: String,
+        name: String,
+        library: String,
+        tmdbId: String,
+    ) = XtreamStreamEntity(
+        streamId = localId,
+        providerId = P,
+        type = XtreamStreamEntity.TYPE_VOD,
+        num = 0,
+        name = name,
+        streamType = "movie",
+        categoryId = library,
+        tmdbId = tmdbId,
+        serverItemId = serverId,
+    )
+
+    private companion object {
+        const val P = 7L
+        const val LIB_FILMS = "f0000000000000000000000000000001"
+        const val LIB_LATE = "f0000000000000000000000000000002"
+        const val LIB_SHOWS = "f0000000000000000000000000000003"
+        const val FILM_A = "1a2b3c4d000000000000000000000001"
+        const val FILM_B = "2b3c4d5e000000000000000000000002"
+        const val SHOW = "3c4d5e6f000000000000000000000003"
+        const val EPISODE = "4d5e6f70000000000000000000000004"
+        const val NEW_FILM = "5e6f7081000000000000000000000005"
+        const val NEW_EPISODE = "6f708192000000000000000000000006"
+
+        fun local(serverId: String) = JellyfinLocalIds.hash(serverId)
+    }
+}

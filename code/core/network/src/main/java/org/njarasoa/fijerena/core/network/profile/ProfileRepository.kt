@@ -7,6 +7,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.withContext
 import org.njarasoa.fijerena.core.network.AppSettings
+import org.njarasoa.fijerena.core.network.MediaProviderFactory
 import org.njarasoa.fijerena.core.network.MediaRepository
 import org.njarasoa.fijerena.core.network.provider.CategoryFiltersStore
 import org.njarasoa.fijerena.core.network.provider.ProviderRepository
@@ -107,11 +108,11 @@ class ProfileRepository(
     /** [keys] without the sources content filters can't reach, or [keys] itself when none could stay. */
     private suspend fun filterableSourceKeys(keys: Set<String>): Set<String> {
         val providers = SettingsDatabase.getInstance(context).providerDao().getAllProvidersList()
-        val xtream = providers.filter { it.type == "XTREAM" }.mapTo(HashSet()) { it.providerKey }
+        val filterable = providers.filter { MediaProviderFactory.hasLocalCatalogue(it) }.mapTo(HashSet()) { it.providerKey }
         // A key whose source hasn't reached this device yet stays: nothing says what it is.
         val known = providers.mapTo(HashSet()) { it.providerKey }
-        val kept = keys.filter { it in xtream || it !in known }.toSet()
-        return if (kept.any { it in xtream }) kept else keys
+        val kept = keys.filter { it in filterable || it !in known }.toSet()
+        return if (kept.any { it in filterable }) kept else keys
     }
 
     suspend fun updateProfile(

@@ -194,6 +194,7 @@ object MediaProviderFactory {
         val savedToken = prefs?.getString("jellyfin_token", null)
         val savedUserId = prefs?.getString("jellyfin_user_id", null)
 
+        val appSettings = AppSettings(context.applicationContext)
         return JellyfinMediaProvider(
             providerId = entity.id,
             serverUrl = entity.url.trimEnd('/'),
@@ -228,6 +229,13 @@ object MediaProviderFactory {
                     ?.remove("jellyfin_user_id")
                     ?.apply()
             },
+            database =
+                org.njarasoa.fijerena.core.network.xtream.db.XtreamDatabase
+                    .getInstance(context.applicationContext),
+            childRules = {
+                if (appSettings.isChildProfile(appSettings.activeProfileId)) appSettings.parentalRules() else null
+            },
+            tmdb = TmdbApiService.getInstance(context.applicationContext),
         )
     }
 

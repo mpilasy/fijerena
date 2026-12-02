@@ -49,6 +49,8 @@ class MediaRepositoryServerFavoritesTest {
                 favoriteStateDao = FakeFavoriteStateDao(),
                 streamDao = mockk(relaxed = true),
                 episodeDao = mockk(relaxed = true),
+                // The server's favourites go through the content filters too: none here.
+                categoryDao = mockk(relaxed = true),
             )
         repository.setProvider(provider)
     }

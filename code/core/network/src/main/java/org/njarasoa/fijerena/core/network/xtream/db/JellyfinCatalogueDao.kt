@@ -10,7 +10,7 @@ data class JellyfinSlotRow(
     val contentHash: Int,
 )
 
-/** A catalogue row of a Jellyfin source as the removal pass reads it. */
+/** A catalogue row of a Jellyfin source as the removal pass and the id translation read it. */
 data class JellyfinSweepRow(
     val localId: Int,
     val serverItemId: String?,
@@ -51,6 +51,24 @@ interface JellyfinCatalogueDao {
         providerId: Long,
         ids: List<String>,
     ): List<JellyfinEpisodeSlotRow>
+
+    /** The film rows in the local id slots [ids], with their server id and library: the id translation of JellyfinItemIds. */
+    @Query(
+        "SELECT streamId AS localId, serverItemId, categoryId FROM xtream_streams " +
+            "WHERE providerId = :providerId AND type = :type AND streamId IN (:ids)",
+    )
+    fun streamRows(
+        providerId: Long,
+        type: String,
+        ids: List<Int>,
+    ): List<JellyfinSweepRow>
+
+    /** As [streamRows], for shows. */
+    @Query("SELECT seriesId AS localId, serverItemId, categoryId FROM xtream_series WHERE providerId = :providerId AND seriesId IN (:ids)")
+    fun seriesRows(
+        providerId: Long,
+        ids: List<Int>,
+    ): List<JellyfinSweepRow>
 
     @Query(
         "SELECT streamId AS localId, serverItemId, categoryId FROM xtream_streams " +

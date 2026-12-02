@@ -4,6 +4,7 @@ import android.content.Context
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.njarasoa.fijerena.core.network.AppSettings
+import org.njarasoa.fijerena.core.network.MediaProviderFactory
 import org.njarasoa.fijerena.core.network.xtream.db.NameMatch
 import org.njarasoa.fijerena.core.network.xtream.db.XtreamCategoryEntity
 import org.njarasoa.fijerena.core.network.xtream.db.XtreamDatabase
@@ -31,7 +32,7 @@ class ParentalControlsRepository(
         val shown: Boolean,
     )
 
-    /** The child profiles' Xtream sources; every Xtream source when there is no child profile. */
+    /** The child profiles' catalogue sources; every catalogue source when there is no child profile. */
     suspend fun sources(): List<Source> =
         withContext(Dispatchers.IO) {
             val settings = AppSettings(context)
@@ -48,7 +49,7 @@ class ParentalControlsRepository(
                 } else {
                     children.flatMap { providers.profileSourcesList(it.id) }
                 }
-            entities.filter { it.type == "XTREAM" }.distinctBy { it.id }.map { Source(it.id, it.name) }
+            entities.filter { MediaProviderFactory.hasLocalCatalogue(it) }.distinctBy { it.id }.map { Source(it.id, it.name) }
         }
 
     /**

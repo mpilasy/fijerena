@@ -3,6 +3,7 @@ package org.njarasoa.fijerena.core.network.profile
 import android.content.Context
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import org.njarasoa.fijerena.core.network.MediaProviderFactory
 import org.njarasoa.fijerena.core.network.provider.CategoryFiltersStore
 import org.njarasoa.fijerena.core.network.provider.ProviderRepository
 import org.njarasoa.fijerena.core.network.xtream.db.FavoriteKind
@@ -37,9 +38,9 @@ class ProfileFavorites(
     private val database = XtreamDatabase.getInstance(context)
     private val favoriteDao = database.favoriteStateDao()
 
-    /** [profileId]'s Xtream sources, the ones its favourites and filters are on. */
+    /** [profileId]'s sources with a catalogue on the device, the ones its favourites and filters are on. */
     suspend fun sourceIds(profileId: String): List<Long> =
-        ProviderRepository(context).profileSourcesList(profileId).filter { it.type == "XTREAM" }.map { it.id }
+        ProviderRepository(context).profileSourcesList(profileId).filter { MediaProviderFactory.hasLocalCatalogue(it) }.map { it.id }
 
     /** [profileId]'s favourite films, shows and channels on its sources, newest first. */
     suspend fun list(profileId: String): List<ProfileFavorite> =

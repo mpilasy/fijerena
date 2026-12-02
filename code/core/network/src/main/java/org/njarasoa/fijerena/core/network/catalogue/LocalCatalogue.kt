@@ -57,6 +57,16 @@ class LocalCatalogue(
     /** All categories of [type], also the hidden ones, for "X of Y" counts. */
     fun categoryCount(type: String): Int = categoryDao.countCategories(providerId, type)
 
+    /**
+     * True when the source has no film or show category and no film or show row stored (its first
+     * sync is not done, or the catalogue was cleared). Index probes only.
+     */
+    fun hasNoTitles(): Boolean =
+        !streamDao.hasStreams(providerId, XtreamStreamEntity.TYPE_VOD) &&
+            !seriesDao.hasSeries(providerId) &&
+            categoryCount(XtreamCategoryEntity.TYPE_VOD) == 0 &&
+            categoryCount(XtreamCategoryEntity.TYPE_SERIES) == 0
+
     /** The shown streams of [type] (`XtreamStreamEntity.TYPE_LIVE` or `TYPE_VOD`). */
     fun streams(type: String): List<XtreamStream> = streamDao.getAllStreams(providerId, type).map { mapStreamEntityToModel(it) }
 

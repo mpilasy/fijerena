@@ -3,14 +3,26 @@ package org.njarasoa.fijerena.core.network.jellyfin
 import android.content.Context
 import io.ktor.client.plugins.ClientRequestException
 import io.ktor.http.HttpStatusCode
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import org.njarasoa.fijerena.core.network.TtlCache
+import org.njarasoa.fijerena.core.network.catalogue.CatalogueTmdb
+import org.njarasoa.fijerena.core.network.catalogue.LocalCatalogue
+import org.njarasoa.fijerena.core.network.catalogue.TmdbCatalogueFeatures
+import org.njarasoa.fijerena.core.network.jellyfin.JellyfinItemIds.Kind
+import org.njarasoa.fijerena.core.network.provider.ParentalRules
 import org.njarasoa.fijerena.core.network.provider.ProviderEntity
 import org.njarasoa.fijerena.core.network.provider.RefusedLogins
+import org.njarasoa.fijerena.core.network.tmdb.CastMember
+import org.njarasoa.fijerena.core.network.tmdb.TitleCredits
+import org.njarasoa.fijerena.core.network.tmdb.TmdbApiService
+import org.njarasoa.fijerena.core.network.tmdb.TmdbRecommendation
 import org.njarasoa.fijerena.core.network.xtream.SyncDelta
+import org.njarasoa.fijerena.core.network.xtream.db.XtreamDatabase
 import org.njarasoa.fijerena.core.player.domain.AudioTechInfo
 import org.njarasoa.fijerena.core.player.domain.ContentType
 import org.njarasoa.fijerena.core.player.domain.EpisodeItem
@@ -23,6 +35,7 @@ import org.njarasoa.fijerena.core.player.domain.MovieDetail
 import org.njarasoa.fijerena.core.player.domain.PlayableStream
 import org.njarasoa.fijerena.core.player.domain.PlaybackStatus
 import org.njarasoa.fijerena.core.player.domain.ProviderCapabilities
+import org.njarasoa.fijerena.core.player.domain.RelatedTitles
 import org.njarasoa.fijerena.core.player.domain.SeasonInfo
 import org.njarasoa.fijerena.core.player.domain.SeriesDetail
 import org.njarasoa.fijerena.core.player.domain.SeriesId
@@ -32,6 +45,13 @@ import org.njarasoa.fijerena.core.player.domain.VideoTechInfo
 import org.njarasoa.fijerena.core.player.domain.trailerUrl
 import java.util.concurrent.ConcurrentHashMap
 
+/**
+ * A Jellyfin server's films and shows. Once the first catalogue sync is done ([syncCatalogue]), the
+ * lists, search, other copies and the TMDB features read the local catalogue, as for an Xtream
+ * source; before it, they read the server. Details, playback, favourites and watch state always go
+ * to the server, with the id translation of [JellyfinItemIds] at this edge: the app keys titles by
+ * their local ids, the server by its own ids (the Jellyfin merge plan, Phase 2).
+ */
 class JellyfinMediaProvider(
     override val providerId: Long,
     private val serverUrl: String,
@@ -46,7 +66,14 @@ class JellyfinMediaProvider(
     private val latestPassword: (() -> String?)? = null,
     injectedApi: JellyfinApiService? = null,
     private val now: () -> Long = System::currentTimeMillis,
-) : MediaProvider {
+    // The catalogue database; null: no local catalogue, every list comes from the server.
+    database: XtreamDatabase? = null,
+    // The parental rules of the profile in use when it is a child's (see LocalCatalogue).
+    childRules: () -> ParentalRules? = { null },
+    // For the TMDB features over the local catalogue; null: none.
+    tmdb: TmdbApiService? = null,
+) : MediaProvider,
+    TmdbCatalogueFeatures {
     private val api =
         injectedApi ?: JellyfinApiService(serverUrl, deviceId).also {
             if (savedToken != null && savedUserId != null) {
@@ -67,6 +94,10 @@ class JellyfinMediaProvider(
     private val movieDetailCache = TtlCache<String, MovieDetail>(DETAIL_CACHE_TTL_MS)
     private val seriesDetailCache = TtlCache<String, SeriesDetail>(DETAIL_CACHE_TTL_MS)
 
+    private val catalogue: LocalCatalogue? = database?.let { LocalCatalogue(providerId, it, childRules) }
+    private val ids = JellyfinItemIds(providerId, database?.jellyfinCatalogueDao())
+    private val catalogueTmdb: CatalogueTmdb? = catalogue?.let { local -> tmdb?.let { CatalogueTmdb(local, it) } }
+
     override val capabilities =
         ProviderCapabilities(
             supportedContentTypes = setOf(ContentType.MOVIES, ContentType.TV_SHOWS),
@@ -76,6 +107,8 @@ class JellyfinMediaProvider(
             supportsProgressSync = true,
             supportsServerUserData = true,
             supportsAutoplayNextEpisode = true,
+            // From the local catalogue; before the first sync, search asks the server and signs in itself.
+            searchesLocally = true,
         )
 
     // One sign-in at a time: every request that finds the session gone calls connect(), and a
@@ -134,7 +167,19 @@ class JellyfinMediaProvider(
 
     override fun isConnected(): Boolean = api.isAuthenticated()
 
+    /**
+     * The local catalogue once it has titles: the lists read it then. Null before the first sync
+     * (or after the catalogue was cleared): the lists read the server.
+     */
+    private suspend fun syncedCatalogue(): LocalCatalogue? {
+        val local = catalogue ?: return null
+        return local.takeUnless { withContext(Dispatchers.IO) { it.hasNoTitles() } }
+    }
+
     override suspend fun getCategories(contentType: String): Result<List<MediaCategory>> {
+        // Live TV and any other type: the app does not use Jellyfin's (JM-D2).
+        if (!isTitleType(contentType)) return Result.success(emptyList())
+        syncedCatalogue()?.let { return Result.success(it.getCategories(contentType)) }
         if (!ensureConnected()) return Result.failure(Exception("Not connected"))
 
         val jellyfinType = contentTypeToJellyfinType(contentType)
@@ -144,11 +189,7 @@ class JellyfinMediaProvider(
                     .filter { library ->
                         when (jellyfinType) {
                             "Movie" -> library.collectionType == "movies"
-
-                            "Series" -> library.collectionType == "tvshows"
-
-                            // Live TV and any other type: the app does not use Jellyfin's (JM-D2).
-                            else -> false
+                            else -> library.collectionType == "tvshows"
                         }
                     }.map { library ->
                         MediaCategory(
@@ -164,6 +205,8 @@ class JellyfinMediaProvider(
         categoryId: String,
         contentType: String,
     ): Result<List<MediaItem>> {
+        if (!isTitleType(contentType)) return Result.success(emptyList())
+        syncedCatalogue()?.let { return Result.success(it.getItems(categoryId, contentType)) }
         if (!ensureConnected()) return Result.failure(Exception("Not connected"))
 
         val includeTypes = contentTypeToJellyfinType(contentType)
@@ -176,6 +219,8 @@ class JellyfinMediaProvider(
     }
 
     override suspend fun getAllItems(contentType: String): Result<List<MediaItem>> {
+        if (!isTitleType(contentType)) return Result.success(emptyList())
+        syncedCatalogue()?.let { return Result.success(it.getAllItems(contentType)) }
         if (!ensureConnected()) return Result.failure(Exception("Not connected"))
 
         // Fetch categories (Libraries) to know the valid roots
@@ -222,11 +267,18 @@ class JellyfinMediaProvider(
         }
     }
 
+    override fun getItemsIfCached(
+        categoryId: String,
+        contentType: String,
+    ): List<MediaItem>? = if (isTitleType(contentType)) catalogue?.getItemsIfCached(categoryId, contentType) else null
+
     override suspend fun search(
         query: String,
         contentType: String,
         includeExcluded: Boolean,
-    ): Result<List<MediaItem>> {
+    ): Result<List<MediaItem>>? {
+        if (!isTitleType(contentType)) return Result.success(emptyList())
+        syncedCatalogue()?.let { return it.search(query, contentType, includeExcluded) }
         if (!ensureConnected()) return Result.failure(Exception("Not connected"))
 
         val includeTypes = contentTypeToJellyfinType(contentType)
@@ -238,14 +290,88 @@ class JellyfinMediaProvider(
         }
     }
 
+    override suspend fun countExcludedSearchMatches(
+        query: String,
+        contentType: String,
+    ): Int = catalogue?.countExcludedSearchMatches(query, contentType) ?: 0
+
+    override suspend fun getEpisodeCountsBySeries(): Map<String, Int>? = syncedCatalogue()?.getEpisodeCountsBySeries()
+
+    override suspend fun getCatalogueTmdbId(
+        itemId: String,
+        contentType: String,
+    ): String? = catalogue?.getCatalogueTmdbId(localId(itemId, kindOf(contentType)), contentType)
+
+    override suspend fun getAlternateStreams(
+        itemId: String,
+        tmdbId: String?,
+        contentType: String,
+    ): List<MediaItem> = catalogue?.getAlternateStreams(localId(itemId, kindOf(contentType)), tmdbId, contentType).orEmpty()
+
+    // The TMDB features over the local catalogue (TmdbCatalogueFeatures, CatalogueTmdb). No TMDB
+    // title: Jellyfin's own names are clean.
+
+    override suspend fun findTmdbTitles(
+        results: List<TmdbRecommendation>,
+        contentType: String,
+    ): List<MediaItem?> = catalogueTmdb?.findTmdbTitles(results, contentType) ?: results.map { null }
+
+    override suspend fun getTmdbCredits(
+        tmdbId: String?,
+        contentType: String,
+    ): TitleCredits? = catalogueTmdb?.getTmdbCredits(tmdbId, contentType)
+
+    override suspend fun getTmdbEpisodeGuests(
+        tmdbId: String?,
+        season: Int,
+        episode: Int,
+    ): List<CastMember>? = catalogueTmdb?.getTmdbEpisodeGuests(tmdbId, season, episode)
+
+    override suspend fun getRelatedTitles(
+        itemId: String,
+        tmdbId: String?,
+        contentType: String,
+    ): RelatedTitles = catalogueTmdb?.getRelatedTitles(localId(itemId, kindOf(contentType)), tmdbId, contentType) ?: RelatedTitles()
+
+    override suspend fun getTmdbLogoUrl(
+        tmdbId: String?,
+        contentType: String,
+    ): String? = catalogueTmdb?.getTmdbLogoUrl(tmdbId, contentType)
+
+    override suspend fun getTmdbBackdropUrl(
+        tmdbId: String?,
+        contentType: String,
+    ): String? = catalogueTmdb?.getTmdbBackdropUrl(tmdbId, contentType)
+
+    override suspend fun getTmdbTrailerUrl(
+        tmdbId: String?,
+        contentType: String,
+    ): String? = catalogueTmdb?.getTmdbTrailerUrl(tmdbId, contentType)
+
+    override fun trimMemory() {
+        catalogueTmdb?.trimMemory()
+        ids.trimMemory()
+    }
+
     override suspend fun getSeriesDetail(seriesId: SeriesId): Result<SeriesDetail> {
         // Jellyfin's own ids are opaque strings; unwrap once here and keep the rest raw.
         val id = seriesId.raw
         seriesDetailCache.get(id)?.let { return Result.success(it) }
         if (!ensureConnected()) return Result.failure(Exception("Not connected"))
+        val serverId = ids.serverId(id, Kind.SHOW) ?: return Result.failure(unknownItem(id))
 
-        return withAutoReconnect { fetchSeriesDetail(id) }
-            .also { result -> result.getOrNull()?.let { seriesDetailCache.put(id, it) } }
+        val detail = withAutoReconnect { fetchSeriesDetail(serverId) }.getOrElse { return Result.failure(it) }.withLocalIds()
+        seriesDetailCache.put(id, detail)
+        return Result.success(detail)
+    }
+
+    /** The show and its episodes under their local ids, where the catalogue has them. */
+    private suspend fun SeriesDetail.withLocalIds(): SeriesDetail {
+        val episodeIds = ids.localIds(episodes.values.flatMap { list -> list.map { it.id } }, Kind.EPISODE)
+        return copy(
+            id = localId(id, Kind.SHOW),
+            episodes = episodes.mapValues { (_, list) -> list.map { ep -> episodeIds[ep.id]?.let { ep.copy(id = it.id) } ?: ep } },
+        )
     }
 
     private suspend fun fetchSeriesDetail(seriesId: String): Result<SeriesDetail> {
@@ -350,10 +476,15 @@ class JellyfinMediaProvider(
     override suspend fun getMovieDetail(movieId: String): Result<MovieDetail> {
         movieDetailCache.get(movieId)?.let { return Result.success(it) }
         if (!ensureConnected()) return Result.failure(Exception("Not connected"))
+        val serverId = ids.serverId(movieId, Kind.FILM) ?: return Result.failure(unknownItem(movieId))
 
-        return withAutoReconnect {
-            api.getItemById(movieId).map { item -> itemToMovieDetail(item) }
-        }.also { result -> result.getOrNull()?.let { movieDetailCache.put(movieId, it) } }
+        val detail =
+            withAutoReconnect {
+                api.getItemById(serverId).map { item -> itemToMovieDetail(item) }
+            }.getOrElse { return Result.failure(it) }
+        val mapped = detail.copy(id = localId(detail.id, Kind.FILM))
+        movieDetailCache.put(movieId, mapped)
+        return Result.success(mapped)
     }
 
     override suspend fun resolvePlayableStream(
@@ -365,7 +496,16 @@ class JellyfinMediaProvider(
         coroutineScope {
             if (!ensureConnected()) return@coroutineScope Result.failure(Exception("Not connected"))
 
-            val streamItemId = episodeId ?: itemId
+            // The server id: the playback reports find the session under it.
+            val requestedId = episodeId ?: itemId
+            val kind =
+                when {
+                    episodeId != null -> Kind.EPISODE
+                    contentType == ContentType.MOVIES -> Kind.FILM
+                    else -> null
+                }
+            val streamItemId =
+                ids.serverId(requestedId, kind) ?: return@coroutineScope Result.failure(unknownItem(requestedId))
             val userId = api.getUserId() ?: return@coroutineScope Result.failure(Exception("Not authenticated"))
             val token = api.getAccessToken()
             val headers = if (token != null) mapOf("X-Emby-Token" to token) else emptyMap()
@@ -492,13 +632,14 @@ class JellyfinMediaProvider(
         isPaused: Boolean,
     ) {
         if (!isConnected()) return
+        val serverId = ids.serverId(itemId, null) ?: return
         api.reportPlaybackProgress(
-            itemId = itemId,
+            itemId = serverId,
             positionTicks = positionMs * 10_000,
             isPaused = isPaused,
-            playSessionId = playSessionIds[itemId],
-            mediaSourceId = mediaSourceIds[itemId],
-            playMethod = playMethods[itemId],
+            playSessionId = playSessionIds[serverId],
+            mediaSourceId = mediaSourceIds[serverId],
+            playMethod = playMethods[serverId],
         )
     }
 
@@ -507,42 +648,45 @@ class JellyfinMediaProvider(
         isFavorite: Boolean,
     ): Result<Unit> {
         if (!ensureConnected()) return Result.failure(Exception("Not connected"))
-        return if (isFavorite) api.addFavorite(itemId) else api.removeFavorite(itemId)
+        val serverId = ids.serverId(itemId, null) ?: return Result.failure(unknownItem(itemId))
+        return if (isFavorite) api.addFavorite(serverId) else api.removeFavorite(serverId)
     }
 
     override suspend fun isFavorite(itemId: String): Boolean {
         if (!ensureConnected()) return false
-        val item = api.getItemById(itemId).getOrNull() ?: return false
+        val serverId = ids.serverId(itemId, null) ?: return false
+        val item = api.getItemById(serverId).getOrNull() ?: return false
         return item.userData?.isFavorite == true
     }
 
     override suspend fun getFavoriteItems(contentType: String): Result<List<MediaItem>> {
+        // No item type for Live TV would ask for every item: Jellyfin has no Live TV here (JM-D2).
+        if (!isTitleType(contentType)) return Result.success(emptyList())
         if (!ensureConnected()) return Result.failure(Exception("Not connected"))
         val jellyfinType = contentTypeToJellyfinType(contentType)
-        return api.getFavoriteItems(includeItemTypes = jellyfinType).map { items ->
-            items.map { it.toDomainItem(categoryId = "", contentType = contentType) }
-        }
+        return api.getFavoriteItems(includeItemTypes = jellyfinType).mapLocal(contentType)
     }
 
     override suspend fun getResumeItems(contentType: String): Result<List<MediaItem>> {
+        // No item type for Live TV would ask for every item: Jellyfin has no Live TV here (JM-D2).
+        if (!isTitleType(contentType)) return Result.success(emptyList())
         if (!ensureConnected()) return Result.failure(Exception("Not connected"))
         val jellyfinType = contentTypeToJellyfinType(contentType)
-        return api.getResumableItems(includeItemTypes = jellyfinType).map { items ->
-            items.map { it.toDomainItem(categoryId = "", contentType = contentType) }
-        }
+        return api.getResumableItems(includeItemTypes = jellyfinType).mapLocal(contentType)
     }
 
     override suspend fun getRecentlyPlayed(contentType: String): Result<List<MediaItem>> {
+        // No item type for Live TV would ask for every item: Jellyfin has no Live TV here (JM-D2).
+        if (!isTitleType(contentType)) return Result.success(emptyList())
         if (!ensureConnected()) return Result.failure(Exception("Not connected"))
         val jellyfinType = contentTypeToJellyfinType(contentType)
-        return api.getRecentlyPlayed(includeItemTypes = jellyfinType).map { items ->
-            items.map { it.toDomainItem(categoryId = "", contentType = contentType) }
-        }
+        return api.getRecentlyPlayed(includeItemTypes = jellyfinType).mapLocal(contentType)
     }
 
     override suspend fun getPlaybackPosition(itemId: String): PlaybackStatus? {
         if (!ensureConnected()) return null
-        val item = api.getItemById(itemId).getOrNull() ?: return null
+        val serverId = ids.serverId(itemId, null) ?: return null
+        val item = api.getItemById(serverId).getOrNull() ?: return null
         val ud = item.userData ?: return null
         val posMs = ud.playbackPositionTicks / 10_000
         val durMs = (item.runTimeTicks ?: 0L) / 10_000
@@ -558,33 +702,40 @@ class JellyfinMediaProvider(
     override suspend fun getPlaybackPositions(itemIds: List<String>): Result<Map<String, PlaybackStatus>> {
         if (!ensureConnected()) return Result.failure(Exception("Not connected"))
         if (itemIds.isEmpty()) return Result.success(emptyMap())
+        // The answer is keyed by the ids as asked: server id (normalized) to the ids that asked for it.
+        val serverIds = ids.serverIds(itemIds, null)
+        if (serverIds.isEmpty()) return Result.success(emptyMap())
+        val asked = serverIds.entries.groupBy({ JellyfinLocalIds.normalize(it.value) }, { it.key })
 
         return withAutoReconnect {
-            api.getItems(ids = itemIds.joinToString(",")).map { items ->
-                items.associate { item ->
-                    val ud = item.userData
-                    val posMs = (ud?.playbackPositionTicks ?: 0L) / 10_000
-                    val durMs = (item.runTimeTicks ?: 0L) / 10_000
-                    item.id to
-                        PlaybackStatus(
-                            positionMs = posMs,
-                            durationMs = durMs,
-                            isCompleted = ud?.played ?: false,
-                            itemName = item.name,
-                            categoryId = item.parentId,
-                        )
-                }
+            api.getItems(ids = serverIds.values.distinct().joinToString(",")).map { items ->
+                items
+                    .flatMap { item ->
+                        val ud = item.userData
+                        val posMs = (ud?.playbackPositionTicks ?: 0L) / 10_000
+                        val durMs = (item.runTimeTicks ?: 0L) / 10_000
+                        val status =
+                            PlaybackStatus(
+                                positionMs = posMs,
+                                durationMs = durMs,
+                                isCompleted = ud?.played ?: false,
+                                itemName = item.name,
+                                categoryId = item.parentId,
+                            )
+                        asked[JellyfinLocalIds.normalize(item.id)].orEmpty().map { it to status }
+                    }.toMap()
             }
         }
     }
 
     override suspend fun onPlaybackStarted(itemId: String) {
         if (!isConnected()) return
+        val serverId = ids.serverId(itemId, null) ?: return
         api.reportPlaybackStart(
-            itemId = itemId,
-            playSessionId = playSessionIds[itemId],
-            mediaSourceId = mediaSourceIds[itemId],
-            playMethod = playMethods[itemId],
+            itemId = serverId,
+            playSessionId = playSessionIds[serverId],
+            mediaSourceId = mediaSourceIds[serverId],
+            playMethod = playMethods[serverId],
         )
     }
 
@@ -594,16 +745,17 @@ class JellyfinMediaProvider(
         durationMs: Long,
     ) {
         if (!isConnected()) return
+        val serverId = ids.serverId(itemId, null) ?: return
         api.reportPlaybackStopped(
-            itemId = itemId,
+            itemId = serverId,
             positionTicks = positionMs * 10_000,
-            playSessionId = playSessionIds[itemId],
-            mediaSourceId = mediaSourceIds[itemId],
-            playMethod = playMethods[itemId],
+            playSessionId = playSessionIds[serverId],
+            mediaSourceId = mediaSourceIds[serverId],
+            playMethod = playMethods[serverId],
         )
-        playSessionIds.remove(itemId)
-        mediaSourceIds.remove(itemId)
-        playMethods.remove(itemId)
+        playSessionIds.remove(serverId)
+        mediaSourceIds.remove(serverId)
+        playMethods.remove(serverId)
     }
 
     /**
@@ -665,6 +817,47 @@ class JellyfinMediaProvider(
             }
         }
         return result
+    }
+
+    private fun isTitleType(contentType: String): Boolean = contentType == ContentType.MOVIES || contentType == ContentType.TV_SHOWS
+
+    /** The table of the titles of [contentType]: films, shows, or null for any other type. */
+    private fun kindOf(contentType: String): Kind? =
+        when (contentType) {
+            ContentType.MOVIES -> Kind.FILM
+            ContentType.TV_SHOWS -> Kind.SHOW
+            else -> null
+        }
+
+    /** The local id of [id] when it is a server id with a row of [kind]; else [id] as it is. */
+    private suspend fun localId(
+        id: String,
+        kind: Kind?,
+    ): String = if (kind == null) id else ids.localIds(listOf(id), kind)[id]?.id ?: id
+
+    private fun unknownItem(id: String) = NoSuchElementException("No Jellyfin item for local id $id")
+
+    /**
+     * The server's items (Recent, Favourites) as [MediaItem]s under their local ids and with the
+     * library of their row, so they match the merged lists (JM-D7). An item with no row yet keeps
+     * its server id and no library.
+     */
+    private suspend fun Result<List<JellyfinItem>>.mapLocal(contentType: String): Result<List<MediaItem>> =
+        fold(onSuccess = { Result.success(it.toLocalItems(contentType)) }, onFailure = { Result.failure(it) })
+
+    private suspend fun List<JellyfinItem>.toLocalItems(contentType: String): List<MediaItem> {
+        val items = map { it.toDomainItem(categoryId = "", contentType = contentType) }
+        val local = HashMap<String, JellyfinItemIds.Local>()
+        items.groupBy { it.mediaType }.forEach { (mediaType, group) ->
+            val kind =
+                when (mediaType) {
+                    MediaType.SERIES -> Kind.SHOW
+                    MediaType.EPISODE -> Kind.EPISODE
+                    else -> Kind.FILM
+                }
+            local.putAll(ids.localIds(group.map { it.id }, kind))
+        }
+        return items.map { item -> local[item.id]?.let { item.copy(id = it.id, categoryId = it.categoryId ?: item.categoryId) } ?: item }
     }
 
     private fun contentTypeToJellyfinType(contentType: String): String? =

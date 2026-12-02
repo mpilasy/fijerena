@@ -179,6 +179,22 @@ Phase 2 notes:
   features behind `TmdbCatalogueFeatures` (MediaRepository no longer casts to
   `XtreamMediaProvider`); `MediaProviderFactory.hasLocalCatalogue` is Xtream only and no gate uses
   it yet.
+- Lane A done 2026-12-01 (core/network): `JellyfinMediaProvider` reads categories, titles, search
+  (FTS, `searchesLocally`), episode counts, other copies, excluded-search counts and the catalogue
+  TMDB id from its `LocalCatalogue`, and the server only while the catalogue has no film or show
+  (first sync not done); Live TV is always empty, also in the server's Recent and Favourites. `JellyfinItemIds` translates ids at the provider
+  edge (DESIGN.md, Jellyfin ids): a Jellyfin id goes to the server as it is, a decimal id becomes
+  its row's `serverItemId` by primary key (calls with no kind: last ids seen first, then films, shows,
+  episodes), an unknown decimal id fails with no server call; server items, details and episodes
+  come back under local ids, with the row's library in Recent and Favourites. The provider
+  implements `TmdbCatalogueFeatures` and More Like This, logo, backdrop and trailer through
+  `CatalogueTmdb`. Gates: WantedTitles, TmdbTitleSearch, ProfileFavorites,
+  ParentalControlsRepository and ProfileRepository use `hasLocalCatalogue` (Jellyfin
+  included since lane B); the exclusion recomputes in ProviderRepository use `syncsCatalogue`, so filters and
+  parental rules hide Jellyfin libraries now (the sync already recomputes); `visibleHistory` asks
+  `is TmdbCatalogueFeatures`; the server's Recent and Favourites go through the content filters.
+  FEATURES.md: Not in your sources, Available, charts and the child rules name Jellyfin.
+  Old GUID-keyed `watch_state` rows from Browse stay for Phase 3 (nothing reads them).
 
 - Quick Connect token sync (user, 2026-12-02; in progress): a Jellyfin source signed in with Quick
   Connect has no password, so live sync also carries its session (token, user id), encrypted, so
