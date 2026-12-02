@@ -1,6 +1,6 @@
 # Jellyfin in the merged lists
 
-**Status:** Planned 2026-10-31; questions answered and design detailed 2026-12-02 (JM-D4 to JM-D9). Phase 1 done 2026-12-01; Phase 2 done 2026-12-02, with the Quick Connect token sync; released in v0.10.20261202134530 (2026-12-02). Phase 3 lite (mark watched and Continue Watching from the server) done 2026-12-02. Next: use it for a while, then the full Phase 3.
+**Status:** Planned 2026-10-31; questions answered and design detailed 2026-12-02 (JM-D4 to JM-D9). Phase 1 done 2026-12-01; Phase 2 done 2026-12-02, with the Quick Connect token sync; released in v0.10.20261202134530 (2026-12-02). Phase 3 lite (progress bars, shows in TV Shows Recent, mark watched and Continue Watching from the server, the audio and subtitle choice kept on the device) done 2026-12-02 and released in v0.10.20261202181105. Next: use it for a while; the full Phase 3 (local copy, two-way sync, offline use) is in the backlog.
 
 ## Goal
 
