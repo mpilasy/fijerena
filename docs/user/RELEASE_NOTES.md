@@ -1,6 +1,6 @@
 # Release Notes
 
-## Unreleased
+## Version: 0.10.20261203160204-beta
 
 - (TV, Phone) **Beta: stream test in Device Info:** for an Admin with Nerd on, Test internet speed (Settings → This Device → Device Info) now also downloads the last film or episode that the player opened, four ways, for 8 seconds each: the player's own request, a plain OkHttp request, Android's HTTP client, and a bare socket. It shows each speed, the time to the first byte and the amount downloaded, but not the address or the login. It tests the mobile data problem: the way that is fast shows where the slowness is. Play the film first, then run the test.
 - (TV, Phone) **Beta change removed:** the beta (version 0.10.20261203140435) that followed a redirect over HTTPS is gone. A film or an episode from a source set up with "https://" did not start, because the redirect target does not serve HTTPS. Sources set up with "http://" were not affected.
