@@ -1,6 +1,6 @@
 # Release Notes
 
-## Unreleased
+## Version: 0.10.20261203124033
 
 - (TV, Phone) **Stream address in Stats for Nerds:** for an Admin, the URL line shows the address of the stream as Product X does, with the user name and the password hidden ("•••"), for example "http://host.example/movie/•••/•••/12345.mp4", and a new Connected to line shows the address the player really connects to after the redirects, for example "203.0.113.7:80 · IPv4", or an IPv6 address in brackets. Other profiles still see the end of the address.
 
