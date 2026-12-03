@@ -103,7 +103,7 @@ object NetworkModule {
             .retryOnConnectionFailure(true)
             .connectTimeout(NetworkBufferProfile.CELLULAR_CONNECT_TIMEOUT_MS.toLong(), TimeUnit.MILLISECONDS)
             .readTimeout(NetworkBufferProfile.CELLULAR_READ_TIMEOUT_MS.toLong(), TimeUnit.MILLISECONDS)
-            .dns(nat64LiteralDns)
+            .dns(Ipv6FirstDns(nat64LiteralDns))
             .addNetworkInterceptor(StreamConnection.recorder)
             .build()
     }

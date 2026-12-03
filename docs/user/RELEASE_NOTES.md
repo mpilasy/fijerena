@@ -1,5 +1,9 @@
 # Release Notes
 
+## Unreleased
+
+- (TV, Phone) **Beta: mobile data tries IPv6 first for streams:** on mobile data, a film, an episode or a channel now connects to its host over IPv6 when the host has an IPv6 address, as Product X does. Before, the app tried IPv4 first, which on an IPv6-only carrier goes through the carrier's translation. There, a source behind Cloudflare sent the app to a bare IPv4 server that read at about 1 Mbps, while Product X, on IPv6, stayed on Cloudflare and read at full speed. If IPv6 does not connect, the app falls back to IPv4. Wi-Fi is not changed. Please check a film on mobile data: Stats for Nerds → Connected to should show an IPv6 address on port 80, and the speed should reach the film's bitrate.
+
 ## Version: 0.10.20261203222212-beta
 
 - (Phone) **Beta: mpv test screen:** a second app icon, "mpv test", plays the last film or episode that the player opened with mpv, and shows mpv's download speed, buffer and position every second. It is a test for the mobile data problem: it shows whether mpv reads a provider stream fast on mobile data when the built-in player does not. Play the film in Fijerena first, then open "mpv test". It is not a feature and has no controls.
