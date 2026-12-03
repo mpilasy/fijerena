@@ -88,4 +88,5 @@ About 8 to 11 days in all, phases 1 to 7.
 
 | Phase | Status |
 |---|---|
+| Proof of concept | In progress 2026-12-03 (user go-ahead for a test only): prebuilt libmpv 1.1.0 (`dev.jdtech.mpv`), phone debug and beta, "mpv test" icon that plays the last film. Answers one question: is mpv fast on mobile data? Not the Phase 1 build from source. |
 | 1–7 | Not started |

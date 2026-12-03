@@ -1,5 +1,9 @@
 # Release Notes
 
+## Unreleased
+
+- (Phone) **Beta: mpv test screen:** a second app icon, "mpv test", plays the last film or episode that the player opened with mpv, and shows mpv's download speed, buffer and position every second. It is a test for the mobile data problem: it shows whether mpv reads a provider stream fast on mobile data when the built-in player does not. Play the film in Fijerena first, then open "mpv test". It is not a feature and has no controls.
+
 ## Version: 0.10.20261203160204-beta
 
 - (TV, Phone) **Beta: stream test in Device Info:** for an Admin with Nerd on, Test internet speed (Settings → This Device → Device Info) now also downloads the last film or episode that the player opened, four ways, for 8 seconds each: the player's own request, a plain OkHttp request, Android's HTTP client, and a bare socket. It shows each speed, the time to the first byte and the amount downloaded, but not the address or the login. It tests the mobile data problem: the way that is fast shows where the slowness is. Play the film first, then run the test.

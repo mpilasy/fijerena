@@ -164,6 +164,7 @@ dependencies {
     implementation(project(":core:player"))
     implementation(project(":core:navigation"))
     implementation(project(":core:network"))
+    implementation(libs.libmpv.poc) // mpv test screen only (docs/plans/20261202_mpv-engine-plan.md)
 
     // Installs the baseline profile on a side-loaded APK too (the baseline profile plan).
     implementation(libs.androidx.profileinstaller)
