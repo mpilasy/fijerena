@@ -1,5 +1,9 @@
 # Release Notes
 
+## Unreleased
+
+- (TV, Phone) **Beta: streams stay on HTTPS across a redirect:** when a source is set up with "https://" and its server redirects a film or an episode to a host name on plain HTTP (port 80), the app now follows the redirect over HTTPS (port 443). If that fails, the host stays on HTTP for 10 minutes. On mobile data, a stream over plain HTTP came in at a flat 1 to 1.4 Mbps, while an HTTPS stream (Jellyfin) came in at full speed. A source set up with "http://" and a redirect to an IP address do not change. This is a test for the mobile data problem: for an Admin, the Connected to line in Stats for Nerds shows the port that the stream uses.
+
 ## Version: 0.10.20261203124033
 
 - (TV, Phone) **Stream address in Stats for Nerds:** for an Admin, the URL line shows the address of the stream as Product X does, with the user name and the password hidden ("•••"), for example "http://host.example/movie/•••/•••/12345.mp4", and a new Connected to line shows the address the player really connects to after the redirects, for example "203.0.113.7:80 · IPv4", or an IPv6 address in brackets. Other profiles still see the end of the address.

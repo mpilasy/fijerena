@@ -93,6 +93,7 @@ object NetworkModule {
             .connectTimeout(NetworkBufferProfile.WIFI_CONNECT_TIMEOUT_MS.toLong(), TimeUnit.MILLISECONDS)
             .readTimeout(NetworkBufferProfile.WIFI_READ_TIMEOUT_MS.toLong(), TimeUnit.MILLISECONDS)
             .dns(nat64LiteralDns)
+            .addNetworkInterceptor(HttpsRedirect.interceptor)
             .addNetworkInterceptor(StreamConnection.recorder)
             .build()
     }
@@ -104,6 +105,7 @@ object NetworkModule {
             .connectTimeout(NetworkBufferProfile.CELLULAR_CONNECT_TIMEOUT_MS.toLong(), TimeUnit.MILLISECONDS)
             .readTimeout(NetworkBufferProfile.CELLULAR_READ_TIMEOUT_MS.toLong(), TimeUnit.MILLISECONDS)
             .dns(nat64LiteralDns)
+            .addNetworkInterceptor(HttpsRedirect.interceptor)
             .addNetworkInterceptor(StreamConnection.recorder)
             .build()
     }
