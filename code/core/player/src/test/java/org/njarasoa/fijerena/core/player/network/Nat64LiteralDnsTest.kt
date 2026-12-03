@@ -16,9 +16,9 @@ class Nat64LiteralDnsTest {
     fun `a bare IPv4 address goes through the NAT64 prefix first, then IPv4`() {
         val dns = Nat64LiteralDns(delegate) { wellKnown }
 
-        val addresses = dns.lookup("185.245.1.75")
+        val addresses = dns.lookup("203.0.113.7")
 
-        assertEquals(listOf("64:ff9b:0:0:0:0:b9f5:14b", "185.245.1.75"), addresses.map { it.hostAddress })
+        assertEquals(listOf("64:ff9b:0:0:0:0:cb00:7107", "203.0.113.7"), addresses.map { it.hostAddress })
     }
 
     @Test
@@ -32,12 +32,12 @@ class Nat64LiteralDnsTest {
     fun `with no NAT64 prefix a bare IPv4 address stays IPv4 only`() {
         val dns = Nat64LiteralDns(delegate) { null }
 
-        assertEquals(listOf("185.245.1.75"), dns.lookup("185.245.1.75").map { it.hostAddress })
+        assertEquals(listOf("203.0.113.7"), dns.lookup("203.0.113.7").map { it.hostAddress })
     }
 
     @Test
     fun `only a dotted IPv4 literal counts, and only a 96-bit prefix is used`() {
-        assertNull(Nat64LiteralDns.ipv4Literal("bearsk.xyz"))
+        assertNull(Nat64LiteralDns.ipv4Literal("panel.example"))
         assertNull(Nat64LiteralDns.ipv4Literal("300.1.1.1"))
         assertNull(Nat64LiteralDns.synthesize(wellKnown.first, 64, Nat64LiteralDns.ipv4Literal("1.2.3.4")!!))
     }

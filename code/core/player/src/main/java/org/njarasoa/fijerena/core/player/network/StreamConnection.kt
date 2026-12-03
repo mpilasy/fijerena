@@ -7,7 +7,7 @@ import java.net.Inet6Address
 import java.net.InetSocketAddress
 
 /**
- * The address the last stream request connected to, after every redirect ("185.245.1.75:80 · IPv4"),
+ * The address the last stream request connected to, after every redirect ("203.0.113.7:80 · IPv4"),
  * for Stats for Nerds. A panel redirects a film to another address; the stream URL does not show it.
  * In memory only.
  */

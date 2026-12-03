@@ -10,7 +10,7 @@ import java.net.InetAddress
 
 /**
  * For a stream's bare IPv4 address (an Xtream panel redirects a live channel, a film or an episode
- * to one, for example "185.245.1.75"): on an IPv6-only network with a NAT64 prefix (mobile data on many
+ * to one, for example "203.0.113.7"): on an IPv6-only network with a NAT64 prefix (mobile data on many
  * carriers), the IPv6 address of the carrier's NAT64 first, then the IPv4 address.
  *
  * Java parses an IPv4 literal itself, so the connection went through the phone's IPv4 translation
