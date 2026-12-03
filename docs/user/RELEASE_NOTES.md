@@ -1,6 +1,6 @@
 # Release Notes
 
-## Unreleased
+## Version: 0.10.20261203000538
 
 - (TV, Phone) **Films on slow or bursty connections:** a film now asks the server for the file from its first byte as a byte range ("Range: bytes=0-"), as mpv, VLC and other players do. The server then sends the film as it does after a seek. On a phone on mobile data, a film from an Xtream source came in at a flat 1.4 Mbps, too slow for the film, while another player played the same film on the same phone. Live channels, catch-up and HLS streams do not change.
 - (TV, Phone) **Duration in Stats for Nerds:** the Duration line shows the length of a film also while the film buffers. Before, it showed "Live" each time the film buffered.
