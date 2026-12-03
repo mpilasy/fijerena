@@ -237,7 +237,7 @@ private fun actionIcon(action: DeviceInfoAction) =
         DeviceInfoAction.SPEED_TEST -> CinemaIcons.Speed
     }
 
-/** The internet speed test (Device Info's connection row): it starts at once; closing it stops it. */
+/** The internet speed test (Device Info's connection row): it starts at once, or after a confirmation on mobile data; closing it stops it. */
 @Composable
 private fun TvSpeedTestDialog(onDismiss: () -> Unit) {
     val controller = rememberSpeedTestController()
@@ -254,6 +254,7 @@ private fun TvSpeedTestDialog(onDismiss: () -> Unit) {
                 spec.details.forEach { CinemaText(it, role = TextRole.Caption, tone = TextTone.Secondary) }
             }
         },
+        main = spec.main,
         cancel = spec.button,
     )
 }

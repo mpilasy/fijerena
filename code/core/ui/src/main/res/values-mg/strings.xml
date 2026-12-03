@@ -1922,6 +1922,8 @@
 
     <!-- Internet speed test (Device Info) and Stats for Nerds' "Keeping up" line -->
     <string name="device_info_speed_test">Andramo ny hafainganan\'ny Internet</string>
+    <string name="speed_test_confirm_mobile">Hampiasa hatramin\'ny %1$d MB amin\'ny data finday ity fitiliana ity. Hanomboka ve?</string>
+    <string name="speed_test_start">Atombohy ny fitiliana</string>
     <string name="speed_test_title">Fanandramana ny hafainganan\'ny Internet</string>
     <string name="speed_test_running_format">Maka avy amin\'ny Cloudflare… %1$s</string>
     <string name="speed_test_result_format">Fakana: %1$s, ampy ho an\'ny %2$s.</string>
@@ -1934,7 +1936,6 @@
     <string name="speed_test_on_other">amin\'ny fifandraisana hafa</string>
     <string name="speed_test_details_format">Segondra miadana indrindra %1$s · haingana indrindra %2$s · byte voalohany taorian\'ny %3$d ms · %4$d MB tao anatin\'ny %5$s s</string>
     <string name="speed_test_failed">Tsy nety nifandray tamin\'ny Cloudflare ny fanandramana.</string>
-    <string name="speed_test_stream_title">Lahatsary farany, %1$d s isaky ny fomba:</string>
     <string name="speed_test_stop">Ajanony</string>
     <string name="player_stats_decoder">Mpamaky</string>
     <string name="player_stats_decoder_hardware_format">%1$s · fitaovana</string>

@@ -80,19 +80,13 @@ object NetworkModule {
      * fresh connection or the next address; Media3's error policy still owns every other retry.
      * See the mobile data playback plan → Phase 3.
      */
-    // Streams (live channels, films, episodes): a bare IPv4 address through the carrier's NAT64 on
-    // IPv6-only mobile data, a host name as before (Nat64LiteralDns).
-    private val nat64LiteralDns: Dns by lazy {
-        Nat64LiteralDns(AndroidAwareDns) { applicationContext?.let(Nat64LiteralDns::activeNat64Prefix) }
-    }
-
     private val wifiStreamingClient: OkHttpClient by lazy {
         okHttpClient
             .newBuilder()
             .retryOnConnectionFailure(true)
             .connectTimeout(NetworkBufferProfile.WIFI_CONNECT_TIMEOUT_MS.toLong(), TimeUnit.MILLISECONDS)
             .readTimeout(NetworkBufferProfile.WIFI_READ_TIMEOUT_MS.toLong(), TimeUnit.MILLISECONDS)
-            .dns(nat64LiteralDns)
+            .dns(AndroidAwareDns)
             .addNetworkInterceptor(StreamConnection.recorder)
             .build()
     }
@@ -103,7 +97,7 @@ object NetworkModule {
             .retryOnConnectionFailure(true)
             .connectTimeout(NetworkBufferProfile.CELLULAR_CONNECT_TIMEOUT_MS.toLong(), TimeUnit.MILLISECONDS)
             .readTimeout(NetworkBufferProfile.CELLULAR_READ_TIMEOUT_MS.toLong(), TimeUnit.MILLISECONDS)
-            .dns(Ipv6FirstDns(nat64LiteralDns))
+            .dns(Ipv6FirstDns(AndroidAwareDns))
             .addNetworkInterceptor(StreamConnection.recorder)
             .build()
     }
@@ -120,7 +114,6 @@ object NetworkModule {
             .newBuilder()
             .apply { interceptors().clear() }
             .connectionPool(okhttp3.ConnectionPool(0, 1, TimeUnit.SECONDS))
-            .addNetworkInterceptor(StreamConnection.filmRecorder)
             // FFmpeg's order ends "Host, Icy-MetaData"; OkHttp adds the Host last, here per hop.
             .addNetworkInterceptor { chain ->
                 val request = chain.request()

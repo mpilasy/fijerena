@@ -15,23 +15,6 @@ object StreamConnection {
     private val state = MutableStateFlow<String?>(null)
     val last: StateFlow<String?> = state
 
-    private val filmUrl = MutableStateFlow<String?>(null)
-
-    /** The address of the last film or episode the player asked for, before any redirect. In memory only; it holds the login. */
-    val lastFilmUrl: String? get() = filmUrl.value
-
-    /** Notes the address of each film or episode request, for the stream test (StreamProbe). */
-    internal val filmRecorder =
-        Interceptor { chain ->
-            filmUrl.value =
-                chain
-                    .call()
-                    .request()
-                    .url
-                    .toString()
-            chain.proceed(chain.request())
-        }
-
     /** Records each hop's connection; the last one is the address the stream plays from. */
     internal val recorder =
         Interceptor { chain ->

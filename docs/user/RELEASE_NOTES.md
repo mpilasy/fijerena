@@ -1,8 +1,10 @@
 # Release Notes
 
-## Unreleased
+## Version: 0.10.20261203235342-beta
 
-- (Phone) **Beta change removed:** the "mpv test" icon from the last two betas is gone. It showed that mpv reads a stream as slowly as the built-in player does, so the problem is not the player.
+- (TV, Phone) **Test internet speed asks first on mobile data:** on mobile data or another metered connection, the speed test in Device Info now says that it downloads up to 50 MB and starts only after you tap Start test. On Wi-Fi and Ethernet it starts at once, as before.
+- (Phone) **Beta changes removed:** the "mpv test" icon, the four-way stream test in the speed test, and the NAT64 address handling from the earlier betas are gone. mpv read a stream as slowly as the built-in player did, and the NAT64 handling did not change the speed.
+- (TV, Phone) **Beta kept: mobile data tries IPv6 first for streams:** on mobile data, the app now tries a host's IPv6 addresses before its IPv4 addresses, as Product X does, and falls back to IPv4 if IPv6 does not connect. Wi-Fi is not changed. It did not fix the slow films on its own.
 
 ## Version: 0.10.20261203231641-beta
 

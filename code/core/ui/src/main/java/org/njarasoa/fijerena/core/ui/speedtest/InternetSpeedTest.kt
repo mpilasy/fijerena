@@ -18,15 +18,13 @@ import androidx.compose.ui.res.stringResource
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import okhttp3.Request
-import org.njarasoa.fijerena.core.network.AppSettings
 import org.njarasoa.fijerena.core.player.model.formatBitrate
 import org.njarasoa.fijerena.core.player.network.NetworkModule
-import org.njarasoa.fijerena.core.player.network.StreamConnection
-import org.njarasoa.fijerena.core.player.network.StreamProbe
 import org.njarasoa.fijerena.core.ui.R
 import org.njarasoa.fijerena.core.ui.components.DialogAction
 import org.njarasoa.fijerena.core.ui.deviceinfo.currentConnectionLabel
@@ -121,7 +119,8 @@ object InternetSpeedTest {
             }
         }
 
-    private fun isMetered(context: Context): Boolean =
+    /** True on mobile data and other metered connections: the test costs data there. */
+    fun isMetered(context: Context): Boolean =
         try {
             context.getSystemService(ConnectivityManager::class.java)?.isActiveNetworkMetered == true
         } catch (e: SecurityException) {
@@ -131,6 +130,9 @@ object InternetSpeedTest {
 
 /** Where the speed test dialog is. */
 sealed interface SpeedTestState {
+    /** On a metered connection: waiting for the user to agree to the data the test uses. */
+    data object Confirm : SpeedTestState
+
     data class Running(
         val bps: Long,
     ) : SpeedTestState
@@ -149,43 +151,41 @@ sealed interface SpeedTestState {
 class SpeedTestController(
     private val context: Context,
     private val scope: CoroutineScope,
-    private val streamTest: Boolean = false,
 ) {
-    /** A Nerd Admin's: the last stream, downloaded four ways (StreamProbe), line by line. */
-    var streamLines by mutableStateOf<List<String>>(emptyList())
-        private set
-
-    /** True when the stream test is on and a stream is known. */
-    val streamTesting: Boolean get() = streamTest && StreamConnection.lastFilmUrl != null
-
     var state by mutableStateOf<SpeedTestState>(SpeedTestState.Running(0))
         private set
 
-    private val job =
-        scope.launch {
-            state =
-                InternetSpeedTest
-                    .measure(context) { state = SpeedTestState.Running(it) }
-                    .fold(
-                        onSuccess = { SpeedTestState.Done(it) },
-                        onFailure = { SpeedTestState.Failed(it.message ?: it.javaClass.simpleName) },
-                    )
-            val url = StreamConnection.lastFilmUrl
-            if (streamTest && url != null) {
-                StreamProbe.run(StreamProbe.isCellular(context), url) { streamLines = streamLines + it }
-            }
-        }
+    private var job: Job? = null
 
-    fun stop() = job.cancel()
+    init {
+        // On mobile data the test downloads up to 50 MB: it asks first.
+        if (InternetSpeedTest.isMetered(context)) state = SpeedTestState.Confirm else start()
+    }
+
+    /** Starts the download (after the user agreed, when the connection is metered). */
+    fun start() {
+        state = SpeedTestState.Running(0)
+        job =
+            scope.launch {
+                state =
+                    InternetSpeedTest
+                        .measure(context) { state = SpeedTestState.Running(it) }
+                        .fold(
+                            onSuccess = { SpeedTestState.Done(it) },
+                            onFailure = { SpeedTestState.Failed(it.message ?: it.javaClass.simpleName) },
+                        )
+            }
+    }
+
+    fun stop() = job?.cancel()
 }
 
-/** A controller whose test starts at once. */
+/** A controller whose test starts at once, or after a confirmation on a metered connection. */
 @Composable
 fun rememberSpeedTestController(): SpeedTestController {
     val context = LocalContext.current.applicationContext
     val scope = rememberCoroutineScope()
-    val nerd = LocalNerd.current
-    return remember { SpeedTestController(context, scope, streamTest = nerd && AppSettings(context).isAdmin) }
+    return remember { SpeedTestController(context, scope) }
 }
 
 /** What each app's dialog shows: its title, its lines (details for a Nerd), its one button. */
@@ -194,6 +194,8 @@ class SpeedTestDialogSpec(
     val lines: List<String>,
     val details: List<String>,
     val button: DialogAction,
+    /** The main button, when the dialog asks before it starts (null otherwise). */
+    val main: DialogAction? = null,
 )
 
 /** The dialog for [controller]'s state; [onClose] closes it. Each app draws it with its own dialog. */
@@ -205,6 +207,16 @@ fun speedTestDialogSpec(
     val nerd = LocalNerd.current
     val title = stringResource(R.string.speed_test_title)
     return when (val state = controller.state) {
+        is SpeedTestState.Confirm -> {
+            SpeedTestDialogSpec(
+                title,
+                listOf(stringResource(R.string.speed_test_confirm_mobile, (InternetSpeedTest.MAX_BYTES_METERED / (1024 * 1024)).toInt())),
+                emptyList(),
+                DialogAction(stringResource(R.string.common_cancel), onClick = onClose),
+                main = DialogAction(stringResource(R.string.speed_test_start), onClick = controller::start),
+            )
+        }
+
         is SpeedTestState.Running -> {
             SpeedTestDialogSpec(
                 title,
@@ -235,18 +247,7 @@ fun speedTestDialogSpec(
                         ),
                     )
                 }
-            val stream =
-                if (controller.streamTesting) {
-                    listOf(stringResource(R.string.speed_test_stream_title, StreamProbe.MAX_MS.toInt() / 1000)) + controller.streamLines
-                } else {
-                    emptyList()
-                }
-            SpeedTestDialogSpec(
-                title,
-                listOf(line),
-                details + stream,
-                DialogAction(stringResource(R.string.common_close), onClick = onClose),
-            )
+            SpeedTestDialogSpec(title, listOf(line), details, DialogAction(stringResource(R.string.common_close), onClick = onClose))
         }
 
         is SpeedTestState.Failed -> {
