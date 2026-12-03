@@ -90,6 +90,7 @@ building, queries, clean-up, tests, a walk on the TV and phone emulators with th
 |---|---|
 | 1 | Done 2026-12-02 (with Phase 2, one schema change), walked on the emulators |
 | 2 | Done 2026-12-02, walked on the emulators |
+| Fix | 2026-12-02: after the rebuild, a phone on mobile data kept an empty guide, because the refresh while the app is open asked for Wi-Fi. A source with no download yet now downloads on any network (`EpgForegroundRefresh`). |
 
 ## Build notes (2026-12-02)
 
