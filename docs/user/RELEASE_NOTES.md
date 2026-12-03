@@ -1,5 +1,9 @@
 # Release Notes
 
+## Unreleased
+
+- (TV, Phone) **Films and episodes on IPv6-only mobile data:** when a source sends a film or an episode to a bare IPv4 address (as Xtream panels do), the app now connects to it through the mobile network's own IPv6-to-IPv4 translation (NAT64), as mpv does, and to the IPv4 address only if that fails. Before, the phone translated each packet itself (CLAT): on T-Mobile and Google Fi a film came in at a flat 1.1 to 1.4 Mbps in the app and in Product X's ExoPlayer, while Product X's mpv played the same file at full speed. Host names (Jellyfin), Wi-Fi, Ethernet and live channels do not change.
+
 ## Version: 0.10.20261203045758
 
 - (TV, Phone) **Jellyfin resume point kept after Back:** leaving a Jellyfin film or episode with Back no longer clears its resume point on the server. Back saved the position, and then leaving the player screen sent the server a second stop at 0:00, after the player was gone; the server took it and removed the title from Continue Watching on every device, and its details showed Play with no resume. A stop with no position and no duration now goes to no source.

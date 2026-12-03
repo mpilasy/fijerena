@@ -110,6 +110,8 @@ object NetworkModule {
             .newBuilder()
             .apply { interceptors().clear() }
             .connectionPool(okhttp3.ConnectionPool(0, 1, TimeUnit.SECONDS))
+            // A bare IPv4 address through the carrier's NAT64 on IPv6-only mobile data (Nat64LiteralDns).
+            .dns(Nat64LiteralDns(AndroidAwareDns) { applicationContext?.let(Nat64LiteralDns::activeNat64Prefix) })
             // FFmpeg's order ends "Host, Icy-MetaData"; OkHttp adds the Host last, here per hop.
             .addNetworkInterceptor { chain ->
                 val request = chain.request()
