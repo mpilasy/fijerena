@@ -77,6 +77,7 @@
     <string name="player_stats_raw_name">Anarana</string>
     <string name="player_stats_raw_series">Andian-tantara</string>
     <string name="player_stats_source">Loharano</string>
+    <string name="player_stats_connected_to">Mifandray amin\'ny</string>
     <string name="player_stats_login">Fidirana</string>
     <string name="player_stats_login_format">%1$d amin\'ny %2$d</string>
     <string name="player_now_playing">Mandeha izao</string>

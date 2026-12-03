@@ -47,6 +47,7 @@ import org.njarasoa.fijerena.core.player.model.decoderLabel
 import org.njarasoa.fijerena.core.player.model.durationStat
 import org.njarasoa.fijerena.core.player.model.formatBitrate
 import org.njarasoa.fijerena.core.player.model.formatTime
+import org.njarasoa.fijerena.core.player.network.StreamConnection
 import org.njarasoa.fijerena.core.player.service.StreamingPlaybackService
 import org.njarasoa.fijerena.core.ui.R
 import org.njarasoa.fijerena.core.ui.components.CinemaIcon
@@ -537,11 +538,14 @@ fun MobileStatsOverlay(
                 }
 
                 StatRow(stringResource(R.string.player_stats_uptime), streamElapsed)
-                // An Admin sees the full stream address as the player opens it, password hidden; others see its end.
+                // An Admin sees the stream address as the player opens it, login hidden (as Product X), and the
+                // address it connects to after the redirects; others see the end of the address.
                 val context = androidx.compose.ui.platform.LocalContext.current
                 val admin = remember { AppSettings(context).isAdmin }
                 if (admin) {
-                    StatNameRow(stringResource(R.string.player_stats_url), StreamUrlMask.of(metadata.streamUrl), maxLines = 8)
+                    StatNameRow(stringResource(R.string.player_stats_url), StreamUrlMask.of(metadata.streamUrl))
+                    val connectedTo by StreamConnection.last.collectAsStateWithLifecycle()
+                    connectedTo?.let { StatNameRow(stringResource(R.string.player_stats_connected_to), it) }
                 } else {
                     StatRow(stringResource(R.string.player_stats_url), metadata.streamUrl.substringAfterLast("/").take(25))
                 }

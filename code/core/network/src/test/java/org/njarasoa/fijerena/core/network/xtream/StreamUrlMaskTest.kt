@@ -5,20 +5,20 @@ import org.junit.Test
 
 class StreamUrlMaskTest {
     @Test
-    fun `hides the password in a film path`() {
-        assertEquals("http://h:80/movie/bob/••••/12.mkv", StreamUrlMask.of("http://h:80/movie/bob/secret/12.mkv"))
+    fun `hides the login in a film path`() {
+        assertEquals("http://h:80/movie/•••/•••/12.mkv", StreamUrlMask.of("http://h:80/movie/bob/secret/12.mkv"))
     }
 
     @Test
-    fun `hides the password in a live and a series path`() {
-        assertEquals("http://h/live/bob/••••/5.ts", StreamUrlMask.of("http://h/live/bob/secret/5.ts"))
-        assertEquals("http://h/series/bob/••••/7.mkv", StreamUrlMask.of("http://h/series/bob/secret/7.mkv"))
+    fun `hides the login in a live and a series path`() {
+        assertEquals("http://h/live/•••/•••/5.ts", StreamUrlMask.of("http://h/live/bob/secret/5.ts"))
+        assertEquals("http://h/series/•••/•••/7.mkv", StreamUrlMask.of("http://h/series/bob/secret/7.mkv"))
     }
 
     @Test
-    fun `hides a password query value`() {
+    fun `hides a login query value`() {
         assertEquals(
-            "http://h/get.php?username=bob&password=••••&type=m3u",
+            "http://h/get.php?username=•••&password=•••&type=m3u",
             StreamUrlMask.of("http://h/get.php?username=bob&password=secret&type=m3u"),
         )
     }
