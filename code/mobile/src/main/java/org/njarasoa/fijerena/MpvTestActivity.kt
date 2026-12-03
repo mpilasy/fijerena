@@ -1,7 +1,6 @@
 package org.njarasoa.fijerena
 
 import android.app.Activity
-import android.graphics.Color
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -54,8 +53,8 @@ class MpvTestActivity : Activity() {
         root.addView(surface, ViewGroup.LayoutParams(-1, -1))
         info =
             TextView(this).apply {
-                setTextColor(Color.WHITE)
-                setBackgroundColor(0x99000000.toInt())
+                setTextColor(getColor(android.R.color.white))
+                setBackgroundColor(getColor(android.R.color.black))
                 textSize = 18f
                 setPadding(24, 16, 24, 16)
                 text = if (url == null) "Play a film in the app first, then open this again." else "starting…"
