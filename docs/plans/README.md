@@ -25,6 +25,8 @@ is active, partly done or deliberately deferred. When it is finished or dropped 
 
 Planned and decided, not scheduled. The user picks the next one.
 
+- **mpv engine** (about 8–11 days; decisions MPV-D1 to MPV-D7 open): libmpv built by us, as
+  the fallback engine. Saved only: not to be started (user, 2026-12-02).
 - **M3U in the merged lists** (about 2 days; decisions M3U-D1 to M3U-D7 taken 2026-12-02).
 - **Jellyfin full Phase 3:** a local copy of the server's watch state, kept current both ways, and
   use with no network. Phase 3 lite covers most of what the user sees.
@@ -54,6 +56,7 @@ or a device before it becomes work.
 
 | Date | Plan | Goal | Left |
 |---|---|---|---|
+| 2026-12-02 | [mpv engine](20261202_mpv-engine-plan.md) | A second player engine, libmpv built from source by us, as the automatic fallback when ExoPlayer cannot play a stream well (mobile data, formats); the rest of the app works with either engine | Saved 2026-12-02, not to be started (user); decisions MPV-D1 to MPV-D7 open; about 8–11 days |
 | 2026-12-02 | [Guide database footprint](20261202_guide-database-footprint-plan.md) | A smaller guide database: each text stored once per guide source, leaner rows, the search index over distinct texts; same channels, days and searchable descriptions | Phases 1–2 done 2026-12-02 (schema v21, 238 → 129 MB on the JVM, 116 → 67 MB on the TV emulator); not released |
 | 2026-12-02 | [M3U in the merged lists](20261202_m3u-merge-plan.md) | A Remote M3U source's channels and video files in the merged lists, Search and the guide from a local copy of its playlist; Browse goes | Decisions taken 2026-12-02 (M3U-D1 to M3U-D7); not scheduled |
 | 2026-12-01 | [Future UI enhancements](20261201_future-ui-enhancements-plan.md) | UI ideas from another IPTV app's screenshots that are not planned yet (quality badges, resume chip, name tags as chips, chart rank, all versions, Settings counts and pins) | Accent picker and frosted glass done 2026-12-02; the other ideas not picked |
