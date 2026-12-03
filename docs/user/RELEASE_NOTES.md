@@ -1,5 +1,9 @@
 # Release Notes
 
+## Unreleased
+
+- (TV, Phone) **Films and episodes on mobile data:** a film or an episode now asks for its file with the same request as Product X, header for header and in the same order: Product X's User-Agent ("VLC/3.0.20 LibVLC/3.0.20", unless you set your own in Settings → This Device), an Accept header for any type, the byte range, "Connection: close" on a new connection, and no "Accept-Encoding" header. On mobile data an Xtream episode came in at a flat 1.1 to 1.4 Mbps, under its bitrate, while Product X played the same file from the same server on the same phone at full speed. The two requests were captured side by side from both apps on a test phone. Live channels, catch-up and HLS streams do not change.
+
 ## Version: 0.10.20261203025325
 
 - (Phone) **Empty guide on mobile data:** a guide that has no programmes yet now downloads also on mobile data. After the smaller guide update (version 0.10.20261202222324), the guide downloaded again only on Wi-Fi, so on a phone on mobile data the TV Guide, now and next and Search the guide stayed empty for up to a day. A guide that has programmes still refreshes only on Wi-Fi or Ethernet.

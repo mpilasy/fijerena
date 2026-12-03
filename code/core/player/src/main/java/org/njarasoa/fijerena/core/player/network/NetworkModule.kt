@@ -98,6 +98,41 @@ object NetworkModule {
             .build()
     }
 
+    // Films and episodes: no idle connection is kept, so each film request opens a new
+    // connection, as FFmpeg does, and the shared User-Agent interceptor is left out: the film
+    // request sets its own (FilmRequest).
+    private val wifiFilmClient: OkHttpClient by lazy { filmClient(wifiStreamingClient) }
+
+    private val cellularFilmClient: OkHttpClient by lazy { filmClient(cellularStreamingClient) }
+
+    private fun filmClient(streaming: OkHttpClient): OkHttpClient =
+        streaming
+            .newBuilder()
+            .apply { interceptors().clear() }
+            .connectionPool(okhttp3.ConnectionPool(0, 1, TimeUnit.SECONDS))
+            // FFmpeg's order ends "Host, Icy-MetaData"; OkHttp adds the Host last, here per hop.
+            .addNetworkInterceptor { chain ->
+                val request = chain.request()
+                val icy = request.header(ICY_METADATA)
+                chain.proceed(
+                    if (icy == null) {
+                        request
+                    } else {
+                        request
+                            .newBuilder()
+                            .removeHeader(ICY_METADATA)
+                            .addHeader(ICY_METADATA, icy)
+                            .build()
+                    },
+                )
+            }.build()
+
+    private const val ICY_METADATA = "Icy-MetaData"
+
+    /** As [streamingClientFor], for a film or an episode: a new connection for each request. */
+    fun filmClientFor(networkType: NetworkType): OkHttpClient =
+        if (networkType == NetworkType.CELLULAR) cellularFilmClient else wifiFilmClient
+
     /** The player's calls, cancelled when it stops (see [StreamCallTracker]). */
     val streamCalls = StreamCallTracker()
 

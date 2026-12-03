@@ -53,12 +53,17 @@ class StreamingMediaSourceFactory(
                 putAll(headers)
             }
 
-        val streamCalls = NetworkModule.streamCalls.wrap(NetworkModule.streamingClientFor(NetworkMonitor.currentNetworkType))
-        // A film's first request asks for an open byte range, as mpv and VLC do (OpenRange). Not a
-        // live stream, an HLS playlist or a catch-up programme: their servers stream, not serve a
-        // file.
+        // A film or an episode asks as FFmpeg (mpv, Product X) does, on a new connection (FilmRequest).
+        // Not a live stream, an HLS playlist or a catch-up programme: their servers stream, not
+        // serve a file.
         val isFilm = !isLive && !isHls(streamUrl) && metadata?.catchupLabel == null
-        val callFactory = if (isFilm) OpenRange.calls(streamCalls) else streamCalls
+        val networkType = NetworkMonitor.currentNetworkType
+        val callFactory =
+            if (isFilm) {
+                FilmRequest.calls(NetworkModule.streamCalls.wrap(NetworkModule.filmClientFor(networkType)))
+            } else {
+                NetworkModule.streamCalls.wrap(NetworkModule.streamingClientFor(networkType))
+            }
         val httpDataSourceFactory =
             OkHttpDataSource
                 .Factory(callFactory)
