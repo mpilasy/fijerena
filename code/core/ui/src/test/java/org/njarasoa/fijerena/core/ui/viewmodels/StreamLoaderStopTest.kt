@@ -85,6 +85,29 @@ class StreamLoaderStopTest {
         }
 
     @Test
+    fun `a second save after the player was released reports no stop at 0`() =
+        runBlocking {
+            val loader =
+                StreamLoaderViewModel(
+                    context,
+                    "a",
+                    "A Pure Formality",
+                    "c1",
+                    ContentType.MOVIES,
+                    providerId = 1L,
+                    engine = MutableStateFlow(EngineStream()),
+                )
+            withTimeout(5_000) { loader.state.first { it is StreamLoaderViewModel.StreamState.Success } }
+
+            // Back saves the real position, then leaving the screen saves again with no player.
+            loader.stopPlaybackAwaited(position = 2_400_000L, duration = 6_660_000L)
+            loader.stopPlaybackAwaited(position = 0L, duration = 0L)
+
+            coVerify(exactly = 1) { repository.onPlaybackStopped("a", any(), any()) }
+            coVerify { repository.onPlaybackStopped("a", 2_400_000L, 6_660_000L) }
+        }
+
+    @Test
     fun `leaving the player saves no track choice the viewer did not make`() =
         runBlocking {
             // A title left with no subtitle on (or before its tracks loaded) saved Off, and the next

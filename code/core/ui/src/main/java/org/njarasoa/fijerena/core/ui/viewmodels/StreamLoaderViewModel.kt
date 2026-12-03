@@ -959,8 +959,11 @@ class StreamLoaderViewModel(
                 }
             }
 
-            // Final notification to provider (e.g. reportPlaybackStopped to Jellyfin/Xtream)
-            repo.onPlaybackStopped(currentState.streamId, position, duration)
+            // Final notification to provider (e.g. reportPlaybackStopped to Jellyfin/Xtream). Not
+            // without a position and a duration: that is a second save after the player was released
+            // (Back saves, then leaving the screen saves again), and a Jellyfin server took its 0 as
+            // the stop position and cleared the film's resume point on every device.
+            if (position > 0L || duration > 0L) repo.onPlaybackStopped(currentState.streamId, position, duration)
             writeFailure?.let { throw it }
 
             // Flush to disk immediately to ensure history is committed
