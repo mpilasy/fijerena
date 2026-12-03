@@ -36,6 +36,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.delay
+import org.njarasoa.fijerena.core.network.xtream.StreamUrlMask
 import org.njarasoa.fijerena.core.network.xtream.XtreamLoginPicker
 import org.njarasoa.fijerena.core.player.audio.audioOutputLabel
 import org.njarasoa.fijerena.core.player.audio.nightAudioGainLabel
@@ -535,7 +536,8 @@ fun MobileStatsOverlay(
                 }
 
                 StatRow(stringResource(R.string.player_stats_uptime), streamElapsed)
-                StatRow(stringResource(R.string.player_stats_url), metadata.streamUrl.substringAfterLast("/").take(25))
+                // The full stream address as the player opens it, password hidden.
+                StatNameRow(stringResource(R.string.player_stats_url), StreamUrlMask.of(metadata.streamUrl), maxLines = 8)
 
                 SectionHeader(stringResource(R.string.player_stats_device))
                 StatRow(stringResource(R.string.player_stats_model), android.os.Build.MODEL)
@@ -580,6 +582,7 @@ private fun SectionHeader(title: String) {
 private fun StatNameRow(
     label: String,
     value: String,
+    maxLines: Int = 2,
 ) {
     Row(
         modifier = Modifier.fillMaxWidth(),
@@ -592,7 +595,7 @@ private fun StatNameRow(
         )
         CinemaText(
             text = value,
-            maxLines = 2,
+            maxLines = maxLines,
             overflow = TextOverflow.Ellipsis,
             textAlign = TextAlign.End,
             modifier = Modifier.weight(1f),

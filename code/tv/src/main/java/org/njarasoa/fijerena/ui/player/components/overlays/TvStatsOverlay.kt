@@ -45,6 +45,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
 import kotlinx.coroutines.delay
+import org.njarasoa.fijerena.core.network.xtream.StreamUrlMask
 import org.njarasoa.fijerena.core.network.xtream.XtreamLoginPicker
 import org.njarasoa.fijerena.core.player.audio.audioOutputLabel
 import org.njarasoa.fijerena.core.player.audio.nightAudioGainLabel
@@ -439,7 +440,6 @@ fun TvStatsOverlay(
                     XtreamLoginPicker.describe(metadata.streamUrl)?.let { (n, of) ->
                         StatNameRow(stringResource(R.string.player_stats_login), stringResource(R.string.player_stats_login_format, n, of))
                     }
-
                     // Polled (stats.position, every tick of the LaunchedEffect above), not read from the playback state:
                     // PlaybackState.Playing.position is a snapshot from the last state change, so during steady
                     // playback it looked frozen. The duration too: a buffering film has none in its state.
@@ -662,7 +662,8 @@ fun TvStatsOverlay(
                             }
 
                             CompactStatRow(stringResource(R.string.player_stats_uptime), stats.streamElapsed)
-                            CompactStatRow(stringResource(R.string.player_stats_url), metadata.streamUrl.substringAfterLast("/").take(20))
+                            // The full stream address as the player opens it, password hidden.
+                            StatNameRow(stringResource(R.string.player_stats_url), StreamUrlMask.of(metadata.streamUrl), maxLines = 8)
 
                             SectionHeader(stringResource(R.string.player_stats_device))
                             CompactStatRow(
