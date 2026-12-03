@@ -1,6 +1,6 @@
 # Release Notes
 
-## Unreleased
+## Version: 0.10.20261203045758
 
 - (TV, Phone) **Jellyfin resume point kept after Back:** leaving a Jellyfin film or episode with Back no longer clears its resume point on the server. Back saved the position, and then leaving the player screen sent the server a second stop at 0:00, after the player was gone; the server took it and removed the title from Continue Watching on every device, and its details showed Play with no resume. A stop with no position and no duration now goes to no source.
 
