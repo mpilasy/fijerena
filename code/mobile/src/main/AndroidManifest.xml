@@ -51,18 +51,6 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
-        <activity
-            android:name=".MpvTestActivity"
-            android:exported="true"
-            android:label="mpv test"
-            android:screenOrientation="landscape"
-            android:theme="@style/Theme.FirstVideoPlayer.Splash">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-
-                <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
-        </activity>
         <!-- WorkManager's foreground service — must declare dataSync type for Android 14+ -->
         <service
             android:name="androidx.work.impl.foreground.SystemForegroundService"

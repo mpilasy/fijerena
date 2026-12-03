@@ -1,5 +1,9 @@
 # Release Notes
 
+## Unreleased
+
+- (Phone) **Beta change removed:** the "mpv test" icon from the last two betas is gone. It showed that mpv reads a stream as slowly as the built-in player does, so the problem is not the player.
+
 ## Version: 0.10.20261203231641-beta
 
 - (TV, Phone) **Beta: mobile data tries IPv6 first for streams:** on mobile data, a film, an episode or a channel now connects to its host over IPv6 when the host has an IPv6 address, as Product X does. Before, the app tried IPv4 first, which on an IPv6-only carrier goes through the carrier's translation. There, a source behind Cloudflare sent the app to a bare IPv4 server that read at about 1 Mbps, while Product X, on IPv6, stayed on Cloudflare and read at full speed. If IPv6 does not connect, the app falls back to IPv4. Wi-Fi is not changed. Please check a film on mobile data: Stats for Nerds → Connected to should show an IPv6 address on port 80, and the speed should reach the film's bitrate.

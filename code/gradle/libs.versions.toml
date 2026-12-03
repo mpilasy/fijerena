@@ -80,7 +80,6 @@ uiautomator = "2.4.1"
 profileinstaller = "1.4.1"
 
 [libraries]
-libmpv-poc = { group = "dev.jdtech.mpv", name = "libmpv", version = "1.1.0" }
 # Core Android
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
 androidx-core-splashscreen = { group = "androidx.core", name = "core-splashscreen", version.ref = "coreSplashscreen" }
