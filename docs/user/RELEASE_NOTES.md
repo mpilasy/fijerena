@@ -1,6 +1,6 @@
 # Release Notes
 
-## Unreleased
+## Version: 0.10.20261203043054
 
 - (TV, Phone) **Films and episodes on mobile data:** a film or an episode now asks for its file with the same request as Product X, header for header and in the same order: Product X's User-Agent ("VLC/3.0.20 LibVLC/3.0.20", unless you set your own in Settings → This Device), an Accept header for any type, the byte range, "Connection: close" on a new connection, and no "Accept-Encoding" header. On mobile data an Xtream episode came in at a flat 1.1 to 1.4 Mbps, under its bitrate, while Product X played the same file from the same server on the same phone at full speed. The two requests were captured side by side from both apps on a test phone. Live channels, catch-up and HLS streams do not change.
 
