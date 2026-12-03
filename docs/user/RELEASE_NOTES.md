@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- (TV, Phone) **Full stream address in Stats for Nerds:** the URL line shows the whole address of the stream, with the password hidden ("••••"), not only the end of it. The user name stays visible.
+- (TV, Phone) **Full stream address in Stats for Nerds:** for an Admin, the URL line shows the whole address of the stream, with the password hidden ("••••"), not only the end of it. The user name stays visible. Other profiles still see the end of the address.
 
 ## Version: 0.10.20261203052533
 

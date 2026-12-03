@@ -45,6 +45,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
 import kotlinx.coroutines.delay
+import org.njarasoa.fijerena.core.network.AppSettings
 import org.njarasoa.fijerena.core.network.xtream.StreamUrlMask
 import org.njarasoa.fijerena.core.network.xtream.XtreamLoginPicker
 import org.njarasoa.fijerena.core.player.audio.audioOutputLabel
@@ -662,8 +663,21 @@ fun TvStatsOverlay(
                             }
 
                             CompactStatRow(stringResource(R.string.player_stats_uptime), stats.streamElapsed)
-                            // The full stream address as the player opens it, password hidden.
-                            StatNameRow(stringResource(R.string.player_stats_url), StreamUrlMask.of(metadata.streamUrl), maxLines = 8)
+                            // An Admin sees the full stream address as the player opens it, password hidden; others see its end.
+                            val context = androidx.compose.ui.platform.LocalContext.current
+                            val admin = remember { AppSettings(context).isAdmin }
+                            if (admin) {
+                                StatNameRow(
+                                    stringResource(R.string.player_stats_url),
+                                    StreamUrlMask.of(metadata.streamUrl),
+                                    maxLines = 8,
+                                )
+                            } else {
+                                CompactStatRow(
+                                    stringResource(R.string.player_stats_url),
+                                    metadata.streamUrl.substringAfterLast("/").take(20),
+                                )
+                            }
 
                             SectionHeader(stringResource(R.string.player_stats_device))
                             CompactStatRow(
