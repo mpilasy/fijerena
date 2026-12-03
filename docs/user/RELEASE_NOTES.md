@@ -1,6 +1,6 @@
 # Release Notes
 
-## Unreleased
+## Version: 0.10.20261203222212-beta
 
 - (Phone) **Beta: mpv test screen:** a second app icon, "mpv test", plays the last film or episode that the player opened with mpv, and shows mpv's download speed, buffer and position every second. It is a test for the mobile data problem: it shows whether mpv reads a provider stream fast on mobile data when the built-in player does not. Play the film in Fijerena first, then open "mpv test". It is not a feature and has no controls.
 
