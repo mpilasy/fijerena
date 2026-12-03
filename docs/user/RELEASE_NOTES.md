@@ -1,6 +1,6 @@
 # Release Notes
 
-## Unreleased
+## Version: 0.10.20261203025325
 
 - (Phone) **Empty guide on mobile data:** a guide that has no programmes yet now downloads also on mobile data. After the smaller guide update (version 0.10.20261202222324), the guide downloaded again only on Wi-Fi, so on a phone on mobile data the TV Guide, now and next and Search the guide stayed empty for up to a day. A guide that has programmes still refreshes only on Wi-Fi or Ethernet.
 
