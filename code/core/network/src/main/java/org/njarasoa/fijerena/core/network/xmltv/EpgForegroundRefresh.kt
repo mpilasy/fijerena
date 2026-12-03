@@ -9,6 +9,7 @@ import androidx.work.BackoffPolicy
 import androidx.work.Constraints
 import androidx.work.ExistingWorkPolicy
 import androidx.work.OneTimeWorkRequestBuilder
+import androidx.work.WorkInfo
 import androidx.work.WorkManager
 import androidx.work.workDataOf
 import kotlinx.coroutines.CancellationException
@@ -36,10 +37,13 @@ import androidx.work.NetworkType as WorkNetworkType
  * [EpgRefreshSchedule.isDueInForeground], it enqueues one [EpgSyncWorker] run without the idle
  * constraint: unique work [WORK_NAME] with `KEEP`, so a run that waits or runs is not doubled, and
  * at most one each [MIN_GAP_MS]. The periodic work does not change.
+ *
+ * A source that has no download yet (an index built again empty for a new version, a new source)
+ * downloads on any network, mobile data too: an empty guide must not wait for Wi-Fi.
  */
 class EpgForegroundRefresh internal constructor(
     private val dueSources: suspend () -> List<EpgSourceEntity>,
-    private val enqueue: () -> Unit,
+    private val enqueue: (anyNetwork: Boolean) -> Unit,
     private val nowMs: () -> Long = System::currentTimeMillis,
 ) {
     private val mutex = Mutex()
@@ -54,7 +58,7 @@ class EpgForegroundRefresh internal constructor(
             val sources = dueSources()
             if (sources.isEmpty()) return false
             Log.i(TAG, "${sources.size} guide source(s) run out soon or are due: refresh enqueued")
-            enqueue()
+            enqueue(sources.any { it.lastIngestedAtMs == 0L })
             lastEnqueuedAtMs = now
             true
         }
@@ -95,7 +99,7 @@ class EpgForegroundRefresh internal constructor(
             val refresh =
                 EpgForegroundRefresh(
                     dueSources = { dueSources(app) },
-                    enqueue = { enqueue(WorkManager.getInstance(app)) },
+                    enqueue = { anyNetwork -> enqueue(WorkManager.getInstance(app), anyNetwork) },
                 )
             val scope = AppScopes.create("EpgForegroundRefresh", Dispatchers.IO)
             app.registerActivityLifecycleCallbacks(
@@ -144,22 +148,32 @@ class EpgForegroundRefresh internal constructor(
         /**
          * One [EpgSyncWorker] run in foreground mode: a network that is not metered (Wi-Fi or
          * Ethernet, so no guide download on mobile data) and storage that is not low, but no idle
-         * device. `KEEP`: a run that waits, retries or runs
-         * stays the only one.
+         * device. `KEEP`: a run that waits, retries or runs stays the only one.
+         *
+         * [anyNetwork]: a guide source has no download yet, so any network does. A run that
+         * waits for Wi-Fi is then replaced; a run that runs stays.
          */
-        internal fun enqueue(workManager: WorkManager) {
+        internal fun enqueue(
+            workManager: WorkManager,
+            anyNetwork: Boolean = false,
+        ) {
+            val policy =
+                if (anyNetwork && !isRunning(workManager)) ExistingWorkPolicy.REPLACE else ExistingWorkPolicy.KEEP
             val request =
                 OneTimeWorkRequestBuilder<EpgSyncWorker>()
                     .setInputData(workDataOf(EpgSyncWorker.KEY_FOREGROUND to true))
                     .setConstraints(
                         Constraints
                             .Builder()
-                            .setRequiredNetworkType(WorkNetworkType.UNMETERED)
+                            .setRequiredNetworkType(if (anyNetwork) WorkNetworkType.CONNECTED else WorkNetworkType.UNMETERED)
                             .setRequiresStorageNotLow(true)
                             .build(),
                     ).setBackoffCriteria(BackoffPolicy.LINEAR, 10, TimeUnit.MINUTES)
                     .build()
-            workManager.enqueueUniqueWork(WORK_NAME, ExistingWorkPolicy.KEEP, request)
+            workManager.enqueueUniqueWork(WORK_NAME, policy, request)
         }
+
+        private fun isRunning(workManager: WorkManager): Boolean =
+            workManager.getWorkInfosForUniqueWork(WORK_NAME).get().any { it.state == WorkInfo.State.RUNNING }
     }
 }

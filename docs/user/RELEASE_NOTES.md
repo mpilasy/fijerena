@@ -1,5 +1,9 @@
 # Release Notes
 
+## Unreleased
+
+- (Phone) **Empty guide on mobile data:** a guide that has no programmes yet now downloads also on mobile data. After the smaller guide update (version 0.10.20261202222324), the guide downloaded again only on Wi-Fi, so on a phone on mobile data the TV Guide, now and next and Search the guide stayed empty for up to a day. A guide that has programmes still refreshes only on Wi-Fi or Ethernet.
+
 ## Version: 0.10.20261203000538
 
 - (TV, Phone) **Films on slow or bursty connections:** a film now asks the server for the file from its first byte as a byte range ("Range: bytes=0-"), as mpv, VLC and other players do. The server then sends the film as it does after a seek. On a phone on mobile data, a film from an Xtream source came in at a flat 1.4 Mbps, too slow for the film, while another player played the same film on the same phone. Live channels, catch-up and HLS streams do not change.

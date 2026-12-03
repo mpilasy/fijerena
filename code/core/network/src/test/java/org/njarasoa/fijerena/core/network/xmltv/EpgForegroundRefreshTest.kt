@@ -96,13 +96,17 @@ class EpgForegroundRefreshTest {
 
     private class Enqueues {
         var count = 0
+        var anyNetwork: Boolean? = null
     }
 
     private fun refresh(
         due: List<EpgSourceEntity>,
         enqueues: Enqueues,
         clock: () -> Long = { now },
-    ) = EpgForegroundRefresh(dueSources = { due }, enqueue = { enqueues.count++ }, nowMs = clock)
+    ) = EpgForegroundRefresh(dueSources = { due }, enqueue = { anyNetwork ->
+        enqueues.count++
+        enqueues.anyNetwork = anyNetwork
+    }, nowMs = clock)
 
     @Test
     fun `a due guide enqueues the refresh, none due enqueues nothing`() =
@@ -113,6 +117,16 @@ class EpgForegroundRefreshTest {
 
             assertTrue(refresh(listOf(source(ingestedHoursAgo = 8)), enqueues).check())
             assertEquals(1, enqueues.count)
+            assertEquals(false, enqueues.anyNetwork)
+        }
+
+    @Test
+    fun `a guide with no download yet asks for any network`() =
+        runBlocking {
+            val enqueues = Enqueues()
+            val empty = source(ingestedHoursAgo = 0).copy(lastIngestedAtMs = 0L)
+            assertTrue(refresh(listOf(source(ingestedHoursAgo = 8), empty), enqueues).check())
+            assertEquals(true, enqueues.anyNetwork)
         }
 
     @Test
@@ -153,5 +167,16 @@ class EpgForegroundRefreshTest {
         assertFalse(works.single().state == WorkInfo.State.CANCELLED)
         assertFalse(works.single().constraints.requiresDeviceIdle())
         assertEquals(NetworkType.UNMETERED, works.single().constraints.requiredNetworkType)
+
+        // A guide with no download yet: the run that waits for Wi-Fi gives way to one on any network.
+        EpgForegroundRefresh.enqueue(workManager, anyNetwork = true)
+        val now =
+            workManager
+                .getWorkInfosForUniqueWork(
+                    EpgForegroundRefresh.WORK_NAME,
+                ).get()
+                .filter { it.state != WorkInfo.State.CANCELLED }
+        assertEquals(1, now.size)
+        assertEquals(NetworkType.CONNECTED, now.single().constraints.requiredNetworkType)
     }
 }
