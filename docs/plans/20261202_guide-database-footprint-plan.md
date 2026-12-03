@@ -154,5 +154,5 @@ Search the guide found a word that only descriptions have ("archaeologist": 19 p
 airings, under 0.1 s) on both apps, and a title word on the phone ("premier"). The TV Guide page
 of Recent read 14 channels from the index in 8 ms; its one channel of a source whose server was
 down failed on that source's own EPG (a side finding, in DEVELOPING.md Known Issues). Now and next
-on Live TV rows was not walked: opening Live TV tunes the last channel, a bears channel, which the
+on Live TV rows was not walked: opening Live TV tunes the last channel, a real provider's channel, which the
 walk must not play (the phone tuned it for a moment and it was stopped at once).

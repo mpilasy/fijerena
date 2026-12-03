@@ -6,7 +6,7 @@
 
 ## Version: 0.10.20261203052533
 
-- (TV, Phone) **Films, episodes and live channels on IPv6-only mobile data:** when a source sends a stream to a bare IPv4 address (as Xtream panels do), the app now connects to it through the mobile network's own IPv6-to-IPv4 translation (NAT64), as mpv does, and to the IPv4 address only if that fails. Before, the phone translated each packet itself (CLAT): on T-Mobile and Google Fi a film came in at a flat 1.1 to 1.4 Mbps in the app and in Product X's ExoPlayer, while Product X's mpv played the same file at full speed. Host names (Jellyfin), Wi-Fi and Ethernet do not change.
+- (TV, Phone) **Films, episodes and live channels on IPv6-only mobile data:** when a source sends a stream to a bare IPv4 address (as Xtream panels do), the app now connects to it through the mobile network's own IPv6-to-IPv4 translation (NAT64), as mpv does, and to the IPv4 address only if that fails. Before, the phone translated each packet itself (CLAT): on an IPv6-only mobile carrier a film came in at a flat 1.1 to 1.4 Mbps in the app and in Product X's ExoPlayer, while Product X's mpv played the same file at full speed. Host names (Jellyfin), Wi-Fi and Ethernet do not change.
 
 ## Version: 0.10.20261203045758
 

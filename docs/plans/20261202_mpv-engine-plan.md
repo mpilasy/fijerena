@@ -11,7 +11,7 @@ memory, live sync, PiP, the TV and phone player screens) keeps working with eith
 
 ## Why
 
-- **Mobile data (2026-12-02):** on Google Fi / T-Mobile, a bears film or episode came in at a flat
+- **Mobile data (2026-12-02):** on an IPv6-only mobile carrier, a film or episode from a provider came in at a flat
   1.1 to 1.4 Mbps in our app, under its bitrate. On the same phone, network and file, Product X's
   ExoPlayer engine also stalled and Product X fell back to its mpv engine, which buffered 120 s.
   Jellyfin, Wi-Fi and Ethernet were fast in our app.

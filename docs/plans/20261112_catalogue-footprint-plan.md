@@ -138,7 +138,7 @@ what the user sees or to how fast the lists open.
   differences in 727,000 rows on the TV, 292,000 on the phone). Device Info, `xtream_v2.db`: TV
   322.0 MB before, 312.4 MB after; phone 140.7 MB before, 136.4 MB after. Almost all of this is the
   two dropped indexes: only jellyxtream's rows were rewritten (782 films, 68 shows). The big sources
-  (bears, bearstv, xstream4k) were not synced, so their rows stay whole until their next sync. The
+  (three real providers) were not synced, so their rows stay whole until their next sync. The
   Jellyfin source ran a sync of changes only, which offers no start: its rows wait for the weekly
   full sync.
 
