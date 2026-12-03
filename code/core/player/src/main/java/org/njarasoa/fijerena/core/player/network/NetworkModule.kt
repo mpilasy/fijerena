@@ -93,7 +93,6 @@ object NetworkModule {
             .connectTimeout(NetworkBufferProfile.WIFI_CONNECT_TIMEOUT_MS.toLong(), TimeUnit.MILLISECONDS)
             .readTimeout(NetworkBufferProfile.WIFI_READ_TIMEOUT_MS.toLong(), TimeUnit.MILLISECONDS)
             .dns(nat64LiteralDns)
-            .addNetworkInterceptor(HttpsRedirect.interceptor)
             .addNetworkInterceptor(StreamConnection.recorder)
             .build()
     }
@@ -105,7 +104,6 @@ object NetworkModule {
             .connectTimeout(NetworkBufferProfile.CELLULAR_CONNECT_TIMEOUT_MS.toLong(), TimeUnit.MILLISECONDS)
             .readTimeout(NetworkBufferProfile.CELLULAR_READ_TIMEOUT_MS.toLong(), TimeUnit.MILLISECONDS)
             .dns(nat64LiteralDns)
-            .addNetworkInterceptor(HttpsRedirect.interceptor)
             .addNetworkInterceptor(StreamConnection.recorder)
             .build()
     }
@@ -122,6 +120,7 @@ object NetworkModule {
             .newBuilder()
             .apply { interceptors().clear() }
             .connectionPool(okhttp3.ConnectionPool(0, 1, TimeUnit.SECONDS))
+            .addNetworkInterceptor(StreamConnection.filmRecorder)
             // FFmpeg's order ends "Host, Icy-MetaData"; OkHttp adds the Host last, here per hop.
             .addNetworkInterceptor { chain ->
                 val request = chain.request()

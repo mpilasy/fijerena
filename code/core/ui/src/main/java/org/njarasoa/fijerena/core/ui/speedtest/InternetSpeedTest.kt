@@ -22,8 +22,11 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import okhttp3.Request
+import org.njarasoa.fijerena.core.network.AppSettings
 import org.njarasoa.fijerena.core.player.model.formatBitrate
 import org.njarasoa.fijerena.core.player.network.NetworkModule
+import org.njarasoa.fijerena.core.player.network.StreamConnection
+import org.njarasoa.fijerena.core.player.network.StreamProbe
 import org.njarasoa.fijerena.core.ui.R
 import org.njarasoa.fijerena.core.ui.components.DialogAction
 import org.njarasoa.fijerena.core.ui.deviceinfo.currentConnectionLabel
@@ -145,8 +148,16 @@ sealed interface SpeedTestState {
 @Stable
 class SpeedTestController(
     private val context: Context,
-    scope: CoroutineScope,
+    private val scope: CoroutineScope,
+    private val streamTest: Boolean = false,
 ) {
+    /** A Nerd Admin's: the last stream, downloaded four ways (StreamProbe), line by line. */
+    var streamLines by mutableStateOf<List<String>>(emptyList())
+        private set
+
+    /** True when the stream test is on and a stream is known. */
+    val streamTesting: Boolean get() = streamTest && StreamConnection.lastFilmUrl != null
+
     var state by mutableStateOf<SpeedTestState>(SpeedTestState.Running(0))
         private set
 
@@ -159,6 +170,10 @@ class SpeedTestController(
                         onSuccess = { SpeedTestState.Done(it) },
                         onFailure = { SpeedTestState.Failed(it.message ?: it.javaClass.simpleName) },
                     )
+            val url = StreamConnection.lastFilmUrl
+            if (streamTest && url != null) {
+                StreamProbe.run(StreamProbe.isCellular(context), url) { streamLines = streamLines + it }
+            }
         }
 
     fun stop() = job.cancel()
@@ -169,7 +184,8 @@ class SpeedTestController(
 fun rememberSpeedTestController(): SpeedTestController {
     val context = LocalContext.current.applicationContext
     val scope = rememberCoroutineScope()
-    return remember { SpeedTestController(context, scope) }
+    val nerd = LocalNerd.current
+    return remember { SpeedTestController(context, scope, streamTest = nerd && AppSettings(context).isAdmin) }
 }
 
 /** What each app's dialog shows: its title, its lines (details for a Nerd), its one button. */
@@ -219,7 +235,18 @@ fun speedTestDialogSpec(
                         ),
                     )
                 }
-            SpeedTestDialogSpec(title, listOf(line), details, DialogAction(stringResource(R.string.common_close), onClick = onClose))
+            val stream =
+                if (controller.streamTesting) {
+                    listOf(stringResource(R.string.speed_test_stream_title, StreamProbe.MAX_MS.toInt() / 1000)) + controller.streamLines
+                } else {
+                    emptyList()
+                }
+            SpeedTestDialogSpec(
+                title,
+                listOf(line),
+                details + stream,
+                DialogAction(stringResource(R.string.common_close), onClick = onClose),
+            )
         }
 
         is SpeedTestState.Failed -> {

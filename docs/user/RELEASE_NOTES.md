@@ -1,5 +1,10 @@
 # Release Notes
 
+## Unreleased
+
+- (TV, Phone) **Beta: stream test in Device Info:** for an Admin with Nerd on, Test internet speed (Settings → This Device → Device Info) now also downloads the last film or episode that the player opened, four ways, for 8 seconds each: the player's own request, a plain OkHttp request, Android's HTTP client, and a bare socket. It shows each speed, the time to the first byte and the amount downloaded, but not the address or the login. It tests the mobile data problem: the way that is fast shows where the slowness is. Play the film first, then run the test.
+- (TV, Phone) **Beta change removed:** the beta (version 0.10.20261203140435) that followed a redirect over HTTPS is gone. A film or an episode from a source set up with "https://" did not start, because the redirect target does not serve HTTPS. Sources set up with "http://" were not affected.
+
 ## Version: 0.10.20261203140435
 
 - (TV, Phone) **Beta: streams stay on HTTPS across a redirect:** when a source is set up with "https://" and its server redirects a film or an episode to a host name on plain HTTP (port 80), the app now follows the redirect over HTTPS (port 443). If that fails, the host stays on HTTP for 10 minutes. On mobile data, a stream over plain HTTP came in at a flat 1 to 1.4 Mbps, while an HTTPS stream (Jellyfin) came in at full speed. A source set up with "http://" and a redirect to an IP address do not change. This is a test for the mobile data problem: for an Admin, the Connected to line in Stats for Nerds shows the port that the stream uses.

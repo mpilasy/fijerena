@@ -1941,6 +1941,7 @@
     <string name="speed_test_on_other">sur une autre connexion</string>
     <string name="speed_test_details_format">Seconde la plus lente %1$s · la plus rapide %2$s · premier octet après %3$d ms · %4$d Mo en %5$s s</string>
     <string name="speed_test_failed">Le test n’a pas pu joindre Cloudflare.</string>
+    <string name="speed_test_stream_title">Dernier flux, %1$d s par méthode :</string>
     <string name="speed_test_stop">Arrêter</string>
     <string name="player_stats_decoder">Décodeur</string>
     <string name="player_stats_decoder_hardware_format">%1$s · matériel</string>
