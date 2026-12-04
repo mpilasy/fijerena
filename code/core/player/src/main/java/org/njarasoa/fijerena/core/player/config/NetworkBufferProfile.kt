@@ -15,18 +15,17 @@ object NetworkBufferProfile {
     const val WIFI_LIVE_MIN_BUFFER_MS = 15_000
     const val WIFI_LIVE_MAX_BUFFER_MS = 30_000
     const val WIFI_LIVE_PLAYBACK_MS = 500
-    const val WIFI_LIVE_REBUFFER_MS = 1_000
+    const val WIFI_LIVE_REBUFFER_MS = 500
     const val WIFI_LIVE_BACK_BUFFER_MS = 0
 
     // ── WiFi VOD ────────────────────────────────────────────────────
     const val WIFI_VOD_MIN_BUFFER_MS = 30_000
     const val WIFI_VOD_MAX_BUFFER_MS = 60_000
-    const val WIFI_VOD_PLAYBACK_MS = 2_500
+    const val WIFI_VOD_PLAYBACK_MS = 1_000
 
-    // After a stall, hold 3 s before playing on: about ExoPlayer's 5 s default, and no more than a
-    // 4K remux's byte cap can hold. Repeated stalls seen with 2 s were from the health monitor
-    // recycling VOD mid-buffer (fixed).
-    const val WIFI_VOD_REBUFFER_MS = 3_000
+    // After a stall, hold 1.5 s before playing on (half of the earlier 3 s; Product X's mpv waits 1 s).
+    // Repeated stalls seen with 2 s were from the health monitor recycling VOD mid-buffer (fixed).
+    const val WIFI_VOD_REBUFFER_MS = 1_500
 
     // No back buffer for VOD: ExoPlayer counts the back buffer against the byte cap, so on a ~100
     // Mbps 4K remux 10 s of it (~125 MB) filled the cap and starved the forward buffer below 500 ms
@@ -37,18 +36,18 @@ object NetworkBufferProfile {
     // ── Cellular Live TV ────────────────────────────────────────────
     const val CELLULAR_LIVE_MIN_BUFFER_MS = 50_000
     const val CELLULAR_LIVE_MAX_BUFFER_MS = 50_000
-    const val CELLULAR_LIVE_PLAYBACK_MS = 2_500
-    const val CELLULAR_LIVE_REBUFFER_MS = 5_000
+    const val CELLULAR_LIVE_PLAYBACK_MS = 1_000
+    const val CELLULAR_LIVE_REBUFFER_MS = 2_500
     const val CELLULAR_LIVE_BACK_BUFFER_MS = 0
 
     // ── Cellular VOD ────────────────────────────────────────────────
     const val CELLULAR_VOD_MIN_BUFFER_MS = 40_000
     const val CELLULAR_VOD_MAX_BUFFER_MS = 100_000
 
-    // Starts as Wi-Fi VOD and ExoPlayer's defaults do: a longer threshold made every start and seek
-    // on mobile data wait for 8 s of video.
-    const val CELLULAR_VOD_PLAYBACK_MS = 2_500
-    const val CELLULAR_VOD_REBUFFER_MS = 5_000
+    // Starts as Wi-Fi VOD does, at 1 s (Product X's mpv has no start gate): a longer threshold made
+    // every start and seek on mobile data wait for 8 s of video, and 2.5 s still added 1 to 2 s.
+    const val CELLULAR_VOD_PLAYBACK_MS = 1_000
+    const val CELLULAR_VOD_REBUFFER_MS = 2_500
     const val CELLULAR_VOD_BACK_BUFFER_MS = 0 // see WIFI_VOD_BACK_BUFFER_MS
 
     // ── Retry policy ────────────────────────────────────────────────

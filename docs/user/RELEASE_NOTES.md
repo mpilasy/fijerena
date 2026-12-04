@@ -1,5 +1,9 @@
 # Release Notes
 
+## Unreleased
+
+- (TV, Phone) **Films and channels start sooner, and resume sooner after a stop:** a film now starts after 1 second of video is ready (was 2.5 seconds), and so does a channel on mobile data (was 2.5 seconds). After the picture stops to buffer, a film or a channel waits half as long before it plays on: 1.5 seconds for a film on Wi-Fi (was 3), 2.5 seconds on mobile data (was 5), and for a channel 0.5 seconds on Wi-Fi (was 1) and 2.5 seconds on mobile data (was 5). On a slow line, a film can stop again soon after it starts.
+
 ## Version: 0.10.20261204022110
 
 - (TV, Phone) **Films and episodes play at full speed on mobile data:** on some mobile carriers, a film or an episode from a source on plain HTTP arrived at about 1 Mbps and kept stopping, while Product X played the same film at full speed. The app now sends its film request as FFmpeg, the player inside Product X, does: one extra blank line at the end of the request, and the port in the Host line after a redirect. On the test phone, a film then filled 74 seconds of buffer in 33 seconds, with no stops. Wi-Fi, Ethernet, HTTPS sources and live channels are not changed.
