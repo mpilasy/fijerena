@@ -1,6 +1,6 @@
 # Release Notes
 
-## Unreleased
+## Version: 2026.12.04.03-beta00
 
 - (TV, Phone) **Large films from some panels no longer stop with a connection reset on Wi-Fi and Ethernet:** the film request no longer asks the server to close the connection there. Mobile data sends the same request as before.
 - (Developers) **Code comments name no specific device, provider or film.**
