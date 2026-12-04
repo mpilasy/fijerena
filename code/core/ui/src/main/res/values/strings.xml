@@ -1939,6 +1939,9 @@
     <string name="speed_test_on_other">on another connection</string>
     <string name="speed_test_details_format">Slowest second %1$s · fastest second %2$s · first byte after %3$d ms · %4$d MB in %5$s s</string>
     <string name="speed_test_failed">The test could not reach Cloudflare.</string>
+    <string name="speed_test_stream_title">Last stream, %1$d s for each way:</string>
+    <string name="speed_test_stream_offer">Also download the last stream four ways, %1$d s each, to see where it slows? This uses mobile data.</string>
+    <string name="speed_test_stream_start">Test Last Stream</string>
     <string name="speed_test_stop">Stop</string>
     <string name="player_stats_decoder">Decoder</string>
     <string name="player_stats_decoder_hardware_format">%1$s · hardware</string>

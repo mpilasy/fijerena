@@ -15,9 +15,20 @@ object StreamConnection {
     private val state = MutableStateFlow<String?>(null)
     val last: StateFlow<String?> = state
 
+    private val streamUrl = MutableStateFlow<String?>(null)
+
+    /** The address of the last stream request the player made, before any redirect, for the stream test (StreamProbe). In memory only; it holds the login. */
+    val lastStreamUrl: String? get() = streamUrl.value
+
     /** Records each hop's connection; the last one is the address the stream plays from. */
     internal val recorder =
         Interceptor { chain ->
+            streamUrl.value =
+                chain
+                    .call()
+                    .request()
+                    .url
+                    .toString()
             chain
                 .connection()
                 ?.route()
