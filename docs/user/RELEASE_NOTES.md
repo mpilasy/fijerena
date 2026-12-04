@@ -1,5 +1,10 @@
 # Release Notes
 
+## Unreleased
+
+- (TV) **The clock sits on a glass plate and is 25% larger:** it no longer blends into a background of a matching colour.
+- (TV, Phone) **Accent Colour is part of the UI theme:** a packaged UI theme uses its own accent, and the Accent Colour row unlocks only when the UI Theme is Custom, like Theme and Look and Feel. A profile's chosen accent is kept and applies again under Custom.
+
 ## Version: 2026.12.04.03-beta00
 
 - (TV, Phone) **Large films from some panels no longer stop with a connection reset on Wi-Fi and Ethernet:** the film request no longer asks the server to close the connection there. Mobile data sends the same request as before.
