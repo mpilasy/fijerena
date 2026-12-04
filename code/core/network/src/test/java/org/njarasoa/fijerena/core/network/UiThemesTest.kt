@@ -15,7 +15,7 @@ class UiThemesTest {
     }
 
     @Test
-    fun `a packaged UI theme forces the colour theme and the Look, not the poster background`() {
+    fun `a packaged UI theme forces the colour theme, the Look and the accent, not the poster background`() {
         assertEquals(ProfileLook("meadow_dusk", "meadow", true), UiThemes.resolveLook("meadow_dusk", own, packaged))
     }
 
@@ -26,9 +26,16 @@ class UiThemesTest {
     }
 
     @Test
-    fun `a packaged UI theme keeps the profile's accent colour`() {
+    fun `a packaged UI theme uses its own accent, whatever the profile picked`() {
         val withAccent = own.copy(accentId = "pink")
 
-        assertEquals("pink", UiThemes.resolveLook("meadow_dusk", withAccent, packaged).accentId)
+        assertEquals(AppSettings.DEFAULT_ACCENT_ID, UiThemes.resolveLook("meadow_dusk", withAccent, packaged).accentId)
+    }
+
+    @Test
+    fun `custom keeps the profile's accent colour`() {
+        val withAccent = own.copy(accentId = "pink")
+
+        assertEquals("pink", UiThemes.resolveLook(UiThemes.CUSTOM, withAccent, packaged).accentId)
     }
 }

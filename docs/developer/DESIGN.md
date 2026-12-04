@@ -316,7 +316,7 @@ code/mobile/.../ui/theme/Color.kt        re-exports (computed get() properties)
 | Daylight (light, admin only) | `daylight` | `#1565C0` deep blue | `#F4F6F9` | `#FFFFFF` |
 | Meadow (light, admin only) | `meadow` | `#4E6E3A` moss green | `#E8F1E4` painted day sky | `#F7F1E1` cream |
 
-**Accent colour.** A profile can replace its theme's accent with a preset (`AccentColours`,
+**Accent colour.** A profile on a Custom UI theme can replace its theme's accent with a preset; a packaged UI theme always uses its own accent (`UiThemes.resolveLook`), and the Accent Colour row is locked until the profile picks Custom (`AccentColours`,
 `code/core/ui/.../theme/AccentColours.kt`; stored as `accent_id_<profileId>`, `theme` = the theme's
 own). Each app's theme applies it once to the palette (`paletteById(themeId).withAccent(accentId)`)
 before the roles are made, so `accent`, `accentStrong`, `accentSoft`, `onAccent`, the focus glow and

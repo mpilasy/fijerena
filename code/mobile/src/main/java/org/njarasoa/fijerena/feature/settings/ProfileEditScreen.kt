@@ -423,7 +423,7 @@ internal fun ProfileOwnRows(
     var themeId by remember(profileId) { mutableStateOf(viewModel.themeOf(profileId)) }
     var uiStyleId by remember(profileId) { mutableStateOf(viewModel.uiStyleOf(profileId)) }
     var posterBackdrop by remember(profileId) { mutableStateOf(viewModel.posterBackdropOf(profileId)) }
-    // The profile's accent colour: its own, also under a packaged UI theme, like the poster background.
+    // The profile's accent colour: used only under Custom; a packaged UI theme has its own accent.
     var accentId by remember(profileId) { mutableStateOf(viewModel.accentOf(profileId)) }
     // A packaged UI theme sets the colour theme and the Look and Feel (the UI themes plan).
     var uiThemeId by remember(profileId) { mutableStateOf(viewModel.uiThemeOf(profileId)) }
@@ -442,7 +442,23 @@ internal fun ProfileOwnRows(
             preview = { id -> looks[id]?.let { PaletteSwatches(paletteById(it.first)) } },
             inLook = { id, row -> looks[id]?.let { ProvideLookAndAccent(it.first, it.second, row) } ?: row() },
             // The dialog takes the marked theme; OK saves it.
-            previewIn = { id, dialog -> looks[id]?.let { PreviewTheme(it.first, it.second, accentId, dialog) } ?: dialog() },
+            previewIn = { id, dialog ->
+                looks[id]?.let {
+                    PreviewTheme(
+                        it.first,
+                        it.second,
+                        if (id ==
+                            UiThemes.CUSTOM
+                        ) {
+                            accentId
+                        } else {
+                            AccentColours.THEME_DEFAULT
+                        },
+                        dialog,
+                    )
+                }
+                    ?: dialog()
+            },
             onSelect = { id ->
                 uiThemeId = id
                 viewModel.setUiTheme(profileId, id)
@@ -637,12 +653,13 @@ internal fun ProfileOwnRows(
         onClick = { choosingLook = true },
         enabled = !lookLocked,
     )
-    // Not locked by a packaged UI theme: the accent stays the profile's own.
+    val shownAccentId = if (lookLocked) AccentColours.THEME_DEFAULT else accentId
     SettingsListRow(
         title = stringResource(R.string.accent_colour_title),
-        summary = stringResource(AccentColours.nameRes(accentId)) + " · " + stringResource(R.string.accent_colour_desc),
-        leading = { AccentSwatch(paletteById(themeId).withAccent(accentId), selected = false, size = MobileDimensions.iconMedium) },
+        summary = stringResource(AccentColours.nameRes(shownAccentId)) + " · " + stringResource(R.string.accent_colour_desc),
+        leading = { AccentSwatch(paletteById(themeId).withAccent(shownAccentId), selected = false, size = MobileDimensions.iconMedium) },
         onClick = { choosingAccent = true },
+        enabled = !lookLocked,
     )
     CinemaSwitchRow(
         label = stringResource(R.string.profile_poster_backdrop_title),

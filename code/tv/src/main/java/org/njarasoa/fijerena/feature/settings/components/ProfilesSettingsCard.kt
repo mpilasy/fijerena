@@ -301,7 +301,7 @@ fun ProfileEditPane(
     var themeId by remember(profile.id) { mutableStateOf(viewModel.themeOf(profile.id)) }
     var uiStyleId by remember(profile.id) { mutableStateOf(viewModel.uiStyleOf(profile.id)) }
     var posterBackdrop by remember(profile.id) { mutableStateOf(viewModel.posterBackdropOf(profile.id)) }
-    // The profile's accent colour: its own, also under a packaged UI theme, like the poster background.
+    // The profile's accent colour: used only under Custom; a packaged UI theme has its own accent.
     var accentId by remember(profile.id) { mutableStateOf(viewModel.accentOf(profile.id)) }
     var choosingAccent by rememberSaveable { mutableStateOf(false) }
     var returnToAccent by remember { mutableStateOf(false) }
@@ -440,7 +440,23 @@ fun ProfileEditPane(
                     }.sortedAsUiThemes({ it.value }, { it.label }),
             selectedValue = uiThemeId,
             // The pane previews the focused UI theme; the app's theme changes only on OK.
-            paneLook = { id, content -> looks[id]?.let { ThemePreview(it.first, it.second, accentId, content) } ?: content() },
+            paneLook = { id, content ->
+                looks[id]?.let {
+                    ThemePreview(
+                        it.first,
+                        it.second,
+                        if (id ==
+                            UiThemes.CUSTOM
+                        ) {
+                            accentId
+                        } else {
+                            AccentColours.THEME_DEFAULT
+                        },
+                        content,
+                    )
+                }
+                    ?: content()
+            },
             onPick = {
                 uiThemeId = it
                 viewModel.setUiTheme(profile.id, it)
@@ -668,16 +684,17 @@ fun ProfileEditPane(
                     uiStyleRowFocusRequester = lookFocus,
                     enabled = !lookLocked,
                 )
-                // Not locked by a packaged UI theme: the accent stays the profile's own.
+                val shownAccentId = if (lookLocked) AccentColours.THEME_DEFAULT else accentId
                 SettingsRow(
                     title = stringResource(R.string.accent_colour_title),
                     description = stringResource(R.string.accent_colour_desc),
-                    value = stringResource(AccentColours.nameRes(accentId)),
+                    value = stringResource(AccentColours.nameRes(shownAccentId)),
                     onClick = { choosingAccent = true },
                     focusRequester = accentFocus,
+                    enabled = !lookLocked,
                     leading = {
                         AccentSwatch(
-                            paletteById(themeId).withAccent(accentId),
+                            paletteById(themeId).withAccent(shownAccentId),
                             selected = false,
                             size = TvDimensions.iconMedium.scaled(scale),
                         )

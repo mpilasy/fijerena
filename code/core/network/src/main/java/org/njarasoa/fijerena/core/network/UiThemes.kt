@@ -13,10 +13,9 @@ data class ProfileLook(
 )
 
 /**
- * A packaged UI theme: it sets the colour theme and the Look and Feel together, and while a
- * profile uses it these cannot be changed one by one. The poster background and the accent colour
- * stay the profile's own (the UI themes plan): "Theme Default" shows the packaged theme's accent.
- * [adminOnly]: only an Admin can pick it (a light theme).
+ * A packaged UI theme: it sets the colour theme, the Look and Feel and the accent colour together
+ * (its colour theme's own accent), and while a profile uses it these cannot be changed one by one.
+ * The poster background stays the profile's own. [adminOnly]: only an Admin can pick it (a light theme).
  */
 data class PackagedUiTheme(
     val id: String,
@@ -67,10 +66,15 @@ object UiThemes {
         all: List<PackagedUiTheme> = packaged,
     ): PackagedUiTheme? = all.firstOrNull { it.id == id }
 
-    /** The look in use: the packaged UI theme's colour theme and Look, else the profile's own ([stored]). */
+    /** The look in use: the packaged UI theme's colour theme, Look and accent, else the profile's own ([stored]). */
     fun resolveLook(
         uiThemeId: String,
         stored: ProfileLook,
         all: List<PackagedUiTheme> = packaged,
-    ): ProfileLook = packaged(uiThemeId, all)?.let { stored.copy(themeId = it.themeId, uiStyleId = it.uiStyleId) } ?: stored
+    ): ProfileLook =
+        packaged(
+            uiThemeId,
+            all,
+        )?.let { stored.copy(themeId = it.themeId, uiStyleId = it.uiStyleId, accentId = AppSettings.DEFAULT_ACCENT_ID) }
+            ?: stored
 }
