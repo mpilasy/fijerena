@@ -38,6 +38,7 @@ import org.njarasoa.fijerena.core.network.xmltv.epgindex.EpgIndexer
 import org.njarasoa.fijerena.core.network.xtream.ProviderSyncManager
 import org.njarasoa.fijerena.core.network.xtream.ProviderSyncRunner
 import org.njarasoa.fijerena.core.network.xtream.db.XtreamDatabase
+import org.njarasoa.fijerena.core.player.config.AdaptiveLoadControl
 import org.njarasoa.fijerena.core.player.diagnostics.AppScopes
 import org.njarasoa.fijerena.core.player.diagnostics.ConnectionLog
 import org.njarasoa.fijerena.core.player.diagnostics.CrashLog
@@ -277,6 +278,7 @@ class FijerenaApplication :
             Log.i("FijerenaApplication", "onTrimMemory(level=$level): clearing image, provider, guide and sports caches")
             SingletonImageLoader.get(this).memoryCache?.clear()
             AppContainer.getInstance(this).trimMemory()
+            AdaptiveLoadControl.onLowMemory()
         }
         if (level >= ComponentCallbacks2.TRIM_MEMORY_UI_HIDDEN && !isPlaybackActive()) {
             Log.i("FijerenaApplication", "onTrimMemory(level=$level): evicting idle connection pool")

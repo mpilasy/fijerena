@@ -182,6 +182,8 @@ diagnostics/                   CrashLog, ProcessExits, LaunchCounter, SafeMode, 
 
 No back buffer (a seek back re-downloads). Byte caps bound memory: live 32 MB; VOD a quarter of the large-heap memory class, between 64 and 160 MB (`vodTargetBufferBytes`). Cellular buffers are used as they are: the old multiplier keys (`cellular_live_multiplier`, `cellular_vod_multiplier`) are only carried through settings export / import, never applied.
 
+Low memory: after `FijerenaApplication.onTrimMemory` (RUNNING_LOW or worse) calls `AdaptiveLoadControl.onLowMemory()`, loading stops at the minimum buffer until the next load (ExoPlayer cannot free what it holds, so this stops the buffer growing). See the buffering plan.
+
 ### Performance Analytics
 
 `PerformanceAnalyticsListener` (inner class of `StreamingPlaybackService`) feeds Stats for Nerds:

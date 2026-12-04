@@ -220,6 +220,8 @@ class AdaptiveLoadControl(
         // No replay: this call prepares the new delegate, and Media3 calls onTracksSelected next.
         install(replay = false)
         stoppedBySize = false
+        // A new film starts with the normal buffer again (the memory guard lasts one load).
+        lowMemory = false
         lastPreparedPlayerId = playerId
         current.control.onPrepared(playerId)
     }
@@ -284,6 +286,7 @@ class AdaptiveLoadControl(
         } else if (sizeReached) {
             stoppedBySize = true
         }
+        if (stopsForLowMemory(lowMemory, parameters.bufferedDurationUs, minBufferUs)) return false
         return loading && !stoppedBySize
     }
 
@@ -306,8 +309,27 @@ class AdaptiveLoadControl(
         current.control.onTracksSelected(parameters, trackGroups, trackSelections)
     }
 
-    private companion object {
+    companion object {
         // DefaultLoadControl's floor, so that playback cannot get stuck on a tiny minimum buffer.
-        const val MIN_BUFFER_FLOOR_US = 500_000L
+        private const val MIN_BUFFER_FLOOR_US = 500_000L
+
+        @Volatile
+        private var lowMemory = false
+
+        /**
+         * Android asked for memory back (`onTrimMemory`, RUNNING_LOW or worse). From now until the
+         * next load, the player reads ahead no further than the minimum buffer. ExoPlayer cannot
+         * give back what it holds, so this stops the buffer growing into an out-of-memory kill.
+         * Product X does the same for mpv (its cache drops to 24 MiB until the next load).
+         */
+        fun onLowMemory() {
+            lowMemory = true
+        }
+
+        internal fun stopsForLowMemory(
+            low: Boolean,
+            bufferedUs: Long,
+            minBufferUs: Long,
+        ): Boolean = low && bufferedUs >= minBufferUs
     }
 }

@@ -140,4 +140,26 @@ class AdaptiveLoadControlTest {
         assertFalse(control.shouldContinueLoading(params(20_000)))
         allocations.forEach(allocator::release)
     }
+
+    @Test
+    fun `after a low memory signal loading stops at the minimum buffer until the next load`() {
+        val min = NetworkBufferProfile.WIFI_VOD_MIN_BUFFER_MS.toLong()
+        val normal = prepared(AdaptiveLoadControl(PlayerConfigFactory.ContentType.VOD)).shouldContinueLoading(params(min + 1_000))
+        val control = prepared(AdaptiveLoadControl(PlayerConfigFactory.ContentType.VOD))
+
+        AdaptiveLoadControl.onLowMemory()
+        assertTrue("below the minimum it keeps reading", control.shouldContinueLoading(params(min - 5_000)))
+        assertFalse("at the minimum it stops", control.shouldContinueLoading(params(min + 1_000)))
+
+        prepared(control)
+        assertEquals("a new load decides as it did before the signal", normal, control.shouldContinueLoading(params(min + 1_000)))
+        assertTrue(control.shouldContinueLoading(params(min - 5_000)))
+    }
+
+    @Test
+    fun `the low memory rule needs the signal and a full minimum buffer`() {
+        assertFalse(AdaptiveLoadControl.stopsForLowMemory(false, 60_000_000, 30_000_000))
+        assertFalse(AdaptiveLoadControl.stopsForLowMemory(true, 10_000_000, 30_000_000))
+        assertTrue(AdaptiveLoadControl.stopsForLowMemory(true, 30_000_000, 30_000_000))
+    }
 }

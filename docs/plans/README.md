@@ -17,7 +17,10 @@ is active, partly done or deliberately deferred. When it is finished or dropped 
 
 ## Next Up
 
-1. **Guide database footprint** (Phases 1–2 done 2026-12-02, schema v21, walked on the emulators): each
+1. **Buffering and start-up** (BUF-1 to BUF-3 done 2026-12-04): film and mobile-live start gate 1 s,
+   wait after a stall halved, low-memory guard. Open: check the new start gate on a phone and a TV.
+
+2. **Guide database footprint** (Phases 1–2 done 2026-12-02, schema v21, walked on the emulators): each
    title and description stored once per guide source, leaner rows; 238 → 129 MB on a TV guide
    copy. One guide rebuild after the update.
 
