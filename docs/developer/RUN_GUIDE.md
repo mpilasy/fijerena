@@ -401,10 +401,18 @@ helps; generate it again when start-up, Home or navigation changes much, and at 
 1. If start-up, Home or navigation changed much since the last baseline profiles, or they are
    older than a month, generate them again and commit them (Baseline profiles above).
 2. Raise `fijerena.versionCode` by one (every release, or the APK won't install over the last one)
-   and set `fijerena.versionName` in `code/gradle.properties` to `0.<minor>.<UTC time>`: the minor
-   version, then the release's time in UTC as `YYYYMMDDHHMMSS`
-   (`echo 0.10.$(date -u +%Y%m%d%H%M%S)`), for example `0.10.20261202120000`. The time only grows,
-   so each release sorts after the last; raise the minor version for a larger change.
+   and set `fijerena.versionName` in `code/gradle.properties` to the output of
+   `scripts/next-version.sh`: `YYYY.MM.DD.NN`, the UTC date and the day's next stable number from
+   `01` (for example `2026.12.04.03`). The script reads the tags and the `## Version:` headings of
+   the release notes, so a number is never reused. The versionCode, not the name, is the order
+   Android uses for an update.
+
+   **A beta** (a test build; a GitHub pre-release, not the latest) is a pre-release of the next
+   stable number: `scripts/next-version.sh beta` gives `2026.12.04.04-beta00`, then `-beta01`, and
+   the stable release after them is `2026.12.04.04`. Mark the release as a pre-release and not
+   latest (`gh release edit v<version> --prerelease --latest=false`). With semver rules the beta
+   sorts before its stable release; a plain text sort puts it after. Set
+   `git config versionsort.suffix -beta` for a version-aware `git tag --sort=version:refname`.
 3. Retitle `docs/user/RELEASE_NOTES.md`'s `## Unreleased` heading to `## Version: <version>`.
 4. Commit with the message `chore(release): <version>`, push `main`, wait for that commit's
    Static checks to pass, then tag and push the tag: `git tag v<version> && git push origin

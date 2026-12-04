@@ -60,6 +60,9 @@ jobs:
       - name: Looks come from the theme and Look and Feel
         run: scripts/check-design-system.sh
 
+      - name: The next-version script numbers releases and betas
+        run: scripts/next-version.sh --self-test
+
       # the provider data tests plan: this repository is public.
       - name: Test fixtures hold no login, provider host or token
         run: scripts/check-fixture-privacy.sh
