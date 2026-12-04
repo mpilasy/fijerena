@@ -24,6 +24,7 @@
 # Automatically on every profile page (the preferred track languages plan). Edited by hand.
 # About page (2026-11-11): About is About Fijerena, Device Info and Logs; the version, Terms,
 # Licences and the credits moved to the About Fijerena page, walked here. Edited by hand.
+# Accent Colour (2026-12-02): a row after Look and Feel on every profile's page; the nightly walk drifted by one row until it was added here (2026-12-04).
 @start Admin
 # The picker: the profiles in creation order, and no Add Profile (profiles are added in Settings).
 RIGHT	Guest
@@ -55,6 +56,7 @@ DOWN	Nerd / Shows technical details
 DOWN	UI Theme
 DOWN	Theme
 DOWN	Look and Feel
+DOWN	Accent Colour
 DOWN	Poster in the Background
 DOWN	Play Next Episode Automatically
 DOWN	Audio Language
@@ -111,6 +113,7 @@ DOWN	Nerd / Shows technical details
 DOWN	UI Theme
 DOWN	Theme
 DOWN	Look and Feel
+DOWN	Accent Colour
 DOWN	Poster in the Background
 DOWN	Play Next Episode Automatically
 DOWN	Audio Language
@@ -131,6 +134,7 @@ DOWN	PIN / Asked in Settings before sources, backups and profiles / Off
 DOWN	UI Theme
 DOWN	Theme
 DOWN	Look and Feel
+DOWN	Accent Colour
 DOWN	Poster in the Background
 DOWN	Play Next Episode Automatically
 DOWN	Audio Language
