@@ -31,7 +31,15 @@ internal object FilmRequest {
     // Set here, in FFmpeg's order; Accept-Encoding and Host are not copied (OkHttp adds the Host).
     private val OWN = setOf("user-agent", "accept", "range", "connection", "accept-encoding", "host")
 
-    fun of(request: Request): Request {
+    /**
+     * [close] adds "Connection: close". It stays on for mobile data, where the film request was
+     * matched to Product X's. It is left out on Wi-Fi and Ethernet: with it, a panel reset a large
+     * Matroska film a second after its first byte. Without it the same film plays.
+     */
+    fun of(
+        request: Request,
+        close: Boolean = true,
+    ): Request {
         val builder =
             request
                 .newBuilder()
@@ -39,10 +47,13 @@ internal object FilmRequest {
                 .header("User-Agent", CustomUserAgent.value ?: USER_AGENT)
                 .header("Accept", "*/*")
                 .header(RANGE, request.header(RANGE) ?: FROM_START)
-                .header("Connection", "close")
+                .apply { if (close) header("Connection", "close") }
         request.headers.filter { (name, _) -> name.lowercase() !in OWN }.forEach { (name, value) -> builder.addHeader(name, value) }
         return builder.build()
     }
 
-    fun calls(delegate: Call.Factory): Call.Factory = Call.Factory { request -> delegate.newCall(of(request)) }
+    fun calls(
+        delegate: Call.Factory,
+        close: Boolean = true,
+    ): Call.Factory = Call.Factory { request -> delegate.newCall(of(request, close)) }
 }

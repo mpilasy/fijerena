@@ -46,6 +46,14 @@ class FilmRequestTest {
     }
 
     @Test
+    fun `a film request leaves out Connection close when asked to`() {
+        val request = Request.Builder().url(url).build()
+
+        assertEquals("close", FilmRequest.of(request).header("Connection"))
+        assertEquals(null, FilmRequest.of(request, close = false).header("Connection"))
+    }
+
+    @Test
     fun `a film asks as FFmpeg does`() {
         val request =
             Request

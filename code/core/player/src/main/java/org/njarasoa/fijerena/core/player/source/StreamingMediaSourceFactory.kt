@@ -10,6 +10,7 @@ import androidx.media3.datasource.DefaultDataSource
 import androidx.media3.datasource.okhttp.OkHttpDataSource
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.exoplayer.source.MediaSource
+import org.njarasoa.fijerena.core.player.config.NetworkType
 import org.njarasoa.fijerena.core.player.model.PlayerMetadata
 import org.njarasoa.fijerena.core.player.network.CustomUserAgent
 import org.njarasoa.fijerena.core.player.network.NetworkModule
@@ -59,7 +60,10 @@ class StreamingMediaSourceFactory(
         val networkType = NetworkMonitor.currentNetworkType
         val callFactory =
             if (isFilm) {
-                FilmRequest.calls(NetworkModule.streamCalls.wrap(NetworkModule.filmClientFor(networkType)))
+                FilmRequest.calls(
+                    NetworkModule.streamCalls.wrap(NetworkModule.filmClientFor(networkType)),
+                    close = networkType == NetworkType.CELLULAR,
+                )
             } else {
                 NetworkModule.streamCalls.wrap(NetworkModule.streamingClientFor(networkType))
             }
