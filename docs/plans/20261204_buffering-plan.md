@@ -43,7 +43,7 @@ measure.
 | BUF-4 | Keep the heap-based byte cap. No device-RAM tiers. | The heap is what limits ExoPlayer. |
 | BUF-5 | No user "Film buffer" setting. | It adds a knob and no gain now that the stall is fixed. |
 | BUF-6 | No bitrate-aware sizing. | Our cap is already a ceiling at heap/4, and the heap blocks raising it. |
-| BUF-7 | The 4K buffer-depth gap stays: a 100 Mbps film buffers 5 to 10 s in ours, about 120 s in mpv's native cache. | Closing it needs a second engine (the mpv engine plan). Not worth it for this alone. |
+| BUF-7 | The 4K buffer-depth gap stays: a 100 Mbps film buffers 5 to 10 s in ours, about 120 s in mpv's native cache. | Closing it needs a second engine (the mpv engine plan, dropped and archived 2026-12-04). Not worth it for this alone. |
 
 ## Progress
 

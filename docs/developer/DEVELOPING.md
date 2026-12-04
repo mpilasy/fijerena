@@ -238,15 +238,33 @@ retry or a resume. The health monitor and its recycles are for live streams only
 the stall watchdog acts, after 60 s with no data. When the buffer reaches its maximum, loading
 stops and the open connection waits; the read continues on the same connection, or on a new range
 request if the server closed it. Media3 sends no `Range` header when it reads from byte 0, so a
-film's first request gets "200 OK"; `OpenRange` adds `Range: bytes=0-`, as mpv, VLC and FFmpeg send,
-so the server answers "206 Partial Content" as for every seek. It applies to films only (not live,
-HLS or catch-up). Reason (2026-12-02): on mobile data a film from an Xtream source came in at a flat
-1.4 Mbps in the app, while Product X (mpv) played the same film on the same phone. A local harness
-(302 to a second port, a delay before the first byte, a burst, then a set rate per connection) showed
-that the app reads at the full rate of one connection on Wi-Fi and with the cellular profile, and
-with exactly one request for the whole film. So the cause is outside the app's buffering, and the
-request headers were the only difference to mpv that the app controls. If films still come in slowly
-on mobile data, read the HTTP status and headers of that request on the phone first.
+film's first request gets "200 OK"; `FilmRequest` adds `Range: bytes=0-`, as mpv, VLC and FFmpeg send,
+so the server answers "206 Partial Content" as for every seek. It applies to films and episodes only
+(not live, HLS or catch-up).
+
+**The film request is FFmpeg's, byte for byte (2026-12-04).** On mobile data a film from an Xtream
+source came in at a flat 1.1 to 1.4 Mbps in the app, while Product X's mpv played the same film on the
+same phone at full speed. Months of work on buffers, stream formats, timeouts, an HTTPS redirect,
+NAT64, a libmpv proof of concept and address order did not change it. A capture of both apps on the
+phone (PCAPdroid, a PCAP file; see below) showed the same DNS answers, the same Cloudflare host and the
+same headers; the request differed in two bytes only. FFmpeg ends a plain-HTTP request with one extra
+CRLF after the blank line, and writes the host's port in the Host line after a redirect (`Host:
+name:80`). The film client (`NetworkModule.filmClientFor`) now sends both: `FilmRequest` sets the
+headers in FFmpeg's order; `FfmpegTailSocketFactory` appends the CRLF to a whole plain "GET" head (TLS
+never starts with "GET ", so HTTPS is untouched); a network interceptor writes the host and port on a
+redirect hop. With them the film filled a 74 s buffer in 33 s on mobile data. Which of the two bytes
+matters is not known. The cellular streaming client also tries IPv6 addresses first
+(`Ipv6FirstDns`), as the system resolver does. A new connection is opened for each film request, and
+no idle connection is kept.
+
+How to compare two clients: **capture the raw bytes on the device where the fault is, not the parsed
+headers.** An earlier check read the headers through a fake server's HTTP parser and called them
+identical; the parser hides a stray CRLF. On the phone: PCAPdroid with a PCAP file as the target, started
+over its control intent (`com.emanuelef.remote_capture/.activities.CaptureCtrl`, `-e action start -e
+pcap_dump_mode pcap_file -e app_filter <package> -e pcap_name <name>.pcap`; each request needs the
+Authorise tap), then read the file's TCP payloads. A plain socket from `adb shell` (`nc`) with the
+same bytes is a quick test of whether a request is slow in itself. A computer cannot repeat a
+provider's test when the provider binds the account to the phone's network (HTTP 460).
 
 Android destroys and recreates `StreamingPlaybackService` (TV `onStop`, a cold start), so a callback
 attached to one instance is lost; position saves go through the process-wide `positionSaves` flow.
