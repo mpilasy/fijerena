@@ -1,5 +1,9 @@
 # Release Notes
 
+## Unreleased
+
+- (Developers) **The Release workflow builds the TV and phone apps in parallel jobs:** a publish job then waits for Android Build and publishes both APKs.
+
 ## Version: 2026.12.04.03
 
 - (TV, Phone) **Large films from some panels no longer stop with a connection reset on Wi-Fi and Ethernet:** the film request (the FFmpeg request) is now used on mobile data over plain HTTP only. Wi-Fi, Ethernet and HTTPS streams (such as Jellyfin) use the standard request. Mobile data sends the same request as before.

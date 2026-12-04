@@ -340,8 +340,9 @@ scripts/deploy-mobile-usb.sh [<device-id>]
 Downloadable APKs are published on the repository's GitHub Releases page by
 `.github/workflows/release.yml`, when a tag `v<version>` is pushed. Both apps share one version,
 `fijerena.versionName` / `fijerena.versionCode` in `code/gradle.properties`; the workflow refuses a tag
-that doesn't match `versionName`. It builds `assembleRelease` signed with the
-release key (release plan D7: one key for both apps), and publishes `fijerena-tv-<version>.apk`,
+that doesn't match `versionName`. It builds the TV and the phone app in two parallel jobs, each
+`assembleRelease` signed with the release key (release plan D7: one key for both apps), then a third
+job waits for Android Build and publishes `fijerena-tv-<version>.apk`,
 `fijerena-phone-<version>.apk` and `SHA256SUMS`, with `docs/user/RELEASE_NOTES.md`'s first section as
 the notes. R8 shrinks the release build (see Release Builds above). Android Build builds only the
 debug variants, so an R8 error would show first in the Release workflow, after the tag: run
