@@ -258,10 +258,15 @@ class AppSettingsLookTest {
     }
 
     @Test
-    fun `a packaged UI theme keeps the profile's accent colour`() {
+    fun `a packaged UI theme uses its own accent, and the profile's accent comes back under Custom`() {
         settings.setAccentId(OTHER, "gold")
 
         settings.setUiThemeId(OTHER, "meadow")
+
+        assertEquals(AppSettings.DEFAULT_ACCENT_ID, settings.look(OTHER).accentId)
+        assertEquals("gold", settings.accentId(OTHER))
+
+        settings.setUiThemeId(OTHER, UiThemes.CUSTOM)
 
         assertEquals("gold", settings.look(OTHER).accentId)
     }
