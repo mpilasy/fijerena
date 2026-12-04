@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- (TV, Phone) **Stream test in Device Info:** for an Admin with Nerd on, after the internet speed test finishes, the dialog asks whether to test the last stream too. If you agree, it downloads that stream four ways, 8 seconds each: the player's own request, a plain OkHttp request, Android's HTTP client, and a bare socket. It shows each speed, the time to the first byte and the amount downloaded, but not the address or the login. Play the stream first, then run the test. Nothing runs until you agree.
+- (TV, Phone) **Stream test in Device Info:** for an Admin with Nerd on, after the internet speed test finishes, a Test Last Stream button appears next to Close. If you tap it, the app downloads that stream four ways, 8 seconds each: the player's own request, a plain OkHttp request, Android's HTTP client, and a bare socket. It shows each speed, the time to the first byte and the amount downloaded, but not the address or the login. Play the stream first, then run the test. Nothing runs until you tap the button.
 - (TV, Phone) **Streams send User-Agent before Accept-Encoding:** the order of two request headers now matches the order other ExoPlayer apps use, in a test for slow live channels on mobile data.
 
 ## Version: 2026.12.04.01

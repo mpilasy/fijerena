@@ -283,10 +283,9 @@ fun speedTestDialogSpec(
                 }
 
                 controller.streamAvailable -> {
-                    val offer = stringResource(R.string.speed_test_stream_offer, StreamProbe.MAX_MS.toInt() / 1000)
                     SpeedTestDialogSpec(
                         title,
-                        listOf(line, offer),
+                        listOf(line),
                         details,
                         close,
                         main = DialogAction(stringResource(R.string.speed_test_stream_start), onClick = controller::startStreamTest),
