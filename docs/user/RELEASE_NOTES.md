@@ -1,5 +1,11 @@
 # Release Notes
 
+## Unreleased
+
+- (TV, Phone) **Films and episodes play at full speed on mobile data:** on some mobile carriers, a film or an episode from a source on plain HTTP arrived at about 1 Mbps and kept stopping, while Product X played the same film at full speed. The app now sends its film request as FFmpeg, the player inside Product X, does: one extra blank line at the end of the request, and the port in the Host line after a redirect. On the test phone, a film then filled 74 seconds of buffer in 33 seconds, with no stops. Wi-Fi, Ethernet, HTTPS sources and live channels are not changed.
+- (TV, Phone) **Mobile data tries IPv6 first for streams:** the app now tries a host's IPv6 addresses before its IPv4 addresses, as Product X does, and falls back to IPv4 if IPv6 does not connect. Wi-Fi is not changed.
+- (TV, Phone) **Test internet speed asks first on mobile data:** on mobile data or another metered connection, the speed test in Device Info says that it downloads up to 50 MB, and starts only after you tap Start test. On Wi-Fi and Ethernet it starts at once, as before.
+
 ## Version: 0.10.20261204015757-beta
 
 - (TV, Phone) **Beta: films and episodes send FFmpeg's exact request bytes:** a capture of Product X and of this app on the same phone, mobile data and film showed the same request except two things: Product X's request ends with one extra blank line, and its redirect request has the host's port in the Host line ("name:80"). Product X read the film at full speed and this app at about 1 Mbps. The app now sends both. If it fixes the slow films on mobile data, Stats for Nerds shows the speed reaching the film's bitrate. It only changes plain-HTTP film and episode requests; HTTPS and live channels are not changed.
