@@ -19,7 +19,7 @@ import org.njarasoa.fijerena.core.network.trySetForeground
  * WorkManager worker for periodic catalogue sync of the Xtream and Jellyfin sources (all device types).
  *
  * Runs as a foreground service (setForeground()) to get past Doze, which blocks DNS on
- * Ethernet-connected Shield TVs in overnight maintenance windows, as for EpgSyncWorker. WorkManager
+ * Ethernet-connected TV boxes in overnight maintenance windows, as for EpgSyncWorker. WorkManager
  * holds a wake lock for all of doWork(), so DNS and the network stay available.
  */
 class XtreamSyncWorker(

@@ -16,8 +16,8 @@ import org.njarasoa.fijerena.core.player.model.EpgProgram
 import org.robolectric.RobolectricTestRunner
 
 /**
- * A channel row is one accessibility node: with an accessibility service on (Button Mapper on a
- * Shield), Compose diffs every node on each scroll step, and a node per text and badge made that
+ * A channel row is one accessibility node: with an accessibility service on (a button-remapping app on a
+ * TV box), Compose diffs every node on each scroll step, and a node per text and badge made that
  * the biggest cost of a frame. See the codebase robustness plan, Phase 4.
  *
  * Checked on the merged tree: like the accessibility walk (`SemanticsNode.replacedChildren`), it

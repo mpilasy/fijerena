@@ -92,7 +92,7 @@ class EpgFileManager private constructor(
         private const val TAG = "EpgFileManager"
         private const val PREFS_NAME = "epg_file_manager"
 
-        /** Below this much RAM a device counts as low on memory: a Chromecast HD has 1.4 GB, a Shield 3 GB. */
+        /** Below this much RAM a device counts as low on memory: a low-end stick has 1.4 GB, a TV box 3 GB. */
         internal const val LOW_MEMORY_BYTES = 2L * 1024 * 1024 * 1024
 
         /** Whether a device with [totalMemBytes] of RAM counts as low on memory. */
@@ -995,7 +995,7 @@ class EpgFileManager private constructor(
                 }
 
                 // FTS rebuild runs in the caller's coroutine so the WorkManager wake lock covers all
-                // of it. A kill mid-rebuild leaves fts_stale=true in prefs, which on Shield gave a
+                // of it. A kill mid-rebuild leaves fts_stale=true in prefs, which on a TV box gave a
                 // permanent LIKE fallback under Doze. The staging path already rebuilt above.
                 if (anyIngested) {
                     try {
@@ -1926,7 +1926,7 @@ class EpgFileManager private constructor(
         if (intervalHours == null) {
             workManager.cancelUniqueWork(EpgSyncWorker.WORK_NAME)
         } else {
-            // On a device with little memory (a Chromecast HD), the automatic refresh waits until
+            // On a device with little memory (a low-end stick), the automatic refresh waits until
             // the device is idle (the TV off or asleep), so it never competes with an app in use
             // (the pausable guide indexing plan, IX4). WorkManager refuses a backoff on an idle
             // job, so that one has none: it runs at the next idle time.

@@ -152,7 +152,7 @@ class StillFrostMathTest {
         assertEquals(GlassFrostMode.StillImage, glassFrostMode(sdkInt = 30, isTv = false))
         assertEquals(GlassFrostMode.Live, glassFrostMode(sdkInt = 31, isTv = false))
         assertEquals(GlassFrostMode.Live, glassFrostMode(sdkInt = 36, isTv = false))
-        // TV keeps the still image on every version: Shields (11) and newer boxes alike.
+        // TV keeps the still image on every version: TV boxes (11) and newer boxes alike.
         assertEquals(GlassFrostMode.StillImage, glassFrostMode(sdkInt = 30, isTv = true))
         assertEquals(GlassFrostMode.StillImage, glassFrostMode(sdkInt = 31, isTv = true))
         assertEquals(GlassFrostMode.StillImage, glassFrostMode(sdkInt = 34, isTv = true))

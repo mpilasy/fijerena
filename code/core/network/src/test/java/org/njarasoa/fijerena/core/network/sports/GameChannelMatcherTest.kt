@@ -584,7 +584,7 @@ class GameChannelMatcherTest {
     @Test
     fun `ESPNU channels with superscript RAW, a space in the name or an AT&T tag are listed without a guide`() =
         runTest {
-            // bears names (2026-11-27); none of them has a guide id.
+            // Names from one source (2026-11-27); none of them has a guide id.
             val espnu = broadcaster("ESPNU", "US")
             val game =
                 game("2026-11-27T22:30:00Z", team("Kansas State Wildcats"), team("Michigan Wolverines"), "NCAA Men's Basketball", espnu)

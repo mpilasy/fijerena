@@ -6,7 +6,7 @@ import org.njarasoa.fijerena.core.network.fixture
 
 /**
  * [M3uParser] on the hand-written `m3u/var-playlist-*` files. Each one shows a quirk of playlists
- * in the field (the extended M3U format has no formal standard; the iptv-org playlists and VLC set
+ * in the field (the extended M3U format has no formal standard; public playlists and media players set
  * the common form): a byte-order mark, CRLF line ends, no `#EXTM3U` header, a guide URL in the
  * header, commas inside quotes and in the name, an empty `group-title`, `#EXTVLCOPT` lines, and live
  * stream URLs with a query.

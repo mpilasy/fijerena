@@ -3,7 +3,7 @@ package org.njarasoa.fijerena.core.network.xmltv
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
-/** [EpgFileManager.isLowMemory]: a Chromecast HD counts as low on memory, a Shield or Bravia does not. */
+/** [EpgFileManager.isLowMemory]: a low-end stick counts as low on memory, a TV box does not. */
 class LowMemoryDeviceTest {
     private val mb = 1024L * 1024
 

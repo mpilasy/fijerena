@@ -578,7 +578,7 @@ fun TvNavHost(
                         navController = navController,
                         startDestination = startDestination,
                         // Declared, not inherited: navigation-compose's default is a 700 ms fade with both screens composed
-                        // and drawn, a heavy cost on a Shield (Live TV pushes two entries back to back). A fade, not
+                        // and drawn, a heavy cost on a TV box (Live TV pushes two entries back to back). A fade, not
                         // mobile's slide: on a D-pad UI a slide reads as drift.
                         enterTransition = { fadeIn(animationSpec = tween(CinemaAnimation.navTransitionMs)) },
                         exitTransition = { fadeOut(animationSpec = tween(CinemaAnimation.navTransitionMs)) },

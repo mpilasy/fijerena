@@ -13,7 +13,7 @@ const val FOCUS_RETRY_MAX_FRAMES = 30
  *
  * The growing gaps matter: each failed attempt makes Compose print a 7-line "FocusRequester is not
  * initialized" warning, and a per-frame retry that kept failing flooded logcat until logd
- * throttled the app and dropped its other lines (it hid a playback failure on a Shield). A failure
+ * throttled the app and dropped its other lines (it hid a playback failure on a TV box). A failure
  * now costs at most ~6 warnings.
  *
  * Retry on the result, never on an exception: since Compose UI 1.10 a requester whose target is

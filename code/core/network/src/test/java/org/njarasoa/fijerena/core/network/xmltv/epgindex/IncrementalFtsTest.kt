@@ -127,7 +127,7 @@ class IncrementalFtsTest {
             live(1, "Start" to "first guide")
             indexer.rebuildFtsAndUpdateState()
             // Each refresh adds new texts and deletes old ones; without a full merge at the end
-            // the segments, and the removed entries in them, piled up (darcy: 41 segments,
+            // the segments, and the removed entries in them, piled up (one TV: 41 segments,
             // 1,662 MB of index for 86 MB of text).
             repeat(5) { round ->
                 staged(1, "Round$round" to "guide $round", "Extra$round" to "more $round")

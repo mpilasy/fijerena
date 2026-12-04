@@ -17,7 +17,7 @@ import org.junit.Test
 
 /**
  * After an import the guide database's WAL is truncated, also when there are no free pages to
- * vacuum: on a Shield it stayed at 231 MB.
+ * vacuum: on a TV box it stayed at 231 MB.
  */
 class EpgIndexerWalTruncateTest {
     private val sdb = mockk<SupportSQLiteDatabase>(relaxed = true)

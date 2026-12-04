@@ -37,7 +37,7 @@ import org.njarasoa.fijerena.core.player.diagnostics.CrashLog
  * runs.
  *
  * Runs as a foreground service (setForeground()) to get past Doze, which blocks DNS on
- * Ethernet-connected Shield TVs in overnight maintenance windows. WorkManager holds a wake lock for
+ * Ethernet-connected TV boxes in overnight maintenance windows. WorkManager holds a wake lock for
  * all of doWork(), so processAllSources is called directly, not through RefreshQueue, to stay
  * inside it.
  */

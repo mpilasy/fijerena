@@ -924,7 +924,7 @@ class EpgIndexer private constructor(
         }
         // The merge steps leave several segments, and an FTS4 segment keeps the entries of removed
         // texts until a merge into one segment drops them. Without this the index only grew: on
-        // darcy 1,662 MB of index for 86 MB of text (1,834 MB of database, 242 MB after one
+        // one TV 1,662 MB of index for 86 MB of text (1,834 MB of database, 242 MB after one
         // 'optimize' and a vacuum). The caller's incremental vacuum then gives the freed pages
         // back. Before clear(): a stop here repeats it at the next start, which does no harm.
         waitedMs += pause.await(onWaiting)
@@ -1175,7 +1175,7 @@ class EpgIndexer private constructor(
      * Deletes all of guide source [sourceId]'s channels, programmes and texts, and gives the freed
      * space back to the device. The programmes and the texts go in batches: one delete of a guide of
      * a million rows (the search index follows each text through its triggers) would need room for
-     * all of it in the write-ahead log, on a device that has little room left (a Chromecast HD).
+     * all of it in the write-ahead log, on a device that has little room left (a low-end stick).
      * [onProgress] gets the programmes deleted so far after each batch, then
      * [ClearProgress.FreeingSpace].
      */
@@ -1291,7 +1291,7 @@ class EpgIndexer private constructor(
      * itself, so callers outside this class use this and not [incrementalVacuumLocked]: its
      * `PRAGMA wal_checkpoint(TRUNCATE)` needs exclusive access. Waits for [pause] between steps and
      * holds no lock while it waits: the first refresh after the index merge fix frees 1.7 GB on
-     * darcy (11 minutes of steps), and a stream started then meets at most one 2 MB step.
+     * one TV (11 minutes of steps), and a stream started then meets at most one 2 MB step.
      */
     suspend fun incrementalVacuum(pause: PlaybackPause = PlaybackPause({ isMediaPlaying(context) })) =
         withContext(Dispatchers.IO) {
@@ -1337,7 +1337,7 @@ class EpgIndexer private constructor(
             }
             // The WAL shrinks only at a TRUNCATE checkpoint: journal_size_limit does not cut it
             // while the import's PASSIVE checkpoints run. Without free pages the loop above never
-            // truncates, and on a Shield the WAL stayed at 231 MB. This runs after each import,
+            // truncates, and on a TV box the WAL stayed at 231 MB. This runs after each import,
             // under writeMutex, when no import writes.
             sdb.execPragma("PRAGMA wal_checkpoint(TRUNCATE)")
         } catch (e: Exception) {
@@ -1386,7 +1386,7 @@ class EpgIndexer private constructor(
             // A batch that frees nothing is usually not the end of the freelist: in WAL mode
             // moved pages leave the file only at a checkpoint, and when the log reaches
             // journal_size_limit with a reader on it, the vacuum stops. Force a checkpoint
-            // and retry (on a Shield: 43 MB left instead of 1.3 GB).
+            // and retry (on a TV box: 43 MB left instead of 1.3 GB).
             sdb.execPragma("PRAGMA wal_checkpoint(TRUNCATE)")
             sdb.execPragma("PRAGMA incremental_vacuum($VACUUM_CHUNK_PAGES)")
             left = freelistCount(sdb)

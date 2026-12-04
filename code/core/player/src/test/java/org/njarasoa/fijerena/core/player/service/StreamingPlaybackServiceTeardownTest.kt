@@ -157,7 +157,7 @@ class StreamingPlaybackServiceTeardownTest {
 
     @Test
     fun `the app's start after a release sets the player up again`() {
-        // A Chromecast with Google TV keeps the service alive after stopSelf(), so onCreate() does
+        // A streaming stick can keep the service alive after stopSelf(), so onCreate() does
         // not run again. Without this, onGetSession() returned null and every later controller
         // was rejected until a force-stop.
         val kept = spyk(service)

@@ -322,7 +322,7 @@ internal fun powerRows(facts: PowerFacts): List<DeviceInfoRow> =
 /**
  * Whether Doze counts the device as charging: a battery present and a power source plugged in
  * (`DeviceIdleController` reads both from `ACTION_BATTERY_CHANGED`: `updateChargingLocked(present &&
- * plugged)`). A Shield has no battery, so it never counts as charging and dozes on mains power,
+ * plugged)`). A TV box can have no battery, so it never counts as charging and dozes on mains power,
  * while `BatteryManager.isCharging` says yes there; so that is not used.
  */
 internal fun chargingForDoze(

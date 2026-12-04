@@ -451,7 +451,7 @@ internal fun EpisodeListContent(
     }
 
     // Back closes the detail panel first, then leaves. These BackHandlers are only fallbacks: on a
-    // Shield a focused TV Button eats the first Back before BackHandler sees it, so the real handling
+    // TV box a focused TV Button eats the first Back before BackHandler sees it, so the real handling
     // is in the LazyColumn's onPreviewKeyEvent below.
     BackHandler(enabled = selectedEpisode != null) {
         closeEpisodePanel()
@@ -1095,7 +1095,7 @@ internal fun EpisodeListContent(
                         // other item applies Spacing.tvSafeMarginHorizontal to itself instead. No bottom
                         // padding: the list ends above the key hints and their margin (modifier below).
                         verticalArrangement = Arrangement.spacedBy(Spacing.sm.scaled(scale)),
-                        // On a Shield the first Back press while a TV Button has focus never reaches the
+                        // On a TV box the first Back press while a TV Button has focus never reaches the
                         // BackHandler(selectedEpisode == null) above. onPreviewKeyEvent runs top-down, before the focused
                         // Button, so it always wins. Same pattern as TvDpadEscape.kt.
                         modifier =
@@ -2006,7 +2006,7 @@ private fun EpisodeDetailPanel(
                         modifier = Modifier.focusRequester(playButtonFocusRequester).leftToRail(),
                     )
                 }
-                // Step to the next or previous episode on this screen. Buttons, because the Shield and Bravia
+                // Step to the next or previous episode on this screen. Buttons, because some TV box
                 // remotes have no transport keys; the key handler above still serves remotes that have them.
                 previousEpisode?.let {
                     CinemaIconButton(

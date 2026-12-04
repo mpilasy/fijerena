@@ -82,7 +82,7 @@ fun rememberSourceName(providerId: Long): String? {
 
 /**
  * The label of a filter's row for one source: the source's name with its count in the dialog's one
- * count style, "bears (64)", as "All sources (835)" and the decade rows. The name is the row's own
+ * count style, "a source name (64)", as "All sources (835)" and the decade rows. The name is the row's own
  * label, so it stays in the words in every mode; the source badge follows it only while badges show.
  */
 fun sourceFilterLabel(

@@ -19,7 +19,7 @@ class DisplayModeChoiceTest {
     private val rate2997 = FrameRateEstimator.RATE_29_97
     private val rate5994 = FrameRateEstimator.RATE_59_94
 
-    // A 4K TV as a Shield lists it: each rate at 2160p and at 1080p.
+    // A 4K TV as a TV box lists it: each rate at 2160p and at 1080p.
     private val uhd = modes(3840, 2160, 1, rate23976, 24f, 25f, rate2997, 30f, 50f, rate5994, 60f)
     private val hd = modes(1920, 1080, 101, rate23976, 24f, 25f, rate2997, 30f, 50f, rate5994, 60f)
     private val shield = uhd + hd

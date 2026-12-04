@@ -6,7 +6,7 @@ import coil3.size.Dimension
 import coil3.size.Size
 
 /**
- * TV: no image is decoded larger than 1080p ([maxLongestPx] on its longest side). A 4K Shield lays
+ * TV: no image is decoded larger than 1080p ([maxLongestPx] on its longest side). A 4K TV box lays
  * out at 3840 px, so a full-screen backdrop decoded to fit was 33 MB of bitmap; at 1080p it is 8 MB
  * and looks the same from the sofa. A 1080p TV asks for no more than that anyway.
  */

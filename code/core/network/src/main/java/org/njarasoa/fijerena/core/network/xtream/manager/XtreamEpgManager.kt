@@ -61,7 +61,7 @@ class XtreamEpgManager(
 
     /**
      * Sweeps the EPG rows past the expiry. Reads filter `updatedAt >= cutoff`, so expired rows were
-     * never read but stayed on disk: on a Shield the table reached 1.2 GB, 83% of `xtream_v2.db`
+     * never read but stayed on disk: on a TV box the table reached 1.2 GB, 83% of `xtream_v2.db`
      * (the tv ui performance plan).
      *
      * Batched with a pause, for the reason in [XtreamEpgCacheDao.deleteStaleBatch] (`auto_vacuum =

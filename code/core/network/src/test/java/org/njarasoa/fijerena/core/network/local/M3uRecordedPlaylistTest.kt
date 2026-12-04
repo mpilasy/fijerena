@@ -5,8 +5,8 @@ import org.junit.Test
 import org.njarasoa.fijerena.core.network.fixture
 
 /**
- * The parser on a real public playlist: `m3u/rec-index.m3u` is the iptv-org playlist
- * (https://iptv-org.github.io/iptv/index.m3u, the Unlicense), recorded 2026-11-11 with
+ * The parser on a real public playlist: `m3u/rec-index.m3u` is a public playlist
+ * (the Unlicense), recorded 2026-11-11 with
  * scripts/record-provider-fixtures.py and trimmed to one entry of each shape: an `http-user-agent`
  * attribute with commas in it, an `http-referrer`, `#EXTVLCOPT` lines, and HLS, DASH and PHP stream
  * URLs. Every entry of this playlist is a live channel.

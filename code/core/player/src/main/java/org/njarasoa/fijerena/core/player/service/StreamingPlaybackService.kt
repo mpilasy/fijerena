@@ -426,7 +426,7 @@ class StreamingPlaybackService : MediaSessionService() {
     /**
      * The app's own start (the app's player view model, `PlaybackViewModel` in `core:ui`,
      * sends an intent with no action) after [stopAndRelease]. Android can keep this service alive
-     * after [stopSelf] (seen on a Chromecast with Google TV), so [onCreate] does not run again. Set
+     * after [stopSelf] (seen on a streaming stick), so [onCreate] does not run again. Set
      * the player up again here: without it, [onGetSession] returns null and the session rejects
      * every later controller until the app is force-stopped. Media button intents do not set it up.
      */
@@ -647,7 +647,7 @@ class StreamingPlaybackService : MediaSessionService() {
                         .setUsage(C.USAGE_MEDIA)
                         .build(),
                     true,
-                    // Pause when headphones are unplugged (also the Shield remote's headphone
+                    // Pause when headphones are unplugged (also a TV box remote's headphone
                     // jack), not play from the speaker. ExoPlayer's ACTION_AUDIO_BECOMING_NOISY
                     // handling is off by default.
                 ).setHandleAudioBecomingNoisy(true)
@@ -838,7 +838,7 @@ class StreamingPlaybackService : MediaSessionService() {
                     if (_audioDecoder.value?.name == decoderName) _audioDecoder.value = null
                 }
 
-                // The video output, in release builds too: a Live TV preview on a Shield once got
+                // The video output, in release builds too: a Live TV preview on a TV box once got
                 // sound but no picture until the app restarted (2026-11-21). The player's id is
                 // Media3's own "ExoPlayerImpl Init <id>" and EmbeddedPlayerSurface's bind line.
                 override fun onSurfaceSizeChanged(

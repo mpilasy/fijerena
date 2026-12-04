@@ -116,7 +116,7 @@ fun rememberUndoBarState(): UndoBarState = remember { UndoBarState() }
 
 /**
  * The remote's ways to Undo while the bar shows: the Menu key, or holding OK (for remotes without
- * a Menu key, such as the Chromecast with Google TV's). The bar never takes focus: a focusable bar
+ * a Menu key, such as those of some streaming sticks). The bar never takes focus: a focusable bar
  * that goes away after a few seconds would drop focus with it. So focus stays on the list (on the
  * row that took the removed row's place), and Menu or a held OK, which otherwise open a row's
  * actions, undo instead. A short OK still does the focused row's job. Put this on the screen's (or

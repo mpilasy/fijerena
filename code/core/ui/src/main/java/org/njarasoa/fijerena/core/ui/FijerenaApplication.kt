@@ -223,7 +223,7 @@ class FijerenaApplication :
         }
         // A film or an episode uses neither the guide nor the sports pages: their lookups (tens of MB
         // for a large source) go when one starts, and build again when a screen needs them. A 1.4 GB
-        // Chromecast froze with them kept for hours.
+        // low-end stick froze with them kept for hours.
         startupScope.launch {
             StreamingPlaybackService.nowPlaying
                 .map { playing -> playing?.takeUnless { it.isLive }?.sessionId }
@@ -267,7 +267,7 @@ class FijerenaApplication :
     // uses it).
     //
     // TRIM_MEMORY_RUNNING_LOW is deprecated from API 34 (not delivered to apps that target it). The
-    // Shields mostly run older versions, where it is the only mid-session pressure signal; on newer
+    // TV boxes mostly run older versions, where it is the only mid-session pressure signal; on newer
     // versions the caches are cleared later, at UI_HIDDEN.
     private val trimScope by lazy { AppScopes.create("FijerenaApplication.trim", Dispatchers.IO) }
 
@@ -303,12 +303,12 @@ class FijerenaApplication :
                 add(OkHttpNetworkFetcherFactory(NetworkModule.okHttpClient))
                 // TMDB logos are sometimes SVG (Silo's top English one).
                 add(SvgDecoder.Factory())
-                // TV: nothing decoded past 1080p — a 4K Shield laid images out at 3840 px.
+                // TV: nothing decoded past 1080p — a 4K TV box laid images out at 3840 px.
                 if (packageManager.hasSystemFeature(PackageManager.FEATURE_LEANBACK)) add(MaxImageSizeInterceptor())
             }.coroutineContext(Dispatchers.IO)
             // Posters rarely change and a large catalogue has thousands, so a large disk cache saves
             // refetching them on scroll back or a reopened detail screen. The memory cache stays small
-            // (largeHeap is on, so 25% of the heap on a Shield was 60-100 MB+ of bitmaps); onTrimMemory()
+            // (largeHeap is on, so 25% of the heap on a TV box was 60-100 MB+ of bitmaps); onTrimMemory()
             // sweeps it under pressure.
             .memoryCache { MemoryCache.Builder().maxSizePercent(context, 0.15).build() }
             // The disk cache's limit follows the storage's size (ImageCache.maxBytes): a fixed 512 MB

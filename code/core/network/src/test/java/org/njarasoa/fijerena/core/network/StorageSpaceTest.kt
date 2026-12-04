@@ -15,7 +15,7 @@ class StorageSpaceTest {
 
     @Test
     fun `small storage is low below 5 percent free`() {
-        // A 4.3 GB Chromecast HD: low below about 220 MB.
+        // A 4.3 GB low-end stick: low below about 220 MB.
         val total = 4400 * mb
         assertEquals(220 * mb, StorageSpace.lowThresholdBytes(total))
         assertTrue(StorageSpace.isLow(200 * mb, total))

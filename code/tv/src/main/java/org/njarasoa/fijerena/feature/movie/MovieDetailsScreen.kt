@@ -413,7 +413,7 @@ private fun MovieDetailsContent(
         KeepHeroInView(scrollToTop = { movieListState.animateScrollToItem(0) }) { heroModifier ->
             LazyColumn(
                 state = movieListState,
-                // On a Shield the first Back press while a TV Button has focus never reaches BackHandler; only the
+                // On a TV box the first Back press while a TV Button has focus never reaches BackHandler; only the
                 // second does. onPreviewKeyEvent runs top-down, before the focused Button, so it always wins. Same
                 // pattern as TvDpadEscape.kt.
                 modifier =

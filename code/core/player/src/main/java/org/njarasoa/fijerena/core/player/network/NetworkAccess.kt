@@ -12,7 +12,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 /**
  * Whether Android lets this app use the network. Just after a device wakes, Doze and App Standby
  * still block the app for about a second: a request then fails with "Unable to resolve host"
- * although the network is up (a Shield woken by the TV, 2026-11-23).
+ * although the network is up (a TV box woken by the TV, 2026-11-23).
  */
 object NetworkAccess {
     /** How long [awaitOpen] waits at most. A real outage then still fails, and says so. */

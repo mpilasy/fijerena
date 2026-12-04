@@ -28,7 +28,7 @@ import org.njarasoa.fijerena.core.player.service.StreamingPlaybackService
 /**
  * Match Frame Rate (the match frame rate plan): while the full-screen player shows, asks the
  * display for a mode whose refresh rate fits the frame rate of the content, through the window's
- * `preferredDisplayModeId` (it works from Android 6, so on the Shields too).
+ * `preferredDisplayModeId` (it works from Android 6, so on older TV boxes too).
  *
  * A film (MF-Q5) pauses before the change and plays again when the display shows the new mode,
  * plus [SETTLE_MS], at most [MAX_HOLD_MS] in all: over HDMI the picture goes black for some

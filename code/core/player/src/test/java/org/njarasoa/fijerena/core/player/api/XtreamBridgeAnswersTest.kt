@@ -12,7 +12,7 @@ import org.njarasoa.fijerena.core.player.model.XtreamStream
 import java.net.InetSocketAddress
 
 /**
- * The client against answers in the shape of the local jellyxtream bridge
+ * The client against answers in the shape of a local bridge server
  * (tools/jellyfin-xtream/xtream_bridge.py), served from a local socket: login, categories, the
  * three lists (also read as a stream), film and show details and the short guide.
  *

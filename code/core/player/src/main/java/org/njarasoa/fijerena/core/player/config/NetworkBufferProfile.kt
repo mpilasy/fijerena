@@ -29,7 +29,7 @@ object NetworkBufferProfile {
 
     // No back buffer for VOD: ExoPlayer counts the back buffer against the byte cap, so on a ~100
     // Mbps 4K remux 10 s of it (~125 MB) filled the cap and starved the forward buffer below 500 ms
-    // (a near-stall every 15-25 s on a Shield). A seek back downloads again instead, in about a
+    // (a near-stall every 15-25 s on a TV box). A seek back downloads again instead, in about a
     // second.
     const val WIFI_VOD_BACK_BUFFER_MS = 0
 

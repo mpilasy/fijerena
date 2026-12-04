@@ -583,7 +583,7 @@ class XtreamMediaProvider(
                 var tmdbPosterPath: String? = null
                 if (tmdb.hasApiKey() && tmdbMovieId != null) {
                     // Independent TMDB calls, run at once and not stacked on get_vod_info:
-                    // sequential timeouts here froze the UI for ~60 s on Shield when switching
+                    // sequential timeouts here froze the UI for ~60 s on a TV box when switching
                     // between a movie's alternate streams.
                     val (certification, tmdbDetails) =
                         coroutineScope {
@@ -613,7 +613,7 @@ class XtreamMediaProvider(
                             )
                     }
                 }
-                // Stream title fallback for year (e.g. "The Godfather (1972)")
+                // Stream title fallback for year (e.g. "Title (1972)")
                 if (enriched.metadata.year == null) {
                     val extractedYear = Regex("""\b(19\d\d|20\d\d)\b""").find(enriched.name)?.value?.toIntOrNull()
                     if (extractedYear != null) {
@@ -879,7 +879,7 @@ class XtreamMediaProvider(
         // Separate stamp from DETAIL_CACHE_TTL_MS: this one guards the episode list itself, not
         // the TMDB-derived enrichment fields. Only a safety net: new episodes normally show up
         // because the catalogue sync clears the stamp when a series changes, but a provider that
-        // never updates `last_modified` (the jellyxtream bridge, for one) would otherwise never
+        // never updates `last_modified` (a bridge server, for one) would otherwise never
         // be asked again. See the catalog sync cache churn plan, Phase 2.
         private const val EPISODE_LIST_CACHE_TTL_MS = 30 * 24 * 3600 * 1000L
     }

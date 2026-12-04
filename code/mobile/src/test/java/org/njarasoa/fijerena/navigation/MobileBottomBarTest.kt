@@ -9,10 +9,10 @@ import org.njarasoa.fijerena.core.player.domain.ContentType
 class MobileBottomBarTest {
     @Test
     fun `a compact phone shows icons only, a wider screen names the tabs`() {
-        assertFalse(showsTabLabels(360)) // Xperia XZ2 Compact
+        assertFalse(showsTabLabels(360)) // a small phone
         assertFalse(showsTabLabels(379))
         assertTrue(showsTabLabels(380))
-        assertTrue(showsTabLabels(411)) // Pixel
+        assertTrue(showsTabLabels(411)) // a common phone
     }
 
     @Test

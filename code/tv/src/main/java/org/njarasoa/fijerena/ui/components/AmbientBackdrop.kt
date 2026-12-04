@@ -41,13 +41,13 @@ import org.njarasoa.fijerena.core.ui.theme.cinemaGround
  * Visual only (no focus or clicks), so it can go behind any screen's root content.
  *
  * - API 31+ with a non-blank [imageUrl]: blurred, saturated image wash over the gradient.
- * - API < 31 with a non-blank [imageUrl]: there is no `RenderEffect` blur (Shield TVs on Android
+ * - API < 31 with a non-blank [imageUrl]: there is no `RenderEffect` blur (some TV boxes on Android
  *   11), so the gradient is tinted with the image's dominant colour ([Palette], decoded at 64 px to
  *   stay cheap on old hardware), and the frosted glass's still image (blurred once on the CPU,
  *   [GlassStillWash]) shows over it once it is ready.
  * - No image: the gradient wash only.
  * - [blur] false: the API < 31 tint on every device. For screens with live video in front: the GPU
- *   of a weak device (Chromecast HD) cannot redraw the blur under every video frame, and the video
+ *   of a weak device (a low-end stick) cannot redraw the blur under every video frame, and the video
  *   stutters.
  */
 @Composable
@@ -95,7 +95,7 @@ fun AmbientBackdrop(
 
     // Remembered, so the RenderEffect is built again only when blurRadius changes, not on every redraw.
     // supportsBlur never changes for a call site, so the gate around remember() is stable. It must stay
-    // gated: RenderEffect is API 31+ and would crash the older devices (Shield TVs on Android 11).
+    // gated: RenderEffect is API 31+ and would crash the older devices (some TV boxes on Android 11).
     val ambientRenderEffect =
         if (supportsBlur) {
             remember(blurRadius) {

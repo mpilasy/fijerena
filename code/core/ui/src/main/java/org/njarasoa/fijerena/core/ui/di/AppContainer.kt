@@ -68,7 +68,7 @@ class AppContainer(
     suspend fun getMediaRepository(providerId: Long): MediaRepository =
         // Everything below touches disk (Room lookups, SharedPreferences loads, an OkHttp/Ktor client
         // build). Callers reach this from LaunchedEffect on Main; without IO about 500 ms lands on the UI
-        // thread at startup (measured with StrictMode on a Shield).
+        // thread at startup (measured with StrictMode on a TV box).
         withContext(Dispatchers.IO) {
             val repo = cachedOrNewRepository(providerId)
 

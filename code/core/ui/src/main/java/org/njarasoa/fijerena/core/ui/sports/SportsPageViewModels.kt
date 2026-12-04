@@ -236,7 +236,7 @@ internal const val MATCH_PARALLEL = 3
 internal const val MATCH_TIMEOUT_MS = 20_000L
 
 /**
- * The longest making the matcher may take before every row says "Not found". The Chromecast HD
+ * The longest making the matcher may take before every row says "Not found". A low-end stick
  * took more than 20 seconds to read a large source's channels after the app started.
  */
 internal const val CHANNELS_TIMEOUT_MS = 120_000L

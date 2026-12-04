@@ -40,8 +40,7 @@ object DeviceDetector {
         val model = Build.MODEL.uppercase()
         val device = Build.DEVICE.uppercase()
 
-        // Chromecast with Google TV reports MODEL "Chromecast"; its DEVICE is a codename ("sabrina",
-        // "boreal").
+        // Some streaming sticks report a brand name as MODEL; their DEVICE is a codename.
         return when {
             manufacturer.contains("NVIDIA") || model.contains("SHIELD") -> DeviceType.NVIDIA_SHIELD
             model.contains("BRAVIA") || (manufacturer.contains("SONY") && isAndroidTv(context)) -> DeviceType.SONY_BRAVIA
@@ -101,8 +100,8 @@ internal data class VideoDecoder(
 
 /**
  * The capabilities from the device type and its hardware video decoders. 4K is what a decoder
- * reports, never the device type: the Chromecast HD has HEVC and AV1 decoders up to 1080p only,
- * and a box the app does not know (the onn 4K Plus) decodes 4K. A phone stays at 1080p. AV1 and
+ * reports, never the device type: a low-end stick has HEVC and AV1 decoders up to 1080p only,
+ * and a box the app does not know (an unknown TV box) decodes 4K. A phone stays at 1080p. AV1 and
  * HEVC come before H.264 on a TV when a hardware decoder has them.
  */
 internal fun capabilitiesOf(
