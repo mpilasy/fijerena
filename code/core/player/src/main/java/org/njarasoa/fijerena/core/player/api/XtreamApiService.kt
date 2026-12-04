@@ -109,10 +109,6 @@ class XtreamApiService(
             }
         }
 
-    // The formats the last login answer allows, for [LiveStreamFormat.AUTO]; null before a login.
-    @Volatile
-    private var allowedOutputFormats: List<String?>? = null
-
     suspend fun authenticate(): XtreamAuthResponse {
         val response =
             client.get("player_api.php") {
@@ -122,7 +118,6 @@ class XtreamApiService(
         // .body() (Ktor ContentNegotiation) cannot resolve a serializer for bare (non-List)
         // response types in this build; getSeriesInfo / getVodInfo use the same workaround.
         val auth: XtreamAuthResponse = json.decodeFromString(response.bodyAsText())
-        allowedOutputFormats = auth.userInfo.allowedOutputFormats
         return auth
     }
 
@@ -323,17 +318,13 @@ class XtreamApiService(
      * Format: http://url:port/live/username/password/streamId.[format]
      *
      * [streamOutputFormat] sets the format ("m3u8" for HLS or "ts" for MPEG-TS, from the Xtream
-     * server's `output` parameter). [LiveStreamFormat.AUTO] picks one for the network in use now.
+     * server's `output` parameter). [LiveStreamFormat.AUTO] is MPEG-TS.
      */
     fun buildStreamUrl(streamId: Int): String {
         val normalizedUrl = normalizeBaseUrl(baseUrl)
         val format =
             if (streamOutputFormat == LiveStreamFormat.AUTO) {
-                LiveStreamFormat.choose(
-                    onMobileData = NetworkMonitor.currentNetworkType == NetworkType.CELLULAR,
-                    allowedFormats = allowedOutputFormats,
-                    panel = LiveStreamFormat.panelOf(normalizedUrl),
-                )
+                LiveStreamFormat.TS
             } else {
                 streamOutputFormat
             }

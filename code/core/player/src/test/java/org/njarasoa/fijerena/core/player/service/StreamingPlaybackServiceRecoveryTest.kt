@@ -21,7 +21,6 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.BeforeClass
 import org.junit.Test
-import org.njarasoa.fijerena.core.player.api.LiveStreamFormat
 import org.njarasoa.fijerena.core.player.model.PlaybackState
 import org.njarasoa.fijerena.core.player.model.PlayerMetadata
 import org.njarasoa.fijerena.core.player.source.StreamingMediaSourceFactory
@@ -66,9 +65,6 @@ class StreamingPlaybackServiceRecoveryTest {
             unmockkStatic(Util::class)
         }
     }
-
-    @org.junit.After
-    fun clearFormats() = LiveStreamFormat.clearForTest()
 
     @Before
     fun setup() {
@@ -118,29 +114,12 @@ class StreamingPlaybackServiceRecoveryTest {
     }
 
     @Test
-    fun `a refused HLS stream that plays as TS gives its panel TS`() {
+    fun `a refused HLS stream is tried as TS`() {
         val hls = live.copy(streamUrl = "http://hls.test/live/u/p/1.m3u8")
         service.playStream(hls)
 
         assertTrue(service.fallBackToTs())
         assertEquals("http://hls.test/live/u/p/1.ts", service.currentMetadata.value.streamUrl)
-        assertEquals(LiveStreamFormat.HLS, LiveStreamFormat.choose(true, listOf("m3u8"), "hls.test"))
-
-        service.onFirstFrameRendered()
-        assertEquals(LiveStreamFormat.TS, LiveStreamFormat.choose(true, listOf("m3u8"), "hls.test"))
-    }
-
-    @Test
-    fun `a refused HLS stream that does not play as TS either leaves its panel on HLS`() {
-        val hls = live.copy(streamUrl = "http://hls.test/live/u/p/1.m3u8")
-        service.playStream(hls)
-        assertTrue(service.fallBackToTs())
-
-        // TS gets nothing either (a blocked address, a busy account): the viewer moves on.
-        service.playStream(live.copy(streamUrl = "http://hls.test/live/u/p/2.m3u8"))
-        service.onFirstFrameRendered()
-
-        assertEquals(LiveStreamFormat.HLS, LiveStreamFormat.choose(true, listOf("m3u8"), "hls.test"))
     }
 
     @Test
