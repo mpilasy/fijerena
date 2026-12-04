@@ -428,7 +428,7 @@ helps; generate it again when start-up, Home or navigation changes much, and at 
 **`scripts/release.sh`** does steps 2 to 4 and the rest: `scripts/release.sh` for a stable release,
 `scripts/release.sh beta` for a beta. It needs the code committed and pushed and the `## Unreleased`
 section in the notes; it bumps, tags, waits for the Release workflow (stopping when it failed),
-marks a beta as a pre-release and runs `scripts/deploy-all.sh`. Measured on 2026-12-04, the Release
+marks a beta as a pre-release, and for a stable release runs `scripts/deploy-all.sh` (a beta is never deployed to local devices unless asked). Measured on 2026-12-04, the Release
 workflow took 10.6 min from the tag to the published APKs before the gate and the lint skip.
 
 ## Logcat & Debugging

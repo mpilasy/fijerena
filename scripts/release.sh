@@ -1,5 +1,5 @@
 #!/bin/bash
-# Makes a release: bump the version, tag, wait for the Release workflow, deploy to every device.
+# Makes a release: bump the version, tag, wait for the Release workflow; a stable one is also deployed to every device (a beta never is).
 #
 #   scripts/release.sh            a stable release (YYYY.MM.DD.NN)
 #   scripts/release.sh beta       a beta (YYYY.MM.DD.NN-betaMM), marked as a pre-release
@@ -57,4 +57,4 @@ if [[ $kind == beta ]]; then
 fi
 gh release view "v$V" --json assets --jq '.assets[].name'
 
-scripts/deploy-all.sh < /dev/null 2>&1 | grep -E "✔|✘|skipp|not reachable|not connected|playing|ERROR|failed" || true
+[[ $kind == stable ]] && { scripts/deploy-all.sh < /dev/null 2>&1 | grep -E "✔|✘|skipp|not reachable|not connected|playing|ERROR|failed" || true; }
