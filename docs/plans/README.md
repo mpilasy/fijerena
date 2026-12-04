@@ -42,10 +42,9 @@ or a device before it becomes work.
 - **No Compose in `core:player`** (the engine and UI split plan, Phase 2): only if the engine must
   build without Compose. A stability configuration file would keep the six model classes stable;
   compare the Compose compiler reports before and after.
-- **Live TV on mobile data** (the mobile data playback plan, Phase 2): films and episodes were
-  solved 2026-12-04 (FFmpeg's extra CRLF and the redirect Host port in the film request). Live
-  channels use another client and were not part of that fix; check a channel on mobile data, and
-  decide on a live TS buffer of about 10 s.
+- **Live TV on mobile data** (the mobile data playback plan, Phase 2): films, episodes and live MPEG-TS
+  channels were solved 2026-12-04 (FFmpeg's extra CRLF and the redirect Host port). Open: HLS
+  channels do not get that request, and a live TS buffer of about 10 s is undecided.
 - **The live channel check of preferred track languages** (the preferred track languages plan): a
   channel with two audio tracks, on an emulator, picks the profile's language.
 - **The darcy Home freeze:** see DEVELOPING.md → Known Issues (the home load plan).

@@ -3,8 +3,10 @@
 ## Version: 2026.12.04.02-beta01
 
 - (TV, Phone) **Live MPEG-TS channels play at full speed on mobile data:** a channel set to MPEG-TS (.ts) now sends the same request as a film does (the FFmpeg request, with one extra blank line at the end). On the test phone, the stream test downloaded a live channel at 12.1 Mbps this way, against 1.6 Mbps with a plain request. HLS (.m3u8) channels and catch-up are not changed.
+- (TV, Phone) **Auto means MPEG-TS for live channels:** a source set to Auto stream format now plays live channels as MPEG-TS on mobile data too (it chose HLS there before). HLS is still a choice in the source's settings.
+- (Developers) **Static checks accepts git's revert messages:** `Revert "…"` and `Reapply "…"` commits pass the commit message check.
 - (TV, Phone) **Beta change removed:** the User-Agent order change of beta 2026.12.04.02-beta00 did not change the speed and is gone.
-- (TV, Phone) **The stream test shows that it runs:** the dialog shows "Testing, way 2 of 4…" until all four ways have reported.
+- (TV, Phone) **The stream test shows that it runs:** the dialog shows "Testing, way 2 of 4…" until all four ways have reported, and its button reads Stop until then.
 
 ## Version: 2026.12.04.02-beta00
 

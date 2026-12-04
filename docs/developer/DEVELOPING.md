@@ -239,8 +239,8 @@ the stall watchdog acts, after 60 s with no data. When the buffer reaches its ma
 stops and the open connection waits; the read continues on the same connection, or on a new range
 request if the server closed it. Media3 sends no `Range` header when it reads from byte 0, so a
 film's first request gets "200 OK"; `FilmRequest` adds `Range: bytes=0-`, as mpv, VLC and FFmpeg send,
-so the server answers "206 Partial Content" as for every seek. It applies to films and episodes only
-(not live, HLS or catch-up).
+so the server answers "206 Partial Content" as for every seek. It applies to films, episodes and live
+MPEG-TS (`.ts`) streams, not to HLS or catch-up.
 
 **The film request is FFmpeg's, byte for byte (2026-12-04).** On mobile data a film from an Xtream
 source came in at a flat 1.1 to 1.4 Mbps in the app, while Product X's mpv played the same film on the
@@ -256,6 +256,17 @@ redirect hop. With them the film filled a 74 s buffer in 33 s on mobile data. Wh
 matters is not known. The cellular streaming client also tries IPv6 addresses first
 (`Ipv6FirstDns`), as the system resolver does. A new connection is opened for each film request, and
 no idle connection is kept.
+
+**Live MPEG-TS has the same request (2026-12-04).** On mobile data a live `.ts` channel from two
+Cloudflare-fronted Xtream panels came in at 1.4 to 1.6 Mbps and kept stopping. The stream test in Device
+Info (an Admin with Nerd on; the Test Last Stream button after the speed test) downloaded the channel four
+ways: the film-shaped request at 12.1 Mbps, and a plain OkHttp request, Android's HttpURLConnection and a
+bare socket at 1.5 to 1.6 Mbps each. The bare socket sends the film request's headers without the extra
+CRLF, so the CRLF (or the redirect Host port) is what the panels react to, as for films. A live MPEG-TS
+stream now uses the film client. OwnTV's live path (ExoPlayer on OkHttp, no CRLF) was captured on the
+emulator and has the ordinary request, so what it does on this phone is not known. HLS does not get the
+film request, and Auto now means MPEG-TS on every network, so a channel plays as `.ts`. A stream test run
+while the channel is still open can read slow: the panel answers a second connection slowly.
 
 How to compare two clients: **capture the raw bytes on the device where the fault is, not the parsed
 headers.** An earlier check read the headers through a fake server's HTTP parser and called them
