@@ -1,6 +1,6 @@
 # Release Notes
 
-## Unreleased
+## Version: 2026.12.04.03
 
 - (TV, Phone) **Large films from some panels no longer stop with a connection reset on Wi-Fi and Ethernet:** the film request (the FFmpeg request) is now used on mobile data over plain HTTP only. Wi-Fi, Ethernet and HTTPS streams (such as Jellyfin) use the standard request. Mobile data sends the same request as before.
 - (TV) **The clock sits on a glass plate and is 25% larger:** it no longer blends into a background of a matching colour.
