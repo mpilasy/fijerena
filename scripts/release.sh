@@ -1,5 +1,5 @@
 #!/bin/bash
-# Makes a release: bump the version, tag, wait for the Release workflow; a stable one is also deployed to every device (a beta never is).
+# Makes a release: bump the version, tag, wait for the Release workflow; a stable one is also deployed to every device, a beta only to the devices in scripts/deploy-targets.beta.local (none when that file is missing).
 #
 #   scripts/release.sh            a stable release (YYYY.MM.DD.NN)
 #   scripts/release.sh beta       a beta (YYYY.MM.DD.NN-betaMM), marked as a pre-release
@@ -57,4 +57,9 @@ if [[ $kind == beta ]]; then
 fi
 gh release view "v$V" --json assets --jq '.assets[].name'
 
-[[ $kind == stable ]] && { scripts/deploy-all.sh < /dev/null 2>&1 | grep -E "✔|✘|skipp|not reachable|not connected|playing|ERROR|failed" || true; }
+deploy_filter='✔|✘|skipp|not reachable|not connected|playing|ERROR|failed'
+if [[ $kind == stable ]]; then
+    scripts/deploy-all.sh < /dev/null 2>&1 | grep -E "$deploy_filter" || true
+elif [[ -f scripts/deploy-targets.beta.local ]]; then
+    scripts/deploy-all.sh scripts/deploy-targets.beta.local < /dev/null 2>&1 | grep -E "$deploy_filter" || true
+fi
