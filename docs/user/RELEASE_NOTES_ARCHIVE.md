@@ -1182,7 +1182,7 @@ code, most reproduced on an emulator before and after the fix.
 
 > **Superseded — this entire section describes removed code.** The `core:ai` module, the DTLN
 > `.tflite` assets, `BraviaVoiceZoomManager`, and the AI DSP stats rows were all deleted in
-> `6e3b2f2c` ("Remove Clear Voice (DTLN) and AI search (Sentence-Transformer) features", #119,
+> The commit "Remove Clear Voice (DTLN) and AI search (Sentence-Transformer) features" (#119,
 > 2026-03-18). The orphaned TensorFlow Lite entries left behind in `libs.versions.toml` were
 > removed on 2026-08-28. Kept here as history; none of it is in the codebase.
 

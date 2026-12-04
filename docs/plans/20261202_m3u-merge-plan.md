@@ -13,7 +13,7 @@ Today an M3U source has only its own **Browse <source>** entry. Its playlist is 
 each connect (a file cache of 6 hours for Remote M3U), with no copy in the database, so the merged
 screens cannot list it without downloading and parsing the whole playlist.
 
-## What is there today (survey 2026-12-02, at 3c244bf16)
+## What is there today (survey 2026-12-02)
 
 Paths are under `code/core/network/src/main/java/org/njarasoa/fijerena/core/network/` unless stated.
 

@@ -9,7 +9,8 @@ is active, partly done or deliberately deferred. When it is finished or dropped 
 - **Naming:** `YYYYMMDD_<kebab-case-topic>-plan.md`, dated the day the plan was written.
 - **Status:** every plan opens with a `**Status:**` line, and multi-phase plans keep a Progress
   table. Both are updated as work goes on: mark a phase in progress when it starts and done (with
-  the commit) when it lands. The plan's own Status line is the source of truth; this index is a
+  the date, and the release version once it ships) when it lands. Plans carry no commit hashes: they
+  go stale when history changes. The plan's own Status line is the source of truth; this index is a
   summary of it.
 - **Finishing a plan:** source comments cite open plans by path and phase. When a plan moves to
   `archive/`, every citation of it becomes its name in words ("the catchup plan", `git grep

@@ -49,7 +49,7 @@ measure.
 
 | Item | Status |
 |---|---|
-| BUF-1, BUF-2 | Done 2026-12-04 (`a657f9962`). Not released. |
+| BUF-1, BUF-2 | Done 2026-12-04. Not released. |
 | BUF-3 | Done 2026-12-04 (`AdaptiveLoadControl.onLowMemory`, called from `FijerenaApplication.onTrimMemory`; tests in `AdaptiveLoadControlTest`). |
 | Check BUF-1 and BUF-2 on a phone and a TV | Open. If a film stops again soon after it starts on a slow line, raise that profile's start gate. |
 | A start-up timing line in Stats for Nerds (request sent, first byte, start gate met, first frame) | Offered, not decided. It would show which step costs time. |
