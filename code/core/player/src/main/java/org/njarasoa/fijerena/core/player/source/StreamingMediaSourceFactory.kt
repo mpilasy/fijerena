@@ -54,16 +54,16 @@ class StreamingMediaSourceFactory(
                 putAll(headers)
             }
 
-        // A film, an episode or a live MPEG-TS stream asks as FFmpeg (mpv, Product X) does, on a new
-        // connection (FilmRequest). Not an HLS playlist or a catch-up programme.
-        val isFilm = !isHls(streamUrl) && metadata?.catchupLabel == null
+        // On mobile data, a plain-HTTP stream (not an HLS playlist or a catch-up programme) asks as
+        // FFmpeg does, on a new connection (FilmRequest).
         val networkType = NetworkMonitor.currentNetworkType
+        val isFilm =
+            !isHls(streamUrl) &&
+                metadata?.catchupLabel == null &&
+                FilmRequest.appliesTo(streamUrl, cellular = networkType == NetworkType.CELLULAR)
         val callFactory =
             if (isFilm) {
-                FilmRequest.calls(
-                    NetworkModule.streamCalls.wrap(NetworkModule.filmClientFor(networkType)),
-                    close = networkType == NetworkType.CELLULAR,
-                )
+                FilmRequest.calls(NetworkModule.streamCalls.wrap(NetworkModule.filmClient))
             } else {
                 NetworkModule.streamCalls.wrap(NetworkModule.streamingClientFor(networkType))
             }

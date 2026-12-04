@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- (TV, Phone) **The film request is for plain HTTP on mobile data only:** Wi-Fi, Ethernet and HTTPS streams (such as Jellyfin) use the standard request again. Mobile data over plain HTTP sends the same request as before.
 - (TV) **The clock sits on a glass plate and is 25% larger:** it no longer blends into a background of a matching colour.
 - (TV, Phone) **Accent Colour is part of the UI theme:** a packaged UI theme uses its own accent, and the Accent Colour row unlocks only when the UI Theme is Custom, like Theme and Look and Feel. A profile's chosen accent is kept and applies again under Custom.
 

@@ -46,7 +46,8 @@ object StreamProbe {
     ) = withContext(Dispatchers.IO) {
         val ways: List<Pair<String, suspend () -> String>> =
             listOf(
-                "Player request (OkHttp)" to { viaOkHttp(url, film = true, cellular = cellular, maxMs = maxMs) },
+                "Player request (OkHttp)" to
+                    { viaOkHttp(url, film = FilmRequest.appliesTo(url, cellular), cellular = cellular, maxMs = maxMs) },
                 "OkHttp, plain request" to { viaOkHttp(url, film = false, cellular = cellular, maxMs = maxMs) },
                 "Android HttpURLConnection" to { viaHttpUrlConnection(url, maxMs) },
                 "Bare socket" to { viaSocket(url, maxMs) },
@@ -81,7 +82,7 @@ object StreamProbe {
         maxMs: Long,
     ): String {
         val type = if (cellular) NetworkType.CELLULAR else NetworkType.WIFI
-        val client: OkHttpClient = if (film) NetworkModule.filmClientFor(type) else NetworkModule.streamingClientFor(type)
+        val client: OkHttpClient = if (film) NetworkModule.filmClient else NetworkModule.streamingClientFor(type)
         val base = Request.Builder().url(url).build()
         val request = if (film) FilmRequest.of(base) else base
         val started = nowMs()

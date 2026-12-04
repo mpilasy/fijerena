@@ -46,11 +46,10 @@ class FilmRequestTest {
     }
 
     @Test
-    fun `a film request leaves out Connection close when asked to`() {
-        val request = Request.Builder().url(url).build()
-
-        assertEquals("close", FilmRequest.of(request).header("Connection"))
-        assertEquals(null, FilmRequest.of(request, close = false).header("Connection"))
+    fun `the film request is for plain HTTP on mobile data only`() {
+        assertEquals(true, FilmRequest.appliesTo("http://panel.example/movie/u/p/1.mkv", cellular = true))
+        assertEquals(false, FilmRequest.appliesTo("http://panel.example/movie/u/p/1.mkv", cellular = false))
+        assertEquals(false, FilmRequest.appliesTo("https://panel.example/Videos/1/stream.mkv", cellular = true))
     }
 
     @Test

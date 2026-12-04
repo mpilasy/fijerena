@@ -39,7 +39,7 @@ class FfmpegRequestTailTest {
                     }
                 }
             }
-        val client = NetworkModule.filmClientFor(NetworkType.WIFI)
+        val client = NetworkModule.filmClient
         client.newCall(FilmRequest.of(Request.Builder().url("http://127.0.0.1:$port/one").build())).execute().use { r ->
             assertEquals(200, r.code)
             r.body.string()

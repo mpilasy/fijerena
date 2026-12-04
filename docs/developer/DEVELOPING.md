@@ -239,8 +239,8 @@ the stall watchdog acts, after 60 s with no data. When the buffer reaches its ma
 stops and the open connection waits; the read continues on the same connection, or on a new range
 request if the server closed it. Media3 sends no `Range` header when it reads from byte 0, so a
 film's first request gets "200 OK"; `FilmRequest` adds `Range: bytes=0-`, as mpv, VLC and FFmpeg send,
-so the server answers "206 Partial Content" as for every seek. It applies to films, episodes and live
-MPEG-TS (`.ts`) streams, not to HLS or catch-up.
+so the server answers "206 Partial Content" as for every seek. It applies to plain-HTTP films, episodes and
+live MPEG-TS (`.ts`) streams on mobile data only, not to HLS or catch-up, HTTPS, Wi-Fi or Ethernet.
 
 **The film request is FFmpeg's, byte for byte (2026-12-04).** On mobile data a film from an Xtream
 source came in at a flat 1.1 to 1.4 Mbps in the app, while Product X's mpv played the same film on the
@@ -249,13 +249,14 @@ NAT64, a libmpv proof of concept and address order did not change it. A capture 
 phone (PCAPdroid, a PCAP file; see below) showed the same DNS answers, the same Cloudflare host and the
 same headers; the request differed in two bytes only. FFmpeg ends a plain-HTTP request with one extra
 CRLF after the blank line, and writes the host's port in the Host line after a redirect (`Host:
-name:80`). The film client (`NetworkModule.filmClientFor`) now sends both: `FilmRequest` sets the
+name:80`). The film client (`NetworkModule.filmClient`) now sends both: `FilmRequest` sets the
 headers in FFmpeg's order; `FfmpegTailSocketFactory` appends the CRLF to a whole plain "GET" head (TLS
 never starts with "GET ", so HTTPS is untouched); a network interceptor writes the host and port on a
 redirect hop. With them the film filled a 74 s buffer in 33 s on mobile data. Which of the two bytes
 matters is not known. The cellular streaming client also tries IPv6 addresses first
 (`Ipv6FirstDns`), as the system resolver does. A new connection is opened for each film request, and
-no idle connection is kept.
+no idle connection is kept. Wi-Fi, Ethernet and HTTPS use the standard client: with `Connection: close`, a panel
+reset a large Matroska film a second after its first byte on Ethernet and on Wi-Fi (2026-12-04).
 
 **Live MPEG-TS has the same request (2026-12-04).** On mobile data a live `.ts` channel from two
 Cloudflare-fronted Xtream panels came in at 1.4 to 1.6 Mbps and kept stopping. The stream test in Device
