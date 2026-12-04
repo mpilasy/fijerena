@@ -415,11 +415,21 @@ helps; generate it again when start-up, Home or navigation changes much, and at 
    `git config versionsort.suffix -beta` for a version-aware `git tag --sort=version:refname`.
 3. Retitle `docs/user/RELEASE_NOTES.md`'s `## Unreleased` heading to `## Version: <version>`.
 4. Commit with the message `chore(release): <version>`, push `main`, wait for that commit's
-   Static checks to pass, then tag and push the tag: `git tag v<version> && git push origin
-   v<version>`. Tag only code that Android Build has passed on: the fix commits before the bump
-   must have passed Android Build and Static checks, as the Release workflow does not run the unit
-   tests again. The bump commit changes only the version and the release notes heading, so its own
-   Android Build is not waited for.
+   Static checks to pass (under a minute), then tag and push the tag: `git tag v<version> && git push
+   origin v<version>`. Do not wait for Android Build first. The Release workflow builds the APKs while
+   Android Build runs, and publishes only after Android Build has passed on the same code
+   (`scripts/wait-android-build.sh`: the release commit changes only the version and the notes, so the
+   code is the one of the commits before it). If Android Build failed, nothing is published and the
+   workflow deletes the tag; fix the code and release again with the next number. The workflow does
+   not run the unit tests; Android Build does, so the gate is what keeps untested code out of a release.
+   It skips `lintVitalRelease` (about 2.8 of the 9 minutes of the build), because `lintDebug` with 0
+   errors, run on its own before a release (`./gradlew lintDebug`), checks the same code.
+
+**`scripts/release.sh`** does steps 2 to 4 and the rest: `scripts/release.sh` for a stable release,
+`scripts/release.sh beta` for a beta. It needs the code committed and pushed and the `## Unreleased`
+section in the notes; it bumps, tags, waits for the Release workflow (stopping when it failed),
+marks a beta as a pre-release and runs `scripts/deploy-all.sh`. Measured on 2026-12-04, the Release
+workflow took 10.6 min from the tag to the published APKs before the gate and the lint skip.
 
 ## Logcat & Debugging
 

@@ -63,6 +63,9 @@ jobs:
       - name: The next-version script numbers releases and betas
         run: scripts/next-version.sh --self-test
 
+      - name: The release gate finds the commits with the same code
+        run: scripts/wait-android-build.sh --self-test
+
       # the provider data tests plan: this repository is public.
       - name: Test fixtures hold no login, provider host or token
         run: scripts/check-fixture-privacy.sh
