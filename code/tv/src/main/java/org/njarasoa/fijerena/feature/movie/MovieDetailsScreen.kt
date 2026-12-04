@@ -88,6 +88,7 @@ import org.njarasoa.fijerena.core.ui.components.TextRole
 import org.njarasoa.fijerena.core.ui.components.TextTone
 import org.njarasoa.fijerena.core.ui.components.ThumbnailContentType
 import org.njarasoa.fijerena.core.ui.components.panel
+import org.njarasoa.fijerena.core.ui.components.rememberChartRankLine
 import org.njarasoa.fijerena.core.ui.components.rememberChildProfile
 import org.njarasoa.fijerena.core.ui.history.LocalNerd
 import org.njarasoa.fijerena.core.ui.theme.CinemaAccent
@@ -462,6 +463,7 @@ private fun MovieDetailsContent(
                         title = titleText,
                         backdropUrl = backdropUrl,
                         logoUrl = logoUrl,
+                        rankLine = rememberChartRankLine(movieDetail.metadata.tmdbId, ContentType.MOVIES),
                         titleFallback = {
                             CinemaText(text = titleText, role = TextRole.Display, maxLines = 2, overflow = TextOverflow.Ellipsis)
                         },

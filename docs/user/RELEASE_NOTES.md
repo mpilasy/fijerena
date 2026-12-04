@@ -1,5 +1,9 @@
 # Release Notes
 
+## Unreleased
+
+- (TV, Phone) **A film or show page shows its place in a chart:** a line above the title, such as "#7 in Trending Films" or "#2 in Top Rated Shows". It shows the better of the two places, and nothing for a title in neither chart.
+
 ## Version: 2026.12.04.04
 
 - (TV) **Down from the Home header returns to the cards:** after you scrolled the first row to the right and moved Up to the header, Down did nothing. It now goes back to the card you left.

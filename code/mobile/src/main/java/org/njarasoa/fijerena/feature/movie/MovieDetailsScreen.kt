@@ -54,6 +54,7 @@ import org.njarasoa.fijerena.core.ui.components.TextRole
 import org.njarasoa.fijerena.core.ui.components.TextTone
 import org.njarasoa.fijerena.core.ui.components.ThumbnailContentType
 import org.njarasoa.fijerena.core.ui.components.panel
+import org.njarasoa.fijerena.core.ui.components.rememberChartRankLine
 import org.njarasoa.fijerena.core.ui.components.rememberChildProfile
 import org.njarasoa.fijerena.core.ui.history.LocalNerd
 import org.njarasoa.fijerena.core.ui.history.rememberSourceName
@@ -320,6 +321,7 @@ private fun MovieDetailsContent(
                         backdropUrl = backdropUrl,
                         posterUrl = movieDetail.coverUrl,
                         logoUrl = logoUrl,
+                        rankLine = rememberChartRankLine(movieDetail.metadata.tmdbId, ContentType.MOVIES),
                         thumbnailContentType = ThumbnailContentType.MOVIE,
                         bleed = CinemaSpacing.md,
                         onCovered = onHeroCovered,

@@ -235,6 +235,36 @@ class TmdbChartTest {
         assertEquals(listOf(16, 10751), title.genreIds)
     }
 
+    @Test
+    fun `a title's best rank is its place across the pages read, with no call`() =
+        runTest {
+            val pages = pages()
+            pages.page(TmdbChart.TRENDING_MOVIES, 1)
+            pages.page(TmdbChart.TRENDING_MOVIES, 2)
+            pages.page(TmdbChart.TOP_RATED_MOVIES, 1)
+            calls.clear()
+
+            // Trending page 2, 3rd title: place 23.
+            assertEquals(ChartRank(TmdbChart.TRENDING_MOVIES, 23), pages.bestRank(203, ContentType.MOVIES))
+            // On page 1 of both charts: the lower place wins, Trending on a tie.
+            assertEquals(ChartRank(TmdbChart.TRENDING_MOVIES, 7), pages.bestRank(107, ContentType.MOVIES))
+            assertNull(pages.bestRank(999, ContentType.MOVIES))
+            // Shows have their own charts, none read.
+            assertNull(pages.bestRank(107, ContentType.TV_SHOWS))
+            assertEquals(emptyList<Pair<TmdbChart, Int>>(), calls)
+        }
+
+    @Test
+    fun `a page not read stops the rank count`() =
+        runTest {
+            val pages = pages()
+            // Page 2 of Top Rated read, page 1 not: a place there would be a guess.
+            File(dir, "top_rated_movies.json").writeText(
+                """{"fetchedAtMs":$now,"request":"${TmdbChart.TOP_RATED_MOVIES.request}","pages":{"2":{"titles":[{"id":5}],"totalPages":3}}}""",
+            )
+            assertNull(pages.bestRank(5, ContentType.MOVIES))
+        }
+
     private companion object {
         const val TOTAL_PAGES = 30
     }

@@ -44,6 +44,7 @@ import org.njarasoa.fijerena.core.ui.components.TextRole
 import org.njarasoa.fijerena.core.ui.components.TextTone
 import org.njarasoa.fijerena.core.ui.components.ThumbnailContentType
 import org.njarasoa.fijerena.core.ui.components.panel
+import org.njarasoa.fijerena.core.ui.components.rememberChartRankLine
 import org.njarasoa.fijerena.core.ui.theme.CinemaIcons
 import org.njarasoa.fijerena.core.ui.theme.CinemaSpacing
 import org.njarasoa.fijerena.core.ui.trailer.rememberPlayTrailer
@@ -132,6 +133,7 @@ fun MobileTmdbTitleScreen(
                         backdropUrl = details.backdropUrl,
                         posterUrl = TmdbApiService.posterUrl(title.posterPath, TmdbApiService.POSTER_SIZE_W342),
                         logoUrl = details.logoUrl,
+                        rankLine = rememberChartRankLine(title.tmdbId, title.contentType),
                         thumbnailContentType = ThumbnailContentType.MOVIE,
                         bleed = CinemaSpacing.md,
                         onCovered = { heroCovered = it },

@@ -109,6 +109,20 @@ enum class TmdbChart(
             contentType: String,
             kids: Boolean = false,
         ): List<TmdbChart> = entries.filter { it.contentType == contentType && it.forKids == kids }
+
+        fun trending(contentType: String): TmdbChart? =
+            when (contentType) {
+                ContentType.MOVIES -> TRENDING_MOVIES
+                ContentType.TV_SHOWS -> TRENDING_SHOWS
+                else -> null
+            }
+
+        fun topRated(contentType: String): TmdbChart? =
+            when (contentType) {
+                ContentType.MOVIES -> TOP_RATED_MOVIES
+                ContentType.TV_SHOWS -> TOP_RATED_SHOWS
+                else -> null
+            }
     }
 }
 
@@ -132,6 +146,12 @@ private fun topRated(
 )
 
 private fun yearAgo() = LocalDate.now().minusYears(1).toString()
+
+/** A title's place in a chart: 1 is the first. */
+data class ChartRank(
+    val chart: TmdbChart,
+    val rank: Int,
+)
 
 /** One page of a chart: its titles in TMDB's order, and how many pages the chart has. */
 @Serializable
@@ -191,6 +211,34 @@ class TmdbChartPages(
             memory[chart] = updated
             write(chart, updated)
             fetched
+        }
+
+    /**
+     * The best place [tmdbId] has in the Trending or Top Rated chart of [contentType], from the pages
+     * already read: no call to TMDB. Null when it is in neither, or past the pages read. A tie goes to Trending.
+     */
+    suspend fun bestRank(
+        tmdbId: Int,
+        contentType: String,
+    ): ChartRank? =
+        listOf(TmdbChart.trending(contentType), TmdbChart.topRated(contentType))
+            .mapNotNull { chart -> chart?.let { rankIn(it, tmdbId) } }
+            .minByOrNull { it.rank }
+
+    private suspend fun rankIn(
+        chart: TmdbChart,
+        tmdbId: Int,
+    ): ChartRank? =
+        locks.getValue(chart).withLock {
+            val pages = current(chart).pages
+            var before = 0
+            for (number in 1..pages.size) {
+                val page = pages[number] ?: break
+                val index = page.titles.indexOfFirst { it.id == tmdbId }
+                if (index >= 0) return@withLock ChartRank(chart, before + index + 1)
+                before += page.titles.size
+            }
+            null
         }
 
     /** Forgets every chart page read (Admin → Refresh Charts): the next rows read TMDB again. */

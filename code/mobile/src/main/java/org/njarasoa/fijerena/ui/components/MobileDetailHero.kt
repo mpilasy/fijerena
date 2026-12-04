@@ -2,6 +2,7 @@ package org.njarasoa.fijerena.ui.components
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
@@ -22,6 +23,7 @@ import androidx.compose.ui.unit.Dp
 import org.njarasoa.fijerena.core.ui.components.CinemaText
 import org.njarasoa.fijerena.core.ui.components.CinemaThumbnail
 import org.njarasoa.fijerena.core.ui.components.TextRole
+import org.njarasoa.fijerena.core.ui.components.TextTone
 import org.njarasoa.fijerena.core.ui.components.ThumbnailContentType
 import org.njarasoa.fijerena.core.ui.components.TitleLogoOrText
 import org.njarasoa.fijerena.core.ui.theme.CinemaAlpha
@@ -48,6 +50,7 @@ fun MobileDetailHero(
     bleed: Dp,
     onCovered: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
+    rankLine: String? = null,
 ) {
     val density = LocalDensity.current
     val barBottomPx =
@@ -89,12 +92,24 @@ fun MobileDetailHero(
                 )
             }
         Box(modifier = Modifier.matchParentSize().background(scrimBrush))
-        TitleLogoOrText(
-            contentDescription = title,
-            logoUrl = logoUrl,
-            modifier = Modifier.align(Alignment.BottomStart).padding(horizontal = bleed, vertical = CinemaSpacing.md),
+        // The title at the bottom left and the chart place flush right, both on the scrim at the poster's foot.
+        Row(
+            verticalAlignment = Alignment.Bottom,
+            modifier = Modifier.align(Alignment.BottomStart).fillMaxWidth().padding(horizontal = bleed, vertical = CinemaSpacing.md),
         ) {
-            CinemaText(text = title, role = TextRole.Display, maxLines = 3, overflow = TextOverflow.Ellipsis)
+            TitleLogoOrText(contentDescription = title, logoUrl = logoUrl, modifier = Modifier.weight(1f)) {
+                CinemaText(text = title, role = TextRole.Display, maxLines = 3, overflow = TextOverflow.Ellipsis)
+            }
+            if (!rankLine.isNullOrBlank()) {
+                CinemaText(
+                    text = rankLine,
+                    role = TextRole.Heading,
+                    tone = TextTone.Highlight,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.padding(start = CinemaSpacing.md),
+                )
+            }
         }
     }
 }

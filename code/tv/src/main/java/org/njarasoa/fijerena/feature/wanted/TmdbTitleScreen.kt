@@ -53,6 +53,7 @@ import org.njarasoa.fijerena.core.ui.components.TextRole
 import org.njarasoa.fijerena.core.ui.components.TextTone
 import org.njarasoa.fijerena.core.ui.components.ThumbnailContentType
 import org.njarasoa.fijerena.core.ui.components.panel
+import org.njarasoa.fijerena.core.ui.components.rememberChartRankLine
 import org.njarasoa.fijerena.core.ui.theme.CinemaIcons
 import org.njarasoa.fijerena.core.ui.trailer.rememberPlayTrailer
 import org.njarasoa.fijerena.core.ui.utils.displayDate
@@ -202,6 +203,7 @@ fun TmdbTitleScreen(
                                 TmdbApiService.POSTER_SIZE_ORIGINAL,
                             ),
                         logoUrl = details.logoUrl,
+                        rankLine = rememberChartRankLine(title.tmdbId, title.contentType),
                         titleFallback = {
                             CinemaText(text = title.title, role = TextRole.Display, maxLines = 2, overflow = TextOverflow.Ellipsis)
                         },

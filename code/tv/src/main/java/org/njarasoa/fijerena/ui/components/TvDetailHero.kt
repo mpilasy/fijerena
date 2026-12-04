@@ -67,6 +67,7 @@ import org.njarasoa.fijerena.ui.theme.TvDimensions
  *   [titleFallback] draws its own text.
  * @param metaLine Formatted facts (year, content rating, runtime, genres, ...), joined here with
  *   " · "; blank entries are dropped.
+ * @param rankLine The title's place in a chart ("#7 in Trending Films"), flush right at the foot of the art; null for none.
  * @param note A line under the plot: the details are the saved copy (`isSavedCopy`).
  */
 @Composable
@@ -79,6 +80,7 @@ fun TvDetailHero(
     modifier: Modifier = Modifier,
     tagline: String? = null,
     plot: String? = null,
+    rankLine: String? = null,
     note: String? = null,
     sideSlot: @Composable (() -> Unit)? = null,
     actions: @Composable RowScope.() -> Unit,
@@ -140,6 +142,21 @@ fun TvDetailHero(
                     )
                 }
             Box(modifier = Modifier.matchParentSize().background(bottomScrimBrush))
+
+            // The chart place, flush right at the foot of the art, as on the phone.
+            if (!rankLine.isNullOrBlank()) {
+                TvBackdropText(
+                    text = rankLine,
+                    role = TextRole.Heading,
+                    tone = TextTone.Highlight,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier =
+                        Modifier
+                            .align(Alignment.BottomEnd)
+                            .padding(horizontal = TvDimensions.safeMarginHorizontal, vertical = TvDimensions.safeMarginVertical),
+                )
+            }
 
             // Top scrim: the clock (top end, TvClockOverlay) stays legible on bright art.
             val topScrimBrush =

@@ -1826,6 +1826,7 @@
     <string name="chart_popular_shows">Andian-tantara malaza</string>
     <string name="chart_top_rated_movies">Sarimihetsika tsara naoty indrindra</string>
     <string name="chart_top_rated_shows">Andian-tantara tsara naoty indrindra</string>
+    <string name="detail_chart_rank">Laharana %1$d: %2$s</string>
     <string name="category_charts">Laharana</string>
     <string name="tmdb_charts_title">Laharana TMDB</string>
     <string name="tmdb_charts_desc">Andalana misy ny miely amin\'ity herinandro ity, ny malaza ary ny tsara naoty indrindra eo amin\'ny fandraisana, ary lisitra Laharana ao amin\'ny Sarimihetsika sy Andian-tantara. Ny an\'ny loharanonao ihany no aseho. Mila fanalahidy TMDB. Ity fitaovana ity ihany.</string>

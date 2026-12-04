@@ -148,6 +148,7 @@ import org.njarasoa.fijerena.core.ui.components.TextTone
 import org.njarasoa.fijerena.core.ui.components.ThumbnailContentType
 import org.njarasoa.fijerena.core.ui.components.WatchedBadge
 import org.njarasoa.fijerena.core.ui.components.panel
+import org.njarasoa.fijerena.core.ui.components.rememberChartRankLine
 import org.njarasoa.fijerena.core.ui.components.rememberChildProfile
 import org.njarasoa.fijerena.core.ui.history.LocalNerd
 import org.njarasoa.fijerena.core.ui.newepisodes.LocalNewEpisodes
@@ -1137,6 +1138,7 @@ internal fun EpisodeListContent(
                                 title = seriesTitleText,
                                 backdropUrl = backdropUrl,
                                 logoUrl = logoUrl,
+                                rankLine = rememberChartRankLine(seriesDetail.metadata.tmdbId, ContentType.TV_SHOWS),
                                 titleFallback = {
                                     CinemaText(
                                         text = seriesTitleText,
