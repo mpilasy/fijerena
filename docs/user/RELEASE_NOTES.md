@@ -1,5 +1,15 @@
 # Release Notes
 
+## Unreleased
+
+- (TV, Phone) **Large films from some panels no longer stop with a connection reset on Wi-Fi and Ethernet:** the film request (the FFmpeg request) is now used on mobile data over plain HTTP only. Wi-Fi, Ethernet and HTTPS streams (such as Jellyfin) use the standard request. Mobile data sends the same request as before.
+- (TV) **The clock sits on a glass plate and is 25% larger:** it no longer blends into a background of a matching colour.
+- (TV, Phone) **Accent Colour is part of the UI theme:** a packaged UI theme uses its own accent, and the Accent Colour row unlocks only when the UI Theme is Custom, like Theme and Look and Feel. A profile's chosen accent is kept and applies again under Custom.
+- (Developers) **Android Build runs as five parallel jobs:** ktlint and lint, three groups of unit tests and the APK build run on separate runners.
+- (Developers) **A pre-push gate runs the affected modules' tests:** `scripts/preflight.sh` runs ktlint and the unit tests of the changed modules and of the modules that depend on them, then the repository checks.
+- (Developers) **A beta deploys to the devices in `scripts/deploy-targets.beta.local`;** a stable release still deploys to every device.
+- (Developers) **Code comments name no specific device, provider or film.**
+
 ## Version: 2026.12.04.03-beta01
 
 - (TV, Phone) **The film request is for plain HTTP on mobile data only:** Wi-Fi, Ethernet and HTTPS streams (such as Jellyfin) use the standard request again. Mobile data over plain HTTP sends the same request as before.

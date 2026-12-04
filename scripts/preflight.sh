@@ -24,7 +24,7 @@ if [[ ${1:-} == --all ]]; then
 else
     base=$(git rev-parse --verify -q '@{u}' || echo origin/main)
     files=$(git diff --name-only "$base"..HEAD)
-    if grep -qE '^code/(gradle/|build\.gradle|settings\.gradle|gradle\.properties)' <<<"$files"; then
+    if grep -qE '^code/(gradle/|build\.gradle|settings\.gradle)' <<<"$files"; then
         modules=(core:player core:network core:navigation core:ui tv mobile)
     else
         for dir in "${!AFFECTS[@]}"; do
@@ -32,7 +32,7 @@ else
         done
     fi
 fi
-mapfile -t modules < <(printf '%s\n' "${modules[@]}" | sort -u)
+if ((${#modules[@]})); then mapfile -t modules < <(printf '%s\n' "${modules[@]}" | sort -u); fi
 
 if ((${#modules[@]})); then
     tasks=()
