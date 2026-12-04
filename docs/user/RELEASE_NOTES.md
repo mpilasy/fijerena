@@ -1,6 +1,6 @@
 # Release Notes
 
-## Unreleased
+## Version: 2026.12.04.02
 
 - (TV, Phone) **Auto means MPEG-TS for live channels:** a source set to Auto stream format now plays live channels as MPEG-TS on mobile data too (it chose HLS there before). HLS is still a choice in the source's settings.
 - (TV, Phone) **Stop button in the stream test:** while the stream test runs, the dialog button reads Stop, and it ends the test and keeps the lines so far.
