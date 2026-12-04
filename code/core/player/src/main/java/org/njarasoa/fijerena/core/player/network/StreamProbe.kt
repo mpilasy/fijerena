@@ -28,6 +28,7 @@ import kotlin.coroutines.coroutineContext
  */
 object StreamProbe {
     const val MAX_MS = 8_000L
+    const val WAYS = 4
     private const val MAX_BYTES = 25L * 1024 * 1024
     private const val PAUSE_MS = 3_000L
     private const val BUFFER = 64 * 1024

@@ -1945,6 +1945,7 @@
     <string name="speed_test_failed">Le test n’a pas pu joindre Cloudflare.</string>
     <string name="speed_test_stream_title">Dernier flux, %1$d s par méthode :</string>
     <string name="speed_test_stream_start">Tester le dernier flux</string>
+    <string name="speed_test_stream_running">Test en cours, méthode %1$d sur %2$d…</string>
     <string name="speed_test_stop">Arrêter</string>
     <string name="player_stats_decoder">Décodeur</string>
     <string name="player_stats_decoder_hardware_format">%1$s · matériel</string>

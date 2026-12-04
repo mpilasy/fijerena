@@ -1941,6 +1941,7 @@
     <string name="speed_test_failed">The test could not reach Cloudflare.</string>
     <string name="speed_test_stream_title">Last stream, %1$d s for each way:</string>
     <string name="speed_test_stream_start">Test Last Stream</string>
+    <string name="speed_test_stream_running">Testing, way %1$d of %2$d…</string>
     <string name="speed_test_stop">Stop</string>
     <string name="player_stats_decoder">Decoder</string>
     <string name="player_stats_decoder_hardware_format">%1$s · hardware</string>

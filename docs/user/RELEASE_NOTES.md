@@ -1,5 +1,11 @@
 # Release Notes
 
+## Unreleased
+
+- (TV, Phone) **Live MPEG-TS channels play at full speed on mobile data:** a channel set to MPEG-TS (.ts) now sends the same request as a film does (the FFmpeg request, with one extra blank line at the end). On the test phone, the stream test downloaded a live channel at 12.1 Mbps this way, against 1.6 Mbps with a plain request. HLS (.m3u8) channels and catch-up are not changed.
+- (TV, Phone) **Beta change removed:** the User-Agent order change of beta 2026.12.04.02-beta00 did not change the speed and is gone.
+- (TV, Phone) **The stream test shows that it runs:** the dialog shows "Testing, way 2 of 4…" until all four ways have reported.
+
 ## Version: 2026.12.04.02-beta00
 
 - (TV, Phone) **Stream test in Device Info:** for an Admin with Nerd on, after the internet speed test finishes, a Test Last Stream button appears next to Close. If you tap it, the app downloads that stream four ways, 8 seconds each: the player's own request, a plain OkHttp request, Android's HTTP client, and a bare socket. It shows each speed, the time to the first byte and the amount downloaded, but not the address or the login. Play the stream first, then run the test. Nothing runs until you tap the button.

@@ -1938,6 +1938,7 @@
     <string name="speed_test_failed">Tsy nety nifandray tamin\'ny Cloudflare ny fanandramana.</string>
     <string name="speed_test_stream_title">Lahatsary farany, %1$d s isaky ny fomba:</string>
     <string name="speed_test_stream_start">Andramo ny lahatsary farany</string>
+    <string name="speed_test_stream_running">Mandeha ny fanandramana, fomba %1$d amin\'ny %2$d…</string>
     <string name="speed_test_stop">Ajanony</string>
     <string name="player_stats_decoder">Mpamaky</string>
     <string name="player_stats_decoder_hardware_format">%1$s · fitaovana</string>

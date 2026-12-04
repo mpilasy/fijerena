@@ -277,8 +277,16 @@ fun speedTestDialogSpec(
             val close = DialogAction(stringResource(R.string.common_close), onClick = onClose)
             when {
                 controller.streamStarted -> {
+                    val done = controller.streamLines.size
+                    val running =
+                        if (done < StreamProbe.WAYS) {
+                            listOf(stringResource(R.string.speed_test_stream_running, done + 1, StreamProbe.WAYS))
+                        } else {
+                            emptyList()
+                        }
                     val stream =
-                        listOf(stringResource(R.string.speed_test_stream_title, StreamProbe.MAX_MS.toInt() / 1000)) + controller.streamLines
+                        listOf(stringResource(R.string.speed_test_stream_title, StreamProbe.MAX_MS.toInt() / 1000)) +
+                            controller.streamLines + running
                     SpeedTestDialogSpec(title, listOf(line), details + stream, close)
                 }
 
