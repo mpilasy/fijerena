@@ -264,7 +264,7 @@ Info (an Admin with Nerd on; the Test Last Stream button after the speed test) d
 ways: the film-shaped request at 12.1 Mbps, and a plain OkHttp request, Android's HttpURLConnection and a
 bare socket at 1.5 to 1.6 Mbps each. The bare socket sends the film request's headers without the extra
 CRLF, so the CRLF (or the redirect Host port) is what the panels react to, as for films. A live MPEG-TS
-stream now uses the film client. OwnTV's live path (ExoPlayer on OkHttp, no CRLF) was captured on the
+stream now uses the film client. Another player's live path (ExoPlayer on OkHttp, no CRLF) was captured on the
 emulator and has the ordinary request, so what it does on this phone is not known. HLS does not get the
 film request, and Auto now means MPEG-TS on every network, so a channel plays as `.ts`. A stream test run
 while the channel is still open can read slow: the panel answers a second connection slowly.
