@@ -42,8 +42,8 @@ import org.njarasoa.fijerena.ui.theme.Spacing
 
 /**
  * One titled row of cards on Home (TV home overhaul plan, Phase 3). Focus coming in from above or
- * below lands on the card this row had last ([focusRestorer]), else on its first card
- * ([firstItemFocus]); Left on the first card goes to the navigation rail and Right on the last
+ * below, or a request for [firstItemFocus], lands on the card this row had last ([focusRestorer]),
+ * else on its first card; Left on the first card goes to the navigation rail and Right on the last
  * stays put, so the search never falls out of the row onto the header or another row.
  *
  * [restoreFocus]: the card Back returns to, while that hand-back is pending and the card is in this
@@ -77,11 +77,14 @@ fun <T> HomeRow(
     if (items.isEmpty() && leading == null) return
     val leadingFocus = remember { FocusRequester() }
     val cardsFocus = remember { FocusRequester() }
+    // The first card's own requester: the restorer's fallback. [firstItemFocus] is on the cards' list, which is always
+    // composed: the first card is gone from a list that scrolled, and a request for it then went nowhere.
+    val firstCardFocus = remember { FocusRequester() }
     val lastIndex = items.size - 1
     // [index]: the card's place in the row.
     val placed: (Int) -> Modifier = { index ->
         Modifier
-            .then(if (index == 0) Modifier.focusRequester(firstItemFocus) else Modifier)
+            .then(if (index == 0) Modifier.focusRequester(firstCardFocus) else Modifier)
             .then(if (index == 0 && leading == null) Modifier.leftToRail() else Modifier)
             // leftToRail is outside these, so it wins while the rail shows; without
             // one, Left on the first card stays put (or goes to the header's control).
@@ -149,7 +152,7 @@ fun <T> HomeRow(
                 state = listState,
                 horizontalArrangement = Arrangement.spacedBy(Spacing.md),
                 contentPadding = PaddingValues(horizontal = Spacing.xxs),
-                modifier = Modifier.focusRequester(cardsFocus).focusRestorer(restoreFocus ?: firstItemFocus),
+                modifier = Modifier.focusRequester(cardsFocus).focusRequester(firstItemFocus).focusRestorer(restoreFocus ?: firstCardFocus),
             ) {
                 itemsIndexed(items, key = { _, item -> key(item) }) { index, item ->
                     itemContent(item, placed(index))
