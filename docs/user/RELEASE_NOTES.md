@@ -1,6 +1,6 @@
 # Release Notes
 
-## Unreleased
+## Version: 2026.12.04.05
 
 - (TV, Phone) **A film or show page shows its place in a chart:** a line above the title, such as "#7 in Trending Films" or "#2 in Top Rated Shows". It shows the better of the two places, and nothing for a title in neither chart.
 
