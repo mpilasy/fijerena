@@ -1,5 +1,10 @@
 # Release Notes
 
+## Unreleased
+
+- (TV, Phone) **Large films from some panels no longer stop with a connection reset on Wi-Fi and Ethernet:** the film request no longer asks the server to close the connection there. Mobile data sends the same request as before.
+- (Developers) **Code comments name no specific device, provider or film.**
+
 ## Version: 2026.12.04.02
 
 - (TV, Phone) **Live MPEG-TS channels play at full speed on mobile data:** a channel set to MPEG-TS (.ts) now sends the same request as a film does (the FFmpeg request, with one extra blank line at the end). On the test phone, the stream test downloaded a live channel at 12.1 Mbps this way, against 1.6 Mbps with a plain request. HLS (.m3u8) channels and catch-up are not changed.
