@@ -1,6 +1,6 @@
 # Release Notes
 
-## Unreleased
+## Version: 0.10.20261204022110
 
 - (TV, Phone) **Films and episodes play at full speed on mobile data:** on some mobile carriers, a film or an episode from a source on plain HTTP arrived at about 1 Mbps and kept stopping, while Product X played the same film at full speed. The app now sends its film request as FFmpeg, the player inside Product X, does: one extra blank line at the end of the request, and the port in the Host line after a redirect. On the test phone, a film then filled 74 seconds of buffer in 33 seconds, with no stops. Wi-Fi, Ethernet, HTTPS sources and live channels are not changed.
 - (TV, Phone) **Mobile data tries IPv6 first for streams:** the app now tries a host's IPv6 addresses before its IPv4 addresses, as Product X does, and falls back to IPv4 if IPv6 does not connect. Wi-Fi is not changed.
