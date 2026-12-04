@@ -3,6 +3,8 @@
 # Conventional Commit, `<type>(<scope>): <description>`, 72 characters or fewer, with a
 # description that starts with a lowercase letter and has no full stop at the end.
 #
+# `Revert "..."` and `Reapply "..."` commits, as git writes them, are not checked.
+#
 # Checks the commits in the range given as $1 (default: origin/main..HEAD). Merge commits and
 # commits from before the rule (2d5824c1f is the first commit under it) are not checked.
 #
@@ -20,6 +22,8 @@ RANGE="${1:-origin/main..HEAD}"
 failed=0
 while read -r sha; do
   subject="$(git log -1 --format=%s "$sha")"
+  # The message that git writes for `git revert` and for reverting a revert.
+  if [[ "$subject" =~ ^(Revert|Reapply)\ \" ]]; then continue; fi
   problem=""
   if ! grep -qE "$PATTERN" <<<"$subject"; then
     problem="not '<type>(<scope>): <description>' (types: ${TYPES//|/, }; lowercase start, no full stop)"
