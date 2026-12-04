@@ -164,6 +164,13 @@ class SpeedTestController(
     var streamStarted by mutableStateOf(false)
         private set
 
+    /** True when the user stopped the stream test before it ended. */
+    var streamStopped by mutableStateOf(false)
+        private set
+
+    /** The stream test runs now: asked for, not stopped, not all ways reported. */
+    val streamRunning: Boolean get() = streamStarted && !streamStopped && streamLines.size < StreamProbe.WAYS
+
     /** The stream test is on and a stream is known: the dialog offers it after the speed test. */
     val streamAvailable: Boolean get() = streamTest && StreamConnection.lastStreamUrl != null
 
@@ -196,11 +203,18 @@ class SpeedTestController(
     fun startStreamTest() {
         val url = StreamConnection.lastStreamUrl ?: return
         streamStarted = true
+        streamStopped = false
         streamLines = emptyList()
         job =
             scope.launch {
                 StreamProbe.run(StreamProbe.isCellular(context), url) { streamLines = streamLines + it }
             }
+    }
+
+    /** Ends the stream test; the lines so far stay. */
+    fun stopStreamTest() {
+        streamStopped = true
+        job?.cancel()
     }
 
     fun stop() = job?.cancel()
@@ -279,7 +293,7 @@ fun speedTestDialogSpec(
                 controller.streamStarted -> {
                     val done = controller.streamLines.size
                     val running =
-                        if (done < StreamProbe.WAYS) {
+                        if (controller.streamRunning) {
                             listOf(stringResource(R.string.speed_test_stream_running, done + 1, StreamProbe.WAYS))
                         } else {
                             emptyList()
@@ -287,7 +301,13 @@ fun speedTestDialogSpec(
                     val stream =
                         listOf(stringResource(R.string.speed_test_stream_title, StreamProbe.MAX_MS.toInt() / 1000)) +
                             controller.streamLines + running
-                    SpeedTestDialogSpec(title, listOf(line), details + stream, close)
+                    val button =
+                        if (controller.streamRunning) {
+                            DialogAction(stringResource(R.string.speed_test_stop), onClick = controller::stopStreamTest)
+                        } else {
+                            close
+                        }
+                    SpeedTestDialogSpec(title, listOf(line), details + stream, button)
                 }
 
                 controller.streamAvailable -> {
