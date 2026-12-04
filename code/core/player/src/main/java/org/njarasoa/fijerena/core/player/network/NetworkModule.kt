@@ -88,7 +88,6 @@ object NetworkModule {
             .readTimeout(NetworkBufferProfile.WIFI_READ_TIMEOUT_MS.toLong(), TimeUnit.MILLISECONDS)
             .dns(AndroidAwareDns)
             .addNetworkInterceptor(StreamConnection.recorder)
-            .addNetworkInterceptor(userAgentBeforeEncoding)
             .build()
     }
 
@@ -100,7 +99,6 @@ object NetworkModule {
             .readTimeout(NetworkBufferProfile.CELLULAR_READ_TIMEOUT_MS.toLong(), TimeUnit.MILLISECONDS)
             .dns(Ipv6FirstDns(AndroidAwareDns))
             .addNetworkInterceptor(StreamConnection.recorder)
-            .addNetworkInterceptor(userAgentBeforeEncoding)
             .build()
     }
 
@@ -134,26 +132,6 @@ object NetworkModule {
             }.build()
 
     private const val ICY_METADATA = "Icy-MetaData"
-
-    // A live stream's request in the order ExoPlayer's other users send it: "User-Agent" right before
-    // "Accept-Encoding" (our User-Agent is added later, so it came after). Checked on 2026-12-04
-    // against Product X's live request on the phone emulator.
-    private val userAgentBeforeEncoding =
-        okhttp3.Interceptor { chain ->
-            val request = chain.request()
-            val encoding = request.header("Accept-Encoding")
-            val agent = request.header("User-Agent")
-            if (encoding == null || agent == null) return@Interceptor chain.proceed(request)
-            val headers = okhttp3.Headers.Builder()
-            val rest = request.headers.filter { (name, _) -> name.lowercase() !in AFTER_AGENT }
-            val tail = request.headers.filter { (name, _) -> name.lowercase() in TAIL }
-            rest.forEach { (name, value) -> headers.add(name, value) }
-            headers.add("User-Agent", agent).add("Accept-Encoding", encoding)
-            tail.forEach { (name, value) -> headers.add(name, value) }
-            chain.proceed(request.newBuilder().headers(headers.build()).build())
-        }
-    private val TAIL = setOf("host", "connection")
-    private val AFTER_AGENT = setOf("user-agent", "accept-encoding") + TAIL
 
     /** As [streamingClientFor], for a film or an episode: a new connection for each request. */
     fun filmClientFor(networkType: NetworkType): OkHttpClient =
