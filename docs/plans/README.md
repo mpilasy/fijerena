@@ -25,6 +25,8 @@ is active, partly done or deliberately deferred. When it is finished or dropped 
 
 Planned and decided, not scheduled. The user picks the next one.
 
+- **Liquid glass on newer phones** (plan 20261204; LG-D1 open): a pilot on the phone bottom bar, API 33
+  and up, Haze below. Small expected value; after the mobile data fix.
 - **M3U in the merged lists** (about 2 days; decisions M3U-D1 to M3U-D7 taken 2026-12-02).
 - **Jellyfin full Phase 3:** a local copy of the server's watch state, kept current both ways, and
   use with no network. Phase 3 lite covers most of what the user sees.
