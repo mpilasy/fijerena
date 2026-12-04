@@ -1,6 +1,6 @@
 # Release Notes
 
-## Unreleased
+## Version: 2026.12.04.03-beta01
 
 - (TV, Phone) **The film request is for plain HTTP on mobile data only:** Wi-Fi, Ethernet and HTTPS streams (such as Jellyfin) use the standard request again. Mobile data over plain HTTP sends the same request as before.
 - (TV) **The clock sits on a glass plate and is 25% larger:** it no longer blends into a background of a matching colour.
