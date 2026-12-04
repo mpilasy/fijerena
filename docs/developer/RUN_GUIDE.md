@@ -426,7 +426,7 @@ helps; generate it again when start-up, Home or navigation changes much, and at 
    errors, run on its own before a release (`./gradlew lintDebug`), checks the same code.
 
 **`scripts/release.sh`** does steps 2 to 4 and the rest: `scripts/release.sh` for a stable release,
-`scripts/release.sh beta` for a beta. It needs the code committed and pushed and the `## Unreleased`
+Before any push, `scripts/preflight.sh` (the local `pre-push` hook calls it; re-add the hook in a new clone) runs ktlint and the unit tests of the changed modules and of the modules that depend on them, then the repository checks. `--all` runs every module. `scripts/release.sh beta` for a beta. It needs the code committed and pushed and the `## Unreleased`
 section in the notes; it bumps, tags, waits for the Release workflow (stopping when it failed),
 marks a beta as a pre-release, and for a stable release runs `scripts/deploy-all.sh`. A beta deploys only to the devices in `scripts/deploy-targets.beta.local` (same format as the main targets file, not in git); without that file a beta is not deployed. Measured on 2026-12-04, the Release
 workflow took 10.6 min from the tag to the published APKs before the gate and the lint skip.
