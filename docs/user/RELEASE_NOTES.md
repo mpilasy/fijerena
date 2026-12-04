@@ -1,6 +1,6 @@
 # Release Notes
 
-## Unreleased
+## Version: 2026.12.04.04
 
 - (TV) **Down from the Home header returns to the cards:** after you scrolled the first row to the right and moved Up to the header, Down did nothing. It now goes back to the card you left.
 - (Developers) **The Release workflow builds the TV and phone apps in parallel jobs:** a publish job then waits for Android Build and publishes both APKs.
