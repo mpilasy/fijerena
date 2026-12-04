@@ -114,21 +114,21 @@ object NetworkModule {
             .newBuilder()
             .apply { interceptors().clear() }
             .connectionPool(okhttp3.ConnectionPool(0, 1, TimeUnit.SECONDS))
+            // FFmpeg's bytes, for the plain-HTTP head: an extra CRLF after the blank line.
+            .socketFactory(FfmpegTailSocketFactory())
             // FFmpeg's order ends "Host, Icy-MetaData"; OkHttp adds the Host last, here per hop.
+            // A redirect hop carries the host's port in Host ("name:80"), as FFmpeg writes it from
+            // the Location; OkHttp drops a default port.
             .addNetworkInterceptor { chain ->
+                val first = chain.call().request().url
                 val request = chain.request()
+                val builder = request.newBuilder()
+                if (request.url.host != first.host || request.url.port != first.port) {
+                    builder.header("Host", "${request.url.host}:${request.url.port}")
+                }
                 val icy = request.header(ICY_METADATA)
-                chain.proceed(
-                    if (icy == null) {
-                        request
-                    } else {
-                        request
-                            .newBuilder()
-                            .removeHeader(ICY_METADATA)
-                            .addHeader(ICY_METADATA, icy)
-                            .build()
-                    },
-                )
+                if (icy != null) builder.removeHeader(ICY_METADATA).addHeader(ICY_METADATA, icy)
+                chain.proceed(builder.build())
             }.build()
 
     private const val ICY_METADATA = "Icy-MetaData"

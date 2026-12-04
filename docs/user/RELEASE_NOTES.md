@@ -1,5 +1,9 @@
 # Release Notes
 
+## Unreleased
+
+- (TV, Phone) **Beta: films and episodes send FFmpeg's exact request bytes:** a capture of Product X and of this app on the same phone, mobile data and film showed the same request except two things: Product X's request ends with one extra blank line, and its redirect request has the host's port in the Host line ("name:80"). Product X read the film at full speed and this app at about 1 Mbps. The app now sends both. If it fixes the slow films on mobile data, Stats for Nerds shows the speed reaching the film's bitrate. It only changes plain-HTTP film and episode requests; HTTPS and live channels are not changed.
+
 ## Version: 0.10.20261203235342-beta
 
 - (TV, Phone) **Test internet speed asks first on mobile data:** on mobile data or another metered connection, the speed test in Device Info now says that it downloads up to 50 MB and starts only after you tap Start test. On Wi-Fi and Ethernet it starts at once, as before.
