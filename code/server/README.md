@@ -36,18 +36,25 @@ The image is Debian slim plus the native `workerd` binary (~290 MB) — no Node 
 ```sh
 npx wrangler login
 npx wrangler secret put SETUP_SECRET   # optional, see below
-npm run deploy
+npm run deploy                         # needs your domain: see Your Own Address
 ```
 
-### The Address
+### Your Own Address
 
-`wrangler.toml` deploys the worker `fijerena-sync-new` on the custom domain
-`fijerena-sync.njarasoa.org` (the domain must be a zone of the Cloudflare account). The worker keeps
-that name because its Durable Object storage belongs to it: a new name is a new, empty server. Move a
+`wrangler.toml` is a template: it names the worker `fijerena-sync` and a custom domain
+`sync.example.xyz`. Copy it to `wrangler.local.toml` (not tracked), set your worker name and a domain
+that is a zone of your Cloudflare account, and deploy with that file:
+
+```sh
+npx wrangler secret put SETUP_SECRET -c wrangler.local.toml
+npx wrangler deploy -c wrangler.local.toml
+```
+
+A worker's Durable Object storage belongs to its name: a new name is a new, empty server. Move a
 sync group between servers with **Move to another server** (see the user guide).
 
-A `routes` entry turns the `workers_dev` address off unless `workers_dev = true` is set; this
-deployment has only the custom domain.
+A `routes` entry turns the `workers_dev` address off unless `workers_dev = true` is set; the template
+has only the custom domain.
 
 ## Self-Host with Docker
 

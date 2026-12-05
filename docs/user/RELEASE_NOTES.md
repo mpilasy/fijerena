@@ -2,8 +2,8 @@
 
 ## Unreleased
 
-- (Sync server) **The Cloudflare server has a shorter address:** `fijerena-sync.njarasoa.org`. A sync group moves to it with Move to another server.
-- (Developers) **`wrangler.toml` deploys the new server by default;** the old Cloudflare server is deleted.
+- (Sync server) **The Cloudflare server has a shorter address.** A sync group moves to it with Move to another server.
+- (Developers) **`wrangler.toml` is a template for your own address;** your settings go in an untracked `wrangler.local.toml`, as the server README says.
 
 ## Version: 2026.12.05.01
 
