@@ -1,47 +1,27 @@
-# Cloudflare deployment of the Fijerena sync server. Set a setup secret with
+# Cloudflare deployment of the Fijerena sync server, on its own address. Set a setup secret with
 #   npx wrangler secret put SETUP_SECRET
 # See the live sync plan → Server.
-name = "fijerena-sync"
+# The worker keeps the name fijerena-sync-new: its Durable Object storage belongs to that name.
+name = "fijerena-sync-new"
 main = "src/index.ts"
 compatibility_date = "2026-09-01"
 
-[[durable_objects.bindings]]
-name = "ACCOUNT"
-class_name = "Account"
-
-[[durable_objects.bindings]]
-name = "HANDOFF"
-class_name = "Handoff"
-
-[[migrations]]
-tag = "v1"
-new_sqlite_classes = ["Account"]
-
-[[migrations]]
-tag = "v2"
-new_sqlite_classes = ["Handoff"]
-
-# A second, separate server (its own Durable Object storage) on its own short address:
-#   npx wrangler secret put SETUP_SECRET --env new
-#   npx wrangler deploy --env new
-# Bindings and migrations are not inherited by an environment, so they are repeated here.
-[env.new]
-name = "fijerena-sync-new"
+# A routes entry turns the workers.dev address off unless workers_dev = true.
 workers_dev = false
 routes = [{ pattern = "fijerena-sync.njarasoa.org", custom_domain = true }]
 
-[[env.new.durable_objects.bindings]]
+[[durable_objects.bindings]]
 name = "ACCOUNT"
 class_name = "Account"
 
-[[env.new.durable_objects.bindings]]
+[[durable_objects.bindings]]
 name = "HANDOFF"
 class_name = "Handoff"
 
-[[env.new.migrations]]
+[[migrations]]
 tag = "v1"
 new_sqlite_classes = ["Account"]
 
-[[env.new.migrations]]
+[[migrations]]
 tag = "v2"
 new_sqlite_classes = ["Handoff"]

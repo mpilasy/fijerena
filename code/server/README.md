@@ -39,21 +39,15 @@ npx wrangler secret put SETUP_SECRET   # optional, see below
 npm run deploy
 ```
 
-### A Second Server on a Custom Domain
+### The Address
 
-`wrangler.toml` also holds an environment, `new`: the worker `fijerena-sync-new`, with its own Durable
-Object storage, on a custom domain (`fijerena-sync.njarasoa.org`; the domain must be a zone of the
-Cloudflare account). Deploying it leaves the first server as it is. Move the sync group to it with
-**Move to another server** (see the user guide).
+`wrangler.toml` deploys the worker `fijerena-sync-new` on the custom domain
+`fijerena-sync.njarasoa.org` (the domain must be a zone of the Cloudflare account). The worker keeps
+that name because its Durable Object storage belongs to it: a new name is a new, empty server. Move a
+sync group between servers with **Move to another server** (see the user guide).
 
-```sh
-npx wrangler secret put SETUP_SECRET --env new   # a new server has none: set one before the move
-npx wrangler deploy --env new
-```
-
-An environment does not inherit bindings or migrations, so `env.new` repeats them: keep both blocks
-in step when a Durable Object changes. A `routes` entry turns the `workers.dev` address off unless
-`workers_dev = true` is set, so the first server's block has no `routes`.
+A `routes` entry turns the `workers_dev` address off unless `workers_dev = true` is set; this
+deployment has only the custom domain.
 
 ## Self-Host with Docker
 

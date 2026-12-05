@@ -2,8 +2,8 @@
 
 ## Unreleased
 
-- (Sync server) **A second Cloudflare server on a shorter address:** `fijerena-sync.njarasoa.org` runs beside the first one, with its own storage. Move a sync group to it with Move to another server.
-- (Developers) **`wrangler.toml` has an `env.new` block for the second server;** the server README says how to deploy it.
+- (Sync server) **The Cloudflare server has a shorter address:** `fijerena-sync.njarasoa.org`. A sync group moves to it with Move to another server.
+- (Developers) **`wrangler.toml` deploys the new server by default;** the old Cloudflare server is deleted.
 
 ## Version: 2026.12.05.01
 
