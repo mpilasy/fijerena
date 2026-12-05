@@ -131,7 +131,7 @@ The trailer plays full screen in YouTube's embedded player and closes at its end
 
 On an Xtream title, the plot and genres come from TMDB in French, else English, when TMDB has them; else from the source.
 
-On a child profile, film, show and episode pages show no Video, Audio, Subtitles, Container, Stream Name, bitrate or TMDB id, and More Like This cards show no language tags.
+On a child profile, film, show and episode pages show no Video, Audio, Subtitles, Container, bitrate or TMDB id (the Stream Name menu stays, without source badges), and More Like This cards show no language tags.
 
 ## TV Shows
 

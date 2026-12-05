@@ -596,15 +596,13 @@ private fun MovieDetailsTabContent(
             // A child's page has no technical rows (UX-D5).
             val child = rememberChildProfile()
             // The catalogue's raw name: alternates are listed under it, not under movieDetail.name.
-            if (!child) {
-                MobileDetailRow(label = stringResource(R.string.details_label_stream_name)) {
-                    StreamNamePicker(
-                        currentName = movieName,
-                        alternates = alternateStreams,
-                        sourceNames = sourceNames,
-                        onSelect = onAlternateStreamSelected,
-                    )
-                }
+            MobileDetailRow(label = stringResource(R.string.details_label_stream_name)) {
+                StreamNamePicker(
+                    currentName = movieName,
+                    alternates = alternateStreams,
+                    sourceNames = sourceNames,
+                    onSelect = onAlternateStreamSelected,
+                )
             }
 
             movieDetail.videoInfo?.takeUnless { child }?.let { video ->

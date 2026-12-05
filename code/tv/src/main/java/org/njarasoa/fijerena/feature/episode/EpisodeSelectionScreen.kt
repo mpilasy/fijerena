@@ -1649,19 +1649,16 @@ private fun SeriesDetailsTabContent(
         titleFactRows(seriesDetail.metadata.facts, seriesDetail.name.ifBlank { seriesName }, isShow = true).forEach {
             TvDetailRow(label = it.label, value = it.value)
         }
-        // A child's page has no technical rows (UX-D5).
-        if (!rememberChildProfile()) {
-            TvDetailRow(label = stringResource(R.string.details_label_stream_name)) {
-                StreamNamePicker(
-                    currentName = seriesName,
-                    alternates = alternateStreams,
-                    sourceNames = sourceNames,
-                    onSelect = onStreamSelected,
-                    focusRequester = streamNameFocusRequester,
-                    onFocusedChanged = onStreamFocusedChanged,
-                    modifier = topFocusModifier.leftToRail(),
-                )
-            }
+        TvDetailRow(label = stringResource(R.string.details_label_stream_name)) {
+            StreamNamePicker(
+                currentName = seriesName,
+                alternates = alternateStreams,
+                sourceNames = sourceNames,
+                onSelect = onStreamSelected,
+                focusRequester = streamNameFocusRequester,
+                onFocusedChanged = onStreamFocusedChanged,
+                modifier = topFocusModifier.leftToRail(),
+            )
         }
         if (LocalNerd.current) {
             TvDetailRow(

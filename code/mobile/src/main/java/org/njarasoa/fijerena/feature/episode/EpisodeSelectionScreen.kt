@@ -1149,16 +1149,13 @@ private fun SeriesDetailsTabContent(
             titleFactRows(seriesDetail.metadata.facts, seriesDetail.name.ifBlank { seriesName }, isShow = true).forEach {
                 MobileDetailRow(label = it.label, value = it.value)
             }
-            // A child's page has no technical rows (UX-D5).
-            if (!rememberChildProfile()) {
-                MobileDetailRow(label = stringResource(R.string.details_label_stream_name)) {
-                    StreamNamePicker(
-                        currentName = seriesName,
-                        alternates = alternateStreams,
-                        sourceNames = sourceNames,
-                        onSelect = onAlternateStreamSelected,
-                    )
-                }
+            MobileDetailRow(label = stringResource(R.string.details_label_stream_name)) {
+                StreamNamePicker(
+                    currentName = seriesName,
+                    alternates = alternateStreams,
+                    sourceNames = sourceNames,
+                    onSelect = onAlternateStreamSelected,
+                )
             }
             // The TMDB id is for a Nerd only.
             if (LocalNerd.current) {

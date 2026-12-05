@@ -898,19 +898,17 @@ private fun DetailsTabContent(
 
         // The provider's own (often raw) stream name, as the headline is TMDB's title. A picker when the
         // catalogue holds other entries with the same TMDB title.
-        if (!child) {
-            TvDetailRow(label = stringResource(R.string.details_label_stream_name)) {
-                StreamNamePicker(
-                    // The catalogue's raw name, not movieDetail.name: some providers' detail API returns a cleaned name
-                    // that does not match the raw name the alternates are listed under.
-                    currentName = movieName,
-                    alternates = alternateStreams,
-                    sourceNames = sourceNames,
-                    onSelect = onStreamSelected,
-                    focusRequester = streamNameFocusRequester,
-                    onFocusedChanged = onStreamFocusedChanged,
-                )
-            }
+        TvDetailRow(label = stringResource(R.string.details_label_stream_name)) {
+            StreamNamePicker(
+                // The catalogue's raw name, not movieDetail.name: some providers' detail API returns a cleaned name
+                // that does not match the raw name the alternates are listed under.
+                currentName = movieName,
+                alternates = alternateStreams,
+                sourceNames = sourceNames,
+                onSelect = onStreamSelected,
+                focusRequester = streamNameFocusRequester,
+                onFocusedChanged = onStreamFocusedChanged,
+            )
         }
         if (LocalNerd.current) {
             TvDetailRow(
