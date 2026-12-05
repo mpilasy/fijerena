@@ -1,5 +1,10 @@
 # Release Notes
 
+## Unreleased
+
+- (Sync server) **A second Cloudflare server on a shorter address:** `fijerena-sync.njarasoa.org` runs beside the first one, with its own storage. Move a sync group to it with Move to another server.
+- (Developers) **`wrangler.toml` has an `env.new` block for the second server;** the server README says how to deploy it.
+
 ## Version: 2026.12.05.01
 
 - (TV, Phone) **A child profile sees the Stream Name menu:** film and show pages list the other copies of the title again. Copies with a hidden title stay hidden.
