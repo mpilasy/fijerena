@@ -1,6 +1,6 @@
 # Release Notes
 
-## Unreleased
+## Version: 2026.12.05.01
 
 - (TV, Phone) **A child profile sees the Stream Name menu:** film and show pages list the other copies of the title again. Copies with a hidden title stay hidden.
 
