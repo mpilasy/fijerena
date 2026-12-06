@@ -30,6 +30,7 @@ import org.njarasoa.fijerena.core.network.FavoriteCategoryRowCleanup
 import org.njarasoa.fijerena.core.network.profile.ProfileRepository
 import org.njarasoa.fijerena.core.network.provider.ProviderRepository
 import org.njarasoa.fijerena.core.network.provider.ProvidersDbGuard
+import org.njarasoa.fijerena.core.network.sync.BackgroundPing
 import org.njarasoa.fijerena.core.network.sync.pruneSyncTombstones
 import org.njarasoa.fijerena.core.network.wanted.WantedTitles
 import org.njarasoa.fijerena.core.network.xmltv.EpgFileManager
@@ -148,6 +149,8 @@ class FijerenaApplication :
         ProviderSyncManager.getInstance(this).initialize()
         // Live sync between devices, while the app is in use — a no-op until this device is linked.
         SyncManager.getInstance(this).start()
+        // The catalogue and guide jobs end with one push-only call (the background sync ping plan).
+        BackgroundPing.handler = { SyncManager.getInstance(this).pingOnce() }
         // What this device plays, for the group's devices lists — sends nothing until turned on.
         NowPlayingPublisher.getInstance(this).start()
         // One-time moves of each provider's category filters and the install-wide dev-mode flag to

@@ -21,6 +21,7 @@ import org.njarasoa.fijerena.core.network.isDiskFull
 import org.njarasoa.fijerena.core.network.provider.EpgSourceEntity
 import org.njarasoa.fijerena.core.network.provider.ProviderRepository
 import org.njarasoa.fijerena.core.network.provider.SettingsDatabase
+import org.njarasoa.fijerena.core.network.sync.BackgroundPing
 import org.njarasoa.fijerena.core.network.trySetForeground
 import org.njarasoa.fijerena.core.player.diagnostics.CrashLog
 
@@ -74,7 +75,9 @@ class EpgSyncWorker(
         }
     }
 
-    override suspend fun doWork(): Result {
+    override suspend fun doWork(): Result = BackgroundPing.after(work())
+
+    private suspend fun work(): Result {
         trySetForeground(TAG)
 
         // ConnectivityManager.activeNetwork can return null briefly on cold start while

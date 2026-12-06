@@ -13,6 +13,7 @@ import org.njarasoa.fijerena.core.network.MediaProviderFactory
 import org.njarasoa.fijerena.core.network.R
 import org.njarasoa.fijerena.core.network.channelindex.ChannelIndex
 import org.njarasoa.fijerena.core.network.provider.ProviderRepository
+import org.njarasoa.fijerena.core.network.sync.BackgroundPing
 import org.njarasoa.fijerena.core.network.trySetForeground
 
 /**
@@ -55,7 +56,9 @@ class XtreamSyncWorker(
         }
     }
 
-    override suspend fun doWork(): Result {
+    override suspend fun doWork(): Result = BackgroundPing.after(work())
+
+    private suspend fun work(): Result {
         trySetForeground(TAG)
 
         val providerRepo = ProviderRepository(applicationContext)
