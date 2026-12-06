@@ -254,7 +254,7 @@ internal fun LiveTvSplitLayout(
     val pickedCategory =
         remember(selectedCategoryKey, categoryMap) {
             selectedCategoryId
-                ?.takeUnless { it in CategoryViewModel.VIRTUAL_CATEGORY_IDS }
+                ?.takeUnless { CategoryViewModel.isVirtualId(it) }
                 ?.let { id ->
                     val category = selectedCategoryKey?.let { categoryMap[it] }
                     ChannelContext.Category(id = id, name = category?.name ?: id, source = category?.providerId ?: 0L)
@@ -819,7 +819,7 @@ internal fun LiveTvSplitLayout(
                     )
                     val categoryName =
                         target.categoryId
-                            .takeUnless { it in CategoryViewModel.VIRTUAL_CATEGORY_IDS }
+                            .takeUnless { CategoryViewModel.isVirtualId(it) }
                             ?.let { categoryMap[it]?.name }
                     if (categoryName != null) {
                         CinemaText(text = categoryName, tone = TextTone.Secondary, maxLines = 1, overflow = TextOverflow.Ellipsis)

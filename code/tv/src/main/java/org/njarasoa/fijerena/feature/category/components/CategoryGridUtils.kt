@@ -83,7 +83,6 @@ internal val MinimalBringIntoView =
 /**
  * A provider's separator row in a channel list ("####### ETHIOPIA VIP #######"): a heading, never
  * focused, played or zapped to (TV UI audit #24). The same `#…#` rule the TV Guide drops them by.
- * A chart's heading in the Charts list is one too.
  */
 internal val MediaItem.isSeparatorRow: Boolean
-    get() = (mediaType == MediaType.LIVE_CHANNEL && isCategoryMarker) || CategoryViewModel.isChartHeader(this)
+    get() = (mediaType == MediaType.LIVE_CHANNEL && isCategoryMarker)

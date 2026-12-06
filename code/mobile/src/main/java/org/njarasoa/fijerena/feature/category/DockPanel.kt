@@ -18,7 +18,7 @@ internal fun dockCategoryKey(
     selectedCategoryKey: String?,
 ): String? =
     selectedCategoryKey?.takeIf {
-        selectedCategoryId != null && selectedCategoryId !in CategoryViewModel.VIRTUAL_CATEGORY_IDS
+        selectedCategoryId != null && !CategoryViewModel.isVirtualId(selectedCategoryId)
     }
 
 /**

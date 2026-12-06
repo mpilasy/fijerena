@@ -1842,9 +1842,8 @@
     <string name="chart_top_rated_movies">Top Rated Films</string>
     <string name="chart_top_rated_shows">Top Rated Shows</string>
     <string name="detail_chart_rank">#%1$d in %2$s</string>
-    <string name="category_charts">Charts</string>
     <string name="tmdb_charts_title">TMDB Charts</string>
-    <string name="tmdb_charts_desc">Rows of this week\'s trending, popular and top rated titles on Home, and a Charts list in Films and TV Shows. Only titles your sources have show. Needs a TMDB key. This device only.</string>
+    <string name="tmdb_charts_desc">Rows of this week\'s trending, popular and top rated titles on Home, and a tab for each chart in Films and TV Shows. Only titles your sources have show. Needs a TMDB key. This device only.</string>
     <string name="chart_missing_switch">Titles not in your sources: %1$s</string>
     <string name="chart_missing_on">On</string>
     <string name="chart_missing_off">Off</string>

@@ -1843,9 +1843,8 @@
     <string name="chart_top_rated_movies">Films les mieux notés</string>
     <string name="chart_top_rated_shows">Séries les mieux notées</string>
     <string name="detail_chart_rank">n° %1$d : %2$s</string>
-    <string name="category_charts">Classements</string>
     <string name="tmdb_charts_title">Classements TMDB</string>
-    <string name="tmdb_charts_desc">Des rangées de titres tendance de la semaine, populaires et les mieux notés sur l’accueil, et une liste Classements dans Films et Séries. Seuls les titres de vos sources s’affichent. Une clé TMDB est nécessaire. Cet appareil seulement.</string>
+    <string name="tmdb_charts_desc">Des rangées de titres tendance de la semaine, populaires et les mieux notés sur l’accueil, et un onglet par classement dans Films et Séries. Seuls les titres de vos sources s’affichent. Une clé TMDB est nécessaire. Cet appareil seulement.</string>
     <string name="chart_missing_switch">Titres absents de vos sources : %1$s</string>
     <string name="chart_missing_on">oui</string>
     <string name="chart_missing_off">non</string>

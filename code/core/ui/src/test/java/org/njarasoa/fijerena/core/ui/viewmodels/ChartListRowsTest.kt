@@ -5,52 +5,30 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.njarasoa.fijerena.core.network.tmdb.TmdbChart
-import org.njarasoa.fijerena.core.player.domain.MediaItem
-import org.njarasoa.fijerena.core.player.domain.MediaType
-import org.njarasoa.fijerena.core.ui.home.ChartRows
 
-/** The Charts list of Movies and TV Shows (tmdb charts plan, CH-D2): each chart under its heading. */
+/** The chart lists of Movies and TV Shows (tmdb charts plan, CH-D2): one virtual list for each chart. */
 class ChartListRowsTest {
-    private fun film(
-        id: String,
-        source: Long,
-    ) = MediaItem(id = id, name = "Film $id", mediaType = MediaType.MOVIE, categoryId = "7", providerId = source)
-
-    private fun rows(rows: List<ChartRows.Row>) = CategoryViewModel.chartListRows(rows) { it.name }
-
     @Test
-    fun `each chart shows its heading, then its titles, in chart order`() {
-        val list =
-            rows(
-                listOf(
-                    ChartRows.Row(TmdbChart.TRENDING_MOVIES, listOf(film("1", 1), film("2", 2))),
-                    ChartRows.Row(TmdbChart.POPULAR_MOVIES, listOf(film("3", 1))),
-                ),
-            )
+    fun `each chart has its own list id`() {
+        val ids = TmdbChart.entries.map { CategoryViewModel.chartCategoryId(it) }
 
-        assertEquals(listOf("TRENDING_MOVIES", "Film 1", "Film 2", "POPULAR_MOVIES", "Film 3"), list.map { it.name })
-        assertEquals(listOf(true, false, false, true, false), list.map { CategoryViewModel.isChartHeader(it) })
+        assertEquals(ids.size, ids.toSet().size)
+        assertTrue(ids.all { CategoryViewModel.isChartCategory(it) })
     }
 
     @Test
-    fun `a title of an earlier chart is not listed again, and an emptied chart has no heading`() {
-        val list =
-            rows(
-                listOf(
-                    ChartRows.Row(TmdbChart.TRENDING_MOVIES, listOf(film("1", 1))),
-                    ChartRows.Row(TmdbChart.POPULAR_MOVIES, listOf(film("1", 1))),
-                    // The same id on another source is another title.
-                    ChartRows.Row(TmdbChart.TOP_RATED_MOVIES, listOf(film("1", 1), film("1", 2))),
-                ),
-            )
+    fun `a chart list is a virtual list that mixes sources`() {
+        val id = CategoryViewModel.chartCategoryId(TmdbChart.TOP_RATED_MOVIES)
 
-        assertEquals(listOf("TRENDING_MOVIES", "Film 1", "TOP_RATED_MOVIES", "Film 1"), list.map { it.name })
-        assertEquals(2L, list.last().providerId)
+        assertTrue(CategoryViewModel.isVirtualId(id))
+        assertTrue(CategoryViewModel.mixesSources(id))
     }
 
     @Test
-    fun `a title is never a heading`() {
-        assertFalse(CategoryViewModel.isChartHeader(film("chart_header_x", 1)))
-        assertTrue(rows(emptyList()).isEmpty())
+    fun `an ordinary category is not a chart list`() {
+        assertFalse(CategoryViewModel.isChartCategory("42"))
+        assertFalse(CategoryViewModel.isChartCategory(null))
+        assertFalse(CategoryViewModel.isVirtualId("42"))
+        assertTrue(CategoryViewModel.isVirtualId(CategoryViewModel.RECENT_CATEGORY_ID))
     }
 }

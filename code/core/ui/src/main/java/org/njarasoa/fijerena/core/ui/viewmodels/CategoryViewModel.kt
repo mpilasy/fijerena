@@ -96,11 +96,23 @@ class CategoryViewModel(
         /** Id prefix of the Wanted list's rows, each a [WantedCard] by its key: no source item. */
         private const val WANTED_ROW_PREFIX = "wanted_row_"
 
-        /** The section's Charts list (tmdb charts plan, CH-D2): the TMDB charts of Movies or TV Shows. */
-        const val CHARTS_CATEGORY_ID = "charts"
+        /**
+         * Id prefix of a section's chart lists (tmdb charts plan, CH-D2): one list for each TMDB chart
+         * of Movies or TV Shows (Trending, Popular, Top Rated), as a tab beside Recent and Favourites.
+         */
+        private const val CHART_CATEGORY_PREFIX = "charts_"
 
-        /** Id prefix of the Charts list's headings, one over each chart's titles: no source item. */
-        private const val CHART_HEADER_PREFIX = "chart_header_"
+        fun chartCategoryId(chart: TmdbChart): String = CHART_CATEGORY_PREFIX + chart.name
+
+        /** Whether [categoryId] is one of the chart lists: a merged list of titles from every source. */
+        fun isChartCategory(categoryId: String?): Boolean = categoryId?.startsWith(CHART_CATEGORY_PREFIX) == true
+
+        /** The chart of a chart list's [categoryId], or null when it is not one. */
+        fun chartOf(categoryId: String?): TmdbChart? = TmdbChart.entries.firstOrNull { chartCategoryId(it) == categoryId }
+
+        /** Whether [categoryId] is a virtual list: Recent, Favourites, the others and the chart lists. */
+        fun isVirtualId(categoryId: String?): Boolean = categoryId in VIRTUAL_CATEGORY_IDS || isChartCategory(categoryId)
+
         private const val TAG = "CategoryViewModel"
 
         // How long one source may take to list its categories before the list goes on without it.
@@ -116,38 +128,7 @@ class CategoryViewModel(
                 RECENT_CATEGORY_ID,
                 RECENTLY_VIEWED_CATEGORIES_ID,
                 WANTED_CATEGORY_ID,
-                CHARTS_CATEGORY_ID,
             )
-
-        /** Whether [item] is a heading of the Charts list: drawn as a list heading, never opened. */
-        fun isChartHeader(item: MediaItem): Boolean = item.categoryId == CHARTS_CATEGORY_ID && item.id.startsWith(CHART_HEADER_PREFIX)
-
-        /**
-         * The Charts list's rows: each chart's heading, then its titles, the charts in order. A title
-         * already listed under an earlier chart is not listed again (each row has its own key), and
-         * a chart left with no title has no heading.
-         */
-        internal fun chartListRows(
-            rows: List<ChartRows.Row>,
-            title: (TmdbChart) -> String,
-        ): List<MediaItem> {
-            val listed = HashSet<String>()
-            return rows.flatMap { row ->
-                val items = row.items.filter { listed.add(it.sourceKey) }
-                if (items.isEmpty()) {
-                    emptyList()
-                } else {
-                    val header =
-                        MediaItem(
-                            id = CHART_HEADER_PREFIX + row.chart.name,
-                            name = title(row.chart),
-                            mediaType = MediaType.VIDEO_FILE,
-                            categoryId = CHARTS_CATEGORY_ID,
-                        )
-                    listOf(header) + items
-                }
-            }
-        }
 
         /**
          * Maps the ids of the two rows Recent replaced onto it. Nothing persists a virtual
@@ -185,7 +166,7 @@ class CategoryViewModel(
          */
         fun mixesSources(categoryId: String?): Boolean =
             isMergedList(categoryId) || categoryId == FAVORITE_CATEGORIES_ID || categoryId == RECENTLY_VIEWED_CATEGORIES_ID ||
-                categoryId == CHARTS_CATEGORY_ID
+                isChartCategory(categoryId)
 
         /**
          * The lists a TV Guide of [categoryId] reads around [repo], the route's source: for Recent
@@ -652,9 +633,9 @@ class CategoryViewModel(
         val state = _uiState.value as? UiState.Success ?: return
         val repo = repositoryOrNull ?: return
         categories = rebuildVirtualCategories(repo, categories.filter { !it.isVirtual })
-        // Only the categories change, and the open Charts list's rows: a list loading meanwhile
+        // Only the categories change, and the open chart tab's rows: a list loading meanwhile
         // keeps its loading state.
-        if (currentCategoryId == CHARTS_CATEGORY_ID && !state.streamsLoading) {
+        if (isChartCategory(currentCategoryId) && !state.streamsLoading) {
             currentStreams = chartListRows()
             _uiState.value = state.copy(categories = categories, streams = currentStreams)
         } else {
@@ -662,7 +643,8 @@ class CategoryViewModel(
         }
     }
 
-    private fun chartListRows(): List<MediaItem> = chartListRows(chartRows) { context.getString(ChartRows.titleRes(it)) }
+    /** The open chart list's titles: that chart's, in TMDB's order. */
+    private fun chartListRows(): List<MediaItem> = chartRows.firstOrNull { chartCategoryId(it.chart) == currentCategoryId }?.items.orEmpty()
 
     /**
      * The profile's sources as they change (one turned on or off in its Sources, added or deleted):
@@ -882,7 +864,7 @@ class CategoryViewModel(
             when {
                 category?.isVirtual == true -> 0L
                 category != null -> category.providerId.takeIf { it != 0L } ?: ownSource
-                categoryId in VIRTUAL_CATEGORY_IDS -> 0L
+                isVirtualId(categoryId) -> 0L
                 else -> requestedSource.takeIf { it != 0L } ?: ownSource
             }
         val repo = if (categorySource == 0L) ownRepo else repoFor(categorySource)
@@ -949,11 +931,6 @@ class CategoryViewModel(
                     true
                 }
 
-                CHARTS_CATEGORY_ID -> {
-                    emitStreams(chartListRows())
-                    true
-                }
-
                 FAVORITE_CATEGORIES_ID -> {
                     emitStreams(favoriteCategoryRows(awaitMerged()))
                     true
@@ -979,7 +956,7 @@ class CategoryViewModel(
                 }
 
                 else -> {
-                    false
+                    isChartCategory(categoryId).also { if (it) emitStreams(chartListRows()) }
                 }
             }
 
@@ -1688,15 +1665,21 @@ class CategoryViewModel(
                 ),
             )
         }
-        // Last, so its late arrival (TMDB calls) moves no other tab; kept while it is the open list.
-        if (wantedKind != null && (chartRows.isNotEmpty() || currentCategoryId == CHARTS_CATEGORY_ID)) {
-            virtualCats.add(
-                MediaCategory(
-                    id = CHARTS_CATEGORY_ID,
-                    name = context.getString(R.string.category_charts),
-                    isVirtual = true,
-                ),
-            )
+        // Last, so their late arrival (TMDB calls) moves no other tab; one is kept while it is the open list.
+        if (wantedKind != null) {
+            val charts = chartRows.map { it.chart }.toMutableList()
+            if (isChartCategory(currentCategoryId)) {
+                charts.addAll(TmdbChart.entries.filter { chartCategoryId(it) == currentCategoryId && it !in charts })
+            }
+            charts.forEach { chart ->
+                virtualCats.add(
+                    MediaCategory(
+                        id = chartCategoryId(chart),
+                        name = context.getString(ChartRows.titleRes(chart)),
+                        isVirtual = true,
+                    ),
+                )
+            }
         }
         return virtualCats + regularCategories
     }
@@ -1875,7 +1858,7 @@ class CategoryViewModel(
 
 /** Splits into (virtual, regular) categories — single pass instead of two filters. */
 fun List<MediaCategory>.partitionVirtual(): Pair<List<MediaCategory>, List<MediaCategory>> =
-    partition { it.id in CategoryViewModel.VIRTUAL_CATEGORY_IDS }
+    partition { CategoryViewModel.isVirtualId(it.id) }
 
 /**
  * Each source's categories, tagged with it, one list in the order given (the profile's): Live TV,

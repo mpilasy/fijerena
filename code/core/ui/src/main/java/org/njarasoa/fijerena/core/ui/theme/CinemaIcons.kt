@@ -48,6 +48,7 @@ import androidx.compose.material.icons.outlined.DeleteForever
 import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.Dialpad
 import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.outlined.EmojiEvents
 import androidx.compose.material.icons.outlined.ExpandLess
 import androidx.compose.material.icons.outlined.ExpandMore
 import androidx.compose.material.icons.outlined.FastForward
@@ -93,6 +94,7 @@ import androidx.compose.material.icons.outlined.Tv
 import androidx.compose.material.icons.outlined.Visibility
 import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.material.icons.outlined.Warning
+import androidx.compose.material.icons.outlined.Whatshot
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.ArrowDropDown
 import androidx.compose.material.icons.rounded.BarChart
@@ -113,6 +115,7 @@ import androidx.compose.material.icons.rounded.DeleteForever
 import androidx.compose.material.icons.rounded.Description
 import androidx.compose.material.icons.rounded.Dialpad
 import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material.icons.rounded.EmojiEvents
 import androidx.compose.material.icons.rounded.ExpandLess
 import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material.icons.rounded.FastForward
@@ -158,6 +161,7 @@ import androidx.compose.material.icons.rounded.Tv
 import androidx.compose.material.icons.rounded.Visibility
 import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.material.icons.rounded.Warning
+import androidx.compose.material.icons.rounded.Whatshot
 import androidx.compose.material.icons.sharp.Add
 import androidx.compose.material.icons.sharp.ArrowDropDown
 import androidx.compose.material.icons.sharp.BarChart
@@ -178,6 +182,7 @@ import androidx.compose.material.icons.sharp.DeleteForever
 import androidx.compose.material.icons.sharp.Description
 import androidx.compose.material.icons.sharp.Dialpad
 import androidx.compose.material.icons.sharp.Edit
+import androidx.compose.material.icons.sharp.EmojiEvents
 import androidx.compose.material.icons.sharp.ExpandLess
 import androidx.compose.material.icons.sharp.ExpandMore
 import androidx.compose.material.icons.sharp.FastForward
@@ -223,9 +228,12 @@ import androidx.compose.material.icons.sharp.Tv
 import androidx.compose.material.icons.sharp.Visibility
 import androidx.compose.material.icons.sharp.VisibilityOff
 import androidx.compose.material.icons.sharp.Warning
+import androidx.compose.material.icons.sharp.Whatshot
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.graphics.vector.ImageVector
+import org.njarasoa.fijerena.core.network.tmdb.TmdbChart
+import org.njarasoa.fijerena.core.ui.viewmodels.CategoryViewModel
 
 /**
  * Per-style icons: the app draws every icon from the `Rounded` family, and this swaps the family by
@@ -398,11 +406,30 @@ object CinemaIcons {
         @Composable @ReadOnlyComposable
         get() = pick(Icons.Rounded.Speed, Icons.Outlined.Speed, Icons.Sharp.Speed)
 
-    /** The Charts list of Movies and TV Shows (the TMDB charts). */
+    /** The chart tabs of Movies and TV Shows (the TMDB charts). */
     val TrendingUp: ImageVector
         @Composable @ReadOnlyComposable
         get() =
             pick(Icons.AutoMirrored.Rounded.TrendingUp, Icons.AutoMirrored.Outlined.TrendingUp, Icons.AutoMirrored.Sharp.TrendingUp)
+
+    /** The Popular chart tab. */
+    val Whatshot: ImageVector
+        @Composable @ReadOnlyComposable
+        get() = pick(Icons.Rounded.Whatshot, Icons.Outlined.Whatshot, Icons.Sharp.Whatshot)
+
+    /** The Top Rated chart tab. */
+    val EmojiEvents: ImageVector
+        @Composable @ReadOnlyComposable
+        get() = pick(Icons.Rounded.EmojiEvents, Icons.Outlined.EmojiEvents, Icons.Sharp.EmojiEvents)
+
+    /** The tab icon of the chart list [categoryId]: Trending, Popular or Top Rated. */
+    @Composable
+    fun chart(categoryId: String): ImageVector =
+        when (CategoryViewModel.chartOf(categoryId)) {
+            TmdbChart.POPULAR_MOVIES, TmdbChart.POPULAR_SHOWS, TmdbChart.KIDS_POPULAR_MOVIES, TmdbChart.KIDS_POPULAR_SHOWS -> Whatshot
+            TmdbChart.TOP_RATED_MOVIES, TmdbChart.TOP_RATED_SHOWS -> EmojiEvents
+            else -> TrendingUp
+        }
 
     val Add: ImageVector
         @Composable @ReadOnlyComposable
