@@ -1,10 +1,15 @@
 package org.njarasoa.fijerena.core.ui.home
 
 import android.content.Context
+import android.util.Log
 import androidx.annotation.StringRes
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
 import org.njarasoa.fijerena.core.network.AppSettings
 import org.njarasoa.fijerena.core.network.tmdb.TmdbApiService
 import org.njarasoa.fijerena.core.network.tmdb.TmdbChart
@@ -20,6 +25,9 @@ import org.njarasoa.fijerena.core.player.domain.MediaItem
 import org.njarasoa.fijerena.core.player.domain.MediaType
 import org.njarasoa.fijerena.core.ui.R
 import org.njarasoa.fijerena.core.ui.history.MergedLists
+import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicLong
+import kotlin.coroutines.cancellation.CancellationException
 
 /**
  * The TMDB chart rows (the TMDB charts plan): each chart of a section cut down
@@ -55,6 +63,11 @@ object ChartRows {
 
     private val refreshCount = MutableStateFlow(0)
 
+    // The background fill of every chart's first 100 titles: one at a time, at most every 6 hours.
+    private val filling = AtomicBoolean(false)
+    private val lastFillMs = AtomicLong(0)
+    private val fillScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
     /** Goes up on each [refresh]: the screens showing chart rows load them again. */
     val refreshes: StateFlow<Int> = refreshCount.asStateFlow()
 
@@ -64,6 +77,7 @@ object ChartRows {
      */
     suspend fun refresh(context: Context) {
         TmdbChartPages.getInstance(context).clear()
+        lastFillMs.set(0)
         TmdbPeople.getInstance(context).clear()
         synchronized(kept) { kept.clear() }
         refreshCount.value++
@@ -83,12 +97,43 @@ object ChartRows {
         contentType: String,
     ): List<Row> {
         if (!enabled(context)) return emptyList()
+        fillRanksInBackground(context.applicationContext)
         val settings = AppSettings(context.applicationContext)
         return TmdbChart
             .of(contentType, kids = settings.isChildProfile(settings.activeProfileId))
             .map { Row(it, row(context, merged, it), showsMissing = showsMissing(context, it)) }
             .filter { it.items.isNotEmpty() || it.chart.canShowMissing }
     }
+
+    /**
+     * Reads the first [RANK_TITLES] titles of every chart, for both sections, a page at a time and in
+     * the background, whether or not the catalogue has the titles: a detail page or a TMDB-only card
+     * then shows "#42 in Popular Films" for any title in the top 100 (`TmdbChartPages.bestRank`
+     * reads only what is stored). The pages are kept a day, so a run costs a call only for a page
+     * not read yet. One run at a time, at most every [FILL_EVERY_MS]; a failure is tried again on a later load.
+     */
+    private fun fillRanksInBackground(context: Context) {
+        if (System.currentTimeMillis() - lastFillMs.get() < FILL_EVERY_MS || !filling.compareAndSet(false, true)) return
+        fillScope.launch {
+            try {
+                val pages = TmdbChartPages.getInstance(context)
+                listOf(ContentType.MOVIES, ContentType.TV_SHOWS).forEach { type ->
+                    TmdbChart.of(type).forEach { pages.fill(it, RANK_TITLES) }
+                }
+                lastFillMs.set(System.currentTimeMillis())
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.w(TAG, "Couldn't read the chart pages for the ranks", e)
+            } finally {
+                filling.set(false)
+            }
+        }
+    }
+
+    private const val TAG = "ChartRows"
+    private const val RANK_TITLES = 100
+    private const val FILL_EVERY_MS = 6 * 60 * 60 * 1000L
 
     /** Whether [chart]'s row shows the titles no source has, for the profile in use. */
     fun showsMissing(

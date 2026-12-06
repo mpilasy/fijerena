@@ -11,7 +11,7 @@ import org.njarasoa.fijerena.core.ui.R
 import org.njarasoa.fijerena.core.ui.home.ChartRows
 
 /**
- * "#7 in Trending Films": the title's place in the Trending or Top Rated chart, for the line above
+ * "#7 in Trending Films": the title's place in the Trending, Top Rated or Popular chart, for the line above
  * a detail screen's title. Null while unknown, and for a title in neither chart or past the chart
  * pages read: this asks no one, it reads what Home already stored.
  */

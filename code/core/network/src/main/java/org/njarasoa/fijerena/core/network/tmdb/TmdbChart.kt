@@ -117,6 +117,13 @@ enum class TmdbChart(
                 else -> null
             }
 
+        fun popular(contentType: String): TmdbChart? =
+            when (contentType) {
+                ContentType.MOVIES -> POPULAR_MOVIES
+                ContentType.TV_SHOWS -> POPULAR_SHOWS
+                else -> null
+            }
+
         fun topRated(contentType: String): TmdbChart? =
             when (contentType) {
                 ContentType.MOVIES -> TOP_RATED_MOVIES
@@ -214,14 +221,31 @@ class TmdbChartPages(
         }
 
     /**
-     * The best place [tmdbId] has in the Trending or Top Rated chart of [contentType], from the pages
-     * already read: no call to TMDB. Null when it is in neither, or past the pages read. A tie goes to Trending.
+     * Reads the first pages of [chart] until [titles] titles are stored, each page one call unless
+     * stored already. Stops at the chart's last page. A failed call throws; the pages read stay.
+     */
+    suspend fun fill(
+        chart: TmdbChart,
+        titles: Int,
+    ) {
+        var have = 0
+        var number = 1
+        while (have < titles) {
+            have += page(chart, number)?.titles?.size ?: return
+            number++
+        }
+    }
+
+    /**
+     * The best place [tmdbId] has in the Trending, Top Rated or Popular chart of [contentType], from the
+     * pages already read: no call to TMDB. Null when it is in none, or past the pages read. A tie goes
+     * to Trending, then Top Rated.
      */
     suspend fun bestRank(
         tmdbId: Int,
         contentType: String,
     ): ChartRank? =
-        listOf(TmdbChart.trending(contentType), TmdbChart.topRated(contentType))
+        listOf(TmdbChart.trending(contentType), TmdbChart.topRated(contentType), TmdbChart.popular(contentType))
             .mapNotNull { chart -> chart?.let { rankIn(it, tmdbId) } }
             .minByOrNull { it.rank }
 

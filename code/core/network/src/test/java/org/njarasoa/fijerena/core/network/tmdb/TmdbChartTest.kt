@@ -255,6 +255,33 @@ class TmdbChartTest {
         }
 
     @Test
+    fun `a title only in the Popular chart ranks there, and a tie goes to Trending`() =
+        runTest {
+            val pages = pages()
+            pages.page(TmdbChart.TRENDING_MOVIES, 1)
+            pages.page(TmdbChart.POPULAR_MOVIES, 1)
+            pages.page(TmdbChart.POPULAR_MOVIES, 2)
+            calls.clear()
+
+            assertEquals(ChartRank(TmdbChart.POPULAR_MOVIES, 23), pages.bestRank(203, ContentType.MOVIES))
+            assertEquals(ChartRank(TmdbChart.TRENDING_MOVIES, 7), pages.bestRank(107, ContentType.MOVIES))
+            assertEquals(emptyList<Pair<TmdbChart, Int>>(), calls)
+        }
+
+    @Test
+    fun `fill reads pages until the titles are stored, and only the pages not stored`() =
+        runTest {
+            val pages = pages()
+            pages.page(TmdbChart.TRENDING_MOVIES, 1)
+            calls.clear()
+
+            pages.fill(TmdbChart.TRENDING_MOVIES, 40)
+
+            assertEquals(listOf(TmdbChart.TRENDING_MOVIES to 2), calls)
+            assertEquals(ChartRank(TmdbChart.TRENDING_MOVIES, 23), pages.bestRank(203, ContentType.MOVIES))
+        }
+
+    @Test
     fun `a page not read stops the rank count`() =
         runTest {
             val pages = pages()
