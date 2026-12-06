@@ -64,7 +64,10 @@ import kotlin.coroutines.cancellation.CancellationException
  *   something plays (every 10 s) is pushed at most once a minute instead, and promptly once
  *   playback pauses or stops.
  * - **Start and stop**: a full pass when the app comes to the foreground (catch-up) and when it
- *   leaves it (flush what is pending). No background work: a closed app catches up when opened.
+ *   leaves it (flush what is pending). No background pull: a closed app catches up when opened.
+ * - **Background ping** ([pingOnce]): the one exception, and push-only. A catalogue or guide job that
+ *   wakes the app ends with one call that sends what is pending (the build, the last use) and pulls
+ *   nothing, at most every 3 hours (the background sync ping plan).
  * - Failures retry with backoff while in the foreground. A refused token (revoked) stops retrying.
  */
 class SyncManager internal constructor(

@@ -42,6 +42,7 @@ import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
 import kotlinx.coroutines.launch
 import org.njarasoa.fijerena.core.network.AppSettings
+import org.njarasoa.fijerena.core.network.sync.DeviceActivity
 import org.njarasoa.fijerena.core.network.sync.DeviceBuild
 import org.njarasoa.fijerena.core.network.sync.DeviceReport
 import org.njarasoa.fijerena.core.network.sync.MoveState
@@ -65,6 +66,7 @@ import org.njarasoa.fijerena.core.ui.components.liveSyncRelative
 import org.njarasoa.fijerena.core.ui.components.liveSyncStatusLine
 import org.njarasoa.fijerena.core.ui.history.LocalNerd
 import org.njarasoa.fijerena.core.ui.sync.DeviceBuildLine
+import org.njarasoa.fijerena.core.ui.sync.DeviceTimeLines
 import org.njarasoa.fijerena.core.ui.sync.SyncManager
 import org.njarasoa.fijerena.core.ui.sync.isOlderBuild
 import org.njarasoa.fijerena.core.ui.sync.nowPlayingLine
@@ -113,6 +115,7 @@ fun SyncSettingsScreen(onDeviceLogs: (deviceId: String, deviceName: String) -> U
     val (status, ui) = viewModel.state.collectAsStateWithLifecycle().value
     val nowPlaying by viewModel.nowPlaying.collectAsStateWithLifecycle()
     val deviceBuilds by viewModel.deviceBuilds.collectAsStateWithLifecycle()
+    val deviceActivities by viewModel.deviceActivities.collectAsStateWithLifecycle()
     val deviceReports by viewModel.deviceReports.collectAsStateWithLifecycle()
     val returnFocus = rememberNavReturnFocus()
     val shareNowPlaying by viewModel.shareNowPlaying.collectAsStateWithLifecycle()
@@ -251,6 +254,7 @@ fun SyncSettingsScreen(onDeviceLogs: (deviceId: String, deviceName: String) -> U
                             devices = ui.devices,
                             nowPlaying = nowPlaying,
                             builds = deviceBuilds,
+                            activities = deviceActivities,
                             reports = if (LocalNerd.current) deviceReports else null,
                             returnFocus = returnFocus,
                             downWhenClosed = syncNowFocus,
@@ -593,6 +597,8 @@ internal fun DevicesPanel(
     nowPlaying: Map<String, SyncPayloads.NowPlaying>,
     /** Each device's reported build, by device id (the device builds plan). */
     builds: Map<String, DeviceBuild>,
+    /** When a person last used each device, by device id (the background sync ping plan). */
+    activities: Map<String, DeviceActivity> = emptyMap(),
     /**
      * Each device's report, by device id, for a Nerd; null for anyone else, who sees no report line
      * and no Logs action (the device diagnostics sync plan).
@@ -657,11 +663,7 @@ internal fun DevicesPanel(
                                     tone = TextTone.Secondary,
                                 )
                             } else if (device.id !in nowPlaying) {
-                                CinemaText(
-                                    stringResource(R.string.live_sync_device_last_seen, liveSyncRelative(device.lastSeen)),
-                                    role = TextRole.BodySmall,
-                                    tone = TextTone.Secondary,
-                                )
+                                DeviceTimeLines(device.lastSeen, activities[device.id])
                             }
                             DeviceBuildLine(builds[device.id], isOlderBuild(builds[device.id], listedBuilds))
                             // This device's own logs are in Settings → About → Logs.

@@ -176,6 +176,9 @@ encrypted on your device before it is sent. The server cannot read it or tell wh
 3. To add a TV: the TV shows a code; scan it with a phone of the group.
 
 Changes reach the other open devices in a few seconds. A closed app catches up when you open it.
+Every few hours a closed device also tells the group that it is there, when its catalogue or guide
+updates. The devices list shows **Last seen** (the last time someone used the app on that device)
+and **Last synced** (the last time it reached the server).
 
 **Move to another server:** to change servers, update the app on every device of the group and
 update the new server. Then, on one device, select **Move to another server** on the Live Sync

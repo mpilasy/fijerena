@@ -22,6 +22,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import org.njarasoa.fijerena.core.network.AppSettings
+import org.njarasoa.fijerena.core.network.sync.DeviceActivity
 import org.njarasoa.fijerena.core.network.sync.DeviceBuild
 import org.njarasoa.fijerena.core.network.sync.DeviceReport
 import org.njarasoa.fijerena.core.network.sync.MoveBlock
@@ -94,6 +95,12 @@ class SyncSettingsViewModel(
             val me = current.devices?.firstOrNull { it.current }?.id
             if (me == null) builds else builds + (me to DeviceBuild.current(app))
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())
+
+    /** When a person last used each device, by device id (the background sync ping plan). */
+    val deviceActivities: StateFlow<Map<String, DeviceActivity>> =
+        AppSettings(app)
+            .observeDeviceActivities()
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())
 
     /** Each device's report, by device id (the device diagnostics sync plan): a Nerd sees it on the devices list. */
     val deviceReports: StateFlow<Map<String, DeviceReport>> =

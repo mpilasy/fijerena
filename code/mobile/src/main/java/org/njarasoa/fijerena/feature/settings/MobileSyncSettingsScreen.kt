@@ -36,6 +36,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import org.njarasoa.fijerena.core.network.AppSettings
+import org.njarasoa.fijerena.core.network.sync.DeviceActivity
 import org.njarasoa.fijerena.core.network.sync.DeviceBuild
 import org.njarasoa.fijerena.core.network.sync.DeviceReport
 import org.njarasoa.fijerena.core.network.sync.MoveState
@@ -63,6 +64,7 @@ import org.njarasoa.fijerena.core.ui.components.liveSyncRelative
 import org.njarasoa.fijerena.core.ui.components.liveSyncStatusLine
 import org.njarasoa.fijerena.core.ui.history.LocalNerd
 import org.njarasoa.fijerena.core.ui.sync.DeviceBuildLine
+import org.njarasoa.fijerena.core.ui.sync.DeviceTimeLines
 import org.njarasoa.fijerena.core.ui.sync.SyncManager
 import org.njarasoa.fijerena.core.ui.sync.isOlderBuild
 import org.njarasoa.fijerena.core.ui.sync.nowPlayingLine
@@ -102,6 +104,7 @@ fun MobileSyncSettingsScreen(
     val (status, ui) = viewModel.state.collectAsStateWithLifecycle().value
     val nowPlaying by viewModel.nowPlaying.collectAsStateWithLifecycle()
     val deviceBuilds by viewModel.deviceBuilds.collectAsStateWithLifecycle()
+    val deviceActivities by viewModel.deviceActivities.collectAsStateWithLifecycle()
     val deviceReports by viewModel.deviceReports.collectAsStateWithLifecycle()
     val shareNowPlaying by viewModel.shareNowPlaying.collectAsStateWithLifecycle()
     val shareLogs by viewModel.shareLogs.collectAsStateWithLifecycle()
@@ -208,6 +211,7 @@ fun MobileSyncSettingsScreen(
                                 devices = ui.devices,
                                 nowPlaying = nowPlaying,
                                 builds = deviceBuilds,
+                                activities = deviceActivities,
                                 reports = if (LocalNerd.current) deviceReports else null,
                                 stopStates = stopStates,
                                 onStop = { confirmStop = it },
@@ -484,6 +488,8 @@ private fun DevicesPanel(
     nowPlaying: Map<String, SyncPayloads.NowPlaying>,
     /** Each device's reported build, by device id (the device builds plan). */
     builds: Map<String, DeviceBuild>,
+    /** When a person last used each device, by device id (the background sync ping plan). */
+    activities: Map<String, DeviceActivity>,
     /**
      * Each device's report, by device id, for a Nerd; null for anyone else, who sees no report line
      * and no Logs action (the device diagnostics sync plan).
@@ -496,7 +502,7 @@ private fun DevicesPanel(
     onRemove: (SyncWire.Device) -> Unit,
 ) {
     devices?.filterNot { it.revoked }?.let { active ->
-        DevicesList(active, nowPlaying, builds, reports, stopStates, onStop, onRename, onLogs, onRemove)
+        DevicesList(active, nowPlaying, builds, activities, reports, stopStates, onStop, onRename, onLogs, onRemove)
     }
 }
 
@@ -505,6 +511,7 @@ private fun DevicesList(
     active: List<SyncWire.Device>,
     nowPlaying: Map<String, SyncPayloads.NowPlaying>,
     builds: Map<String, DeviceBuild>,
+    activities: Map<String, DeviceActivity>,
     reports: Map<String, DeviceReport>?,
     stopStates: Map<String, SyncSettingsViewModel.StopState>,
     onStop: (SyncWire.Device) -> Unit,
@@ -557,11 +564,7 @@ private fun DevicesList(
                                 tone = TextTone.Secondary,
                             )
                         } else if (device.id !in nowPlaying) {
-                            CinemaText(
-                                stringResource(R.string.live_sync_device_last_seen, liveSyncRelative(device.lastSeen)),
-                                role = TextRole.BodySmall,
-                                tone = TextTone.Secondary,
-                            )
+                            DeviceTimeLines(device.lastSeen, activities[device.id])
                         }
                         DeviceBuildLine(builds[device.id], isOlderBuild(builds[device.id], listedBuilds))
                         // This device's own logs are in Settings → About → Logs.
