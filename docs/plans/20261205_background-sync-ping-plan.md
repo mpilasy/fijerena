@@ -1,7 +1,8 @@
 # Background Sync Ping Plan
 
 **Status:** Planned 2026-12-05. BP-D4 (push only) is decided by the user, 2026-12-05; BP-D1 to BP-D3,
-BP-D5 and BP-D6 are proposed and wait for the user. Nothing is built.
+BP-D5 (3 hours, BP-Q2) and the "Last synced" line on every row (BP-Q3) are decided too; BP-D1 to BP-D3
+and BP-D6 are proposed and wait for the user. Nothing is built.
 
 ## Why
 
@@ -58,7 +59,7 @@ seen" to stay the last **human** activity, and wants a second time for the sync.
   the pending local records, the build and the activity record included. It applies no change from
   other devices while the app is closed, so a background run never writes the settings database
   beside the catalogue sync. A device catches up fully when it is opened, as now.
-- **BP-D5: at most one ping every 3 hours.** Both jobs can run close together; the second finds a
+- **BP-D5: at most one ping every 3 hours (decided by the user, 2026-12-05).** Both jobs can run close together; the second finds a
   ping from the last 3 h and does nothing. Not on a failed or cancelled run. Not while the app is in
   the foreground (its own pass does the work). Not when the device is not linked. An error in the
   ping is logged and never fails the catalogue or EPG job.
@@ -91,7 +92,9 @@ seen" to stay the last **human** activity, and wants a second time for the sync.
 6. The Live Sync device row: "Last seen" now reads `lastActiveAt` (fallback: the server's
    `lastSeen`), and a new line "Last synced" reads the server's `lastSeen`. The playing line and
    "This device" stay as they are: this device shows "This device" and no times.
-   - The row shows both lines only when they differ by more than a minute; otherwise one line.
+   - Every other row shows both lines, even when the times are equal (decided by the user,
+     2026-12-05). A row of a build from before this plan has no activity record: it shows one line,
+     "Last seen" from the server, and no "Last synced".
    - Strings in `values`, `values-fr`, `values-mg` (Malagasy: check the glossary).
 7. Docs: `USER_GUIDE.md` (Live Sync), `FEATURES.md`, release notes with the tag (TV, Phone). The
    class comment of `SyncManager` and the sync server README state the new rule: foreground-only
@@ -119,8 +122,8 @@ None. `last_seen` keeps its meaning (the last call of any kind).
   foreground, unlinked, or within 3 h; swallows a refused connection; a revoked token stops it like
   a foreground pass.
 - A worker with a failing ping still returns the result of its own work.
-- Row text: activity older than the sync shows both lines; equal times show one; an old build shows
-  one line from `lastSeen`.
+- Row text: every other row shows both lines, equal times included; an old build shows one line
+  from `lastSeen`; this device shows neither.
 - Device check: a TV in standby after an update. After the next EPG or catalogue run, its version
   and "Last synced" move in the list; "Last seen" stays at the last time someone used it.
 
@@ -138,6 +141,4 @@ None. `last_seen` keeps its meaning (the last call of any kind).
 
 ## Open Questions
 
-- **BP-Q2:** is 3 hours the right ping limit, or should every job run ping?
-- **BP-Q3:** "Last synced" as a second line on every row, or only behind a long press and in the
-  Nerd view?
+None. BP-Q1 (push only), BP-Q2 (3 hours) and BP-Q3 (a "Last synced" line on every row) are decided.
