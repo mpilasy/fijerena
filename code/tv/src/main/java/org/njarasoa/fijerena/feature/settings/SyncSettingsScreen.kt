@@ -253,6 +253,7 @@ fun SyncSettingsScreen(onDeviceLogs: (deviceId: String, deviceName: String) -> U
                             builds = deviceBuilds,
                             reports = if (LocalNerd.current) deviceReports else null,
                             returnFocus = returnFocus,
+                            downWhenClosed = syncNowFocus,
                             onRename = { renaming = it },
                             onLogs = { onDeviceLogs(it.id, it.name) },
                             onRemove = { confirmRemove = it },
@@ -599,6 +600,8 @@ internal fun DevicesPanel(
     reports: Map<String, DeviceReport>?,
     /** A Logs action records itself here, so Back from the device's Logs comes back to it. */
     returnFocus: NavReturnFocus,
+    /** Where Down goes from the header while the list is closed; null for the nearest control below. */
+    downWhenClosed: FocusRequester? = null,
     onRename: (SyncWire.Device) -> Unit,
     onLogs: (SyncWire.Device) -> Unit,
     onRemove: (SyncWire.Device) -> Unit,
@@ -617,16 +620,22 @@ internal fun DevicesPanel(
                 horizontalArrangement = Arrangement.spacedBy(Spacing.sm.scaled(scale)),
                 modifier =
                     Modifier
+                        // The card's full width: Down from the buttons above lands here, not on a row's action at the far
+                        // right, and the focus outline keeps clear of the title.
+                        .fillMaxWidth()
                         .pickerFocus(headerFocused)
                         .leftToRail()
+                        .then(if (!expanded && downWhenClosed != null) Modifier.focusProperties { down = downWhenClosed } else Modifier)
                         .onFocusChanged { headerFocused = it.isFocused }
                         // look-ok: a header that opens and closes its list, not a list row
-                        .clickable { expanded = !expanded },
+                        .clickable { expanded = !expanded }
+                        .padding(horizontal = Spacing.sm.scaled(scale)),
             ) {
                 CinemaText(
                     "${stringResource(R.string.live_sync_devices_title)} (${active.size})",
                     role = TextRole.Heading,
                     tone = TextTone.Primary,
+                    modifier = Modifier.weight(1f),
                 )
                 TvIcon(
                     imageVector = if (expanded) CinemaIcons.ExpandLess else CinemaIcons.ExpandMore,
