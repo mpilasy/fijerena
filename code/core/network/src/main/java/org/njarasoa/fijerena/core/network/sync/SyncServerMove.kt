@@ -493,8 +493,8 @@ class SyncServerMove(
         internal const val STEP_PREVIOUS = 7
 
         /**
-         * Setting keys that hold a server device id: the device's group name, its build and its
-         * report. They point at dead ids on the new server, so the copy skips them (SM-Q3). Each
+         * Setting keys that hold a server device id: the device's group name, its build, its
+         * report and its last use. They point at dead ids on the new server, so the copy skips them (SM-Q3). Each
          * device reports its build and report again on the new server, and the new server knows
          * each device by the name that it gave when it joined.
          */
@@ -503,6 +503,7 @@ class SyncServerMove(
                 AppSettings.DEVICE_NAME_SETTING_PREFIX,
                 AppSettings.DEVICE_BUILD_SETTING_PREFIX,
                 AppSettings.DEVICE_REPORT_SETTING_PREFIX,
+                AppSettings.DEVICE_ACTIVITY_SETTING_PREFIX,
             )
 
         /** Whether [key] is one of the two move records, which the sync engine gives to [take]. */

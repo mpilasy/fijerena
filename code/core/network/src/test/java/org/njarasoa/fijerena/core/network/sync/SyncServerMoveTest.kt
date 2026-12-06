@@ -539,6 +539,7 @@ class SyncServerMoveTest {
         assertFalse(SyncServerMove.copies(kit.volatile(SyncKind.REMOTE_COMMAND, "d", 1)))
         assertFalse(SyncServerMove.copies(kit.setting(AppSettings.deviceBuildSettingKey("d"), "{}", 1)))
         assertFalse(SyncServerMove.copies(kit.setting(AppSettings.deviceReportSettingKey("d"), "{}", 1)))
+        assertFalse(SyncServerMove.copies(kit.setting(AppSettings.deviceActivitySettingKey("d"), "{}", 1)))
         assertFalse(SyncServerMove.copies(kit.setting(AppSettings.deviceNameSettingKey("d"), "TV", 1)))
         assertFalse(SyncServerMove.copies(kit.setting(SyncServerMove.KEY_MOVE, "{}", 1)))
         assertFalse(SyncServerMove.copies(kit.setting(SyncServerMove.KEY_PREVIOUS_SERVER, "{}", 1)))

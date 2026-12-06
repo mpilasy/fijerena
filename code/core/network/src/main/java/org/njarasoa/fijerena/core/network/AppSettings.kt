@@ -15,6 +15,7 @@ import org.njarasoa.fijerena.core.network.profile.ProfileEntity
 import org.njarasoa.fijerena.core.network.provider.ParentalList
 import org.njarasoa.fijerena.core.network.provider.ParentalRules
 import org.njarasoa.fijerena.core.network.sports.ReminderSchedule
+import org.njarasoa.fijerena.core.network.sync.DeviceActivity
 import org.njarasoa.fijerena.core.network.sync.DeviceBuild
 import org.njarasoa.fijerena.core.network.sync.DeviceReport
 import org.njarasoa.fijerena.core.network.sync.SettingsSyncQueue
@@ -217,6 +218,18 @@ class AppSettings(
 
         /** The longest [DEVICE_BUILD_SETTING_PREFIX] value kept: far above a real one, so a bad record can't fill the prefs. */
         private const val MAX_DEVICE_BUILD_LENGTH = 1_000
+
+        /**
+         * When a person last used a live sync device, one shared record per device —
+         * `device_activity:<deviceId>`, a [DeviceActivity] as JSON, written by that device only (the
+         * background sync ping plan). An older build ignores the key.
+         */
+        const val DEVICE_ACTIVITY_SETTING_PREFIX = "device_activity:"
+
+        fun deviceActivitySettingKey(deviceId: String) = DEVICE_ACTIVITY_SETTING_PREFIX + deviceId
+
+        /** The longest [DEVICE_ACTIVITY_SETTING_PREFIX] value kept: far above a real one, so a bad record can't fill the prefs. */
+        private const val MAX_DEVICE_ACTIVITY_LENGTH = 200
 
         /**
          * A short summary of a live sync device's recent crashes and errors, one shared record per
@@ -691,6 +704,54 @@ class AppSettings(
             awaitClose { prefs.unregisterOnSharedPreferenceChangeListener(listener) }
         }.distinctUntilChanged()
 
+    /** Every device's last use, by device id; a value that doesn't read is left out (the background sync ping plan). */
+    fun deviceActivities(): Map<String, DeviceActivity> =
+        prefs.all.entries
+            .filter { it.key.startsWith(DEVICE_ACTIVITY_SETTING_PREFIX) }
+            .mapNotNull { (key, value) ->
+                decodeDeviceActivity(value as? String)?.let { key.removePrefix(DEVICE_ACTIVITY_SETTING_PREFIX) to it }
+            }.toMap()
+
+    /**
+     * Records that a person used this device at [lastActiveAt] (wall clock) for its group, when it is
+     * later than the one recorded: an earlier time never replaces a later one. True when it was
+     * recorded and queued to send.
+     */
+    fun reportDeviceActivity(
+        deviceId: String,
+        lastActiveAt: Long,
+    ): Boolean {
+        val key = deviceActivitySettingKey(deviceId)
+        val recorded = decodeDeviceActivity(prefs.getString(key, null))?.lastActiveAt ?: 0L
+        if (lastActiveAt <= recorded) return false
+        prefs.edit {
+            putString(key, SyncPayloads.json.encodeToString(DeviceActivity.serializer(), DeviceActivity(lastActiveAt)))
+        }
+        SettingsSyncQueue.setting(context, key)
+        return true
+    }
+
+    /** [deviceActivities], now and on every change (a device reporting a later use). */
+    fun observeDeviceActivities(): Flow<Map<String, DeviceActivity>> =
+        callbackFlow {
+            val listener =
+                SharedPreferences.OnSharedPreferenceChangeListener { _, changed ->
+                    if (changed?.startsWith(DEVICE_ACTIVITY_SETTING_PREFIX) == true) trySend(deviceActivities())
+                }
+            prefs.registerOnSharedPreferenceChangeListener(listener)
+            send(deviceActivities())
+            awaitClose { prefs.unregisterOnSharedPreferenceChangeListener(listener) }
+        }.distinctUntilChanged()
+
+    private fun decodeDeviceActivity(text: String?): DeviceActivity? =
+        text?.let {
+            try {
+                SyncPayloads.json.decodeFromString(DeviceActivity.serializer(), it)
+            } catch (e: IllegalArgumentException) {
+                null
+            }
+        }
+
     private fun decodeDeviceBuild(text: String?): DeviceBuild? =
         text?.let {
             try {
@@ -812,6 +873,10 @@ class AppSettings(
                 applyRemoteText(key, value, MAX_DEVICE_REPORT_LENGTH)
             }
 
+            key.startsWith(DEVICE_ACTIVITY_SETTING_PREFIX) -> {
+                applyRemoteText(key, value, MAX_DEVICE_ACTIVITY_LENGTH)
+            }
+
             key.startsWith(PROFILE_SOURCE_SETTING_PREFIX) -> {
                 applyRemoteProfileSource(key, profileId, value)
             }
@@ -910,7 +975,7 @@ class AppSettings(
             }
 
             key.startsWith(DEVICE_NAME_SETTING_PREFIX) || key.startsWith(DEVICE_BUILD_SETTING_PREFIX) ||
-                key.startsWith(DEVICE_REPORT_SETTING_PREFIX) -> {
+                key.startsWith(DEVICE_REPORT_SETTING_PREFIX) || key.startsWith(DEVICE_ACTIVITY_SETTING_PREFIX) -> {
                 prefs.getString(key, null)?.let { kotlinx.serialization.json.JsonPrimitive(it) }
             }
 
