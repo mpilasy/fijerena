@@ -1,7 +1,7 @@
 # Background Sync Ping Plan
 
-**Status:** Planned 2026-12-05. Decisions BP-D1 to BP-D6 below are proposed and wait for the user.
-Nothing is built.
+**Status:** Planned 2026-12-05. BP-D4 (push only) is decided by the user, 2026-12-05; BP-D1 to BP-D3,
+BP-D5 and BP-D6 are proposed and wait for the user. Nothing is built.
 
 ## Why
 
@@ -54,7 +54,7 @@ seen" to stay the last **human** activity, and wants a second time for the sync.
   the app leaves the foreground (its last foreground time) and at the start of a foreground. A
   playing session adds a write at most once every 5 minutes, so a long film keeps the time moving
   and a push of a record is not one per 10 s. A job that wakes the process counts as nothing.
-- **BP-D4: the ping pushes, it does not pull.** At the end of a catalogue or EPG run, one call sends
+- **BP-D4: the ping pushes, it does not pull (decided by the user, 2026-12-05).** At the end of a catalogue or EPG run, one call sends
   the pending local records, the build and the activity record included. It applies no change from
   other devices while the app is closed, so a background run never writes the settings database
   beside the catalogue sync. A device catches up fully when it is opened, as now.
@@ -130,16 +130,14 @@ None. `last_seen` keeps its meaning (the last call of any kind).
   workers already hold covers DNS and the network; the 10 s limit covers the rest.
 - **Records written only by newer builds:** until every device runs this build, some rows fall back
   to the old meaning. That is shown as one line, not wrong.
-- **The push-only path may not exist** in the engine as a separate step. If a full pass is the
-  only option, decide again (BP-Q1) before BP-3.
+- **The push-only path may not exist** in the engine as a separate step. The user decided push only
+  and no full pass, so BP-3 adds a push-only entry point if there is none, and tests it.
 - **A second device's change is not applied in the background** (BP-D4): a user who expects a
   closed TV to be current after a phone change still has to open the TV. That is the existing
   rule, kept on purpose.
 
 ## Open Questions
 
-- **BP-Q1:** is a full pass (push and pull) acceptable instead of push-only, if the engine cannot
-  split them cheaply?
 - **BP-Q2:** is 3 hours the right ping limit, or should every job run ping?
 - **BP-Q3:** "Last synced" as a second line on every row, or only behind a long press and in the
   Nerd view?
