@@ -394,7 +394,10 @@ class SyncManager internal constructor(
                         }
                     }
                 } == true
-            if (reached) store.lastPingAt = now
+            if (reached) {
+                store.lastPingAt = now
+                Log.i(TAG, "Background ping reached the server")
+            }
             reached
         } catch (e: CancellationException) {
             throw e
