@@ -150,3 +150,6 @@ use (the `device_activity` record) and **Last seen** is the server's contact, an
 came last shows alone; a contact later than the use (more than 1 minute, the push delay) adds
 "Last seen". No use on record shows "Last seen" alone. This replaces BP-Q3 (a line on every row) and
 the "Last synced" line on other devices' rows.
+
+A use in the last 5 minutes reads "Active now" alone, with no time (decided by the user). The end of
+playback records the use at that moment, so a stopped film does not leave a later "Last seen" behind.

@@ -352,11 +352,19 @@ class SyncManager internal constructor(
      */
     internal fun watchPlayback() {
         scope.launch {
+            var wasPlaying = false
             nowPlaying
                 .map { it.isPlaying() }
                 .distinctUntilChanged()
-                .filter { playing -> !playing }
-                .collect { onLocalChange() }
+                .collect { playing ->
+                    if (!playing) {
+                        // The use ends here: its last time is now, not the last 5-minute write, so the
+                        // contact that follows is not shown as a later "Last seen".
+                        if (wasPlaying && foreground) reportActivity()
+                        onLocalChange()
+                    }
+                    wasPlaying = playing
+                }
         }
     }
 

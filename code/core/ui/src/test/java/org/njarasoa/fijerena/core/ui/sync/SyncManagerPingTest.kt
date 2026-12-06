@@ -110,6 +110,22 @@ class SyncManagerPingTest {
     }
 
     @Test
+    fun `when playback stops the use is recorded at that time`() {
+        manager.onForeground()
+        manager.watchPlayback()
+        scheduler.runCurrent()
+        nowPlaying.value = NowPlayingSnapshot(title = "A film", paused = false)
+        scheduler.runCurrent()
+        activity.clear()
+        clockNow += 3 * 60_000L
+
+        nowPlaying.value = NowPlayingSnapshot(title = "A film", paused = true)
+        scheduler.runCurrent()
+
+        assertEquals(listOf("dev" to clockNow), activity)
+    }
+
+    @Test
     fun `a pause is not a use`() {
         manager.onForeground()
         scheduler.runCurrent()

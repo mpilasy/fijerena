@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- (TV, Phone) **Clearer times in the devices list:** each other device shows **Last active** (when someone last used the app on it) and, only when the device reached the server later than that, **Last seen** (its last contact of any kind). A device with no use on record shows only Last seen.
+- (TV, Phone) **Clearer times in the devices list:** each other device shows **Active now** (used in the last 5 minutes) or **Last active** (when someone last used the app on it) and, only when the device reached the server later than that, **Last seen** (its last contact of any kind). A device with no use on record shows only Last seen.
 
 ## Version: 2026.12.06.02
 

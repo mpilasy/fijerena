@@ -1118,6 +1118,7 @@
     <string name="device_logs_empty">Aucun problème signalé</string>
     <string name="live_sync_device_last_seen">Vu %1$s</string>
     <string name="live_sync_device_last_active">Actif %1$s</string>
+    <string name="live_sync_device_active_now">Actif maintenant</string>
     <string name="live_sync_device_remove">Retirer</string>
     <string name="live_sync_device_rename">Renommer</string>
     <string name="live_sync_device_rename_title">Renommer %1$s</string>
