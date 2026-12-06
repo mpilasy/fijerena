@@ -1,6 +1,6 @@
 # Release Notes
 
-## Unreleased
+## Version: 2026.12.06.02
 
 - (TV, Phone) **A closed device now tells the sync group that it is there:** when its catalogue or guide updates in the background, it sends what is pending, its app version included, at most every 3 hours. It receives nothing. The devices list shows **Last seen** (when someone last used the app) and **Last synced** (when the device last reached the server) for each other device.
 
