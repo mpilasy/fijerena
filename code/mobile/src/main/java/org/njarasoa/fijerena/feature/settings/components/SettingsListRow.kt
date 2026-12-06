@@ -11,7 +11,9 @@ import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
+import org.njarasoa.fijerena.core.ui.R
 import org.njarasoa.fijerena.core.ui.components.CinemaIcon
 import org.njarasoa.fijerena.core.ui.components.CinemaText
 import org.njarasoa.fijerena.core.ui.components.SettingsRowKind
@@ -45,6 +47,36 @@ fun SettingsGroupHeader(
         if (description != null) {
             CinemaText(description, role = TextRole.BodySmall, tone = TextTone.Secondary)
         }
+    }
+}
+
+/**
+ * A [SettingsGroupHeader] that is a tappable row: it ends with a chevron, and a tap on it calls
+ * [onToggle] to show or hide the rows of its section. The caller keeps [expanded] (saved, so a
+ * recreate and a return from a page keep it) and draws the rows only when it is true.
+ */
+@Composable
+fun SettingsCollapsibleHeader(
+    title: String,
+    expanded: Boolean,
+    onToggle: () -> Unit,
+    modifier: Modifier = Modifier,
+    titleTone: TextTone = TextTone.Primary,
+) {
+    CinemaRow(
+        onClick = onToggle,
+        modifier = modifier.padding(top = Spacing.md),
+        onClickLabel = stringResource(if (expanded) R.string.settings_section_hide else R.string.settings_section_show),
+        horizontalArrangement = Arrangement.Start,
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            CinemaText(title, role = TextRole.Label, tone = titleTone)
+        }
+        CinemaIcon(
+            if (expanded) CinemaIcons.ExpandLess else CinemaIcons.ExpandMore,
+            contentDescription = null,
+            tone = TextTone.Secondary,
+        )
     }
 }
 

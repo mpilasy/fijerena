@@ -802,6 +802,8 @@
     <string name="settings_diagnostics_copied">Copied</string>
     <string name="settings_diagnostics_show_details">Show details</string>
     <string name="settings_diagnostics_hide_details">Hide details</string>
+    <string name="settings_section_show">Show section</string>
+    <string name="settings_section_hide">Hide section</string>
     <string name="settings_diagnostics_copy">Copy</string>
     <string name="settings_diagnostics_share_subject">Fijerena logs</string>
     <string name="settings_diagnostics_share_no_app">No app on this device can share the log</string>

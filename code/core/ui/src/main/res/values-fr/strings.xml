@@ -778,6 +778,8 @@
     <string name="settings_diagnostics_copied">Copié</string>
     <string name="settings_diagnostics_show_details">Afficher les détails</string>
     <string name="settings_diagnostics_hide_details">Masquer les détails</string>
+    <string name="settings_section_show">Afficher la section</string>
+    <string name="settings_section_hide">Masquer la section</string>
     <string name="settings_diagnostics_copy">Copier</string>
     <string name="settings_diagnostics_share_subject">Journaux de Fijerena</string>
     <string name="settings_diagnostics_share_no_app">Aucune application de cet appareil ne peut partager le journal</string>

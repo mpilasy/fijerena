@@ -92,7 +92,7 @@ import org.njarasoa.fijerena.feature.settings.components.GuideMaintenanceRow
 import org.njarasoa.fijerena.feature.settings.components.ImportConflictDialog
 import org.njarasoa.fijerena.feature.settings.components.ImportOptionsDialog
 import org.njarasoa.fijerena.feature.settings.components.ProfilesSettingsRows
-import org.njarasoa.fijerena.feature.settings.components.SettingsGroupHeader
+import org.njarasoa.fijerena.feature.settings.components.SettingsCollapsibleHeader
 import org.njarasoa.fijerena.feature.settings.components.SettingsListRow
 import org.njarasoa.fijerena.feature.settings.components.SettingsPickerDialog
 import org.njarasoa.fijerena.feature.settings.components.TmdbKeyDialog
@@ -176,6 +176,10 @@ private fun MobileSettingsContent(
     // A profile just added opens its page (sources, filters, PIN are the next things to set) once
     // the list shows it — its page closes itself on a list without it.
     var openWhenListed by rememberSaveable { mutableStateOf<String?>(null) }
+    // The sections of the main page start closed. A search result inside one opens it first.
+    var profileSectionOpen by rememberSaveable { mutableStateOf(false) }
+    var adminSectionOpen by rememberSaveable { mutableStateOf(false) }
+    var aboutSectionOpen by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(profiles, openWhenListed) {
         if (profiles.any { it.id == openWhenListed }) {
             openWhenListed?.let(onAdminProfile)
@@ -460,6 +464,7 @@ private fun MobileSettingsContent(
             when (entry.target) {
                 SettingsPage.YOUR_PROFILE, SettingsPage.ABOUT -> {
                     searchQuery = ""
+                    if (entry.target == SettingsPage.YOUR_PROFILE) profileSectionOpen = true else aboutSectionOpen = true
                     // The field, Your Profile, the Admin sections (an Admin's), About.
                     val index =
                         if (entry.target == SettingsPage.YOUR_PROFILE) {
@@ -589,10 +594,16 @@ private fun MobileSettingsContent(
                 // is about: the personal rows of the profile in use, in place, no PIN; Add Profile
                 // for a grown-up that is not an admin.
                 item {
-                    SettingsGroupHeader(stringResource(R.string.profile_own_page_title))
-                    inUse?.let { profile -> key(profile.id) { YourProfileRows(profile, profilesViewModel) } }
-                    ProfilesRows(profilesViewModel, profiles, profilesMessage, uiState, admin = false, onEditProfile = {}) {
-                        openWhenListed = it
+                    SettingsCollapsibleHeader(
+                        title = stringResource(R.string.profile_own_page_title),
+                        expanded = profileSectionOpen,
+                        onToggle = { profileSectionOpen = !profileSectionOpen },
+                    )
+                    if (profileSectionOpen) {
+                        inUse?.let { profile -> key(profile.id) { YourProfileRows(profile, profilesViewModel) } }
+                        ProfilesRows(profilesViewModel, profiles, profilesMessage, uiState, admin = false, onEditProfile = {}) {
+                            openWhenListed = it
+                        }
                     }
                 }
 
@@ -601,38 +612,58 @@ private fun MobileSettingsContent(
                 // page after the PIN; Parental Controls opens its own screen.
                 if (uiState.isAdmin) {
                     item {
-                        SettingsGroupHeader(stringResource(R.string.settings_group_admin))
-                        AdminGroup.visibleFor(admin = true).forEach { group ->
-                            SettingsListRow(
-                                title = stringResource(group.titleRes),
-                                summary = group.summary(profiles),
-                                onClick = {
-                                    guarded { if (group == AdminGroup.PARENTAL_CONTROLS) onParentalControls() else adminSection = group }
-                                },
-                            )
+                        SettingsCollapsibleHeader(
+                            title = stringResource(R.string.settings_group_admin),
+                            expanded = adminSectionOpen,
+                            onToggle = { adminSectionOpen = !adminSectionOpen },
+                        )
+                        if (adminSectionOpen) {
+                            AdminGroup.visibleFor(admin = true).forEach { group ->
+                                SettingsListRow(
+                                    title = stringResource(group.titleRes),
+                                    summary = group.summary(profiles),
+                                    onClick = {
+                                        guarded {
+                                            if (group ==
+                                                AdminGroup.PARENTAL_CONTROLS
+                                            ) {
+                                                onParentalControls()
+                                            } else {
+                                                adminSection = group
+                                            }
+                                        }
+                                    },
+                                )
+                            }
                         }
                     }
                 }
 
                 // === About ===
                 item {
-                    SettingsGroupHeader(stringResource(R.string.settings_about_section_title))
-                    SettingsListRow(
-                        title = stringResource(R.string.about_title),
-                        summary = stringResource(R.string.about_desc),
-                        onClick = onAbout,
+                    SettingsCollapsibleHeader(
+                        title = stringResource(R.string.settings_about_section_title),
+                        expanded = aboutSectionOpen,
+                        onToggle = { aboutSectionOpen = !aboutSectionOpen },
                     )
-                    SettingsListRow(
-                        title = stringResource(R.string.device_info_open),
-                        summary = stringResource(R.string.device_info_desc),
-                        onClick = onDeviceInfo,
-                    )
-                    // Logs (code name Diagnostics): read-only, for everyone who has Settings.
-                    SettingsListRow(
-                        title = stringResource(R.string.settings_diagnostics_title),
-                        summary = stringResource(R.string.settings_diagnostics_desc),
-                        onClick = onDiagnostics,
-                    )
+                    if (aboutSectionOpen) {
+                        SettingsListRow(
+                            title = stringResource(R.string.about_title),
+                            summary = stringResource(R.string.about_desc),
+                            onClick = onAbout,
+                        )
+                        SettingsListRow(
+                            title = stringResource(R.string.device_info_open),
+                            summary = stringResource(R.string.device_info_desc),
+                            onClick = onDeviceInfo,
+                        )
+                        // Logs (code name Diagnostics): read-only, for everyone who has Settings.
+                        SettingsListRow(
+                            title = stringResource(R.string.settings_diagnostics_title),
+                            summary = stringResource(R.string.settings_diagnostics_desc),
+                            onClick = onDiagnostics,
+                        )
+                    }
                 }
             } else {
                 // One Admin section on its page, its rows in their order; the top bar has its name.

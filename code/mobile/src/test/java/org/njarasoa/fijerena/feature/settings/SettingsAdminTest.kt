@@ -20,6 +20,7 @@ import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.text.input.ImeAction
@@ -471,6 +472,7 @@ class SettingsAdminTest {
         active: String,
         pins: Set<String> = emptySet(),
         locked: Boolean = false,
+        openSections: Boolean = true,
         setContent: (@Composable () -> Unit) -> Unit = rule::setContent,
         screen: @Composable () -> Unit = { MobileSettingsScreen(onBack = null, onProviderChanged = {}) },
     ): ProfilesViewModel {
@@ -485,7 +487,58 @@ class SettingsAdminTest {
         val profiles = ViewModelProvider(owner, SettingsViewModelFactory(context))[ProfilesViewModel::class.java]
         rule.waitUntil(TIMEOUT_MS) { rule.runOnIdle { profiles.activeProfile.value != null } }
         rule.waitForIdle()
+        // The sections of the main page start closed; most tests need their rows.
+        if (openSections) {
+            listOf(R.string.profile_own_page_title, R.string.settings_group_admin, R.string.settings_about_section_title)
+                .forEach(::toggleSection)
+            runCatching { rule.onNode(hasScrollAction()).performScrollToIndex(0) }
+        }
         return profiles
+    }
+
+    /** Taps the header of a section of the main page, when this profile has it. */
+    private fun toggleSection(
+        @StringRes title: Int,
+    ) {
+        runCatching { rule.onNode(hasScrollAction()).performScrollToNode(hasText(text(title))) }
+        val headers = rule.onAllNodesWithText(text(title))
+        if (headers.fetchSemanticsNodes().isNotEmpty()) {
+            headers.onFirst().performClick()
+            rule.waitForIdle()
+        }
+    }
+
+    @Test
+    fun `the sections of Settings start closed, and a tap on a header shows its rows`() {
+        showSettings(active = ADMIN, openSections = false)
+
+        rule.onNodeWithText(text(R.string.profile_own_page_title)).assertExists()
+        rule.onNode(nameField()).assertDoesNotExist()
+        scrollTo(text(R.string.settings_group_admin))
+        rule.onNodeWithText(text(R.string.settings_profiles_title)).assertDoesNotExist()
+        scrollTo(text(R.string.settings_about_section_title))
+        rule.onNodeWithText(text(R.string.about_title)).assertDoesNotExist()
+
+        toggleSection(R.string.settings_about_section_title)
+        scrollTo(text(R.string.about_title))
+        toggleSection(R.string.settings_about_section_title)
+        rule.onNodeWithText(text(R.string.about_title)).assertDoesNotExist()
+
+        toggleSection(R.string.profile_own_page_title)
+        rule.onNode(nameField()).assertExists()
+    }
+
+    @Test
+    fun `a search result in a closed section opens it, and its row shows`() {
+        showSettings(active = GUEST, openSections = false)
+        rule.onNodeWithText(text(R.string.profile_poster_backdrop_title)).assertDoesNotExist()
+
+        search("poster")
+        rule.onNodeWithText(text(R.string.profile_poster_backdrop_title)).performClick()
+        rule.waitForIdle()
+
+        rule.onNode(nameField()).assertExists()
+        rule.onNodeWithText(text(R.string.profile_poster_backdrop_title)).assertIsDisplayed()
     }
 
     private fun showProfileMenu(active: String) {

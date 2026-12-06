@@ -1128,6 +1128,8 @@
     <string name="settings_diagnostics_copied">Voakopia</string>
     <string name="settings_diagnostics_show_details">Asehoy ny antsipiriany</string>
     <string name="settings_diagnostics_hide_details">Afeno ny antsipiriany</string>
+    <string name="settings_section_show">Asehoy ny ampahany</string>
+    <string name="settings_section_hide">Afeno ny ampahany</string>
     <string name="settings_diagnostics_copy">Kopiao</string>
     <string name="settings_diagnostics_share_subject">Tatitra Fijerena</string>
     <string name="settings_diagnostics_share_no_app">Tsy misy rindrankajy amin\'ity fitaovana ity afaka mizara ny tatitra</string>
