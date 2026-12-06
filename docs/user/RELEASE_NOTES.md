@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- (TV, Phone) **The sections of Device Info open and close:** they start closed; tap a title (OK on TV) to open one.
+- (Phone) **The sections of the Settings page open and close:** Your Profile, Admin and About start closed. A Settings search result opens its section first.
 - (TV, Phone) **Live Sync lists the devices in its status card, in a list that opens and closes:** between the status lines and the buttons, this device first, then the others by name. It starts open.
 - (TV, Phone) **The Stream Name menu shows each copy's source to every profile:** a profile with more than one source, a child too, sees the source badge at the end of each copy's name. Other lists still show source badges to a Nerd only.
 - (Sync server) **The Cloudflare server has a shorter address.** A sync group moves to it with Move to another server.

@@ -3,6 +3,7 @@ package org.njarasoa.fijerena.feature.settings
 import androidx.compose.runtime.remember
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -26,9 +27,10 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
 /**
- * TV Device Info (the low storage plan → LS-Q3): each section is one focus stop; Network's stop is
- * Test Internet Speed, at the end of the connection row inside the card, so its label does not
- * cross the card's edge. Storage has no action: Clear Image Cache is in the Danger Zone.
+ * TV Device Info (the low storage plan → LS-Q3): each section is a card that starts closed, and OK
+ * opens and closes it; an open Network has a second stop, Test Internet Speed, at the end of the
+ * connection row inside the card, so its label does not cross the card's edge. Storage has no
+ * action: Clear Image Cache is in the Danger Zone.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(qualifiers = "en-w960dp-h540dp")
@@ -58,11 +60,18 @@ class DeviceInfoFocusTest {
             down("Storage"),
             down("Display"),
         )
-        // A card's text end, read while Display is on screen.
+        // Sections start closed: OK on Display opens it.
+        rule.onNodeWithText("1920×1080 @ 60 Hz", useUnmergedTree = true).assertDoesNotExist()
+        walk.press(Key.DirectionCenter)
+        rule.onNodeWithText("1920×1080 @ 60 Hz", useUnmergedTree = true).assertIsDisplayed()
+        // A card's text end, read while Display is open.
         val textEnd = rule.onNodeWithText("1920×1080 @ 60 Hz", useUnmergedTree = true).getBoundsInRoot().right
+        walk.run(down("Network"))
+        walk.press(Key.DirectionCenter)
+        // Open, Network has its action as a second stop under its title; Up returns to the title.
         walk.run(
             down("Test internet speed"),
-            up("Display"),
+            up("Network"),
             down("Test internet speed"),
         )
         walk.press(Key.DirectionCenter)

@@ -16,6 +16,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -38,6 +39,7 @@ import org.njarasoa.fijerena.core.ui.speedtest.speedTestDialogSpec
 import org.njarasoa.fijerena.core.ui.theme.CinemaIcons
 import org.njarasoa.fijerena.core.ui.viewmodels.DeviceInfoViewModel
 import org.njarasoa.fijerena.ui.components.CinemaAlertDialog
+import org.njarasoa.fijerena.ui.components.TvIcon
 import org.njarasoa.fijerena.ui.components.TvScreenHeader
 import org.njarasoa.fijerena.ui.components.buttons.TvIconAction
 import org.njarasoa.fijerena.ui.components.cards.TvCard
@@ -167,54 +169,79 @@ internal fun DeviceInfoContent(
             }
             itemsIndexed(sections.orEmpty()) { index, section ->
                 val action = section.rows.firstNotNullOfOrNull { it.action }
-                val firstFocus = if (index == 0) Modifier.focusRequester(firstSectionFocus) else Modifier
-                // A clickable card that does nothing, so each section takes D-pad focus (and the list scrolls to it).
-                // A section with an action gives its focus to the action instead.
+                val cardFocus = if (index == 0) firstSectionFocus else remember { FocusRequester() }
+                val actionRequester = action?.let { actionFocus.getValue(it) }
+                // Closed at first; the state is saved, so a recreate keeps what was opened.
+                var expanded by rememberSaveable(section.title) { mutableStateOf(false) }
+                // A card that opens and closes its rows, so each section takes D-pad focus (and the list scrolls to
+                // it). An open section's action is a second stop, under the card's title.
                 TvCard(
-                    onClick = {},
+                    onClick = { expanded = !expanded },
                     modifier =
                         Modifier
                             .fillMaxWidth()
-                            .then(if (action != null) Modifier.focusProperties { canFocus = false } else firstFocus)
-                            .leftToRail(),
+                            .focusRequester(cardFocus)
+                            // An open section's action is below its title: Down goes to it, Up comes back.
+                            .then(
+                                if (expanded && actionRequester != null) {
+                                    Modifier.focusProperties { down = actionRequester }
+                                } else {
+                                    Modifier
+                                },
+                            ).leftToRail(),
                     look = TvCardLooks.infoBlock(),
                 ) {
                     Column(
                         Modifier.padding(Spacing.md.scaled(scale)),
                         verticalArrangement = Arrangement.spacedBy(Spacing.xs.scaled(scale)),
                     ) {
-                        CinemaText(stringResource(section.title), role = TextRole.Heading, tone = TextTone.Primary)
-                        section.rows.forEach { row ->
-                            Box {
-                                Row(horizontalArrangement = Arrangement.spacedBy(Spacing.md.scaled(scale))) {
-                                    CinemaText(
-                                        row.label.asString(),
-                                        modifier = Modifier.weight(LABEL_WEIGHT),
-                                        role = TextRole.Body,
-                                        tone = TextTone.Secondary,
-                                    )
-                                    CinemaText(
-                                        row.value.asString(),
-                                        modifier = Modifier.weight(VALUE_WEIGHT),
-                                        role = TextRole.Body,
-                                        tone = TextTone.Primary,
-                                    )
-                                }
-                                row.action?.let { rowAction ->
-                                    // Over the row's end, centred on its line, so the row keeps the size and
-                                    // columns of the others. The focused label grows to the left, inside the card.
-                                    Box(Modifier.matchParentSize(), contentAlignment = Alignment.CenterEnd) {
-                                        TvIconAction(
-                                            onClick = { onAction(rowAction) },
-                                            icon = actionIcon(rowAction),
-                                            label = stringResource(actionLabel(rowAction)),
-                                            modifier =
-                                                Modifier
-                                                    .wrapContentSize(Alignment.CenterEnd, unbounded = true)
-                                                    .then(firstFocus)
-                                                    .focusRequester(actionFocus.getValue(rowAction))
-                                                    .leftToRail(),
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            CinemaText(
+                                stringResource(section.title),
+                                role = TextRole.Heading,
+                                tone = TextTone.Primary,
+                                modifier = Modifier.weight(1f),
+                            )
+                            TvIcon(
+                                imageVector = if (expanded) CinemaIcons.ExpandLess else CinemaIcons.ExpandMore,
+                                contentDescription =
+                                    stringResource(if (expanded) R.string.settings_section_hide else R.string.settings_section_show),
+                                tone = TextTone.Primary,
+                            )
+                        }
+                        if (expanded) {
+                            section.rows.forEach { row ->
+                                Box {
+                                    Row(horizontalArrangement = Arrangement.spacedBy(Spacing.md.scaled(scale))) {
+                                        CinemaText(
+                                            row.label.asString(),
+                                            modifier = Modifier.weight(LABEL_WEIGHT),
+                                            role = TextRole.Body,
+                                            tone = TextTone.Secondary,
                                         )
+                                        CinemaText(
+                                            row.value.asString(),
+                                            modifier = Modifier.weight(VALUE_WEIGHT),
+                                            role = TextRole.Body,
+                                            tone = TextTone.Primary,
+                                        )
+                                    }
+                                    row.action?.let { rowAction ->
+                                        // Over the row's end, centred on its line, so the row keeps the size and
+                                        // columns of the others. The focused label grows to the left, inside the card.
+                                        Box(Modifier.matchParentSize(), contentAlignment = Alignment.CenterEnd) {
+                                            TvIconAction(
+                                                onClick = { onAction(rowAction) },
+                                                icon = actionIcon(rowAction),
+                                                label = stringResource(actionLabel(rowAction)),
+                                                modifier =
+                                                    Modifier
+                                                        .wrapContentSize(Alignment.CenterEnd, unbounded = true)
+                                                        .focusRequester(actionFocus.getValue(rowAction))
+                                                        .focusProperties { up = cardFocus }
+                                                        .leftToRail(),
+                                            )
+                                        }
                                     }
                                 }
                             }

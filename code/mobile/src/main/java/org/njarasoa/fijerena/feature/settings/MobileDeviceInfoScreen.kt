@@ -22,6 +22,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -42,7 +43,7 @@ import org.njarasoa.fijerena.core.ui.speedtest.speedTestDialogSpec
 import org.njarasoa.fijerena.core.ui.theme.CinemaIcons
 import org.njarasoa.fijerena.core.ui.theme.CinemaSpacing
 import org.njarasoa.fijerena.core.ui.viewmodels.DeviceInfoViewModel
-import org.njarasoa.fijerena.feature.settings.components.SettingsGroupHeader
+import org.njarasoa.fijerena.feature.settings.components.SettingsCollapsibleHeader
 import org.njarasoa.fijerena.navigation.LocalDockInset
 import org.njarasoa.fijerena.ui.components.CinemaAlertDialog
 import org.njarasoa.fijerena.ui.components.MobileScreenHeader
@@ -117,12 +118,16 @@ fun MobileDeviceInfoScreen(onBack: () -> Unit) {
                 }
             }
             items(sections.orEmpty()) { section ->
-                SettingsGroupHeader(stringResource(section.title))
-                Column(
-                    modifier = Modifier.padding(horizontal = CinemaSpacing.md),
-                    verticalArrangement = Arrangement.spacedBy(CinemaSpacing.xs),
-                ) {
-                    section.rows.forEach { row -> DeviceInfoRowLine(row, onAction = onAction) }
+                // Closed at first; the state is saved, so a recreate keeps what was opened.
+                var expanded by rememberSaveable(section.title) { mutableStateOf(false) }
+                SettingsCollapsibleHeader(stringResource(section.title), expanded = expanded, onToggle = { expanded = !expanded })
+                if (expanded) {
+                    Column(
+                        modifier = Modifier.padding(horizontal = CinemaSpacing.md),
+                        verticalArrangement = Arrangement.spacedBy(CinemaSpacing.xs),
+                    ) {
+                        section.rows.forEach { row -> DeviceInfoRowLine(row, onAction = onAction) }
+                    }
                 }
             }
         }
