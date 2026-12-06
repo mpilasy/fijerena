@@ -70,7 +70,6 @@ class DeviceLogsFocusTest {
                                 nowPlaying = emptyMap(),
                                 builds = emptyMap(),
                                 reports = mapOf(OTHER to REPORT),
-                                lastActionFocus = remember { FocusRequester() },
                                 returnFocus = returnFocus,
                                 onRename = {},
                                 onLogs = {
@@ -104,6 +103,7 @@ class DeviceLogsFocusTest {
         // The row's actions sit at its end: Down from this device's Rename lands on the next row's
         // last action, as before the Logs action.
         walk.run(
+            down("Devices"),
             down("Rename"),
             down("Remove"),
             left("Logs"),

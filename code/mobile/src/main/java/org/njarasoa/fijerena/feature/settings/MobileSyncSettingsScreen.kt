@@ -2,6 +2,7 @@ package org.njarasoa.fijerena.feature.settings
 
 import android.text.format.DateUtils
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -22,6 +23,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -42,6 +44,7 @@ import org.njarasoa.fijerena.core.network.sync.SyncPayloads
 import org.njarasoa.fijerena.core.network.sync.SyncWire
 import org.njarasoa.fijerena.core.ui.R
 import org.njarasoa.fijerena.core.ui.components.CinemaDivider
+import org.njarasoa.fijerena.core.ui.components.CinemaIcon
 import org.njarasoa.fijerena.core.ui.components.CinemaSwitch
 import org.njarasoa.fijerena.core.ui.components.CinemaText
 import org.njarasoa.fijerena.core.ui.components.CinemaTextField
@@ -54,6 +57,7 @@ import org.njarasoa.fijerena.core.ui.components.LiveSyncProgressBar
 import org.njarasoa.fijerena.core.ui.components.QrCode
 import org.njarasoa.fijerena.core.ui.components.TextRole
 import org.njarasoa.fijerena.core.ui.components.TextTone
+import org.njarasoa.fijerena.core.ui.components.currentFirstByName
 import org.njarasoa.fijerena.core.ui.components.liveSyncConnectionLine
 import org.njarasoa.fijerena.core.ui.components.liveSyncRelative
 import org.njarasoa.fijerena.core.ui.components.liveSyncStatusLine
@@ -199,6 +203,19 @@ fun MobileSyncSettingsScreen(
                         onReconnect = viewModel::reconnectNow,
                         onAddDevice = viewModel::showInvite,
                         onScan = { scanning = true },
+                        devices = {
+                            DevicesPanel(
+                                devices = ui.devices,
+                                nowPlaying = nowPlaying,
+                                builds = deviceBuilds,
+                                reports = if (LocalNerd.current) deviceReports else null,
+                                stopStates = stopStates,
+                                onStop = { confirmStop = it },
+                                onRename = { renaming = it },
+                                onLogs = { onDeviceLogs(it.id, it.name) },
+                                onRemove = { confirmRemove = it },
+                            )
+                        },
                     )
                     ShareNowPlayingRow(shareNowPlaying, viewModel::setShareNowPlaying)
                     CinemaSwitchRow(
@@ -206,17 +223,6 @@ fun MobileSyncSettingsScreen(
                         onCheckedChange = viewModel::setShareLogs,
                         label = stringResource(R.string.live_sync_share_logs),
                         supportingText = stringResource(R.string.live_sync_share_logs_desc),
-                    )
-                    DevicesPanel(
-                        devices = ui.devices,
-                        nowPlaying = nowPlaying,
-                        builds = deviceBuilds,
-                        reports = if (LocalNerd.current) deviceReports else null,
-                        stopStates = stopStates,
-                        onStop = { confirmStop = it },
-                        onRename = { renaming = it },
-                        onLogs = { onDeviceLogs(it.id, it.name) },
-                        onRemove = { confirmRemove = it },
                     )
                     moveUi.oldServer?.let { address ->
                         OldServerPanel(
@@ -427,6 +433,8 @@ private fun LinkedPanel(
     onReconnect: () -> Unit,
     onAddDevice: () -> Unit,
     onScan: () -> Unit,
+    /** The collapsible devices list, between the status lines and the buttons. */
+    devices: @Composable () -> Unit,
 ) {
     GlassPanel(modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(CinemaSpacing.md), verticalArrangement = Arrangement.spacedBy(CinemaSpacing.xs)) {
@@ -448,6 +456,7 @@ private fun LinkedPanel(
             liveSyncConnectionLine(status)?.let { line ->
                 CinemaText(line, role = TextRole.BodySmall, tone = if (status.connected) TextTone.Secondary else TextTone.Warning)
             }
+            devices()
             // One stack of buttons of the same size; one main action (Add a device) per card (M-11).
             CinemaButtonStack(
                 buttons =
@@ -504,10 +513,37 @@ private fun DevicesList(
     onRemove: (SyncWire.Device) -> Unit,
 ) {
     val listedBuilds = active.mapNotNull { builds[it.id] }
-    GlassPanel(modifier = Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(CinemaSpacing.md), verticalArrangement = Arrangement.spacedBy(CinemaSpacing.sm)) {
-            CinemaText(stringResource(R.string.live_sync_devices_title), role = TextRole.Heading, tone = TextTone.Primary)
-            active.forEach { device ->
+    // Open at first; this device first, then by name.
+    var expanded by rememberSaveable { mutableStateOf(true) }
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(CinemaSpacing.sm)) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(CinemaSpacing.sm),
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    // look-ok: a header that opens and closes its list, not a list row
+                    .clickable(
+                        onClickLabel =
+                            stringResource(if (expanded) R.string.live_sync_devices_hide else R.string.live_sync_devices_show),
+                    ) { expanded = !expanded }
+                    .padding(vertical = CinemaSpacing.xs),
+        ) {
+            CinemaText(
+                "${stringResource(R.string.live_sync_devices_title)} (${active.size})",
+                role = TextRole.Heading,
+                tone = TextTone.Primary,
+                modifier = Modifier.weight(1f),
+            )
+            // Decorative: the header's click label says what a tap does.
+            CinemaIcon(
+                imageVector = if (expanded) CinemaIcons.ExpandLess else CinemaIcons.ExpandMore,
+                contentDescription = null,
+                tone = TextTone.Secondary,
+            )
+        }
+        if (expanded) {
+            active.currentFirstByName().forEach { device ->
                 // The actions go on their own line under the text, so each text line has the
                 // panel's full width on a phone.
                 Column(Modifier.fillMaxWidth()) {

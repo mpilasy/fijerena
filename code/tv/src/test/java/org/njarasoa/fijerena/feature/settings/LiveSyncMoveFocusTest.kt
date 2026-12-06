@@ -15,6 +15,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusManager
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -27,7 +28,6 @@ import org.junit.runner.RunWith
 import org.njarasoa.fijerena.core.network.sync.MoveBlock
 import org.njarasoa.fijerena.core.network.sync.MoveState
 import org.njarasoa.fijerena.core.network.sync.OldServerState
-import org.njarasoa.fijerena.core.network.sync.SyncWire
 import org.njarasoa.fijerena.core.ui.viewmodels.SyncSettingsViewModel.MoveUi
 import org.njarasoa.fijerena.testing.FocusWalk
 import org.njarasoa.fijerena.testing.down
@@ -35,6 +35,7 @@ import org.njarasoa.fijerena.testing.left
 import org.njarasoa.fijerena.testing.right
 import org.njarasoa.fijerena.testing.up
 import org.njarasoa.fijerena.ui.components.buttons.CinemaDangerButton
+import org.njarasoa.fijerena.ui.components.buttons.CinemaSecondaryButton
 import org.njarasoa.fijerena.ui.components.input.rememberNavReturnFocus
 import org.njarasoa.fijerena.ui.components.input.requestFocusWithRetry
 import org.njarasoa.fijerena.ui.theme.FirstVideoPlayerTheme
@@ -42,11 +43,10 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
 /**
- * TV Live Sync, the move rows (the sync server move plan) between the devices and Leave, laid out
- * as SyncSettingsScreen lays them out (in a scrolling column): Down from the last device's Remove
- * goes to Purge old server (or Forget old server), then to Move to another server (disabled, but
- * still a focus stop so its reason shows), then to Leave; Up goes back the same way to the Remove
- * at the far right of its row.
+ * TV Live Sync, the move rows (the sync server move plan) above Leave, laid out as SyncSettingsScreen
+ * lays them out (in a scrolling column): Down from the control above goes to Purge old server (or
+ * Forget old server), then to Move to another server (disabled, but still a focus stop so its reason
+ * shows), then to Leave; Up goes back the same way.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(qualifiers = "en")
@@ -57,7 +57,7 @@ class LiveSyncMoveFocusTest {
     private val walk = FocusWalk(rule)
 
     @Test
-    fun `old server and move rows sit between the devices and Leave`() =
+    fun `old server and move rows sit above Leave`() =
         walkOldServerRow(OldServerState.NotMoved(listOf("Living Room TV")), "Purge old server")
 
     @Test
@@ -76,66 +76,44 @@ class LiveSyncMoveFocusTest {
             )
         rule.setContent {
             FirstVideoPlayerTheme {
-                val lastAction = remember { FocusRequester() }
                 val moveFocus = remember { FocusRequester() }
+                val start = remember { FocusRequester() }
                 Column(Modifier.verticalScroll(rememberScrollState())) {
-                    DevicesPanel(
-                        devices = DEVICES,
-                        nowPlaying = emptyMap(),
-                        builds = emptyMap(),
-                        reports = null,
-                        lastActionFocus = lastAction,
-                        returnFocus = rememberNavReturnFocus(),
-                        onRename = {},
-                        onLogs = {},
-                        onRemove = {},
-                    )
+                    CinemaSecondaryButton(onClick = {}, text = "Start", modifier = Modifier.focusRequester(start))
                     OldServerPanel(
                         address = moveUi.oldServer!!,
                         moveUi = moveUi,
                         action = oldServerAction(moveUi),
                         onPurge = {},
                         onForget = {},
-                        upFocus = lastAction,
                     )
-                    MovePanel(moveUi = moveUi, onMove = {}, onCancel = {}, moveFocus = moveFocus, upFocus = null)
+                    MovePanel(moveUi = moveUi, onMove = {}, onCancel = {}, moveFocus = moveFocus)
                     CinemaDangerButton(onClick = {}, text = "Leave the sync group", modifier = Modifier.focusProperties { up = moveFocus })
                 }
-                LaunchedEffect(Unit) { lastAction.requestFocusWithRetry() }
+                LaunchedEffect(Unit) { start.requestFocusWithRetry() }
             }
         }
 
-        walk.awaitFocused("Remove")
+        walk.awaitFocused("Start")
         walk.run(
             down(button),
             down("Move to another server"),
             down("Leave the sync group"),
             up("Move to another server"),
             up(button),
-            up("Remove"),
+            up("Start"),
         )
     }
 
     @Test
-    fun `without an old server, Up from Move goes to the last Remove`() {
+    fun `without an old server, Move follows the control above and Leave follows Move`() {
         val moveUi = MoveUi(block = MoveBlock.UpdateFirst(listOf("Living Room TV")), blockLoaded = true)
         rule.setContent {
             FirstVideoPlayerTheme {
-                val lastAction = remember { FocusRequester() }
                 val moveFocus = remember { FocusRequester() }
                 Column(Modifier.verticalScroll(rememberScrollState())) {
-                    DevicesPanel(
-                        devices = DEVICES,
-                        nowPlaying = emptyMap(),
-                        builds = emptyMap(),
-                        reports = null,
-                        lastActionFocus = lastAction,
-                        returnFocus = rememberNavReturnFocus(),
-                        onRename = {},
-                        onLogs = {},
-                        onRemove = {},
-                    )
-                    MovePanel(moveUi = moveUi, onMove = {}, onCancel = {}, moveFocus = moveFocus, upFocus = lastAction)
+                    CinemaSecondaryButton(onClick = {}, text = "Start")
+                    MovePanel(moveUi = moveUi, onMove = {}, onCancel = {}, moveFocus = moveFocus)
                     CinemaDangerButton(onClick = {}, text = "Leave the sync group", modifier = Modifier.focusProperties { up = moveFocus })
                 }
                 LaunchedEffect(Unit) { moveFocus.requestFocusWithRetry() }
@@ -144,7 +122,7 @@ class LiveSyncMoveFocusTest {
 
         walk.awaitFocused("Move to another server")
         walk.run(
-            up("Remove"),
+            up("Start"),
             down("Move to another server"),
             down("Leave the sync group"),
             up("Move to another server"),
@@ -161,21 +139,9 @@ class LiveSyncMoveFocusTest {
         val moveUi = MoveUi(move = MoveState.Running(MoveState.Stage.COPYING, canCancel = canCancel), blockLoaded = true)
         rule.setContent {
             FirstVideoPlayerTheme {
-                val lastAction = remember { FocusRequester() }
                 val moveFocus = remember { FocusRequester() }
                 Column(Modifier.verticalScroll(rememberScrollState())) {
-                    DevicesPanel(
-                        devices = DEVICES,
-                        nowPlaying = emptyMap(),
-                        builds = emptyMap(),
-                        reports = null,
-                        lastActionFocus = lastAction,
-                        returnFocus = rememberNavReturnFocus(),
-                        onRename = {},
-                        onLogs = {},
-                        onRemove = {},
-                    )
-                    MovePanel(moveUi = moveUi, onMove = {}, onCancel = {}, moveFocus = moveFocus, upFocus = lastAction)
+                    MovePanel(moveUi = moveUi, onMove = {}, onCancel = {}, moveFocus = moveFocus)
                     CinemaDangerButton(onClick = {}, text = "Leave the sync group", modifier = Modifier.focusProperties { up = moveFocus })
                 }
                 LaunchedEffect(Unit) { moveFocus.requestFocusWithRetry() }
@@ -185,13 +151,9 @@ class LiveSyncMoveFocusTest {
         walk.awaitFocused("Move to another server")
         walk.run(
             right("Cancel move"),
-            up("Remove"),
-            // Remove is at the far right of its row: Down goes to the nearer button below it.
-            down("Cancel move"),
-            left("Move to another server"),
-            right("Cancel move"),
             down("Leave the sync group"),
             up("Move to another server"),
+            right("Cancel move"),
         )
     }
 
@@ -212,10 +174,9 @@ class LiveSyncMoveFocusTest {
                             action = oldServerAction(moveUi),
                             onPurge = {},
                             onForget = {},
-                            upFocus = null,
                         )
                     }
-                    MovePanel(moveUi = moveUi, onMove = {}, onCancel = {}, moveFocus = moveFocus, upFocus = null)
+                    MovePanel(moveUi = moveUi, onMove = {}, onCancel = {}, moveFocus = moveFocus)
                     CinemaDangerButton(onClick = {}, text = "Leave the sync group", modifier = Modifier.focusProperties { up = moveFocus })
                 }
                 MoveStartFocusEffect(
@@ -263,10 +224,9 @@ class LiveSyncMoveFocusTest {
                             action = oldServerAction(moveUi),
                             onPurge = {},
                             onForget = {},
-                            upFocus = null,
                         )
                     }
-                    MovePanel(moveUi = moveUi, onMove = {}, onCancel = {}, moveFocus = moveFocus, upFocus = null)
+                    MovePanel(moveUi = moveUi, onMove = {}, onCancel = {}, moveFocus = moveFocus)
                     CinemaDangerButton(onClick = {}, text = "Leave the sync group", modifier = Modifier.focusProperties { up = moveFocus })
                 }
                 LaunchedEffect(Unit) { moveFocus.requestFocusWithRetry() }
@@ -292,13 +252,5 @@ class LiveSyncMoveFocusTest {
 
     private companion object {
         val ROWS_ABOVE = 400.dp
-
-        const val NOW = 1_800_000_000_000L
-
-        val DEVICES =
-            listOf(
-                SyncWire.Device("this-device", "Living room TV", createdAt = 1, lastSeen = NOW, revoked = false, current = true),
-                SyncWire.Device("other-device", "Phone", createdAt = 2, lastSeen = NOW, revoked = false, current = false),
-            )
     }
 }

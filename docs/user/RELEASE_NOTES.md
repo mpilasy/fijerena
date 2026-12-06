@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- (TV, Phone) **Live Sync lists the devices in its status card, in a list that opens and closes:** between the status lines and the buttons, this device first, then the others by name. It starts open.
 - (TV, Phone) **The Stream Name menu shows each copy's source to every profile:** a profile with more than one source, a child too, sees the source badge at the end of each copy's name. Other lists still show source badges to a Nerd only.
 - (Sync server) **The Cloudflare server has a shorter address.** A sync group moves to it with Move to another server.
 - (Developers) **`wrangler.toml` is a template for your own address;** your settings go in an untracked `wrangler.local.toml`, as the server README says.

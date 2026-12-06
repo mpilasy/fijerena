@@ -1,6 +1,7 @@
 package org.njarasoa.fijerena.feature.settings
 
 import android.text.format.DateUtils
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -22,6 +23,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -57,6 +59,7 @@ import org.njarasoa.fijerena.core.ui.components.LiveSyncProgressBar
 import org.njarasoa.fijerena.core.ui.components.QrCode
 import org.njarasoa.fijerena.core.ui.components.TextRole
 import org.njarasoa.fijerena.core.ui.components.TextTone
+import org.njarasoa.fijerena.core.ui.components.currentFirstByName
 import org.njarasoa.fijerena.core.ui.components.liveSyncConnectionLine
 import org.njarasoa.fijerena.core.ui.components.liveSyncRelative
 import org.njarasoa.fijerena.core.ui.components.liveSyncStatusLine
@@ -78,6 +81,7 @@ import org.njarasoa.fijerena.feature.provider.components.ProviderDangerButton
 import org.njarasoa.fijerena.ui.components.CinemaAlertDialog
 import org.njarasoa.fijerena.ui.components.ReadOnlyFieldWithEdit
 import org.njarasoa.fijerena.ui.components.TvGlassPanel
+import org.njarasoa.fijerena.ui.components.TvIcon
 import org.njarasoa.fijerena.ui.components.TvScreenHeader
 import org.njarasoa.fijerena.ui.components.buttons.CinemaDangerButton
 import org.njarasoa.fijerena.ui.components.buttons.CinemaPrimaryButton
@@ -89,6 +93,7 @@ import org.njarasoa.fijerena.ui.components.input.TvSwitchRow
 import org.njarasoa.fijerena.ui.components.input.navReturnFocusTarget
 import org.njarasoa.fijerena.ui.components.input.rememberNavReturnFocus
 import org.njarasoa.fijerena.ui.components.input.requestFocusWithRetry
+import org.njarasoa.fijerena.ui.components.modifiers.pickerFocus
 import org.njarasoa.fijerena.ui.components.modifiers.tvDpadEscape
 import org.njarasoa.fijerena.ui.components.rail.leftToRail
 import org.njarasoa.fijerena.ui.theme.LocalUiScale
@@ -233,7 +238,7 @@ fun SyncSettingsScreen(onDeviceLogs: (deviceId: String, deviceName: String) -> U
                         )
                     }
                 }
-                // T-14 order: status + Sync now → share switch → devices → old server → move → danger zone; Add a
+                // T-14 order: status + devices + Sync now → share switch → old server → move → danger zone; Add a
                 // device in the header.
                 LinkedPanel(
                     status = status,
@@ -241,6 +246,18 @@ fun SyncSettingsScreen(onDeviceLogs: (deviceId: String, deviceName: String) -> U
                     onResyncAll = viewModel::resyncAll,
                     onReconnect = viewModel::reconnectNow,
                     syncNowFocus = syncNowFocus,
+                    devices = {
+                        DevicesPanel(
+                            devices = ui.devices,
+                            nowPlaying = nowPlaying,
+                            builds = deviceBuilds,
+                            reports = if (LocalNerd.current) deviceReports else null,
+                            returnFocus = returnFocus,
+                            onRename = { renaming = it },
+                            onLogs = { onDeviceLogs(it.id, it.name) },
+                            onRemove = { confirmRemove = it },
+                        )
+                    },
                 )
                 TvSwitchRow(
                     checked = shareNowPlaying,
@@ -256,23 +273,7 @@ fun SyncSettingsScreen(onDeviceLogs: (deviceId: String, deviceName: String) -> U
                     description = stringResource(R.string.live_sync_share_logs_desc),
                     modifier = Modifier.leftToRail(),
                 )
-                // Up from the first left-aligned button under the devices goes to the last Remove: it is at the far right
-                // of its row, outside that button's beam, so plain focus search went to the share switch.
-                val lastActionFocus = remember { FocusRequester() }
-                val hasDevices = ui.devices.orEmpty().any { !it.revoked }
-                DevicesPanel(
-                    devices = ui.devices,
-                    nowPlaying = nowPlaying,
-                    builds = deviceBuilds,
-                    reports = if (LocalNerd.current) deviceReports else null,
-                    lastActionFocus = lastActionFocus,
-                    returnFocus = returnFocus,
-                    onRename = { renaming = it },
-                    onLogs = { onDeviceLogs(it.id, it.name) },
-                    onRemove = { confirmRemove = it },
-                )
-                // That button is Old Server's button when it shows, else Move to another server. Leave's Up goes to Move.
-                val devicesUp = if (hasDevices) lastActionFocus else null
+                // Leave's Up goes to Move to another server.
                 moveUi.oldServer?.let { address ->
                     OldServerPanel(
                         address = address,
@@ -280,7 +281,6 @@ fun SyncSettingsScreen(onDeviceLogs: (deviceId: String, deviceName: String) -> U
                         action = oldServerAction,
                         onPurge = { confirmPurge = true },
                         onForget = { confirmForget = true },
-                        upFocus = devicesUp,
                         modifier =
                             Modifier.onFocusChanged { focus ->
                                 // Focus that leaves with the button (it changed or went) stays noted: the effect above moves it.
@@ -297,7 +297,6 @@ fun SyncSettingsScreen(onDeviceLogs: (deviceId: String, deviceName: String) -> U
                     onMove = { moveDialog = true },
                     onCancel = { confirmCancelMove = true },
                     moveFocus = moveFocus,
-                    upFocus = devicesUp.takeIf { oldServerAction == OldServerAction.NONE },
                     onCancelFocusChanged = { focused ->
                         // Focus that leaves with the button stays noted: the effect above moves it.
                         if (focused) {
@@ -527,6 +526,8 @@ private fun LinkedPanel(
     onResyncAll: () -> Unit,
     onReconnect: () -> Unit,
     syncNowFocus: FocusRequester,
+    /** The collapsible devices list, between the status lines and the buttons. */
+    devices: @Composable () -> Unit,
 ) {
     val scale = LocalUiScale.current
     // Reconnect now goes once the socket is back: focus on it moves to Sync now, never to nothing.
@@ -558,6 +559,7 @@ private fun LinkedPanel(
             liveSyncConnectionLine(status)?.let { line ->
                 CinemaText(line, role = TextRole.BodySmall, tone = if (status.connected) TextTone.Secondary else TextTone.Warning)
             }
+            devices()
             Spacer(Modifier.height(Spacing.xs.scaled(scale)))
             Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm.scaled(scale))) {
                 CinemaSecondaryButton(
@@ -595,8 +597,6 @@ internal fun DevicesPanel(
      * and no Logs action (the device diagnostics sync plan).
      */
     reports: Map<String, DeviceReport>?,
-    /** On the last row's last button: Up from Leave below lands there. */
-    lastActionFocus: FocusRequester,
     /** A Logs action records itself here, so Back from the device's Logs comes back to it. */
     returnFocus: NavReturnFocus,
     onRename: (SyncWire.Device) -> Unit,
@@ -607,15 +607,36 @@ internal fun DevicesPanel(
     val active = devices?.filterNot { it.revoked }
     if (active != null) {
         val listedBuilds = active.mapNotNull { builds[it.id] }
-        val last = active.lastOrNull()
-        TvGlassPanel(modifier = Modifier.fillMaxWidth()) {
-            Column(Modifier.padding(Spacing.md.scaled(scale)), verticalArrangement = Arrangement.spacedBy(Spacing.sm.scaled(scale))) {
+        // Open at first; this device first, then by name. The state is saved: coming back from a device's
+        // Logs, the list is as it was, for focus to return to its action.
+        var expanded by rememberSaveable { mutableStateOf(true) }
+        var headerFocused by remember { mutableStateOf(false) }
+        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Spacing.sm.scaled(scale))) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(Spacing.sm.scaled(scale)),
+                modifier =
+                    Modifier
+                        .pickerFocus(headerFocused)
+                        .leftToRail()
+                        .onFocusChanged { headerFocused = it.isFocused }
+                        // look-ok: a header that opens and closes its list, not a list row
+                        .clickable { expanded = !expanded },
+            ) {
                 CinemaText(
-                    stringResource(R.string.live_sync_devices_title),
+                    "${stringResource(R.string.live_sync_devices_title)} (${active.size})",
                     role = TextRole.Heading,
                     tone = TextTone.Primary,
                 )
-                active.forEach { device ->
+                TvIcon(
+                    imageVector = if (expanded) CinemaIcons.ExpandLess else CinemaIcons.ExpandMore,
+                    contentDescription =
+                        stringResource(if (expanded) R.string.live_sync_devices_hide else R.string.live_sync_devices_show),
+                    tone = TextTone.Primary,
+                )
+            }
+            if (expanded) {
+                active.currentFirstByName().forEach { device ->
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
                             CinemaText(device.name, role = TextRole.Heading, tone = TextTone.Primary)
@@ -648,7 +669,6 @@ internal fun DevicesPanel(
                             onClick = { onRename(device) },
                             icon = CinemaIcons.Edit,
                             label = stringResource(R.string.live_sync_device_rename),
-                            modifier = if (device == last && device.current) Modifier.focusRequester(lastActionFocus) else Modifier,
                         )
                         if (reports != null && !device.current) {
                             val key = "logs:${device.id}"
@@ -670,7 +690,6 @@ internal fun DevicesPanel(
                                 icon = CinemaIcons.Delete,
                                 label = stringResource(R.string.live_sync_device_remove),
                                 danger = true,
-                                modifier = if (device == last) Modifier.focusRequester(lastActionFocus) else Modifier,
                             )
                         }
                     }
@@ -729,8 +748,6 @@ internal fun MovePanel(
     onMove: () -> Unit,
     onCancel: () -> Unit,
     moveFocus: FocusRequester,
-    /** Where Up goes from the button; null for the nearest control above. */
-    upFocus: FocusRequester?,
     /** Cancel move got (true) or lost (false) focus. */
     onCancelFocusChanged: (Boolean) -> Unit = {},
 ) {
@@ -762,7 +779,6 @@ internal fun MovePanel(
                     modifier =
                         Modifier
                             .focusRequester(moveFocus)
-                            .then(if (upFocus != null) Modifier.focusProperties { up = upFocus } else Modifier)
                             .leftToRail(),
                 )
                 if (moveUi.showCancel) {
@@ -770,11 +786,7 @@ internal fun MovePanel(
                         onClick = onCancel,
                         text = stringResource(R.string.live_sync_move_cancel),
                         enabled = moveUi.canCancel,
-                        // Up goes where Up from Move goes, not to the nearest control above.
-                        modifier =
-                            Modifier
-                                .onFocusChanged { onCancelFocusChanged(it.isFocused) }
-                                .then(if (upFocus != null) Modifier.focusProperties { up = upFocus } else Modifier),
+                        modifier = Modifier.onFocusChanged { onCancelFocusChanged(it.isFocused) },
                     )
                 }
             }
@@ -794,12 +806,10 @@ internal fun OldServerPanel(
     action: OldServerAction,
     onPurge: () -> Unit,
     onForget: () -> Unit,
-    /** Where Up goes from the button; null for the nearest control above. */
-    upFocus: FocusRequester?,
     modifier: Modifier = Modifier,
 ) {
     val scale = LocalUiScale.current
-    val buttonModifier = (if (upFocus != null) Modifier.focusProperties { up = upFocus } else Modifier).leftToRail()
+    val buttonModifier = Modifier.leftToRail()
     TvGlassPanel(modifier = modifier.fillMaxWidth()) {
         Column(Modifier.padding(Spacing.md.scaled(scale)), verticalArrangement = Arrangement.spacedBy(Spacing.xs.scaled(scale))) {
             LiveSyncOldServerLines(address, moveUi.oldServerState, moveUi.oldServerError)

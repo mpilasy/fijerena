@@ -9,6 +9,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import kotlinx.coroutines.delay
 import org.njarasoa.fijerena.core.network.sync.SyncProgress
+import org.njarasoa.fijerena.core.network.sync.SyncWire
 import org.njarasoa.fijerena.core.ui.R
 import org.njarasoa.fijerena.core.ui.sync.SyncManager
 import org.njarasoa.fijerena.core.ui.utils.timeAgo
@@ -27,6 +28,10 @@ fun liveSyncStatusLine(status: SyncManager.Status): String =
         status.lastSyncAt == 0L -> stringResource(R.string.live_sync_status_never)
         else -> stringResource(R.string.live_sync_status_last, liveSyncRelative(status.lastSyncAt))
     }
+
+/** The devices to list: this device first, then the others by name, ignoring case. */
+fun List<SyncWire.Device>.currentFirstByName(): List<SyncWire.Device> =
+    sortedWith(compareByDescending<SyncWire.Device> { it.current }.thenBy(String.CASE_INSENSITIVE_ORDER) { it.name })
 
 /** "just now" under a minute, else "5 minutes ago". */
 @Composable
