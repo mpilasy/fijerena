@@ -142,3 +142,11 @@ None. `last_seen` keeps its meaning (the last call of any kind).
 ## Open Questions
 
 None. BP-Q1 (push only), BP-Q2 (3 hours) and BP-Q3 (a "Last synced" line on every row) are decided.
+
+## Change 2026-12-06: Labels and One Line
+
+After the first walk the user changed the labels (decided by the user): **Last active** is a person's
+use (the `device_activity` record) and **Last seen** is the server's contact, any kind. A use that
+came last shows alone; a contact later than the use (more than 1 minute, the push delay) adds
+"Last seen". No use on record shows "Last seen" alone. This replaces BP-Q3 (a line on every row) and
+the "Last synced" line on other devices' rows.

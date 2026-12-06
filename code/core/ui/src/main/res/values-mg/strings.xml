@@ -1335,6 +1335,7 @@
     <string name="device_logs_screen">Efijery: %1$s</string>
     <string name="device_logs_empty">Tsy nisy olana nambara</string>
     <string name="live_sync_device_last_seen">Hita farany %1$s</string>
+    <string name="live_sync_device_last_active">Nampiasaina farany %1$s</string>
     <string name="live_sync_device_remove">Esory</string>
     <string name="live_sync_device_rename">Hanova anarana</string>
     <string name="live_sync_device_rename_title">Hanova ny anaran\'i %1$s</string>

@@ -177,8 +177,8 @@ encrypted on your device before it is sent. The server cannot read it or tell wh
 
 Changes reach the other open devices in a few seconds. A closed app catches up when you open it.
 Every few hours a closed device also tells the group that it is there, when its catalogue or guide
-updates. The devices list shows **Last seen** (the last time someone used the app on that device)
-and **Last synced** (the last time it reached the server).
+updates. The devices list shows **Last active** (the last time someone used the app on that device)
+and, only when the device reached the server later than that, **Last seen** (its last contact of any kind).
 
 **Move to another server:** to change servers, update the app on every device of the group and
 update the new server. Then, on one device, select **Move to another server** on the Live Sync

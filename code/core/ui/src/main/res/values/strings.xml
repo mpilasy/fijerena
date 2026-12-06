@@ -1157,6 +1157,7 @@
     <string name="device_logs_screen">Screen: %1$s</string>
     <string name="device_logs_empty">No problems reported</string>
     <string name="live_sync_device_last_seen">Last seen %1$s</string>
+    <string name="live_sync_device_last_active">Last active %1$s</string>
     <string name="live_sync_device_remove">Remove</string>
     <string name="live_sync_device_rename">Rename</string>
     <string name="live_sync_device_rename_title">Rename %1$s</string>
