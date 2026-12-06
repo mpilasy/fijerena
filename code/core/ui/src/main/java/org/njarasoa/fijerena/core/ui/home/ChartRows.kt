@@ -11,6 +11,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import org.njarasoa.fijerena.core.network.AppSettings
+import org.njarasoa.fijerena.core.network.tmdb.CHART_ROW_SIZE
 import org.njarasoa.fijerena.core.network.tmdb.TmdbApiService
 import org.njarasoa.fijerena.core.network.tmdb.TmdbChart
 import org.njarasoa.fijerena.core.network.tmdb.TmdbChartPages
@@ -57,6 +58,7 @@ object ChartRows {
         val sources: List<Long>,
         val catalogueUpdates: Long,
         val showsMissing: Boolean,
+        val size: Int,
     )
 
     private val kept = mutableMapOf<Key, List<MediaItem>>()
@@ -83,14 +85,23 @@ object ChartRows {
         refreshCount.value++
     }
 
+    /** The charts of [contentType] that get a browse tab: none when charts are off. No call to TMDB. */
+    fun charts(
+        context: Context,
+        contentType: String,
+    ): List<TmdbChart> {
+        if (!enabled(context)) return emptyList()
+        val settings = AppSettings(context.applicationContext)
+        return TmdbChart.of(contentType, kids = settings.isChildProfile(settings.activeProfileId))
+    }
+
     /** Whether chart rows may show at all on this device. */
     fun enabled(context: Context): Boolean =
         AppSettings(context.applicationContext).showTmdbCharts && TmdbApiService.getInstance(context).hasApiKey()
 
     /**
      * [contentType]'s chart rows that have a title, in [TmdbChart.of]'s order. A Trending row shows
-     * even with none, so its switch stays reachable.
-     */
+     * even with none, so its switch stays reachable.     */
     suspend fun load(
         context: Context,
         merged: MergedLists,
@@ -133,6 +144,7 @@ object ChartRows {
 
     private const val TAG = "ChartRows"
     private const val RANK_TITLES = 100
+    private const val TAB_TITLES = 100
     private const val FILL_EVERY_MS = 6 * 60 * 60 * 1000L
 
     /** Whether [chart]'s row shows the titles no source has, for the profile in use. */
@@ -153,20 +165,26 @@ object ChartRows {
         settings.setChartsShowMissing(settings.activeProfileId, show)
     }
 
-    /** [chart]'s titles on the profile's sources; empty when charts are off or none matched. */
+    /**
+     * [chart]'s titles on the profile's sources; empty when charts are off or none matched. [forTabs]: a
+     * browse tab's list, the first [TAB_TITLES] titles with the ones no source has, not Home's 20.
+     */
     suspend fun row(
         context: Context,
         merged: MergedLists,
         chart: TmdbChart,
+        forTabs: Boolean = false,
     ): List<MediaItem> {
         if (!enabled(context)) return emptyList()
+        val withMissing = forTabs || showsMissing(context, chart)
         val key =
             Key(
                 chart = chart,
                 profileId = AppSettings(context.applicationContext).activeProfileId,
                 sources = merged.inProfileOrder.map { it.providerId },
                 catalogueUpdates = ProviderSyncRunner.catalogueUpdates.value,
-                showsMissing = showsMissing(context, chart),
+                showsMissing = withMissing,
+                size = if (forTabs) TAB_TITLES else CHART_ROW_SIZE,
             )
         synchronized(kept) { kept[key] }?.let { return it }
         // A child's: the categories are filtered already (the catalogue queries leave out the
@@ -185,9 +203,9 @@ object ChartRows {
         val row =
             if (key.showsMissing) {
                 val mediaType = if (chart.contentType == ContentType.TV_SHOWS) MediaType.SERIES else MediaType.MOVIE
-                chartWithMissing(chart, pages, sources, missing = { TmdbOnlyItem.of(it, mediaType) })
+                chartWithMissing(chart, pages, sources, missing = { TmdbOnlyItem.of(it, mediaType) }, limit = key.size)
             } else {
-                matchChart(chart, pages, sources)
+                matchChart(chart, pages, sources, limit = key.size)
             }
         // An empty row is not kept: it may be a failed TMDB call, tried again on the next visit.
         if (row.isNotEmpty()) {

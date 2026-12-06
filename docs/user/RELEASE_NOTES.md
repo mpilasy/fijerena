@@ -1,5 +1,9 @@
 # Release Notes
 
+## Unreleased
+
+- (TV, Phone) **Chart tabs show 100 titles:** each chart tab in Films and TV Shows now lists the first 100 titles of the chart, and shows the titles your sources do not have, marked Not available. The 100 are read when you open the tab, not before. Home's chart rows stay at 20 titles, and Home's Trending switch works as before.
+
 ## Version: 2026.12.06.05
 
 - (TV, Phone) **Chart places for more titles:** the app now reads the first 100 titles of each TMDB chart in the background, also those your sources do not have. A film or show page shows its place ("#42 in Popular Films") for any title in the top 100 of Trending, Top Rated or Popular; before, only Trending and Top Rated, and only for what Home had read.

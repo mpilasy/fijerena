@@ -165,6 +165,21 @@ class TmdbChartTest {
         }
 
     @Test
+    fun `a tab asks for 100 titles and reads five pages`() =
+        runTest {
+            val row =
+                chartWithMissing(
+                    TmdbChart.POPULAR_MOVIES,
+                    pages(),
+                    listOf(source { it == "Title 1-2" }),
+                    missing = { item("missing ${it.title}") },
+                    limit = 100,
+                )
+            assertEquals(100, row.size)
+            assertEquals((1..5).map { TmdbChart.POPULAR_MOVIES to it }, calls)
+        }
+
+    @Test
     fun `only Trending can show the missing titles, and Popular counts votes`() {
         assertEquals(listOf(TmdbChart.TRENDING_MOVIES, TmdbChart.TRENDING_SHOWS), TmdbChart.entries.filter { it.canShowMissing })
         assertEquals("discover/movie&sort_by=popularity.desc&vote_count.gte=500", TmdbChart.POPULAR_MOVIES.request)

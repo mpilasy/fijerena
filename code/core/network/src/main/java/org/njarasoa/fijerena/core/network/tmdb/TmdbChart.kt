@@ -402,8 +402,9 @@ private suspend fun matchInto(
 
 /**
  * The first [limit] titles of [chart] as TMDB ranks them, each from the first of [sources] that has
- * it, else as a TMDB-only card ([missing]) that opens the title's TMDB page. For a row that also
- * shows what no source has. Empty when the first page can't be read.
+ * it, else as a TMDB-only card ([missing]) that opens the title's TMDB page. For a row or a tab that
+ * also shows what no source has. Reads pages until [limit] titles are in; what was read stays when
+ * a later page fails. Empty when the first page can't be read.
  */
 suspend fun chartWithMissing(
     chart: TmdbChart,
@@ -412,16 +413,22 @@ suspend fun chartWithMissing(
     missing: (TmdbRecommendation) -> MediaItem,
     limit: Int = CHART_ROW_SIZE,
 ): List<MediaItem> {
-    val page =
-        try {
-            pages.page(chart, 1)
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            Log.w("TmdbChart", "Chart ${chart.name} page 1: ${e.message}")
-            null
-        } ?: return emptyList()
-    return titlesWithMissing(page.titles, sources, missing, limit)
+    val titles = mutableListOf<TmdbRecommendation>()
+    var number = 1
+    while (titles.size < limit && number <= CHART_MAX_PAGES) {
+        val page =
+            try {
+                pages.page(chart, number)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.w("TmdbChart", "Chart ${chart.name} page $number: ${e.message}")
+                null
+            } ?: break
+        titles += page.titles
+        number++
+    }
+    return titlesWithMissing(titles, sources, missing, limit)
 }
 
 /**

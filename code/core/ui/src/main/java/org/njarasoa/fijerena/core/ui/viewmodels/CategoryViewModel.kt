@@ -325,7 +325,7 @@ class CategoryViewModel(
     // The section's chart rows (tmdb charts plan, CH-D2), Movies and TV Shows only: empty until
     // read, when charts are off ([ChartRows.enabled]) or when no chart has a title.
     @Volatile
-    private var chartRows: List<ChartRows.Row> = emptyList()
+    private var chartTabs: List<TmdbChart> = emptyList()
 
     /**
      * A short state per row (by [sourceKey]), shown first on its second line: Available or Not
@@ -612,39 +612,30 @@ class CategoryViewModel(
             launch { merged.recentItems(contentType).collect { _recentItems.value = it?.onSources(ownSource) } }
             launch { _recentItems.filterNotNull().collectLatest { goneRecent.value = goneRecentOf(merged, it) } }
             loadCategoriesInternal()
-            if (wantedKind != null) launch { loadCharts(merged, wantedKind) }
+            if (wantedKind != null) loadCharts(wantedKind)
             // The Live TV preview panel shows Recent even when the list opens on a real category (EPG,
             // search, a saved selection); without this warm-up it spins forever.
             merged.loadRecentItems(contentType)
         }
 
     /**
-     * Reads the section's charts (TMDB calls, so after the categories show), then adds the Charts
-     * list when one has a title. A failure only leaves the list out (tmdb charts plan, design 8).
+     * Adds a tab for each chart of the section when charts are on. No TMDB call: a tab's titles are
+     * read when it is opened ([chartTabItems]), so a user who never opens one costs no call.
      */
-    private suspend fun loadCharts(
-        merged: MergedLists,
-        kind: String,
-    ) {
-        val rows = suspendRunCatching { ChartRows.load(context, merged, kind) }.getOrDefault(emptyList())
-        if (rows.isEmpty() && chartRows.isEmpty()) return
-        chartRows = rows
+    private fun loadCharts(kind: String) {
+        val charts = ChartRows.charts(context, kind)
+        if (charts.isEmpty() && chartTabs.isEmpty()) return
+        chartTabs = charts
         // Not shown yet (an error, a reload): the next build of the categories adds it.
         val state = _uiState.value as? UiState.Success ?: return
         val repo = repositoryOrNull ?: return
         categories = rebuildVirtualCategories(repo, categories.filter { !it.isVirtual })
-        // Only the categories change, and the open chart tab's rows: a list loading meanwhile
-        // keeps its loading state.
-        if (isChartCategory(currentCategoryId) && !state.streamsLoading) {
-            currentStreams = chartListRows()
-            _uiState.value = state.copy(categories = categories, streams = currentStreams)
-        } else {
-            _uiState.value = state.copy(categories = categories)
-        }
+        _uiState.value = state.copy(categories = categories)
     }
 
-    /** The open chart list's titles: that chart's, in TMDB's order. */
-    private fun chartListRows(): List<MediaItem> = chartRows.firstOrNull { chartCategoryId(it.chart) == currentCategoryId }?.items.orEmpty()
+    /** A chart tab's titles, the first 100 of the chart, read when the tab is opened and kept by [ChartRows]. */
+    private suspend fun chartTabItems(chart: TmdbChart): List<MediaItem> =
+        suspendRunCatching { ChartRows.row(context, awaitMerged(), chart, forTabs = true) }.getOrDefault(emptyList())
 
     /**
      * The profile's sources as they change (one turned on or off in its Sources, added or deleted):
@@ -956,7 +947,7 @@ class CategoryViewModel(
                 }
 
                 else -> {
-                    isChartCategory(categoryId).also { if (it) emitStreams(chartListRows()) }
+                    chartOf(categoryId)?.also { emitStreams(chartTabItems(it)) } != null
                 }
             }
 
@@ -1667,7 +1658,7 @@ class CategoryViewModel(
         }
         // Last, so their late arrival (TMDB calls) moves no other tab; one is kept while it is the open list.
         if (wantedKind != null) {
-            val charts = chartRows.map { it.chart }.toMutableList()
+            val charts = chartTabs.toMutableList()
             if (isChartCategory(currentCategoryId)) {
                 charts.addAll(TmdbChart.entries.filter { chartCategoryId(it) == currentCategoryId && it !in charts })
             }
