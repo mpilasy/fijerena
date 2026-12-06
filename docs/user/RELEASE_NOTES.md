@@ -1,6 +1,6 @@
 # Release Notes
 
-## Unreleased
+## Version: 2026.12.06.05
 
 - (TV, Phone) **Chart places for more titles:** the app now reads the first 100 titles of each TMDB chart in the background, also those your sources do not have. A film or show page shows its place ("#42 in Popular Films") for any title in the top 100 of Trending, Top Rated or Popular; before, only Trending and Top Rated, and only for what Home had read.
 
