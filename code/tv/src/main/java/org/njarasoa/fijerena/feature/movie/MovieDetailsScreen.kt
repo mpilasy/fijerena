@@ -29,6 +29,7 @@ import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material.icons.rounded.StarBorder
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -82,6 +83,7 @@ import org.njarasoa.fijerena.core.ui.components.CinemaBadge
 import org.njarasoa.fijerena.core.ui.components.CinemaSpinner
 import org.njarasoa.fijerena.core.ui.components.CinemaText
 import org.njarasoa.fijerena.core.ui.components.MenuAction
+import org.njarasoa.fijerena.core.ui.components.OwnSourceBadge
 import org.njarasoa.fijerena.core.ui.components.PanelFill
 import org.njarasoa.fijerena.core.ui.components.SourceBadge
 import org.njarasoa.fijerena.core.ui.components.TextRole
@@ -91,6 +93,7 @@ import org.njarasoa.fijerena.core.ui.components.panel
 import org.njarasoa.fijerena.core.ui.components.rememberChartRankLine
 import org.njarasoa.fijerena.core.ui.components.rememberChildProfile
 import org.njarasoa.fijerena.core.ui.history.LocalNerd
+import org.njarasoa.fijerena.core.ui.history.LocalShowSourceBadges
 import org.njarasoa.fijerena.core.ui.theme.CinemaAccent
 import org.njarasoa.fijerena.core.ui.theme.CinemaAccentLight
 import org.njarasoa.fijerena.core.ui.theme.CinemaIcons
@@ -905,6 +908,7 @@ private fun DetailsTabContent(
                 currentName = movieName,
                 alternates = alternateStreams,
                 sourceNames = sourceNames,
+                ownSource = providerName,
                 onSelect = onStreamSelected,
                 focusRequester = streamNameFocusRequester,
                 onFocusedChanged = onStreamFocusedChanged,
@@ -916,8 +920,6 @@ private fun DetailsTabContent(
                 value = movieDetail.metadata.tmdbId ?: stringResource(R.string.details_tmdb_none),
             )
         }
-        // For a Nerd only, like the source badges.
-        if (LocalNerd.current) TvDetailRow(label = stringResource(R.string.details_label_source), value = providerName)
 
         if (categoryName != null) {
             Spacer(modifier = Modifier.height(Spacing.sm))
@@ -940,13 +942,17 @@ private fun StreamNamePicker(
     currentName: String,
     alternates: List<MediaItem>,
     sourceNames: Map<Long, String>,
+    ownSource: String?,
     onSelect: (MediaItem) -> Unit,
     focusRequester: FocusRequester,
     onFocusedChanged: (Boolean) -> Unit = {},
 ) {
     if (alternates.isEmpty()) {
         // The same font and place as the other values of the Details tab (TvDetailRow).
-        CinemaText(text = currentName)
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.xs)) {
+            CinemaText(text = currentName, modifier = Modifier.weight(1f, fill = false))
+            OwnSourceBadge(ownSource, sourceNames)
+        }
         return
     }
 
@@ -969,7 +975,8 @@ private fun StreamNamePicker(
                     },
         ) {
             // The value's own font and start, as the other rows; the focus outline hugs it.
-            CinemaText(text = currentName)
+            CinemaText(text = currentName, modifier = Modifier.weight(1f, fill = false))
+            OwnSourceBadge(ownSource, sourceNames, Modifier.padding(start = Spacing.sm))
             // The "opens a picker" mark of every row (Settings' ›).
             TvIcon(
                 imageVector = CinemaIcons.KeyboardArrowRight,
@@ -979,18 +986,28 @@ private fun StreamNamePicker(
         }
         if (expanded) {
             // The copies of this title: this one marked, each other one opens there.
-            TvPickerDialog(
-                title = stringResource(R.string.details_other_instances),
-                options = listOf(currentName to null) + alternates.map { it.name to it },
-                selected = null,
-                onSelect = { alternate -> alternate?.let(onSelect) },
-                onDismiss = { expanded = false },
-                // With several sources, each copy's own as the badge at the end of its name (it
-                // opens there), as on every row.
-                sourceName = { alternate -> alternate?.let { sourceNames[it.providerId] } },
-                labelIsName = true,
-                labelMaxLines = 2,
-            )
+            CompositionLocalProvider(LocalShowSourceBadges provides true) {
+                TvPickerDialog(
+                    title = stringResource(R.string.details_other_instances),
+                    options = listOf(currentName to null) + alternates.map { it.name to it },
+                    selected = null,
+                    onSelect = { alternate -> alternate?.let(onSelect) },
+                    onDismiss = { expanded = false },
+                    // With several sources, each copy's own as the badge at the end of its name (it
+                    // opens there), as on every row.
+                    sourceName = { alternate ->
+                        if (alternate ==
+                            null
+                        ) {
+                            ownSource.takeIf { sourceNames.isNotEmpty() }
+                        } else {
+                            sourceNames[alternate.providerId]
+                        }
+                    },
+                    labelIsName = true,
+                    labelMaxLines = 2,
+                )
+            }
         }
     }
 }

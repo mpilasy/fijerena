@@ -23,6 +23,13 @@ import org.njarasoa.fijerena.core.ui.newepisodes.NewEpisodesStore
 val LocalNerd = compositionLocalOf { false }
 
 /**
+ * Source badges show for any profile below this, a Nerd or not: the copies picker of a film or show,
+ * where a copy's source is what tells the copies apart. The picker's rows give a source only when the
+ * profile has several sources.
+ */
+val LocalShowSourceBadges = compositionLocalOf { false }
+
+/**
  * The sources' badge short names ("X4P", [SourceShortNames]): by source id, and by name for the
  * callers that only have the name (the first source wins when two share one).
  */

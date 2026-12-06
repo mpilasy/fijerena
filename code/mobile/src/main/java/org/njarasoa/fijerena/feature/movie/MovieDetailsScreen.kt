@@ -2,6 +2,7 @@ package org.njarasoa.fijerena.feature.movie
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.relocation.BringIntoViewRequester
@@ -14,6 +15,7 @@ import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material.icons.rounded.StarBorder
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -47,6 +49,7 @@ import org.njarasoa.fijerena.core.ui.components.CinemaBadge
 import org.njarasoa.fijerena.core.ui.components.CinemaIcon
 import org.njarasoa.fijerena.core.ui.components.CinemaSpinner
 import org.njarasoa.fijerena.core.ui.components.CinemaText
+import org.njarasoa.fijerena.core.ui.components.OwnSourceBadge
 import org.njarasoa.fijerena.core.ui.components.PanelFill
 import org.njarasoa.fijerena.core.ui.components.RetryWhenOnline
 import org.njarasoa.fijerena.core.ui.components.SourceBadge
@@ -57,6 +60,7 @@ import org.njarasoa.fijerena.core.ui.components.panel
 import org.njarasoa.fijerena.core.ui.components.rememberChartRankLine
 import org.njarasoa.fijerena.core.ui.components.rememberChildProfile
 import org.njarasoa.fijerena.core.ui.history.LocalNerd
+import org.njarasoa.fijerena.core.ui.history.LocalShowSourceBadges
 import org.njarasoa.fijerena.core.ui.history.rememberSourceName
 import org.njarasoa.fijerena.core.ui.theme.ButtonKind
 import org.njarasoa.fijerena.core.ui.theme.CinemaAlpha
@@ -601,6 +605,7 @@ private fun MovieDetailsTabContent(
                     currentName = movieName,
                     alternates = alternateStreams,
                     sourceNames = sourceNames,
+                    ownSource = sourceName,
                     onSelect = onAlternateStreamSelected,
                 )
             }
@@ -672,15 +677,6 @@ private fun MovieDetailsTabContent(
                     value = movieDetail.metadata.tmdbId ?: stringResource(R.string.details_tmdb_none),
                 )
             }
-            // For a Nerd only, like the source badges.
-            if (LocalNerd.current) {
-                sourceName?.let {
-                    MobileDetailRow(
-                        label = stringResource(R.string.details_label_source),
-                        value = it,
-                    )
-                }
-            }
             categoryName?.let { MobileCategoryLinkRow(categoryName = it, onClick = onCategorySelected) }
         }
     }
@@ -731,16 +727,21 @@ private fun StreamNamePicker(
     currentName: String,
     alternates: List<MediaItem>,
     sourceNames: Map<Long, String>,
+    ownSource: String?,
     onSelect: (MediaItem) -> Unit,
 ) {
     // As the other rows' values (MobileDetailRow): the row already says "Stream name:".
 
     if (alternates.isEmpty()) {
-        CinemaText(
-            text = currentName,
-            role = TextRole.Body,
-            tone = TextTone.Primary,
-        )
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(CinemaSpacing.xs)) {
+            CinemaText(
+                text = currentName,
+                role = TextRole.Body,
+                tone = TextTone.Primary,
+                modifier = Modifier.weight(1f, fill = false),
+            )
+            OwnSourceBadge(ownSource, sourceNames)
+        }
         return
     }
 
@@ -758,7 +759,9 @@ private fun StreamNamePicker(
                 text = currentName,
                 role = TextRole.Body,
                 tone = TextTone.Primary,
+                modifier = Modifier.weight(1f, fill = false),
             )
+            OwnSourceBadge(ownSource, sourceNames)
             // The "opens a picker" mark of every row (Settings' ›).
             CinemaIcon(
                 imageVector = CinemaIcons.KeyboardArrowRight,
@@ -770,19 +773,29 @@ private fun StreamNamePicker(
         if (expanded) {
             // The copies of this title: this one marked, each other one opens there; with several
             // sources, each copy's own.
-            SettingsPickerDialog(
-                title = stringResource(R.string.details_other_instances),
-                options = listOf(currentName to null) + alternates.map { it.name to it },
-                selected = null,
-                onSelect = { alternate ->
-                    expanded = false
-                    alternate?.let(onSelect)
-                },
-                onDismiss = { expanded = false },
-                // Each copy's source as the badge at the end of its name, as on every row.
-                sourceName = { alternate -> alternate?.let { sourceNames[it.providerId] } },
-                labelMaxLines = 2,
-            )
+            CompositionLocalProvider(LocalShowSourceBadges provides true) {
+                SettingsPickerDialog(
+                    title = stringResource(R.string.details_other_instances),
+                    options = listOf(currentName to null) + alternates.map { it.name to it },
+                    selected = null,
+                    onSelect = { alternate ->
+                        expanded = false
+                        alternate?.let(onSelect)
+                    },
+                    onDismiss = { expanded = false },
+                    // Each copy's source as the badge at the end of its name, as on every row.
+                    sourceName = { alternate ->
+                        if (alternate ==
+                            null
+                        ) {
+                            ownSource.takeIf { sourceNames.isNotEmpty() }
+                        } else {
+                            sourceNames[alternate.providerId]
+                        }
+                    },
+                    labelMaxLines = 2,
+                )
+            }
         }
     }
 }

@@ -9,6 +9,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -30,6 +31,7 @@ import org.njarasoa.fijerena.core.player.domain.parseDisplayTitle
 import org.njarasoa.fijerena.core.player.model.formatRating
 import org.njarasoa.fijerena.core.ui.R
 import org.njarasoa.fijerena.core.ui.history.LocalNerd
+import org.njarasoa.fijerena.core.ui.history.LocalShowSourceBadges
 import org.njarasoa.fijerena.core.ui.history.LocalSourceShortNames
 import org.njarasoa.fijerena.core.ui.theme.CinemaAccent
 import org.njarasoa.fijerena.core.ui.theme.CinemaAlpha
@@ -272,7 +274,7 @@ fun BadgedTitle(
  * The source an item comes from, where a list mixes several (search, Recent, favourites), on the
  * same pill as [LanguageBadge]: its short name ("X4P", [LocalSourceShortNames]), by [providerId]
  * when the caller has it, else by [name]. Read as "Source: <name>", the whole name. Nothing while
- * the profile is not a Nerd ([LocalNerd]).
+ * the profile is not a Nerd ([LocalNerd]), unless [LocalShowSourceBadges] is set.
  */
 @Composable
 fun SourceBadge(
@@ -281,7 +283,7 @@ fun SourceBadge(
     providerId: Long? = null,
     kind: BadgeKind = BadgeKind.Neutral,
 ) {
-    if (!LocalNerd.current) return
+    if (!LocalNerd.current && !LocalShowSourceBadges.current) return
     val shortNames = LocalSourceShortNames.current
     val description = stringResource(R.string.source_badge_description, name)
     CinemaBadge(
@@ -289,6 +291,20 @@ fun SourceBadge(
         modifier = modifier.clearAndSetSemantics { contentDescription = description },
         kind = kind,
     )
+}
+
+/**
+ * The screen's own source, next to its stream name: for every profile when the profile has more than
+ * one source ([sourceNames] holds them), for a Nerd also with one.
+ */
+@Composable
+fun OwnSourceBadge(
+    ownSource: String?,
+    sourceNames: Map<Long, String>,
+    modifier: Modifier = Modifier,
+) {
+    if (ownSource == null || (sourceNames.isEmpty() && !LocalNerd.current)) return
+    CompositionLocalProvider(LocalShowSourceBadges provides true) { SourceBadge(ownSource, modifier) }
 }
 
 /** Star rating badge (`★ 7.5`), the same on mobile and TV. */

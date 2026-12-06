@@ -17,6 +17,7 @@ import org.njarasoa.fijerena.core.network.ErrorKind
 import org.njarasoa.fijerena.core.network.StoredError
 import org.njarasoa.fijerena.core.ui.components.SourceBadge
 import org.njarasoa.fijerena.core.ui.history.LocalNerd
+import org.njarasoa.fijerena.core.ui.history.LocalShowSourceBadges
 import org.njarasoa.fijerena.core.ui.history.ProvideSourceBadges
 import org.njarasoa.fijerena.core.ui.utils.storedErrorText
 import org.robolectric.RobolectricTestRunner
@@ -63,6 +64,16 @@ class NerdInfoTest {
         rule.setContent { ProvideSourceBadges { SourceBadge(name = "Alpha") } }
 
         rule.onAllNodesWithContentDescription("Source: Alpha").assertCountEquals(0)
+    }
+
+    @Test
+    fun aProfileThatIsNotANerdSeesTheSourceBadgeWhereItIsAskedFor() {
+        profile(admin = false, nerd = false)
+        rule.setContent {
+            ProvideSourceBadges { CompositionLocalProvider(LocalShowSourceBadges provides true) { SourceBadge(name = "Alpha") } }
+        }
+
+        rule.onAllNodesWithContentDescription("Source: Alpha").assertCountEquals(1)
     }
 
     private val stored = StoredError(ErrorKind.GENERIC, raw = "HTTP 500 from host").encode()

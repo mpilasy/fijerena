@@ -65,6 +65,7 @@ import org.njarasoa.fijerena.core.player.service.StreamingPlaybackService
 import org.njarasoa.fijerena.core.ui.R
 import org.njarasoa.fijerena.core.ui.components.CinemaText
 import org.njarasoa.fijerena.core.ui.components.GroupHeading
+import org.njarasoa.fijerena.core.ui.components.SourceBadge
 import org.njarasoa.fijerena.core.ui.components.TextRole
 import org.njarasoa.fijerena.core.ui.components.TextTone
 import org.njarasoa.fijerena.core.ui.components.rememberConnectionLabel
@@ -435,8 +436,7 @@ fun TvStatsOverlay(
                     metadata.showTitle?.let { StatNameRow(stringResource(R.string.player_stats_raw_series), it) }
                     // The source the stream plays from, with its badge short name when that differs.
                     metadata.sourceName?.let { name ->
-                        val short = LocalSourceShortNames.current.byName[name]?.takeIf { it != name }
-                        StatNameRow(stringResource(R.string.player_stats_source), short?.let { "$name ($it)" } ?: name)
+                        StatSourceRow(stringResource(R.string.player_stats_source), name)
                     }
                     // Shared logins: which of the source's logins this stream plays on.
                     XtreamLoginPicker.describe(metadata.streamUrl)?.let { (n, of) ->
@@ -773,6 +773,35 @@ private fun rememberDisplayModes(): DisplayModes? {
  * A label and a long value (a provider's raw name, the display modes): the label keeps its width,
  * the value wraps to [maxLines] lines (a decoder's name and kind need three in a half-width column).
  */
+
+/** The source as its badge (the short name), then the whole name when the badge shows another. */
+@Composable
+private fun StatSourceRow(
+    label: String,
+    name: String,
+) {
+    val short = LocalSourceShortNames.current.byName[name]?.takeIf { it != name }
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(Spacing.xs),
+    ) {
+        CinemaText(text = label, role = TextRole.Label, tone = TextTone.Secondary)
+        Spacer(modifier = Modifier.weight(1f))
+        short?.let {
+            CinemaText(
+                text = name,
+                role = TextRole.Label,
+                emphasis = true,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f, fill = false),
+            )
+        }
+        SourceBadge(name)
+    }
+}
+
 @Composable
 private fun StatNameRow(
     label: String,
