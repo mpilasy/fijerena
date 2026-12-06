@@ -1,6 +1,6 @@
 # Release Notes
 
-## Unreleased
+## Version: 2026.12.06.06
 
 - (TV, Phone) **Chart tabs show 100 titles:** each chart tab in Films and TV Shows now lists the first 100 titles of the chart, and shows the titles your sources do not have, marked Not available. The 100 are read when you open the tab, not before. Home's chart rows stay at 20 titles, and Home's Trending switch works as before.
 
