@@ -1,6 +1,6 @@
 # Release Notes
 
-## Unreleased
+## Version: 2026.12.06.01
 
 - (TV, Phone) **The sections of Device Info open and close:** they start closed; tap a title (OK on TV) to open one.
 - (Phone) **The sections of the Settings page open and close:** Your Profile, Admin and About start closed. A Settings search result opens its section first.
