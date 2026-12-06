@@ -130,6 +130,11 @@ class SyncAccountStore private constructor(
         get() = prefs?.getLong(KEY_LAST_SYNC, 0) ?: 0
         set(value) = prefs?.edit(commit = true) { putLong(KEY_LAST_SYNC, value) } ?: Unit
 
+    /** When the last background ping went out (the background sync ping plan); 0 when none did. */
+    var lastPingAt: Long
+        get() = prefs?.getLong(KEY_LAST_PING, 0) ?: 0
+        set(value) = prefs?.edit(commit = true) { putLong(KEY_LAST_PING, value) } ?: Unit
+
     var lastError: String?
         get() = prefs?.getString(KEY_LAST_ERROR, null)
         set(value) = prefs?.edit(commit = true) { putString(KEY_LAST_ERROR, value) } ?: Unit
@@ -190,6 +195,7 @@ class SyncAccountStore private constructor(
         const val KEY_DEFERRED = "deferred"
         const val KEY_KNOWN_KINDS = "known_kinds"
         const val KEY_LAST_SYNC = "last_sync_at"
+        const val KEY_LAST_PING = "last_ping_at"
         const val KEY_LAST_ERROR = "last_error"
         const val KEY_MOVE_PROGRESS = "move_progress"
         const val KEY_MOVE_FOLLOW = "move_follow"

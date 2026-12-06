@@ -20,6 +20,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import okhttp3.Response
 import okhttp3.WebSocket
 import okhttp3.WebSocketListener
@@ -78,6 +79,9 @@ class SyncManager internal constructor(
     private val pendingPush: suspend () -> PendingPush = { pendingPushIn(app) },
     private val mover: SyncServerMove = SyncServerMove(app, api, store),
     private val awaitNetwork: suspend () -> Unit = { NetworkAccess.awaitOpen(app) },
+    /** Records that a person used this device (device id, wall-clock time); a parameter only for tests. */
+    private val recordActivity: (String, Long) -> Unit = { deviceId, at -> AppSettings(app).reportDeviceActivity(deviceId, at) },
+    private val clock: () -> Long = System::currentTimeMillis,
 ) {
     /** What a push would send: nothing, only watch progress, or anything else (perhaps with progress). */
     internal enum class PendingPush { NONE, WATCH_ONLY, OTHER }
@@ -282,6 +286,30 @@ class SyncManager internal constructor(
         }
     }
 
+    @Volatile private var lastActivityAt = 0L
+
+    /**
+     * That a person uses this device now, for its group (the background sync ping plan): when the app
+     * comes to the foreground, leaves it, and while something plays. Never from a job that only woke
+     * the process. The write queues a record; the foreground pass sends it.
+     */
+    private fun reportActivity() {
+        val deviceId = store.link?.deviceId?.takeIf { it.isNotEmpty() } ?: return
+        val now = clock()
+        lastActivityAt = now
+        try {
+            recordActivity(deviceId, now)
+        } catch (e: Exception) {
+            // cancellation-ok: plain code with no suspension point
+            Log.w(TAG, "Couldn't record this device's activity", e)
+        }
+    }
+
+    /** [reportActivity] while something plays: at most once every [ACTIVITY_PLAYING_INTERVAL_MS]. */
+    private fun reportActivityWhilePlaying() {
+        if (clock() - lastActivityAt >= ACTIVITY_PLAYING_INTERVAL_MS) reportActivity()
+    }
+
     /**
      * This device's report for its group, when linked (the device diagnostics sync plan): the
      * summary of its logs, or an empty report while Share Logs with My Sync Group is off, so that
@@ -326,6 +354,51 @@ class SyncManager internal constructor(
                 .distinctUntilChanged()
                 .filter { playing -> !playing }
                 .collect { onLocalChange() }
+        }
+    }
+
+    /**
+     * One push-only call for the catalogue and EPG jobs (the background sync ping plan): what is
+     * pending goes to the server, or a device list is asked for when nothing is, so the server
+     * sees this device either way. It pulls and applies nothing. Nothing happens while the app is in
+     * the foreground (its own pass does this), when this device is not linked, within
+     * [PING_EVERY_MS] of the last ping, or when the engine holds back (a move, no first pass yet).
+     * It stops after [PING_TIMEOUT_MS], and never throws: the job that calls it goes on. True when
+     * the server was reached.
+     */
+    suspend fun pingOnce(): Boolean {
+        if (foreground || !engine.isLinked) return false
+        val last = store.lastPingAt
+        val now = clock()
+        // A clock set back counts as an old ping, so the ping is not blocked until the clock catches up.
+        if (last in 1..now && now - last < PING_EVERY_MS) return false
+        val link = store.link ?: return false
+        return try {
+            val reached =
+                withTimeoutOrNull(PING_TIMEOUT_MS) {
+                    when (engine.pushPendingOnly()) {
+                        null -> {
+                            false
+                        }
+
+                        0 -> {
+                            api.devices(link.serverUrl, link.deviceToken)
+                            true
+                        }
+
+                        else -> {
+                            true
+                        }
+                    }
+                } == true
+            if (reached) store.lastPingAt = now
+            reached
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            if (e is SyncApiException && e.status == 401) store.lastError = e.message?.let(Redact::text)
+            Log.w(TAG, "Background ping failed: ${e.message}")
+            false
         }
     }
 
@@ -577,6 +650,7 @@ class SyncManager internal constructor(
             // Each return to the foreground: a crash killed the process, so it goes out now. No
             // background send (the device diagnostics sync plan).
             scope.launch { reportLogs() }
+            scope.launch { reportActivity() }
             // Just after the device wakes, Android still blocks the app's network for about a
             // second: the socket and the pass wait for it to open (10 s at most), or they fail
             // with "Unable to resolve host" and record an error.
@@ -593,7 +667,11 @@ class SyncManager internal constructor(
     internal fun onBackground() {
         foreground = false
         closeSocket()
-        requestSync(0) // flush what is pending while the process is still alive
+        // The last use goes out with the flush, while the process is still alive.
+        scope.launch {
+            reportActivity()
+            requestSync(0)
+        }
     }
 
     /**
@@ -605,6 +683,7 @@ class SyncManager internal constructor(
         if (!foreground || !engine.isLinked) return
         scope.launch {
             val pending = pendingPush()
+            if (nowPlaying.value.isPlaying()) reportActivityWhilePlaying()
             if (pending == PendingPush.WATCH_ONLY && nowPlaying.value.isPlaying()) {
                 requestSyncUnlessScheduled(WATCH_PUSH_INTERVAL_MS)
             } else if (pending != PendingPush.NONE) {
@@ -801,6 +880,13 @@ class SyncManager internal constructor(
         /** How often a pass runs while the socket is down in the foreground (SP-D6). */
         internal const val POLL_WHILE_DISCONNECTED_MS = 60_000L
         private const val WATCH_PUSH_INTERVAL_MS = 60_000L
+
+        /** A use of the device recorded while something plays: at most this often. */
+        private const val ACTIVITY_PLAYING_INTERVAL_MS = 5 * 60_000L
+
+        /** The background ping goes at most this often, however many jobs run. */
+        internal const val PING_EVERY_MS = 3 * 60 * 60_000L
+        internal const val PING_TIMEOUT_MS = 10_000L
         private const val PING_INTERVAL_MS = 30_000L
         private const val INITIAL_RETRY_MS = 5_000L
         private const val MAX_RETRY_MS = 5 * 60_000L

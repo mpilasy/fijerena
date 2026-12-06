@@ -135,6 +135,21 @@ class SyncEngine(
         }
 
     /**
+     * Pushes what is pending and does nothing else: no pull, no apply, no seed, no cursor, no socket.
+     * For the background ping of the catalogue and EPG jobs (the background sync ping plan). Null when
+     * nothing is sent because it must not be: this device is not linked, a move that it started is not
+     * finished, or its first full pass has not happened (the seed is that pass's work). Otherwise how
+     * many records the server took; no call is made when nothing is pending. Throws
+     * [SyncApiException] when a call fails.
+     */
+    suspend fun pushPendingOnly(): Int? =
+        mutex.withLock {
+            val link = store.link
+            if (link == null || store.moveProgress != null || !store.seeded) return@withLock null
+            push(link, AccountKeyCrypto(link.accountKey), null)
+        }
+
+    /**
      * Runs [block] while no pass runs, and starts no pass until it ends. For the move to another
      * server (the sync server move plan → No sync during the move).
      */

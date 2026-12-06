@@ -2,7 +2,7 @@
 
 **Status:** Planned 2026-12-05. BP-D4 (push only) is decided by the user, 2026-12-05; BP-D1 to BP-D3,
 BP-D5 (3 hours, BP-Q2) and the "Last synced" line on every row (BP-Q3) are decided too; BP-D1 to BP-D3
-and BP-D6 are proposed and wait for the user. BP-1 is built (2026-12-06).
+and BP-D6 are proposed and wait for the user. BP-1 to BP-3 are built (2026-12-06).
 
 ## Why
 
@@ -109,8 +109,8 @@ None. `last_seen` keeps its meaning (the last call of any kind).
 | Phase | Work | Status |
 |---|---|---|
 | BP-1 | `DeviceActivity` record, `AppSettings` reader and writer, unit tests (round trip, old build reads empty) | Done 2026-12-06 |
-| BP-2 | Foreground writes in `SyncManager`, 5-minute playing throttle, tests on a fake clock | Planned |
-| BP-3 | `pingOnce()` push-only, the 3-hour guard, the foreground and unlinked guards, tests with the fake sync server | Planned |
+| BP-2 | Foreground writes in `SyncManager`, 5-minute playing throttle, tests on a fake clock | Done 2026-12-06 |
+| BP-3 | `pingOnce()` push-only, the 3-hour guard, the foreground and unlinked guards, tests with the fake sync server | Done 2026-12-06 |
 | BP-4 | Worker hooks in both workers, `GuideWorkerRetryTest`-style tests that a ping error never fails a job | Planned |
 | BP-5 | Live Sync rows (phone, TV): Last seen from activity, Last synced from the server; strings; focus tests untouched | Planned |
 | BP-6 | Docs, release notes, a check on a TV that is asleep (Doze test of the EPG debug receiver: `reference_epg_debug_test`) | Planned |
