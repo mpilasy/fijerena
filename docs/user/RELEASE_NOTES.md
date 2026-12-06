@@ -1,6 +1,6 @@
 # Release Notes
 
-## Unreleased
+## Version: 2026.12.06.04
 
 - (TV, Phone) **Charts are tabs:** Films and TV Shows now have a tab for each chart (Trending, Popular, Top Rated) instead of one Charts list with headings. A title that is in two charts shows in both.
 
