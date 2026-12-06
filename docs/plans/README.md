@@ -25,6 +25,9 @@ is active, partly done or deliberately deferred. When it is finished or dropped 
 
 Planned and decided, not scheduled. The user picks the next one.
 
+- **Background sync ping** (plan 20261205; BP-D1 to BP-D6 proposed, BP-Q1 to BP-Q3 open): one push-only
+  Live Sync call at the end of the catalogue and EPG jobs, so a device that nobody opens still
+  reports its version; "Last seen" stays the last human use and "Last synced" is new.
 - **Liquid glass on newer phones** (plan 20261204; LG-D1 open): a pilot on the phone bottom bar, API 33
   and up, Haze below. Small expected value; after the mobile data fix.
 - **M3U in the merged lists** (about 2 days; decisions M3U-D1 to M3U-D7 taken 2026-12-02).
