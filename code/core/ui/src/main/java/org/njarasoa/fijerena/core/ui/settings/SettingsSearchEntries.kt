@@ -50,6 +50,7 @@ enum class SettingsSearchPicker {
     RECENT_SIZE,
     WATCH_DELAY,
     REMINDER_TIME,
+    CLOCK_BACKGROUND,
     DOH,
     GUIDE_MAINTENANCE,
     TMDB_KEY,
@@ -266,6 +267,13 @@ val settingsSearchEntries: List<SettingsSearchEntry> =
             picker = SettingsSearchPicker.REMINDER_TIME,
         ),
         SettingsSearchEntry(R.string.settings_show_clock_title, R.string.settings_show_clock_desc, SettingsPage.THIS_DEVICE),
+        SettingsSearchEntry(
+            R.string.settings_clock_background_title,
+            R.string.settings_clock_background_desc,
+            SettingsPage.THIS_DEVICE,
+            picker = SettingsSearchPicker.CLOCK_BACKGROUND,
+            apps = TV_ONLY,
+        ),
         SettingsSearchEntry(R.string.night_audio_title, R.string.night_audio_summary, SettingsPage.THIS_DEVICE),
         SettingsSearchEntry(
             R.string.settings_match_frame_rate_title,

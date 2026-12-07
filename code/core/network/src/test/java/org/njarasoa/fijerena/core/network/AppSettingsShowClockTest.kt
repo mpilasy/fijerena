@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.pm.PackageManager
 import io.mockk.every
 import io.mockk.mockk
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -35,5 +36,14 @@ class AppSettingsShowClockTest {
         val settings = settings(isTv = true)
         settings.showClock = false
         assertFalse(settings.showClock)
+    }
+
+    @Test
+    fun `clock background defaults to Light and keeps a chosen style`() {
+        val settings = settings(isTv = true)
+        assertEquals(ClockBackground.LIGHT, settings.clockBackground)
+        settings.clockBackground = ClockBackground.GLASS
+        assertEquals(ClockBackground.GLASS, settings.clockBackground)
+        assertEquals(ClockBackground.LIGHT, ClockBackground.fromKey("unknown"))
     }
 }

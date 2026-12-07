@@ -10,6 +10,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import org.njarasoa.fijerena.core.network.AccountManager
 import org.njarasoa.fijerena.core.network.AppSettings
+import org.njarasoa.fijerena.core.network.ClockBackground
 import org.njarasoa.fijerena.core.network.SettingsExportManager
 import org.njarasoa.fijerena.core.network.friendlyErrorMessage
 import org.njarasoa.fijerena.core.network.profile.ProfileRepository
@@ -49,6 +50,7 @@ data class SettingsUiState(
     val language: String = "en",
     val watchDelaySeconds: Int = AppSettings.DEFAULT_WATCH_DELAY_SECONDS,
     val showClock: Boolean = false,
+    val clockBackground: ClockBackground = ClockBackground.DEFAULT,
     val useDefaultUserAgent: Boolean = true,
     val customUserAgent: String = "",
     /** DNS over HTTPS (This Device): the service, and the Custom address kept for it. */
@@ -93,6 +95,7 @@ class SettingsViewModel(
                 language = appSettings.language,
                 watchDelaySeconds = appSettings.watchDelaySeconds,
                 showClock = appSettings.showClock,
+                clockBackground = appSettings.clockBackground,
                 useDefaultUserAgent = appSettings.useDefaultUserAgent,
                 customUserAgent = appSettings.customUserAgent,
                 dohService = appSettings.dohService,
@@ -209,6 +212,13 @@ class SettingsViewModel(
         _uiState.value = _uiState.value.copy(showClock = show)
     }
 
+    fun updateClockBackground(background: ClockBackground) {
+        if (appSettings.isAdmin) {
+            appSettings.clockBackground = background
+            _uiState.value = _uiState.value.copy(clockBackground = background)
+        }
+    }
+
     /** Use Default User-Agent (a Nerd's row in This Device): on, each call's own; off, [updateCustomUserAgent]'s on every call. */
     fun updateUseDefaultUserAgent(useDefault: Boolean) {
         if (!appSettings.isAdmin || !appSettings.isNerdMode) return
@@ -307,6 +317,7 @@ class SettingsViewModel(
                             isAdmin = appSettings.isAdmin,
                             language = appSettings.language,
                             showClock = appSettings.showClock,
+                            clockBackground = appSettings.clockBackground,
                             watchDelaySeconds = appSettings.watchDelaySeconds,
                             recentRowSize = appSettings.recentRowSize,
                             uiScale = appSettings.uiScaleChoice,

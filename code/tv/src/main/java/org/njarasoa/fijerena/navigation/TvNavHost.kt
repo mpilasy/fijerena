@@ -206,7 +206,10 @@ fun TvNavHost(
     // The clock over every screen, for every profile, when this device's Show Clock is on.
     val clock = remember { TvClockState() }
     val showClock by remember { appSettings.observeShowClock() }.collectAsStateWithLifecycle(initialValue = appSettings.showClock)
+    val clockBackground by remember { appSettings.observeClockBackground() }
+        .collectAsStateWithLifecycle(initialValue = appSettings.clockBackground)
     LaunchedEffect(showClock) { clock.off = !showClock }
+    LaunchedEffect(clockBackground) { clock.background = clockBackground }
     // The message that TvNoticeHost shows now: the screens' key hints hide under it.
     val notice = remember { TvNoticeState() }
     val coroutineScope = rememberCoroutineScope()

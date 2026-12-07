@@ -520,6 +520,7 @@ fun PlayerScreen(
                 TvClockPlate(
                     showDate = false,
                     alignment = Alignment.TopStart,
+                    overVideo = true,
                 )
             }
 

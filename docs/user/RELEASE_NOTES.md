@@ -1,5 +1,9 @@
 # Release Notes
 
+## Unreleased
+
+- (TV) **Clock Background setting:** choose the plate behind the TV clock and the player's top-of-hour clock in Settings → This Device → Clock Background: None (halo only), Light (default, 30% tint), Medium (50% tint) or Glass.
+
 ## Version: 2026.12.07.12
 
 - (TV) **Translucent clock plate:** the top-right clock and date now sit on a 30% translucent plate with a soft halo instead of an opaque glass plate, so artwork shows through while the text stays readable. The player's top-of-hour clock at the top left uses the same plate (time only).

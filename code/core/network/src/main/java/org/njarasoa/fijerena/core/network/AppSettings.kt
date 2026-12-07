@@ -103,6 +103,7 @@ class AppSettings(
         private const val KEY_EPG_REFRESH_INTERVAL_COPIED = "epg_refresh_interval_copied_v1"
         private const val KEY_WATCH_DELAY_SECONDS = "watch_delay_seconds"
         private const val KEY_SHOW_CLOCK = "show_clock"
+        private const val KEY_CLOCK_BACKGROUND = "clock_background"
         private const val KEY_USE_DEFAULT_USER_AGENT = "use_default_user_agent"
         private const val KEY_CUSTOM_USER_AGENT = "custom_user_agent"
         private const val KEY_DOH_SERVICE = "doh_service"
@@ -277,6 +278,7 @@ class AppSettings(
                 KEY_WATCH_DELAY_SECONDS,
                 KEY_REMINDER_LEAD_MINUTES,
                 KEY_SHOW_CLOCK,
+                KEY_CLOCK_BACKGROUND,
                 NightAudioSetting.KEY,
                 KEY_MATCH_FRAME_RATE,
                 KEY_KEY_INPUT_UNTIL,
@@ -1458,6 +1460,14 @@ class AppSettings(
         set(value) = prefs.edit { putBoolean(KEY_SHOW_CLOCK, value) }
 
     /**
+     * Background style of the TV clock (`TvClockPlate` and the player's top-of-hour clock).
+     * This device's: not per profile, not synced, not exported. Defaults to [ClockBackground.LIGHT].
+     */
+    var clockBackground: ClockBackground
+        get() = ClockBackground.fromKey(prefs.getString(KEY_CLOCK_BACKGROUND, null))
+        set(value) = prefs.edit { putString(KEY_CLOCK_BACKGROUND, value.key) }
+
+    /**
      * Use Default User-Agent (a Nerd's row in Admin → This Device): on, each call sends its own
      * User-Agent; off, every call sends [customUserAgent] (when it is not blank). This device's:
      * not per profile, not synced, not exported. Each change goes to [CustomUserAgent] at once.
@@ -1546,6 +1556,14 @@ class AppSettings(
             val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, _ -> trySend(showClock) }
             prefs.registerOnSharedPreferenceChangeListener(listener)
             send(showClock)
+            awaitClose { prefs.unregisterOnSharedPreferenceChangeListener(listener) }
+        }.distinctUntilChanged()
+
+    fun observeClockBackground(): Flow<ClockBackground> =
+        callbackFlow {
+            val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, _ -> trySend(clockBackground) }
+            prefs.registerOnSharedPreferenceChangeListener(listener)
+            send(clockBackground)
             awaitClose { prefs.unregisterOnSharedPreferenceChangeListener(listener) }
         }.distinctUntilChanged()
 

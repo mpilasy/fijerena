@@ -6,6 +6,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.njarasoa.fijerena.core.network.AppSettings
+import org.njarasoa.fijerena.core.network.ClockBackground
 import org.njarasoa.fijerena.core.player.network.DohService
 import org.njarasoa.fijerena.core.player.network.SecureDns
 import org.njarasoa.fijerena.testing.SettingsFixture
@@ -36,6 +37,7 @@ class SettingsThisDeviceFocusTest : SettingsFocusTest() {
             down("Add a Channel to Recent After / So a channel you only zap past isn't added / 10 s"),
             down("Reminder Time / How long before the start a reminder rings, on this device / 10 minutes before"),
             down("Show Clock / The time and date at the top right of every screen"),
+            down("Clock Background / The plate behind the clock on every screen and in the player. / Light"),
             down("Night Audio / Quieter loud sounds, clearer speech"),
             down("$MATCH_FRAME_RATE / $MATCH_FRAME_RATE_DESC"),
             down("Show Key Input / The last 10 keys the app received"),
@@ -67,6 +69,11 @@ class SettingsThisDeviceFocusTest : SettingsFocusTest() {
             left("Show Key Input"),
             up(MATCH_FRAME_RATE),
             up("Night Audio"),
+            up("Clock Background"),
+            // Its picker opens on Light (the default); Left closes it on its row.
+            center("Light"),
+            down("Medium"),
+            left("Clock Background"),
             up("Show Clock"),
             up("Reminder Time"),
             // Its picker opens on the current choice; Left closes it on its row.
@@ -156,6 +163,23 @@ class SettingsThisDeviceFocusTest : SettingsFocusTest() {
     }
 
     @Test
+    fun `an Admin picks a Clock Background style, and the device keeps it`() {
+        open(SettingsFixture.ADMIN)
+        assertEquals(ClockBackground.LIGHT, AppSettings(context).clockBackground)
+        walk.run(
+            *toAdminSection("This Device"),
+            center("Language"),
+            *sectionDown(THIS_DEVICE_ROWS, "Language", "Clock Background"),
+            center("Light"),
+            down("Medium"),
+            down("Glass"),
+            center("Clock Background / The plate behind the clock on every screen and in the player. / Glass"),
+        )
+        rule.waitForIdle()
+        assertEquals(ClockBackground.GLASS, AppSettings(context).clockBackground)
+    }
+
+    @Test
     fun `Match Frame Rate opens with the saved value`() {
         seed(SettingsFixture.ADMIN)
         AppSettings(context).matchFrameRate = true
@@ -188,6 +212,7 @@ class SettingsThisDeviceFocusTest : SettingsFocusTest() {
                 "Add a Channel to Recent After",
                 "Reminder Time",
                 "Show Clock",
+                "Clock Background",
                 "Night Audio",
                 MATCH_FRAME_RATE,
                 "Show Key Input",

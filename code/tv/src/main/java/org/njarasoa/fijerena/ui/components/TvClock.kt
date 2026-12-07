@@ -28,7 +28,9 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.isSpecified
 import kotlinx.coroutines.delay
+import org.njarasoa.fijerena.core.network.ClockBackground
 import org.njarasoa.fijerena.core.ui.components.CinemaText
+import org.njarasoa.fijerena.core.ui.components.GlassPanel
 import org.njarasoa.fijerena.core.ui.components.PanelCorner
 import org.njarasoa.fijerena.core.ui.components.PanelFill
 import org.njarasoa.fijerena.core.ui.components.TextRole
@@ -56,6 +58,9 @@ class TvClockState {
 
     /** Off for the whole app: Show Clock is off. */
     var off by mutableStateOf(false)
+
+    /** Backing plate of the screens' clock and the player's top-of-hour clock. */
+    var background by mutableStateOf(ClockBackground.DEFAULT)
 
     /** The clock's drawn width and height, for [clearOfTvClock] and [belowTvClock]. */
     var width by mutableStateOf(Dp.Unspecified)
@@ -129,6 +134,7 @@ fun TvClockOverlay(state: TvClockState) {
         TvClockPlate(
             showDate = true,
             alignment = Alignment.TopEnd,
+            background = state.background,
             onPlateSizeChanged = {
                 with(density) {
                     state.width = it.width.toDp()
@@ -140,15 +146,17 @@ fun TvClockOverlay(state: TvClockState) {
 }
 
 /**
- * The translucent clock plate shared by [TvClockOverlay] (top right, time and date) and the
- * player's top-of-hour clock (top left, time only): a 30 % background tint ([PanelFill.Veil]) with
- * a 3-layer halo ([TvClockHaloText]) so text stays legible over bright artwork and video.
+ * The clock plate shared by [TvClockOverlay] (top right, time and date) and the player's
+ * top-of-hour clock (top left, time only). [background] chooses the backing plate (None, Light,
+ * Medium, or Glass); [overVideo] keeps [GlassPanel] from frosting live video.
  */
 @Composable
 fun TvClockPlate(
     modifier: Modifier = Modifier,
     showDate: Boolean = true,
     alignment: Alignment = Alignment.TopEnd,
+    background: ClockBackground = LocalTvClock.current?.background ?: ClockBackground.DEFAULT,
+    overVideo: Boolean = false,
     onPlateSizeChanged: ((IntSize) -> Unit)? = null,
 ) {
     val density = LocalDensity.current
@@ -158,27 +166,48 @@ fun TvClockPlate(
     val description = if (date != null) "$time, $date" else time
     Box(modifier.fillMaxSize().padding(horizontal = Spacing.xxl, vertical = Spacing.xl)) {
         CompositionLocalProvider(LocalDensity provides Density(density.density, density.fontScale * CLOCK_TEXT_SCALE)) {
-            Column(
-                // Both lines centred: the date is wider than the time, so right-aligned the time sat off to one side.
-                horizontalAlignment = Alignment.CenterHorizontally,
-                modifier =
-                    Modifier
-                        .align(alignment)
-                        .clearAndSetSemantics { contentDescription = description }
-                        .then(if (onPlateSizeChanged != null) Modifier.onSizeChanged(onPlateSizeChanged) else Modifier)
-                        .panel(PanelFill.Veil, PanelCorner.Card)
-                        // The time's line leaves more room above its digits than the date does below its
-                        // letters: a smaller top padding centres the text in the plate.
-                        .padding(
-                            start = Spacing.lg,
-                            end = Spacing.lg,
-                            top = Spacing.xs,
-                            bottom = if (showDate) Spacing.sm else Spacing.xs,
-                        ),
-            ) {
-                TvClockHaloText(text = time, role = TextRole.Display, tone = TextTone.Accent)
-                if (date != null) {
-                    TvClockHaloText(text = date, role = TextRole.BodySmall, tone = TextTone.Secondary)
+            val baseModifier =
+                Modifier
+                    .align(alignment)
+                    .clearAndSetSemantics { contentDescription = description }
+                    .then(if (onPlateSizeChanged != null) Modifier.onSizeChanged(onPlateSizeChanged) else Modifier)
+            val platePadding =
+                Modifier.padding(
+                    start = Spacing.lg,
+                    end = Spacing.lg,
+                    top = Spacing.xs,
+                    bottom = if (showDate) Spacing.sm else Spacing.xs,
+                )
+            if (background == ClockBackground.GLASS) {
+                GlassPanel(modifier = baseModifier, overVideo = overVideo) {
+                    Column(
+                        // Both lines centred: the date is wider than the time, so right-aligned the time sat off to one side.
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        modifier = platePadding,
+                    ) {
+                        CinemaText(text = time, role = TextRole.Display, tone = TextTone.Accent)
+                        if (date != null) {
+                            CinemaText(text = date, role = TextRole.BodySmall, tone = TextTone.Secondary)
+                        }
+                    }
+                }
+            } else {
+                val fillModifier =
+                    when (background) {
+                        ClockBackground.NONE -> Modifier
+                        ClockBackground.LIGHT -> Modifier.panel(PanelFill.Veil, PanelCorner.Card).then(platePadding)
+                        ClockBackground.MEDIUM -> Modifier.panel(PanelFill.Dim, PanelCorner.Card).then(platePadding)
+                        ClockBackground.GLASS -> Modifier
+                    }
+                Column(
+                    // Both lines centred: the date is wider than the time, so right-aligned the time sat off to one side.
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    modifier = baseModifier.then(fillModifier),
+                ) {
+                    TvClockHaloText(text = time, role = TextRole.Display, tone = TextTone.Accent)
+                    if (date != null) {
+                        TvClockHaloText(text = date, role = TextRole.BodySmall, tone = TextTone.Secondary)
+                    }
                 }
             }
         }

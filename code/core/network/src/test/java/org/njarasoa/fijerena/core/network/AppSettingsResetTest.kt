@@ -35,6 +35,7 @@ class AppSettingsResetTest {
                 "watch_delay_seconds",
                 "reminder_lead_minutes",
                 "show_clock",
+                "clock_background",
                 "night_audio",
                 "match_frame_rate",
                 "key_input_until",
@@ -91,6 +92,7 @@ class AppSettingsResetTest {
         assertEquals("en", settings.language)
         assertEquals(AppSettings.DEFAULT_WATCH_HISTORY_SIZE, settings.recentRowSize)
         assertEquals(AppSettings.DEFAULT_WATCH_DELAY_SECONDS, settings.watchDelaySeconds)
+        assertEquals(ClockBackground.DEFAULT, settings.clockBackground)
         assertFalse(settings.nightAudio)
     }
 }

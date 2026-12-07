@@ -87,6 +87,8 @@ import org.njarasoa.fijerena.core.ui.viewmodels.SettingsViewModel
 import org.njarasoa.fijerena.core.ui.viewmodels.SettingsViewModelFactory
 import org.njarasoa.fijerena.core.ui.viewmodels.TmdbKeyViewModel
 import org.njarasoa.fijerena.feature.settings.components.*
+import org.njarasoa.fijerena.feature.settings.components.ClockBackgroundPickerPane
+import org.njarasoa.fijerena.feature.settings.components.ClockBackgroundSettingsRow
 import org.njarasoa.fijerena.feature.settings.components.DangerZoneSection
 import org.njarasoa.fijerena.feature.settings.components.DohPickerPane
 import org.njarasoa.fijerena.feature.settings.components.DohSettingsRow
@@ -731,6 +733,14 @@ private fun SettingsScreenContent(
                                 )
                             }
 
+                            SettingPicker.CLOCK_BACKGROUND -> {
+                                ClockBackgroundPickerPane(
+                                    background = uiState.clockBackground,
+                                    onPick = { background -> viewModel.updateClockBackground(background) },
+                                    onBack = closePicker,
+                                )
+                            }
+
                             SettingPicker.DOH -> {
                                 DohPickerPane(
                                     service = uiState.dohService,
@@ -984,6 +994,14 @@ private fun SettingsScreenContent(
                                                                             onCheckedChange = viewModel::updateShowClock,
                                                                             label = stringResource(R.string.settings_show_clock_title),
                                                                             description = stringResource(R.string.settings_show_clock_desc),
+                                                                        )
+                                                                        ClockBackgroundSettingsRow(
+                                                                            background = uiState.clockBackground,
+                                                                            onOpenPicker = { openPicker(SettingPicker.CLOCK_BACKGROUND) },
+                                                                            rowFocusRequester =
+                                                                                returnFocus.requesterFor(
+                                                                                    SettingPicker.CLOCK_BACKGROUND.returnKey,
+                                                                                ),
                                                                         )
                                                                         TvSwitchRow(
                                                                             checked = rememberNightAudioOn(),
@@ -1363,6 +1381,7 @@ enum class SettingPicker(
     WATCH_DELAY("picker:watchDelay"),
     KEY_INPUT("picker:keyInput"),
     REMINDER_TIME("picker:reminderTime"),
+    CLOCK_BACKGROUND("picker:clockBackground"),
     DOH("picker:doh"),
     LANGUAGE("picker:language"),
     GUIDE_MAINTENANCE("picker:guideMaintenance"),
@@ -1388,6 +1407,7 @@ enum class SettingPicker(
                 SettingsSearchPicker.RECENT_SIZE -> RECENT_SIZE
                 SettingsSearchPicker.WATCH_DELAY -> WATCH_DELAY
                 SettingsSearchPicker.REMINDER_TIME -> REMINDER_TIME
+                SettingsSearchPicker.CLOCK_BACKGROUND -> CLOCK_BACKGROUND
                 SettingsSearchPicker.DOH -> DOH
                 SettingsSearchPicker.GUIDE_MAINTENANCE -> GUIDE_MAINTENANCE
                 SettingsSearchPicker.TMDB_KEY -> TMDB_KEY
