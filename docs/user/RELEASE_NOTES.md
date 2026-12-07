@@ -1,6 +1,6 @@
 # Release Notes
 
-## Unreleased
+## Version: 2026.12.07.11
 
 - (TV, Phone) **Malagasy wording:** "version" is "Laharana" (About, Device Info, newer-data messages), and "language" is "Teny" in "Tenin'ny feo" and "Tenin'ny dikan-teny". The Live TV label is "Mivantana", Play film is "Alefaso", More Like This is "Ohatra an'ity", Look is "Endrika", and "format" is "Karazana". Watched is "Efa hita" and unwatched is "Mbola tsy hita" everywhere (marks, the badge, messages), and a season is "Andiany faha-3". Many sentences no longer carry a needless "izy" ("it"), and "fafao ianao" is now "fafao".
 
