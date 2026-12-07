@@ -1,6 +1,6 @@
 # Release Notes
 
-## Unreleased
+## Version: 2026.12.07.07
 
 - (TV, Phone) **Subtitle format in Stats for Nerds:** the Subtitles line now names the format after the subtitle, for example "English · SRT" or "en · PGS", so you can tell text subtitles from picture subtitles.
 - (TV) **Clock centred in its plate:** the time and date now sit in the middle of the clock plate at the top right.
