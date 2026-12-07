@@ -129,6 +129,8 @@ fun PlayerScreen(
      * guide for this source, VOD) leaves the button out.
      */
     onShowGuide: (() -> Unit)? = null,
+    // Picks a subtitle from the server's own list when the stream has none of its own (Jellyfin).
+    onServerSubtitle: ((Int) -> Unit)? = null,
     nextEpisode: EpisodeItem? = null,
     onPlayNextEpisode: ((EpisodeItem) -> Unit)? = null,
     // Whether the provider lets episodes roll on to [nextEpisode] — Xtream and Jellyfin.
@@ -501,6 +503,7 @@ fun PlayerScreen(
                 SubtitleSelectorDialog(
                     viewModel = viewModel,
                     onDismiss = { state.showSubtitleSelector = false },
+                    onServerSubtitle = onServerSubtitle,
                 )
             }
 

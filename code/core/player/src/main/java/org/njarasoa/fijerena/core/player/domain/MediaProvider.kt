@@ -78,6 +78,19 @@ interface MediaProvider {
     ): Result<PlayableStream>
 
     /**
+     * [resolvePlayableStream] with the viewer's saved subtitle choice: the place of the subtitle in
+     * the item's list of subtitle tracks, -1 for off, null when nothing is saved. Only a source whose
+     * server picks a subtitle for the stream (Jellyfin) reads it; the others ignore it.
+     */
+    suspend fun resolvePlayableStream(
+        itemId: String,
+        contentType: String,
+        episodeId: String?,
+        extension: String?,
+        subtitleTrackIndex: Int?,
+    ): Result<PlayableStream> = resolvePlayableStream(itemId, contentType, episodeId, extension)
+
+    /**
      * The live channel [itemId]'s archive from [startEpochSec] for [durationSec] (catch-up), as a
      * stream that seeks and pauses like a film. Fails for a provider without
      * [ProviderCapabilities.supportsCatchup]. See the catchup plan.

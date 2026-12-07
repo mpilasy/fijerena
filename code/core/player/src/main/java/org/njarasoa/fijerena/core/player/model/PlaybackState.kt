@@ -63,6 +63,11 @@ data class PlayerMetadata(
     // The audio languages Media3 prefers when this stream starts (the profile's track languages;
     // see preferredAudioLanguages). Empty: English, as before.
     val preferredAudioLanguages: List<String> = emptyList(),
+    // The item's subtitle tracks as its server lists them (Jellyfin), and the place of the one the
+    // stream was asked for (-1: none). Empty for every other source. The Subtitles list shows them
+    // when the stream itself holds no subtitle track.
+    val serverSubtitles: List<ServerSubtitle> = emptyList(),
+    val serverSubtitleChosen: Int = -1,
 )
 
 data class AudioTrackInfo(

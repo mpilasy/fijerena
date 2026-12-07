@@ -105,6 +105,7 @@ data class JellyfinMediaSource(
 
 @Serializable
 data class JellyfinMediaStream(
+    @SerialName("Index") val index: Int = -1,
     @SerialName("Type") val type: String,
     @SerialName("Codec") val codec: String? = null,
     @SerialName("Language") val language: String? = null,

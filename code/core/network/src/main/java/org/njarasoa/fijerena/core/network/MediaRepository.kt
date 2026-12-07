@@ -768,8 +768,9 @@ class MediaRepository(
         contentType: String,
         episodeId: String? = null,
         extension: String? = null,
+        subtitleTrackIndex: Int? = null,
     ): kotlin.Result<PlayableStream> =
-        provider?.resolvePlayableStream(itemId, contentType, episodeId, extension)
+        provider?.resolvePlayableStream(itemId, contentType, episodeId, extension, subtitleTrackIndex)
             ?: kotlin.Result.failure(Exception("No provider set"))
 
     /** See [MediaProvider.resolveCatchupStream]. */

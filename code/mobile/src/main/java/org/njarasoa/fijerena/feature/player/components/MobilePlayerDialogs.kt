@@ -104,15 +104,55 @@ fun AudioTrackSelectorDialog(
     )
 }
 
+/**
+ * The Subtitles list. [onServerSubtitle]: picks a subtitle from the server's own list (Jellyfin), used
+ * when the stream holds no subtitle track of its own (the server burned one in, or sent none): the
+ * caller asks the server for the stream again with it.
+ */
 @Composable
 fun SubtitleSelectorDialog(
     viewModel: PlaybackViewModel,
     onDismiss: () -> Unit,
+    onServerSubtitle: ((Int) -> Unit)? = null,
 ) {
     // Keyed on tracksVersion: a dialog opened before ExoPlayer resolved the tracks would freeze on
     // an empty list.
     val tracksVersion by viewModel.tracksVersion.collectAsStateWithLifecycle()
     val subtitleTracks = remember(tracksVersion) { viewModel.getSubtitleTracks() }
+    val metadata by viewModel.currentMetadata.collectAsStateWithLifecycle()
+    if (subtitleTracks.isEmpty() && metadata.serverSubtitles.isNotEmpty() && onServerSubtitle != null) {
+        val chosen = metadata.serverSubtitleChosen
+        // Choosing what is already on does not ask the server again.
+        val pick: (Int) -> Unit = { index ->
+            if (index != chosen) onServerSubtitle(index)
+            onDismiss()
+        }
+        CinemaAlertDialog(
+            onDismissRequest = onDismiss,
+            title = stringResource(R.string.player_select_subtitles),
+            text = {
+                Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
+                    CinemaRadioRow(
+                        selected = chosen < 0,
+                        onClick = { pick(-1) },
+                        label = stringResource(R.string.common_off),
+                    )
+                    metadata.serverSubtitles.forEachIndexed { place, subtitle ->
+                        CinemaRadioRow(
+                            selected = place == chosen,
+                            onClick = { pick(place) },
+                            label = subtitle.label,
+                            modifier = inViewWhen(place == chosen),
+                            supportingText = subtitle.codec?.uppercase(),
+                            labelMaxLines = 2,
+                        )
+                    }
+                }
+            },
+            cancel = DialogAction(stringResource(R.string.common_cancel), onClick = onDismiss),
+        )
+        return
+    }
     val hasActiveSubtitle = subtitleTracks.any { it.isSelected }
 
     CinemaAlertDialog(

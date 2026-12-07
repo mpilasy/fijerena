@@ -46,6 +46,7 @@ import org.njarasoa.fijerena.core.player.domain.SubtitleTechInfo
 import org.njarasoa.fijerena.core.player.domain.TitleFacts
 import org.njarasoa.fijerena.core.player.domain.VideoTechInfo
 import org.njarasoa.fijerena.core.player.domain.trailerUrl
+import org.njarasoa.fijerena.core.player.model.ServerSubtitle
 import java.util.concurrent.ConcurrentHashMap
 
 /**
@@ -501,6 +502,14 @@ class JellyfinMediaProvider(
         contentType: String,
         episodeId: String?,
         extension: String?,
+    ): Result<PlayableStream> = resolvePlayableStream(itemId, contentType, episodeId, extension, null)
+
+    override suspend fun resolvePlayableStream(
+        itemId: String,
+        contentType: String,
+        episodeId: String?,
+        extension: String?,
+        subtitleTrackIndex: Int?,
     ): Result<PlayableStream> =
         coroutineScope {
             if (!ensureConnected()) return@coroutineScope Result.failure(Exception("Not connected"))
@@ -524,9 +533,17 @@ class JellyfinMediaProvider(
             val fetched =
                 withAutoReconnect {
                     coroutineScope {
-                        val playbackInfoDeferred = async { api.getPlaybackInfo(streamItemId, userId) }
                         val itemDeferred = async { api.getItemById(streamItemId) }
-                        val playbackInfoResult = playbackInfoDeferred.await()
+                        // Always asks for one subtitle, or none (-1), so the server never picks one and burns
+                        // it in. A saved choice is a place in the item's subtitle list: the item says which
+                        // stream that is, so it is read first. With none saved, both calls run together.
+                        val subtitleIndex =
+                            if (subtitleTrackIndex != null && subtitleTrackIndex >= 0) {
+                                jellyfinSubtitleStreamIndex(itemDeferred.await().getOrNull()?.firstSubtitleStreams(), subtitleTrackIndex)
+                            } else {
+                                NO_SUBTITLE
+                            }
+                        val playbackInfoResult = api.getPlaybackInfo(streamItemId, userId, subtitleStreamIndex = subtitleIndex)
                         val itemResult = itemDeferred.await()
                         val unauthorized =
                             listOf(playbackInfoResult, itemResult).firstNotNullOfOrNull { result ->
@@ -548,6 +565,10 @@ class JellyfinMediaProvider(
             val (playbackInfo, itemResult) = fetched.getOrThrow()
             val item = itemResult.getOrNull()
             val itemTitle = item?.name ?: ""
+            val subtitleStreams = item?.firstSubtitleStreams().orEmpty()
+            val subtitleOptions = subtitleStreams.mapIndexed { place, stream -> stream.toServerSubtitle(place) }
+            val chosenSubtitle =
+                subtitleTrackIndex?.takeIf { it in subtitleStreams.indices } ?: NO_SUBTITLE
 
             if (playbackInfo.isSuccess) {
                 val info = playbackInfo.getOrThrow()
@@ -605,7 +626,14 @@ class JellyfinMediaProvider(
                     }
 
                 return@coroutineScope Result.success(
-                    PlayableStream(uri = streamUrl, headers = headers, isLive = false, title = itemTitle),
+                    PlayableStream(
+                        uri = streamUrl,
+                        headers = headers,
+                        isLive = false,
+                        title = itemTitle,
+                        subtitleOptions = subtitleOptions,
+                        chosenSubtitle = chosenSubtitle,
+                    ),
                 )
             }
 
@@ -630,6 +658,8 @@ class JellyfinMediaProvider(
                     headers = headers,
                     isLive = false,
                     title = itemTitle,
+                    subtitleOptions = subtitleOptions,
+                    chosenSubtitle = chosenSubtitle,
                 ),
             )
         }
@@ -1155,3 +1185,35 @@ private val TOKEN_PARAM = Regex("""([?&])api_key=[^&#]*&?""")
 
 /** [url] without its `api_key` parameter. */
 internal fun withoutToken(url: String): String = url.replace(TOKEN_PARAM, "$1").trimEnd('&', '?')
+
+/** The subtitle index that asks Jellyfin for no subtitle at all. */
+internal const val NO_SUBTITLE = -1
+
+/** The subtitle streams of the item's first media source, in Jellyfin's stream order. */
+internal fun JellyfinItem.firstSubtitleStreams(): List<JellyfinMediaStream> =
+    mediaSources
+        .firstOrNull()
+        ?.mediaStreams
+        .orEmpty()
+        .filter { it.type == "Subtitle" }
+        .sortedBy { it.index }
+
+/**
+ * The Jellyfin stream index of the subtitle at [position] in [streams] (the saved choice), or
+ * [NO_SUBTITLE] for nothing saved, off, or a place the item does not have.
+ */
+internal fun jellyfinSubtitleStreamIndex(
+    streams: List<JellyfinMediaStream>?,
+    position: Int?,
+): Int = position?.let { streams?.getOrNull(it)?.index } ?: NO_SUBTITLE
+
+/** The picker's entry for a subtitle stream; [place] numbers it when the file names nothing. */
+internal fun JellyfinMediaStream.toServerSubtitle(place: Int): ServerSubtitle =
+    ServerSubtitle(
+        label =
+            listOf(displayTitle, title, language)
+                .firstOrNull { !it.isNullOrBlank() }
+                ?: "${place + 1}",
+        language = language,
+        codec = codec,
+    )

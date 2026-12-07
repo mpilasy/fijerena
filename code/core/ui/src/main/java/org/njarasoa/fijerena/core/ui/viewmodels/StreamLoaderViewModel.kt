@@ -53,6 +53,7 @@ import org.njarasoa.fijerena.core.player.domain.titleNamesSubtitles
 import org.njarasoa.fijerena.core.player.model.EngineStream
 import org.njarasoa.fijerena.core.player.model.EpgProgram
 import org.njarasoa.fijerena.core.player.model.PlaybackState
+import org.njarasoa.fijerena.core.player.model.ServerSubtitle
 import org.njarasoa.fijerena.core.player.service.StreamingPlaybackService
 import org.njarasoa.fijerena.core.ui.R
 import org.njarasoa.fijerena.core.ui.utils.DateText
@@ -139,6 +140,10 @@ class StreamLoaderViewModel(
             val archiveDays: Int = 0,
             // The source this stream plays from, for live sync's "now playing".
             val sourceName: String? = null,
+            // The item's subtitle tracks as its server lists them (Jellyfin), and the place of the one the
+            // stream was asked for (-1: none); the Subtitles list shows them when the stream holds none.
+            val subtitleOptions: List<ServerSubtitle> = emptyList(),
+            val chosenSubtitle: Int = -1,
         ) : StreamState() {
             /** The audio languages Media3 prefers when the stream starts; empty: English. */
             val preferredAudioLanguages: List<String>
@@ -296,6 +301,23 @@ class StreamLoaderViewModel(
 
         try {
             val window = catchup
+            // Read first: a server that picks the subtitle for the stream (Jellyfin) is told this choice.
+            val saved = repo.getPlaybackPositionSuspend(streamId, contentType)
+            // A subtitle just picked from the server's list ([reloadWithSubtitle]) wins over the saved one,
+            // which may not be written yet.
+            val reload = subtitleReload?.takeIf { it.streamId == streamId }
+            // An episode with no saved track choice of its own takes the series' most recent one. If
+            // the episode has either track set, its own choice wins (startTracks).
+            val seriesTracks =
+                if (contentType == ContentType.TV_SHOWS &&
+                    series != null &&
+                    saved?.audioTrackIndex == null &&
+                    saved?.subtitleTrackIndex == null
+                ) {
+                    repo.getSeriesTrackPrefs(series, contentType)
+                } else {
+                    null
+                }
             val result =
                 if (window != null) {
                     repo.resolveCatchupStream(streamId, window.startEpochSec, window.durationSec)
@@ -305,6 +327,7 @@ class StreamLoaderViewModel(
                         contentType = contentType,
                         episodeId = currentEpisodeId,
                         extension = currentEpisodeExtension,
+                        subtitleTrackIndex = reload?.subtitleIndex ?: saved?.subtitleTrackIndex ?: seriesTracks?.second,
                     )
                 }
 
@@ -314,7 +337,6 @@ class StreamLoaderViewModel(
                     var savedAudioIndex: Int? = null
                     var savedSubtitleIndex: Int? = null
 
-                    val saved = repo.getPlaybackPositionSuspend(streamId, contentType)
                     if (saved != null) {
                         savedAudioIndex = saved.audioTrackIndex
                         savedSubtitleIndex = saved.subtitleTrackIndex
@@ -329,21 +351,16 @@ class StreamLoaderViewModel(
                     // Send to TV: the phone's position wins over this device's watch row.
                     startPositionMs?.takeIf { contentType != ContentType.LIVE_TV }?.let { resumePos = it }
 
+                    // A subtitle picked from the server's list: the new stream starts where the old one was.
+                    if (reload != null) {
+                        resumePos = reload.positionMs
+                        savedSubtitleIndex = reload.subtitleIndex
+                        subtitleReload = null
+                    }
+
                     // Catch-up opens on the programme, past the window's lead-in.
                     if (window != null) resumePos = window.programOffsetSec * MILLIS_PER_SECOND
 
-                    // An episode with no saved track choice of its own takes the series' most recent one. If
-                    // the episode has either track set, its own choice wins (startTracks).
-                    val seriesTracks =
-                        if (contentType == ContentType.TV_SHOWS &&
-                            series != null &&
-                            savedAudioIndex == null &&
-                            savedSubtitleIndex == null
-                        ) {
-                            repo.getSeriesTrackPrefs(series, contentType)
-                        } else {
-                            null
-                        }
                     // Films and episodes only: Live TV and catch-up keep the stream's tracks.
                     val usesTrackLanguages = contentType == ContentType.MOVIES || contentType == ContentType.TV_SHOWS
                     val trackLanguages = if (usesTrackLanguages) appSettings.trackLanguages else TrackLanguagePreference()
@@ -381,6 +398,8 @@ class StreamLoaderViewModel(
                             logoUrl = if (isLiveTv) channelLogo(streamId, activeStreams) else null,
                             catchupLabel = window?.let { catchupLabel(context, streamName, it.startEpochSec + it.programOffsetSec) },
                             sourceName = sourceName,
+                            subtitleOptions = playable.subtitleOptions,
+                            chosenSubtitle = playable.chosenSubtitle,
                         )
 
                     // Notify provider that playback started (e.g. for Jellyfin session tracking)
@@ -749,6 +768,30 @@ class StreamLoaderViewModel(
         // channel again, not skip it as already asked (the preview showed its name over another).
         requestedStreamId = null
     }
+
+    /**
+     * The viewer picked the subtitle at [subtitleIndex] (-1: off) from the server's own list, because the
+     * stream holds no subtitle track of its own (the server burned one in, or sent none). Saves the
+     * choice, then asks the server for the stream again with it, at the position playing now.
+     */
+    fun reloadWithSubtitle(subtitleIndex: Int) {
+        val request = lastLoadRequest ?: return
+        val player = StreamingPlaybackService.getInstance()?.getPlayer()
+        val position = player?.currentPosition?.takeIf { it > 0L } ?: 0L
+        val duration = player?.duration?.takeIf { it > 0L } ?: 0L
+        recordHistory(position, duration, player?.isPlaying != true, null, subtitleIndex)
+        subtitleReload = SubtitleReload(request.id, subtitleIndex, position)
+        loadStream(request, lastLoadZapped)
+    }
+
+    private class SubtitleReload(
+        val streamId: String,
+        val subtitleIndex: Int,
+        val positionMs: Long,
+    )
+
+    @Volatile
+    private var subtitleReload: SubtitleReload? = null
 
     fun retryLastLoad() {
         val request = lastLoadRequest

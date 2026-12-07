@@ -392,6 +392,7 @@ private fun PlayerContent(
             } else {
                 { loaderViewModel.toggleFavorite() }
             },
+        onServerSubtitle = { index -> loaderViewModel.reloadWithSubtitle(index) },
         nextEpisode = data.nextEpisode,
         onPlayNextEpisode = { nextEp ->
             // Awaited: playNextEpisode() sets the loader to Loading in its own coroutine, which races an
@@ -424,6 +425,8 @@ private fun StreamLoaderViewModel.StreamState.Success.playerMetadata(): PlayerMe
         catchupLabel = catchupLabel,
         sourceName = sourceName,
         preferredAudioLanguages = preferredAudioLanguages,
+        serverSubtitles = subtitleOptions,
+        serverSubtitleChosen = chosenSubtitle,
     )
 
 /** Before the stream is known: the wait picture for the route's kind of content, nothing named yet. */

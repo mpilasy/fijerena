@@ -310,7 +310,7 @@ class JellyfinLocalCatalogueTest {
     fun aFilmPlayedFromTheMergedListReportsItsSessionAndReadsItsResumePoint() =
         runTest {
             synced()
-            coEvery { api.getPlaybackInfo(FILM_A, "user", any()) } returns
+            coEvery { api.getPlaybackInfo(FILM_A, "user", any(), any()) } returns
                 Result.success(
                     JellyfinPlaybackInfoResponse(
                         mediaSources = listOf(JellyfinPlaybackMediaSource(id = "source-a", container = "mkv", supportsDirectPlay = true)),
@@ -340,6 +340,43 @@ class JellyfinLocalCatalogueTest {
             coVerify { api.reportPlaybackProgress(FILM_A, 1_200_000_000L, false, "session-a", "source-a", "DirectPlay") }
             coVerify { api.reportPlaybackStopped(FILM_A, 1_300_000_000L, "session-a", "source-a", "DirectPlay") }
             assertEquals(3_000_000L, provider.getPlaybackPosition(film)?.positionMs)
+        }
+
+    @Test
+    fun aFilmIsAskedForTheSavedSubtitleOrNoneAndListsAllItsSubtitles() =
+        runTest {
+            synced()
+            coEvery { api.getPlaybackInfo(FILM_A, "user", any(), any()) } returns
+                Result.success(
+                    JellyfinPlaybackInfoResponse(
+                        mediaSources = listOf(JellyfinPlaybackMediaSource(id = "source-a", container = "mkv", supportsDirectPlay = true)),
+                        playSessionId = "session-a",
+                    ),
+                )
+            val subtitles =
+                listOf(6, 2, 9).map { JellyfinMediaStream(index = it, type = "Subtitle", codec = "pgssub", displayTitle = "Track $it") }
+            coEvery { api.getItemById(FILM_A) } returns
+                Result.success(
+                    JellyfinItem(
+                        id = FILM_A,
+                        name = "Harbour Lights",
+                        type = "Movie",
+                        mediaSources = listOf(JellyfinMediaSource(id = "source-a", mediaStreams = subtitles)),
+                    ),
+                )
+            val provider = provider()
+            val film = filmA.toString()
+
+            // Nothing saved: no subtitle, not the server's pick.
+            val none = provider.resolvePlayableStream(film, ContentType.MOVIES, null, null, null).getOrThrow()
+            coVerify { api.getPlaybackInfo(FILM_A, "user", any(), -1) }
+            assertEquals(listOf("Track 2", "Track 6", "Track 9"), none.subtitleOptions.map { it.label })
+            assertEquals(-1, none.chosenSubtitle)
+
+            // The second subtitle in the list is Jellyfin's stream 6.
+            val second = provider.resolvePlayableStream(film, ContentType.MOVIES, null, null, 1).getOrThrow()
+            coVerify { api.getPlaybackInfo(FILM_A, "user", any(), 6) }
+            assertEquals(1, second.chosenSubtitle)
         }
 
     @Test
@@ -382,7 +419,7 @@ class JellyfinLocalCatalogueTest {
     fun anEpisodePlayedFromTheMergedListReportsItsSession() =
         runTest {
             synced()
-            coEvery { api.getPlaybackInfo(EPISODE, "user", any()) } returns
+            coEvery { api.getPlaybackInfo(EPISODE, "user", any(), any()) } returns
                 Result.success(
                     JellyfinPlaybackInfoResponse(
                         mediaSources = listOf(JellyfinPlaybackMediaSource(id = "source-e", container = "mkv", supportsDirectPlay = true)),
