@@ -939,6 +939,15 @@ class JellyfinApiService(
                     put("Format", "smi")
                     put("Method", "External")
                 }
+                // Image subtitles inside the file (Blu-ray PGS, DVD VobSub, DVB): Media3 reads them from
+                // the container and draws them. Not listed, Jellyfin burns them into a transcoded video.
+                // An external .idx/.sub file is not covered: the app does not load external subtitle files.
+                IMAGE_SUBTITLE_FORMATS.forEach { format ->
+                    addJsonObject {
+                        put("Format", format)
+                        put("Method", "Embed")
+                    }
+                }
             }
 
             putJsonArray("ResponseProfiles") {
@@ -974,3 +983,5 @@ class JellyfinLoginRejectedException(
     message: String,
     cause: Throwable? = null,
 ) : Exception(message, cause)
+
+private val IMAGE_SUBTITLE_FORMATS = listOf("pgssub", "dvdsub", "dvbsub")

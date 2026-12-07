@@ -63,4 +63,16 @@ class JellyfinDeviceProfileTest {
         assertEquals(listOf("DOVIInvalid"), excluded)
         assertFalse("DOVI" in excluded)
     }
+
+    @Test
+    fun `image subtitles in the file are embedded, so the server does not burn them in`() {
+        val embedded =
+            api
+                .buildDeviceProfile(null)["SubtitleProfiles"]!!
+                .jsonArray
+                .map { it.jsonObject }
+                .filter { it["Method"]!!.jsonPrimitive.content == "Embed" }
+                .map { it["Format"]!!.jsonPrimitive.content }
+        assertEquals(listOf("pgssub", "dvdsub", "dvbsub"), embedded)
+    }
 }
