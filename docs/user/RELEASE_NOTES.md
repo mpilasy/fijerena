@@ -1,11 +1,17 @@
 # Release Notes
 
+## Unreleased
+
+- (TV, Phone) **Times left follow the language:** "2h 15m left" and "37m remaining" take their unit letters and word order from the language. In Malagasy they read "2o15m sisa" and "37m sisa". Film and episode lengths follow too.
+- (Phone) **Chart places under the genre:** the places a film or show has in the charts are small text under the genre, side by side while they fit. They no longer sit beside the title logo, so the logo keeps its full size and the art its whole picture. TV is as before.
+- (TV, Phone) **More Malagasy wording:** TV shows are "Tantara mitohy" everywhere. A place in a chart reads "#20: ...", and the chart names are "Sarimihetsika miakatra / kalaza / tian'ny olona" and "Tantara mitohy miakatra / kalaza / tian'ny olona".
+
 ## Version: 2026.12.07.09
 
 - (TV) **The profile picker greets everyone:** the "Who's Watching?" title now changes language every second, going through English, French and Malagasy.
-- (TV, Phone) **Malagasy wording:** "menu" is now "safidy", "messages" are "filazana", "language" is "teny", a place in a chart is "#20", and the chart names are "Sarimihetsika miakatra / kalaza / tian'ny olona" and "Tantara mitohy miakatra / kalaza / tian'ny olona" (TV shows are now "Tantara mitohy" everywhere in Malagasy).
+- (TV, Phone) **Malagasy wording:** "menu" is now "safidy" and "messages" are "filazana" in the Malagasy texts, and "language" is "teny" (not "fiteny").
 - (TV, Phone) **A language for each profile:** a profile's page has a Language row (Same as This Device, English, Malagasy or Français). It is synced with the profile, so it follows you to your other devices. The Language under This Device stays on the device, is not synced, and is used by every profile that has not chosen its own. Switching to a profile with another language restarts the screen in that language.
-- (TV, Phone) **Every chart a title is in:** when a film or show is in more than one chart, all its places show, best first. On TV each place has its own line, flush right at the foot of the art. On the phone they are small text under the genre, side by side while they fit, so the art keeps its whole picture and its logo keeps its size.
+- (TV, Phone) **One line for each chart:** when a film or show is in more than one chart, each place now has its own line, right-aligned, instead of all on one line.
 - (TV) **Clock centred in its plate:** the time and the date are now centred in the clock plate at the top right.
 
 ## Version: 2026.12.07.08
