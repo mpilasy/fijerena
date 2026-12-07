@@ -1,6 +1,6 @@
 # Release Notes
 
-## Unreleased
+## Version: 2026.12.07.12
 
 - (TV) **Translucent clock plate:** the top-right clock and date now sit on a 30% translucent plate with a soft halo instead of an opaque glass plate, so artwork shows through while the text stays readable. The player's top-of-hour clock at the top left uses the same plate (time only).
 
