@@ -140,7 +140,8 @@ fun TvClockOverlay(state: TvClockState) {
                         },
             ) {
                 Column(
-                    horizontalAlignment = Alignment.End,
+                    // Both lines centred: the date is wider than the time, so right-aligned the time sat off to one side.
+                    horizontalAlignment = Alignment.CenterHorizontally,
                     // The time's line leaves more room above its digits than the date does below its
                     // letters: a smaller top padding centres the text in the plate.
                     modifier = Modifier.padding(start = Spacing.lg, end = Spacing.lg, top = Spacing.xs, bottom = Spacing.sm),
