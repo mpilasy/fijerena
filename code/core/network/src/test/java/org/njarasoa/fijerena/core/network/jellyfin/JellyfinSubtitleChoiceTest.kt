@@ -48,3 +48,10 @@ class JellyfinSubtitleChoiceTest {
         assertEquals("3", JellyfinMediaStream(type = "Subtitle").toServerSubtitle(2).label)
     }
 }
+
+class MediaSourceIdTest {
+    @Test
+    fun `a media source id is lower case without dashes`() {
+        assertEquals("1a2b3c4d00000000000000000000abcd", mediaSourceIdOf("1A2B3C4D-0000-0000-0000-00000000ABCD"))
+    }
+}

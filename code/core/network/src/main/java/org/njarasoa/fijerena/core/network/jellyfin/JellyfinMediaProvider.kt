@@ -497,6 +497,29 @@ class JellyfinMediaProvider(
         return Result.success(mapped)
     }
 
+    /**
+     * PlaybackInfo with [subtitleIndex]. Jellyfin applies a posted subtitle (or audio) index only when the
+     * request names the media source it is for (`SetDeviceSpecificData`: without a MediaSourceId the
+     * index is dropped and the server picks a subtitle itself, and burns it in). A film's own source has
+     * the item's id without dashes; when the answer shows another first source, the request is sent
+     * again with that one.
+     */
+    private suspend fun playbackInfoWithSubtitle(
+        itemId: String,
+        userId: String,
+        subtitleIndex: Int,
+    ): Result<JellyfinPlaybackInfoResponse> {
+        val first = api.getPlaybackInfo(itemId, userId, subtitleStreamIndex = subtitleIndex, mediaSourceId = mediaSourceIdOf(itemId))
+        val answered =
+            first
+                .getOrNull()
+                ?.mediaSources
+                ?.firstOrNull()
+                ?.id ?: return first
+        if (mediaSourceIdOf(answered) == mediaSourceIdOf(itemId)) return first
+        return api.getPlaybackInfo(itemId, userId, subtitleStreamIndex = subtitleIndex, mediaSourceId = answered)
+    }
+
     override suspend fun resolvePlayableStream(
         itemId: String,
         contentType: String,
@@ -530,6 +553,8 @@ class JellyfinMediaProvider(
 
             // Fetched as a unit so a 401 on either call triggers a single reconnect+retry of
             // both, instead of each call independently reconnecting (which would race).
+            // The subtitle index the request carried: the picker marks this one, not another value.
+            var sentSubtitleIndex = NO_SUBTITLE
             val fetched =
                 withAutoReconnect {
                     coroutineScope {
@@ -543,7 +568,8 @@ class JellyfinMediaProvider(
                             } else {
                                 NO_SUBTITLE
                             }
-                        val playbackInfoResult = api.getPlaybackInfo(streamItemId, userId, subtitleStreamIndex = subtitleIndex)
+                        sentSubtitleIndex = subtitleIndex
+                        val playbackInfoResult = playbackInfoWithSubtitle(streamItemId, userId, subtitleIndex)
                         val itemResult = itemDeferred.await()
                         val unauthorized =
                             listOf(playbackInfoResult, itemResult).firstNotNullOfOrNull { result ->
@@ -567,8 +593,7 @@ class JellyfinMediaProvider(
             val itemTitle = item?.name ?: ""
             val subtitleStreams = item?.firstSubtitleStreams().orEmpty()
             val subtitleOptions = subtitleStreams.mapIndexed { place, stream -> stream.toServerSubtitle(place) }
-            val chosenSubtitle =
-                subtitleTrackIndex?.takeIf { it in subtitleStreams.indices } ?: NO_SUBTITLE
+            val chosenSubtitle = subtitleStreams.indexOfFirst { it.index == sentSubtitleIndex }
 
             if (playbackInfo.isSuccess) {
                 val info = playbackInfo.getOrThrow()
@@ -1217,3 +1242,6 @@ internal fun JellyfinMediaStream.toServerSubtitle(place: Int): ServerSubtitle =
         language = language,
         codec = codec,
     )
+
+/** A media source id as Jellyfin writes it: lower case, no dashes. */
+internal fun mediaSourceIdOf(id: String): String = id.replace("-", "").lowercase()

@@ -228,6 +228,7 @@ class JellyfinApiService(
         userId: String,
         startTimeTicks: Long = 0,
         subtitleStreamIndex: Int? = null,
+        mediaSourceId: String? = null,
     ): Result<JellyfinPlaybackInfoResponse> =
         try {
             val request =
@@ -235,6 +236,7 @@ class JellyfinApiService(
                     userId = userId,
                     startTimeTicks = startTimeTicks,
                     subtitleStreamIndex = subtitleStreamIndex,
+                    mediaSourceId = mediaSourceId,
                     deviceProfile = deviceProfile,
                 )
             val response =
