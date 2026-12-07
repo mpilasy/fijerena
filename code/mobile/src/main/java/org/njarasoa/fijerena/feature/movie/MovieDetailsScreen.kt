@@ -85,6 +85,7 @@ import org.njarasoa.fijerena.ui.components.MetaBadge
 import org.njarasoa.fijerena.ui.components.MetaLine
 import org.njarasoa.fijerena.ui.components.MetaText
 import org.njarasoa.fijerena.ui.components.MobileCategoryLinkRow
+import org.njarasoa.fijerena.ui.components.MobileChartRanks
 import org.njarasoa.fijerena.ui.components.MobileCreditsTabContent
 import org.njarasoa.fijerena.ui.components.MobileDetailHero
 import org.njarasoa.fijerena.ui.components.MobileDetailRow
@@ -320,12 +321,12 @@ private fun MovieDetailsContent(
             item(key = "detail") {
                 Column {
                     val movieTitleText = tmdbTitle ?: cleanTitle(movieDetail.name.ifEmpty { movieName })
+                    val rankLine = rememberChartRankLine(movieDetail.metadata.tmdbId, ContentType.MOVIES)
                     MobileDetailHero(
                         title = movieTitleText,
                         backdropUrl = backdropUrl,
                         posterUrl = movieDetail.coverUrl,
                         logoUrl = logoUrl,
-                        rankLine = rememberChartRankLine(movieDetail.metadata.tmdbId, ContentType.MOVIES),
                         thumbnailContentType = ThumbnailContentType.MOVIE,
                         bleed = CinemaSpacing.md,
                         onCovered = onHeroCovered,
@@ -342,6 +343,7 @@ private fun MovieDetailsContent(
                             tone = TextTone.Secondary,
                         )
                     }
+                    MobileChartRanks(rankLine)
 
                     // One dot-separated facts line in TV's order ("1999 • 8.2/10 • R • 2h 16m"):
                     // content rating and resolution as small outlined badges, the rest plain text.

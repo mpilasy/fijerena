@@ -75,7 +75,7 @@
     <string name="player_back">Miverena</string>
     <string name="player_stats_title">Antsipirihany ara-teknika</string>
     <string name="player_stats_raw_name">Anarana</string>
-    <string name="player_stats_raw_series">Andian-tantara</string>
+    <string name="player_stats_raw_series">Tantara mitohy</string>
     <string name="player_stats_source">Loharano</string>
     <string name="player_stats_connected_to">Mifandray amin\'ny</string>
     <string name="player_stats_login">Fidirana</string>
@@ -109,7 +109,7 @@
     <string name="search_tab_guide">Fandaharana</string>
     <string name="search_tab_people">Olona</string>
     <string name="search_people_unreachable">Tsy tratra ny TMDB</string>
-    <string name="search_people_placeholder">Tadiavo mpilalao, sarimihetsika ary andian-tantara</string>
+    <string name="search_people_placeholder">Tadiavo mpilalao, sarimihetsika ary tantara mitohy</string>
     <!-- Search's Teams type and the sports pages (the sports teams plan) -->
     <string name="search_tab_teams">Ekipa</string>
     <string name="search_teams_placeholder">Tadiavo ekipa sy ligy</string>
@@ -324,8 +324,8 @@
     <string name="watched_unmark">Mariho ho mbola tsy nojerena</string>
     <string name="watched_mark_season">Mariho ho efa nojerena ny andiany</string>
     <string name="watched_unmark_season">Mariho ho mbola tsy nojerena ny andiany</string>
-    <string name="watched_mark_show">Mariho ho efa nojerena ny andian-tantara</string>
-    <string name="watched_unmark_show">Mariho ho mbola tsy nojerena ny andian-tantara</string>
+    <string name="watched_mark_show">Mariho ho efa nojerena ny tantara mitohy</string>
+    <string name="watched_unmark_show">Mariho ho mbola tsy nojerena ny tantara mitohy</string>
     <string name="watched_mark_many_failed">Tsy nety ny fanovana ny marika efa nojerena</string>
 
     <!-- Login -->
@@ -384,17 +384,17 @@
     <string name="provider_save_anyway">Tehirizo ihany</string>
     <string name="provider_go_back">Hiverina</string>
     <string name="provider_clear_cache_all_title">Hofafana daholo ve ny cache?</string>
-    <string name="provider_clear_cache_all_message">Hofafana ny angona voatahirin\'ity loharano ity ho an\'ny TV mivantana, Sarimihetsika ary Andian-tantara (sokajy sy fantsakana). Haka azy indray amin\'ny mpizara ny rindrankajy.</string>
+    <string name="provider_clear_cache_all_message">Hofafana ny angona voatahirin\'ity loharano ity ho an\'ny TV mivantana, Sarimihetsika ary Tantara mitohy (sokajy sy fantsakana). Haka azy indray amin\'ny mpizara ny rindrankajy.</string>
     <string name="provider_clear_all_button">Fafao daholo</string>
     <string name="provider_clear_cache_live_title">Hofafana ve ny cache TV mivantana?</string>
     <string name="provider_clear_cache_live_message">Hofafana avokoa ny angona voatahiry ho an\'ny TV mivantana (sokajy sy fantsakana).</string>
     <string name="provider_clear_cache_movies_title">Hofafana ve ny cache Sarimihetsika?</string>
     <string name="provider_clear_cache_movies_message">Hofafana avokoa ny angona voatahiry ho an\'ny Sarimihetsika (sokajy sy fantsakana).</string>
-    <string name="provider_clear_cache_tvshows_title">Hofafana ve ny cache Andian-tantara?</string>
-    <string name="provider_clear_cache_tvshows_message">Hofafana avokoa ny angona voatahiry ho an\'ny Andian-tantara (sokajy sy fantsakana).</string>
+    <string name="provider_clear_cache_tvshows_title">Hofafana ve ny cache Tantara mitohy?</string>
+    <string name="provider_clear_cache_tvshows_message">Hofafana avokoa ny angona voatahiry ho an\'ny Tantara mitohy (sokajy sy fantsakana).</string>
     <string name="provider_clear_button">Fafao</string>
     <string name="provider_clear_favorites_title">Hofafana daholo ve ny ankafizina?</string>
-    <string name="provider_clear_favorites_message">Hofafana daholo ny ankafizina ao amin\'ny TV mivantana, Sarimihetsika ary Andian-tantara. Tsy azo averina intsony izany.</string>
+    <string name="provider_clear_favorites_message">Hofafana daholo ny ankafizina ao amin\'ny TV mivantana, Sarimihetsika ary Tantara mitohy. Tsy azo averina intsony izany.</string>
     <string name="provider_clear_progress_title">Hofafana daholo ve ny fandrosoan\'ny filalaovana?</string>
     <string name="provider_clear_progress_message">Hofafana avokoa ny toerana voatahiry amin\'ny filalaovana. Hanomboka hatrany am-piandohana ianao rehefa mijery VOD.</string>
     <string name="provider_filter_mode_label">Fomba fanivanana:</string>
@@ -470,8 +470,8 @@
     <string name="provider_live_tv_stats">Sokajy %1$s · Fantsona %2$s</string>
     <string name="provider_movies_label">Sarimihetsika</string>
     <string name="provider_movies_stats">Sokajy %1$s · Sarimihetsika %2$s</string>
-    <string name="provider_tv_shows_label">Andian-tantara</string>
-    <string name="provider_tv_shows_stats">Sokajy %1$s · Andian-tantara %2$s · Fizarana %3$s</string>
+    <string name="provider_tv_shows_label">Tantara mitohy</string>
+    <string name="provider_tv_shows_stats">Sokajy %1$s · Tantara mitohy %2$s · Fizarana %3$s</string>
     <string name="provider_epg_stats">Fandaharana: fantsona %1$s</string>
     <string name="provider_qc_init_failed">Tsy nety ny fanombohana ny Quick Connect</string>
     <string name="provider_qc_poll_failed">Tsy nety ny fanamarinana: %1$s</string>
@@ -520,7 +520,7 @@
     <string name="movie_back_to_movies">Hiverina amin\'ny Sarimihetsika</string>
 
     <!-- Episode Selection -->
-    <string name="series_refresh_info">Havaozy ny antsipirian\'ny andian-tantara</string>
+    <string name="series_refresh_info">Havaozy ny antsipirian\'ny tantara mitohy</string>
     <string name="series_season_name_format">Andiany %1$d</string>
     <string name="series_episode_number_short">E%1$02d</string>
     <plurals name="series_season_count">
@@ -536,7 +536,7 @@
     <string name="series_bitrate_format">Tahan\'ny bit: %1$s kbps</string>
     <string name="series_loading_episodes">Maka ny fizarana…</string>
     <string name="series_error_loading">Tsy nety ny fakana ny fizarana</string>
-    <string name="series_back_to_list">Hiverina amin\'ny Andian-tantara</string>
+    <string name="series_back_to_list">Hiverina amin\'ny Tantara mitohy</string>
     <string name="series_season_label">Andiany %1$d</string>
     <string name="series_episode_label">Fizarana %1$d</string>
     <string name="series_continue_watching_badge">Tohizo ny fijerena</string>
@@ -744,12 +744,12 @@
     <string name="home_source_update_failed_detail">Tsy nety ny fanavaozana farany: %1$s</string>
     <string name="home_sync_loading_channels">Maka ny fantsona… %1$s</string>
     <string name="home_sync_loading_films">Maka ny sarimihetsika… %1$s</string>
-    <string name="home_sync_loading_shows">Maka ny andian-tantara… %1$s</string>
+    <string name="home_sync_loading_shows">Maka ny tantara mitohy… %1$s</string>
     <string name="home_library_still_loading">Mbola maka ny tahirinao…</string>
     <string name="home_live_row_title">Fantsona vao haingana</string>
     <string name="home_live_last_watched">Vao nojerena farany</string>
     <string name="home_favorite_movies">Sarimihetsika ankafizina</string>
-    <string name="home_favorite_shows">Andian-tantara ankafizina</string>
+    <string name="home_favorite_shows">Tantara mitohy ankafizina</string>
 
     <!-- Category -->
 
@@ -865,7 +865,7 @@
     <string name="settings_autoplay_next_episode_title">Alefaso ho azy ny fizarana manaraka</string>
     <string name="settings_autoplay_next_episode_desc">Rehefa ho tapitra ny fizarana iray, aroso ny manaraka ary manomboka ho azy rehefa vita izy.</string>
     <string name="settings_audio_language_title">Fitenin\'ny feo</string>
-    <string name="settings_audio_language_desc">Ampiasaina raha tsy nifidy làlana ho an\'ilay sarimihetsika na andian-tantara ianao; raha tsy izany, ny tany am-boalohany.</string>
+    <string name="settings_audio_language_desc">Ampiasaina raha tsy nifidy làlana ho an\'ilay sarimihetsika na tantara mitohy ianao; raha tsy izany, ny tany am-boalohany.</string>
     <string name="settings_subtitle_language_title">Fitenin\'ny dikan-teny</string>
     <string name="settings_subtitles_other_audio_title">Raha amin\'ny teny hafa ihany ny feo</string>
     <string name="settings_track_language_stream_default">Izay ao amin\'ny fandefasana</string>
@@ -1058,7 +1058,7 @@
     <string name="details_collection_fallback">Fitambarana</string>
     <string name="details_tab_cast">Mpilalao</string>
     <string name="episode_guest_stars">Mpilalao vahiny</string>
-    <string name="episode_series_cast">Mpilalao ao amin\'ny andian-tantara</string>
+    <string name="episode_series_cast">Mpilalao ao amin\'ny tantara mitohy</string>
     <string name="details_tab_details">Antsipiriany</string>
     <string name="details_saved_copy">Antsipiriany voatahiry: tsy tratra ny loharano</string>
     <string name="details_saved_copy_tv">Antsipiriany voatahiry: tsy tratra ny loharano. Havaozy amin\'ny safidy Fanampiny.</string>
@@ -1246,9 +1246,9 @@
     <string name="profile_switch_to_button">Mifindra amin\'ity mombamomba ity</string>
     <string name="profile_content_filters_title">Sivana votoaty</string>
     <string name="profile_child_title">Mombamomba ankizy</string>
-    <string name="profile_child_desc">Amin\'ny TV, ny Fandraisana dia mampiseho afa-tsy ny ankafizina ampidirin\'olon-dehibe eto, ary sarimihetsika sy andian-tantara ihany no hitan\'ny fitadiavana, tsy misy fizahana. Ny sokajy ho an\'ny ankizy ihany no asehony amin\'ny loharano rehetra, tsy misy ny ho an\'ny olon-dehibe, ary manajanona ny loharano tsy tratran\'ny sivana. Tsy mpitantana mihitsy ny mombamomba ankizy.</string>
+    <string name="profile_child_desc">Amin\'ny TV, ny Fandraisana dia mampiseho afa-tsy ny ankafizina ampidirin\'olon-dehibe eto, ary sarimihetsika sy tantara mitohy ihany no hitan\'ny fitadiavana, tsy misy fizahana. Ny sokajy ho an\'ny ankizy ihany no asehony amin\'ny loharano rehetra, tsy misy ny ho an\'ny olon-dehibe, ary manajanona ny loharano tsy tratran\'ny sivana. Tsy mpitantana mihitsy ny mombamomba ankizy.</string>
     <!-- The phone has no Favourites pane: a grown-up fills a child's favourites on TV. -->
-    <string name="profile_child_desc_phone">Amin\'ny TV, ny Fandraisana dia mampiseho afa-tsy ny ankafizina ampidirin\'olon-dehibe amin\'ny TV, ary sarimihetsika sy andian-tantara ihany no hitan\'ny fitadiavana, tsy misy fizahana. Ny sokajy ho an\'ny ankizy ihany no asehony amin\'ny loharano rehetra, tsy misy ny ho an\'ny olon-dehibe, ary manajanona ny loharano tsy tratran\'ny sivana. Tsy mpitantana mihitsy ny mombamomba ankizy.</string>
+    <string name="profile_child_desc_phone">Amin\'ny TV, ny Fandraisana dia mampiseho afa-tsy ny ankafizina ampidirin\'olon-dehibe amin\'ny TV, ary sarimihetsika sy tantara mitohy ihany no hitan\'ny fitadiavana, tsy misy fizahana. Ny sokajy ho an\'ny ankizy ihany no asehony amin\'ny loharano rehetra, tsy misy ny ho an\'ny olon-dehibe, ary manajanona ny loharano tsy tratran\'ny sivana. Tsy mpitantana mihitsy ny mombamomba ankizy.</string>
     <string name="profile_favorites_title">Ankafizina</string>
     <string name="profile_favorites_row_desc">Izay hitan\'ity ankizy ity eo amin\'ny Fandraisana</string>
     <string name="profile_parental_controls_desc">Ny lisitry ny teny an\'ny ankohonana, ho an\'ny mombamomba ankizy rehetra</string>
@@ -1521,8 +1521,8 @@
         <item quantity="other">Sarimihetsika %1$s</item>
     </plurals>
     <plurals name="browse_show_count">
-        <item quantity="one">Andian-tantara %1$s</item>
-        <item quantity="other">Andian-tantara %1$s</item>
+        <item quantity="one">Tantara mitohy %1$s</item>
+        <item quantity="other">Tantara mitohy %1$s</item>
     </plurals>
     <string name="browse_no_films">Tsy misy sarimihetsika amin\'ity sokajy ity.</string>
     <string name="browse_recent_empty">Eto no miseho izay jerenao.</string>
@@ -1532,9 +1532,9 @@
     <string name="category_all_title">Sokajy rehetra</string>
     <string name="category_all_filter">Hitady sokajy</string>
     <string name="category_all_none">Tsy misy sokajy manana izany amin\'ny anarany.</string>
-    <string name="browse_no_shows">Tsy misy andian-tantara amin\'ity sokajy ity.</string>
+    <string name="browse_no_shows">Tsy misy tantara mitohy amin\'ity sokajy ity.</string>
     <string name="browse_select_to_view_films">Misafidiana sokajy hijerena ny sarimihetsika</string>
-    <string name="browse_select_to_view_shows">Misafidiana sokajy hijerena ny andian-tantara</string>
+    <string name="browse_select_to_view_shows">Misafidiana sokajy hijerena ny tantara mitohy</string>
     <!-- /TV polish: browse and Live TV -->
     <!-- TV polish: details + episodes -->
     <string name="details_label_source">Loharano:</string>
@@ -1591,11 +1591,11 @@
     <string name="duration_hours_minutes_format">%1$do%2$dm</string>
     <string name="duration_minutes_format">%1$dm</string>
     <string name="duration_seconds_format">%1$ds</string>
-    <string name="tv_search_placeholder_all">Tadiavo sarimihetsika, andian-tantara ary fantsona</string>
-    <string name="tv_search_placeholder_child">Tadiavo sarimihetsika sy andian-tantara</string>
+    <string name="tv_search_placeholder_all">Tadiavo sarimihetsika, tantara mitohy ary fantsona</string>
+    <string name="tv_search_placeholder_child">Tadiavo sarimihetsika sy tantara mitohy</string>
     <string name="tv_search_placeholder_channels">Tadiavo fantsona</string>
     <string name="tv_search_placeholder_films">Tadiavo sarimihetsika</string>
-    <string name="tv_search_placeholder_shows">Tadiavo andian-tantara</string>
+    <string name="tv_search_placeholder_shows">Tadiavo tantara mitohy</string>
     <!-- TV polish: settings and sources -->
     <string name="settings_scope_device_section">Mihatra amin\'ity fitaovana ity ihany</string>
     <string name="epg_management_screen_title">Loharanon\'ny fitarihana</string>
@@ -1624,8 +1624,8 @@
     <string name="recent_clear">Fafao ny vao haingana</string>
     <string name="recent_clear_confirm_title">Hofafana ve ny vao haingana?</string>
     <string name="recent_clear_confirm_message">Hiala avokoa ny ao amin\'ny lisitry ny vao haingana amin\'ity fizarana ity. Tsy voakitika kosa ny fandrosoana sy ny marika hoe efa nojerena.</string>
-    <string name="tmdb_settings_title">Antsipirian\'ny sarimihetsika sy andian-tantara (TMDB)</string>
-    <string name="tmdb_settings_desc">Mameno ny famintinana sy ny sokajin-taona tsy ampy, ary manampy ny sary lohateny sy ny « Mitovitovy amin\'ity », amin\'ny lakile TMDB maimaim-poana anao manokana. Manontany ny TMDB koa ny fikarohana momba ireo sarimihetsika sy andian-tantara tsy ananan\'ny loharanonao, ka alefa any amin\'ny TMDB izay soratanao amin\'ny fikarohana. Raha tsy misy lakile dia tsy misy alefa any amin\'ny TMDB.</string>
+    <string name="tmdb_settings_title">Antsipirian\'ny sarimihetsika sy tantara mitohy (TMDB)</string>
+    <string name="tmdb_settings_desc">Mameno ny famintinana sy ny sokajin-taona tsy ampy, ary manampy ny sary lohateny sy ny « Mitovitovy amin\'ity », amin\'ny lakile TMDB maimaim-poana anao manokana. Manontany ny TMDB koa ny fikarohana momba ireo sarimihetsika sy tantara mitohy tsy ananan\'ny loharanonao, ka alefa any amin\'ny TMDB izay soratanao amin\'ny fikarohana. Raha tsy misy lakile dia tsy misy alefa any amin\'ny TMDB.</string>
     <string name="tmdb_key_label">Lakile TMDB</string>
     <string name="tmdb_key_hint">Makà lakile maimaim-poana ao amin\'ny themoviedb.org (Fikirana › API, « Settings » amin\'ny tranonkala). Samy mety na ny lakile API na ny token fidirana hamakiana.</string>
     <string name="tmdb_status_on">Mandeha</string>
@@ -1641,7 +1641,7 @@
     <string name="tmdb_remove_confirm_text">Tsy handeha intsony ny antsipiriany avy amin\'ny TMDB eto sy amin\'ny fitaovana rehetra mifandray amin\'ny fampifanarahana.</string>
     <string name="tmdb_attribution">Mampiasa ny API TMDB ity vokatra ity, nefa tsy nankatoavin\'ny TMDB na nomeny fanamarinana.</string>
     <string name="tmdb_logo_description">Sary famantarana TMDB</string>
-    <string name="tmdb_attribution_title">Angona momba ny sarimihetsika sy andian-tantara</string>
+    <string name="tmdb_attribution_title">Angona momba ny sarimihetsika sy tantara mitohy</string>
     <string name="epg_xmltv_url_hint">Ny adiresin\'ny rakitra fandaharana XMLTV (.xml na .xml.gz), avy amin\'ny mpamatsy anao na tranonkala fandaharana.</string>
     <string name="epg_timezone_hint">Raha diso ora ihany ny fandaharana. Matetika 0.</string>
     <string name="settings_admin_enabled">Mpitantana ity mombamomba ity</string>
@@ -1772,7 +1772,7 @@
     <string name="parental_list_hidden_titles">Lohateny afenina</string>
     <string name="parental_list_hidden_titles_desc">Tsy hitan\'ny ankizy mihitsy ny lohateny misy iray amin\'ireo teny ireo, na dia ao amin\'ny sokajy ho an\'ny ankizy aza.</string>
     <string name="parental_list_exceptions">Maningana</string>
-    <string name="parental_list_exceptions_desc">Hitan\'ny ankizy ny sarimihetsika na andian-tantara misy iray amin\'ireo teny ireo, na dia ao amin\'ny sokajy afenina aza.</string>
+    <string name="parental_list_exceptions_desc">Hitan\'ny ankizy ny sarimihetsika na tantara mitohy misy iray amin\'ireo teny ireo, na dia ao amin\'ny sokajy afenina aza.</string>
     <plurals name="parental_list_entries">
         <item quantity="one">Teny %1$d</item>
         <item quantity="other">Teny %1$d</item>
@@ -1820,7 +1820,7 @@
     <string name="favorite_move_to_copy">Afindrao amin\'ny dika hafa</string>
     <string name="favorite_gone_message">Tsy ao intsony amin\'ny loharanony %1$s.</string>
     <string name="wanted_kind_movie">Sarimihetsika</string>
-    <string name="wanted_kind_show">Andian-tantara</string>
+    <string name="wanted_kind_show">Tantara mitohy</string>
     <string name="wanted_prompt_title">Esorina amin\'ny lisitry ny irinao ve %1$s?</string>
     <string name="wanted_prompt_text">Efa nojerenao izy.</string>
     <string name="wanted_prompt_remove">Esory</string>
@@ -1834,14 +1834,14 @@
     <string name="undo_action">Averina</string>
     <!-- Settings flow review, Phase 2 -->
     <string name="chart_trending_movies">Sarimihetsika miakatra</string>
-    <string name="chart_trending_shows">Andian-tantara miakatra</string>
+    <string name="chart_trending_shows">Tantara mitohy miakatra</string>
     <string name="chart_popular_movies">Sarimihetsika kalaza</string>
-    <string name="chart_popular_shows">Andian-tantara kalaza</string>
+    <string name="chart_popular_shows">Tantara mitohy kalaza</string>
     <string name="chart_top_rated_movies">Sarimihetsika tian\'ny olona</string>
-    <string name="chart_top_rated_shows">Andian-tantara tian\'ny olona</string>
+    <string name="chart_top_rated_shows">Tantara mitohy tian\'ny olona</string>
     <string name="detail_chart_rank">#%1$d: %2$s</string>
     <string name="tmdb_charts_title">Laharana TMDB</string>
-    <string name="tmdb_charts_desc">Andalana misy ny miakatra amin\'ity herinandro ity, ny kalaza ary ny tian\'ny olona eo amin\'ny fandraisana, ary lisitra tsirairay ho an\'ny laharana ao amin\'ny Sarimihetsika sy Andian-tantara. Ny an\'ny loharanonao ihany no aseho. Mila fanalahidy TMDB. Ity fitaovana ity ihany.</string>
+    <string name="tmdb_charts_desc">Andalana misy ny miakatra amin\'ity herinandro ity, ny kalaza ary ny tian\'ny olona eo amin\'ny fandraisana, ary lisitra tsirairay ho an\'ny laharana ao amin\'ny Sarimihetsika sy Tantara mitohy. Ny an\'ny loharanonao ihany no aseho. Mila fanalahidy TMDB. Ity fitaovana ity ihany.</string>
     <string name="chart_missing_switch">Lohateny tsy ao amin\'ny loharanonao: %1$s</string>
     <string name="chart_missing_on">eny</string>
     <string name="chart_missing_off">tsia</string>
@@ -1901,8 +1901,8 @@
     <string name="new_episodes_marked_watched_undo_format">Voamarika ho efa nojerena: %1$s · Tazony ny OK na tsindrio Menu hanafoanana</string>
     <string name="new_episodes_banner_open">Asehoy ny fizarana vaovao</string>
     <plurals name="new_episodes_banner">
-        <item quantity="one">Misy fizarana vaovao ny andian-tantara %1$d arahinao</item>
-        <item quantity="other">Misy fizarana vaovao ny andian-tantara %1$d arahinao</item>
+        <item quantity="one">Misy fizarana vaovao ny tantara mitohy %1$d arahinao</item>
+        <item quantity="other">Misy fizarana vaovao ny tantara mitohy %1$d arahinao</item>
     </plurals>
 
     <!-- Alefa amin'ny TV: ny fanairana amin'ny TV -->
@@ -1996,7 +1996,7 @@
     <string name="settings_clear_catalogue_title">Fafao ny katalaogy</string>
     <string name="settings_clear_catalogue_desc">Ny katalaogy nalaina avy amin\'ny loharano rehetra. Mifanaraka indray ny loharano tsirairay. Mijanona ny ankafizina sy ny tantaran\'ny fijerena.</string>
     <string name="settings_clear_catalogue_confirm_title">Hofafana ve ny katalaogy?</string>
-    <string name="settings_clear_catalogue_confirm_message">Fafana ny sokajy, ny fantsona, ny sarimihetsika ary ny andian-tantara nalaina avy amin\'ny loharano rehetra. Alain\'ny loharano tsirairay indray izy ireo amin\'ny fampifanarahana manaraka. Mijanona ny ankafizina sy ny tantaran\'ny fijerena.</string>
+    <string name="settings_clear_catalogue_confirm_message">Fafana ny sokajy, ny fantsona, ny sarimihetsika ary ny tantara mitohy nalaina avy amin\'ny loharano rehetra. Alain\'ny loharano tsirairay indray izy ireo amin\'ny fampifanarahana manaraka. Mijanona ny ankafizina sy ny tantaran\'ny fijerena.</string>
     <string name="settings_clear_catalogue_done">Voafafa ny katalaogy</string>
     <string name="settings_clear_catalogue_failed">Tsy nety ny famafana ny katalaogy</string>
     <string name="settings_leave_sync_group_title">Hiala amin\'ny vondrona fampifanarahana</string>

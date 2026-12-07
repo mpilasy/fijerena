@@ -1,7 +1,11 @@
 package org.njarasoa.fijerena.ui.components
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.aspectRatio
@@ -18,7 +22,6 @@ import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import org.njarasoa.fijerena.core.ui.components.CinemaText
@@ -51,7 +54,6 @@ fun MobileDetailHero(
     bleed: Dp,
     onCovered: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
-    rankLine: String? = null,
 ) {
     val density = LocalDensity.current
     val barBottomPx =
@@ -93,25 +95,14 @@ fun MobileDetailHero(
                 )
             }
         Box(modifier = Modifier.matchParentSize().background(scrimBrush))
-        // The title at the bottom left and the chart place flush right, both on the scrim at the poster's foot.
-        Row(
-            verticalAlignment = Alignment.Bottom,
+        // The title at the bottom left, on the scrim at the poster's foot, with the whole width (the chart places
+        // are under the art, see [MobileChartRanks]: beside the logo they would shrink it, over the art they
+        // were unreadable on bright pictures).
+        Column(
             modifier = Modifier.align(Alignment.BottomStart).fillMaxWidth().padding(horizontal = bleed, vertical = CinemaSpacing.md),
         ) {
-            TitleLogoOrText(contentDescription = title, logoUrl = logoUrl, modifier = Modifier.weight(1f)) {
+            TitleLogoOrText(contentDescription = title, logoUrl = logoUrl, modifier = Modifier.fillMaxWidth()) {
                 CinemaText(text = title, role = TextRole.Display, maxLines = 3, overflow = TextOverflow.Ellipsis)
-            }
-            if (!rankLine.isNullOrBlank()) {
-                CinemaText(
-                    text = rankLine,
-                    role = TextRole.Heading,
-                    tone = TextTone.Highlight,
-                    textAlign = TextAlign.End,
-                    // One line for each chart the title is in: three at most.
-                    maxLines = 3,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.padding(start = CinemaSpacing.md),
-                )
             }
         }
     }
@@ -126,3 +117,25 @@ fun Modifier.detailBackBacking(): Modifier = background(CinemaTheme.colors.scrim
 
 /** Taller than 16:9, so the picture reaches up under the status bar and the top bar. */
 private const val HERO_ASPECT = 4f / 3f
+
+/**
+ * The chart places of a title (`rememberChartRankLine`, one per line), under its genre: small text, side
+ * by side while they fit, wrapping after that. Nothing when there are none.
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun MobileChartRanks(
+    rankLine: String?,
+    modifier: Modifier = Modifier,
+) {
+    if (rankLine.isNullOrBlank()) return
+    FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(CinemaSpacing.md),
+        verticalArrangement = Arrangement.spacedBy(CinemaSpacing.xxs),
+        modifier = modifier.fillMaxWidth().padding(top = CinemaSpacing.xxs),
+    ) {
+        rankLine.lines().filter { it.isNotBlank() }.forEach { place ->
+            CinemaText(text = place, role = TextRole.Caption, tone = TextTone.Highlight, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+    }
+}

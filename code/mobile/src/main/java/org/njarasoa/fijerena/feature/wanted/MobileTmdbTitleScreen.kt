@@ -59,6 +59,7 @@ import org.njarasoa.fijerena.ui.components.ExpandablePlot
 import org.njarasoa.fijerena.ui.components.HeaderGround
 import org.njarasoa.fijerena.ui.components.MetaLine
 import org.njarasoa.fijerena.ui.components.MetaText
+import org.njarasoa.fijerena.ui.components.MobileChartRanks
 import org.njarasoa.fijerena.ui.components.MobileCreditsTabContent
 import org.njarasoa.fijerena.ui.components.MobileDetailHero
 import org.njarasoa.fijerena.ui.components.MobileDetailRow
@@ -128,18 +129,19 @@ fun MobileTmdbTitleScreen(
         ) {
             item(key = "detail") {
                 Column {
+                    val rankLine = rememberChartRankLine(title.tmdbId, title.contentType)
                     MobileDetailHero(
                         title = title.title,
                         backdropUrl = details.backdropUrl,
                         posterUrl = TmdbApiService.posterUrl(title.posterPath, TmdbApiService.POSTER_SIZE_W342),
                         logoUrl = details.logoUrl,
-                        rankLine = rememberChartRankLine(title.tmdbId, title.contentType),
                         thumbnailContentType = ThumbnailContentType.MOVIE,
                         bleed = CinemaSpacing.md,
                         onCovered = { heroCovered = it },
                     )
                     Spacer(modifier = Modifier.height(CinemaSpacing.md))
                     details.genres?.let { CinemaText(text = it, role = TextRole.Heading, tone = TextTone.Secondary) }
+                    MobileChartRanks(rankLine)
                     Spacer(modifier = Modifier.height(CinemaSpacing.sm))
                     MetaLine(
                         segments =

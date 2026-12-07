@@ -138,6 +138,7 @@ import org.njarasoa.fijerena.ui.components.MetaBadge
 import org.njarasoa.fijerena.ui.components.MetaLine
 import org.njarasoa.fijerena.ui.components.MetaText
 import org.njarasoa.fijerena.ui.components.MobileCategoryLinkRow
+import org.njarasoa.fijerena.ui.components.MobileChartRanks
 import org.njarasoa.fijerena.ui.components.MobileCreditsTabContent
 import org.njarasoa.fijerena.ui.components.MobileDetailHero
 import org.njarasoa.fijerena.ui.components.MobileDetailRow
@@ -857,12 +858,12 @@ private fun EpisodeListContent(
         item(key = "series_hero_header") {
             Column(modifier = Modifier.fillMaxWidth()) {
                 val seriesTitleText = tmdbTitle ?: cleanTitle(seriesDetail.name.ifEmpty { seriesName })
+                val rankLine = rememberChartRankLine(seriesDetail.metadata.tmdbId, ContentType.TV_SHOWS)
                 MobileDetailHero(
                     title = seriesTitleText,
                     backdropUrl = backdropUrl,
                     posterUrl = seriesDetail.coverUrl,
                     logoUrl = logoUrl,
-                    rankLine = rememberChartRankLine(seriesDetail.metadata.tmdbId, ContentType.TV_SHOWS),
                     thumbnailContentType = ThumbnailContentType.TV_SHOW,
                     bleed = CinemaSpacing.md,
                     onCovered = { heroItemCovered = it },
@@ -878,6 +879,7 @@ private fun EpisodeListContent(
                         tone = TextTone.Secondary,
                     )
                 }
+                MobileChartRanks(rankLine)
 
                 // One dot-separated facts line that wraps on a narrow phone (as
                 // MobileMovieDetailsScreen): the content rating as an outlined badge, the rest as
