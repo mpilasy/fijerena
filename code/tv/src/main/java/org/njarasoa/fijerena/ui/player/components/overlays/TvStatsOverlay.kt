@@ -60,6 +60,8 @@ import org.njarasoa.fijerena.core.player.model.decoderLabel
 import org.njarasoa.fijerena.core.player.model.durationStat
 import org.njarasoa.fijerena.core.player.model.formatBitrate
 import org.njarasoa.fijerena.core.player.model.formatTime
+import org.njarasoa.fijerena.core.player.model.streamMethod
+import org.njarasoa.fijerena.core.player.model.videoRangeLabel
 import org.njarasoa.fijerena.core.player.network.StreamConnection
 import org.njarasoa.fijerena.core.player.service.StreamingPlaybackService
 import org.njarasoa.fijerena.core.ui.R
@@ -71,6 +73,7 @@ import org.njarasoa.fijerena.core.ui.components.TextTone
 import org.njarasoa.fijerena.core.ui.components.rememberConnectionLabel
 import org.njarasoa.fijerena.core.ui.history.LocalSourceShortNames
 import org.njarasoa.fijerena.core.ui.performance.AppPerformanceMonitor
+import org.njarasoa.fijerena.core.ui.player.streamMethodText
 import org.njarasoa.fijerena.core.ui.theme.CinemaAnimation
 import org.njarasoa.fijerena.core.ui.theme.CinemaCornerRadius
 import org.njarasoa.fijerena.core.ui.theme.CinemaError
@@ -90,6 +93,7 @@ data class StatsSnapshot(
     val videoFrameRate: String,
     val videoBitrate: String,
     val videoDecoder: String?,
+    val videoRange: String?,
     val audioCodec: String,
     val audioSampleRate: String,
     val audioChannels: String,
@@ -143,6 +147,7 @@ fun TvStatsOverlay(
                 videoFrameRate = naText,
                 videoBitrate = naText,
                 videoDecoder = null,
+                videoRange = null,
                 audioCodec = naText,
                 audioSampleRate = naText,
                 audioChannels = naText,
@@ -346,6 +351,7 @@ fun TvStatsOverlay(
                     videoResolution = curVideoResolution,
                     videoFrameRate = curVideoFrameRate,
                     videoBitrate = curVideoBitrate,
+                    videoRange = selectedVideoFormat?.let { videoRangeLabel(it) },
                     videoDecoder =
                         StreamingPlaybackService.getInstance()?.videoDecoder?.value?.let {
                             decoderLabel(
@@ -458,6 +464,10 @@ fun TvStatsOverlay(
                         ) {
                             SectionHeader(stringResource(R.string.player_stats_video))
                             CompactStatRow(stringResource(R.string.player_stats_codec), stats.videoCodec)
+                            CompactStatRow(stringResource(R.string.player_stats_range), stats.videoRange ?: naText)
+                            streamMethod(
+                                metadata.streamUrl,
+                            )?.let { StatNameRow(stringResource(R.string.player_stats_method), streamMethodText(it), maxLines = 3) }
                             stats.videoDecoder?.let { StatNameRow(stringResource(R.string.player_stats_decoder), it, maxLines = 3) }
                             CompactStatRow(stringResource(R.string.player_stats_res), stats.videoResolution)
                             CompactStatRow(stringResource(R.string.player_stats_fps), stats.videoFrameRate)

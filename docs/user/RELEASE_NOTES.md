@@ -1,5 +1,9 @@
 # Release Notes
 
+## Unreleased
+
+- (TV, Phone) **Stats for Nerds shows the range and the method:** the Video section has a **Range** line (Dolby Vision profile, HDR10, HLG or SDR) and, for Jellyfin films, a **Method** line (Direct play, Direct stream or Transcode, with the reasons Jellyfin gives).
+
 ## Version: 2026.12.07.01
 
 - (TV, Phone) **Sync a source from the list:** the ⋮ menu of an Xtream or Jellyfin source in Sources now has **Sync data now**, as the edit screen already had.

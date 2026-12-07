@@ -48,6 +48,8 @@ import org.njarasoa.fijerena.core.player.model.decoderLabel
 import org.njarasoa.fijerena.core.player.model.durationStat
 import org.njarasoa.fijerena.core.player.model.formatBitrate
 import org.njarasoa.fijerena.core.player.model.formatTime
+import org.njarasoa.fijerena.core.player.model.streamMethod
+import org.njarasoa.fijerena.core.player.model.videoRangeLabel
 import org.njarasoa.fijerena.core.player.network.StreamConnection
 import org.njarasoa.fijerena.core.player.service.StreamingPlaybackService
 import org.njarasoa.fijerena.core.ui.R
@@ -61,6 +63,7 @@ import org.njarasoa.fijerena.core.ui.components.TextTone
 import org.njarasoa.fijerena.core.ui.components.rememberConnectionLabel
 import org.njarasoa.fijerena.core.ui.history.LocalSourceShortNames
 import org.njarasoa.fijerena.core.ui.performance.AppPerformanceMonitor
+import org.njarasoa.fijerena.core.ui.player.streamMethodText
 import org.njarasoa.fijerena.core.ui.theme.CinemaAlpha
 import org.njarasoa.fijerena.core.ui.theme.CinemaAnimation
 import org.njarasoa.fijerena.core.ui.theme.CinemaIcons
@@ -112,6 +115,7 @@ fun MobileStatsOverlay(
     var audioBitrate by remember { mutableStateOf(naText) }
     var audioOutput by remember { mutableStateOf(naText) }
     var videoDecoder by remember { mutableStateOf<String?>(null) }
+    var videoRange by remember { mutableStateOf<String?>(null) }
     var audioDecoder by remember { mutableStateOf<String?>(null) }
     val hardwareFormat = stringResource(R.string.player_stats_decoder_hardware_format)
     val softwareFormat = stringResource(R.string.player_stats_decoder_software_format)
@@ -217,6 +221,7 @@ fun MobileStatsOverlay(
                 if (tracks !== lastTracks) {
                     lastTracks = tracks
                     selectedVideoFormat = null
+                    if (videoRange != null) videoRange = null
                     currentVideoBitrate = 0
                     currentAudioBitrate = 0
 
@@ -228,6 +233,8 @@ fun MobileStatsOverlay(
                                     val format = group.getTrackFormat(j)
                                     if (group.type == androidx.media3.common.C.TRACK_TYPE_VIDEO) {
                                         selectedVideoFormat = format
+                                        val newRange = videoRangeLabel(format)
+                                        if (newRange != videoRange) videoRange = newRange
                                         val newCodec = format.sampleMimeType?.substringAfter("/")?.uppercase() ?: unknownText
                                         if (newCodec != videoCodec) videoCodec = newCodec
                                         val newResolution = "${format.width} x ${format.height}"
@@ -395,6 +402,8 @@ fun MobileStatsOverlay(
 
                 SectionHeader(stringResource(R.string.player_stats_video))
                 StatRow(stringResource(R.string.player_stats_codec), videoCodec)
+                StatRow(stringResource(R.string.player_stats_range), videoRange ?: naText)
+                streamMethod(metadata.streamUrl)?.let { StatRow(stringResource(R.string.player_stats_method), streamMethodText(it)) }
                 videoDecoder?.let { StatRow(stringResource(R.string.player_stats_decoder), it) }
                 StatRow(stringResource(R.string.player_stats_resolution), videoResolution)
                 StatRow(stringResource(R.string.player_stats_frame_rate), videoFrameRate)
