@@ -18,6 +18,7 @@ import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import org.njarasoa.fijerena.core.ui.components.CinemaText
@@ -105,7 +106,9 @@ fun MobileDetailHero(
                     text = rankLine,
                     role = TextRole.Heading,
                     tone = TextTone.Highlight,
-                    maxLines = 1,
+                    textAlign = TextAlign.End,
+                    // One line for each chart the title is in: three at most.
+                    maxLines = 3,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.padding(start = CinemaSpacing.md),
                 )

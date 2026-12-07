@@ -1,5 +1,10 @@
 # Release Notes
 
+## Unreleased
+
+- (TV, Phone) **One line for each chart:** when a film or show is in more than one chart, each place now has its own line, right-aligned, instead of all on one line.
+- (TV) **Clock centred in its plate:** the time and the date are now centred in the clock plate at the top right.
+
 ## Version: 2026.12.07.08
 
 - (TV, Phone) **Every subtitle detail in Stats for Nerds:** a new Subtitle section at the bottom of the panel shows the selected subtitle's label, language, format (its name and MIME type) and flags (Default, Forced, Auto-select, SDH, Captions and so on). A subtitle that a Jellyfin server burns in shows its label, language and codec.

@@ -32,6 +32,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.tv.material3.MaterialTheme
@@ -149,7 +150,9 @@ fun TvDetailHero(
                     text = rankLine,
                     role = TextRole.Heading,
                     tone = TextTone.Highlight,
-                    maxLines = 1,
+                    textAlign = TextAlign.End,
+                    // One line for each chart the title is in: three at most.
+                    maxLines = 3,
                     overflow = TextOverflow.Ellipsis,
                     modifier =
                         Modifier

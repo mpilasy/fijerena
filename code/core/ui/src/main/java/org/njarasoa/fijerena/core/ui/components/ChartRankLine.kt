@@ -11,8 +11,8 @@ import org.njarasoa.fijerena.core.ui.R
 import org.njarasoa.fijerena.core.ui.home.ChartRows
 
 /**
- * "#7 in Trending Films · #12 in Popular Films": the title's place in each of the Trending, Top Rated
- * and Popular charts it is in, best first, for the line above a detail screen's title. Null while
+ * "#7 in Trending Films" and "#12 in Popular Films", one per line: the title's place in each of the
+ * Trending, Top Rated and Popular charts it is in, best first, for the text above a detail screen's title. Null while
  * unknown, and for a title in none or past the chart pages read: this asks no one, it reads what
  * Home already stored.
  */
@@ -27,6 +27,6 @@ fun rememberChartRankLine(
     }
     return ranks
         .map { stringResource(R.string.detail_chart_rank, it.rank, stringResource(ChartRows.titleRes(it.chart))) }
-        .joinToString(" · ")
+        .joinToString("\n")
         .ifEmpty { null }
 }
