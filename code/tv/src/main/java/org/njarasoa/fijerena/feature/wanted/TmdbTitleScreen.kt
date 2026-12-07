@@ -45,7 +45,6 @@ import org.njarasoa.fijerena.core.network.wanted.ReleaseStage
 import org.njarasoa.fijerena.core.network.wanted.TmdbTitle
 import org.njarasoa.fijerena.core.player.domain.ContentType
 import org.njarasoa.fijerena.core.player.domain.MediaItem
-import org.njarasoa.fijerena.core.player.model.formatDuration
 import org.njarasoa.fijerena.core.ui.R
 import org.njarasoa.fijerena.core.ui.components.CinemaText
 import org.njarasoa.fijerena.core.ui.components.PanelFill
@@ -57,6 +56,7 @@ import org.njarasoa.fijerena.core.ui.components.rememberChartRankLine
 import org.njarasoa.fijerena.core.ui.theme.CinemaIcons
 import org.njarasoa.fijerena.core.ui.trailer.rememberPlayTrailer
 import org.njarasoa.fijerena.core.ui.utils.displayDate
+import org.njarasoa.fijerena.core.ui.utils.formatDurationText
 import org.njarasoa.fijerena.core.ui.utils.titleFactRows
 import org.njarasoa.fijerena.core.ui.viewmodels.TmdbTitleViewModel
 import org.njarasoa.fijerena.core.ui.wanted.label
@@ -214,7 +214,7 @@ fun TmdbTitleScreen(
                                 title.year?.toString(),
                                 typeLabel,
                                 details.rating?.let { ratingOutOfTen(it.toString()) },
-                                details.runtimeSeconds?.let { formatDuration(it) },
+                                details.runtimeSeconds?.let { formatDurationText(it) },
                                 details.genres,
                             ),
                         plot = details.overview,

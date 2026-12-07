@@ -1070,7 +1070,7 @@
     <string name="series_episodes_header">Fizarana</string>
     <string name="series_next_up_title">Manaraka</string>
     <string name="continue_watching_up_next">Manaraka</string>
-    <string name="series_remaining_format">Sisa %1$s</string>
+    <string name="series_remaining_format">%1$s sisa</string>
     <string name="player_seek_rewind_format">⟲ %1$ds</string>
     <string name="player_seek_forward_format">%1$ds ⟳</string>
     <!-- The seek pill: where the seek goes, then the length. -->
@@ -1587,7 +1587,10 @@
     <string name="details_label_tmdb">TMDB:</string>
     <string name="details_rating_out_of_ten">%1$s/10</string>
     <!-- TV polish: search, guide, home, profiles -->
-    <string name="tv_home_time_left_format">sisa %1$s</string>
+    <string name="tv_home_time_left_format">%1$s sisa</string>
+    <string name="duration_hours_minutes_format">%1$do%2$dm</string>
+    <string name="duration_minutes_format">%1$dm</string>
+    <string name="duration_seconds_format">%1$ds</string>
     <string name="tv_search_placeholder_all">Tadiavo sarimihetsika, andian-tantara ary fantsona</string>
     <string name="tv_search_placeholder_child">Tadiavo sarimihetsika sy andian-tantara</string>
     <string name="tv_search_placeholder_channels">Tadiavo fantsona</string>
@@ -1600,7 +1603,7 @@
     <string name="settings_diagnostics_clear_confirm_title">Hofafana ve ny tatitra?</string>
     <!-- phone polish: details and episodes -->
     <string name="details_label_category">Sokajy:</string>
-    <string name="series_resume_code_left_format">Tohizo S%1$02dE%2$02d · sisa %3$s</string>
+    <string name="series_resume_code_left_format">Tohizo S%1$02dE%2$02d · %3$s sisa</string>
     <string name="series_resume_code_from_format">Tohizo S%1$02dE%2$02d · amin\'ny %3$s</string>
     <string name="series_play_code_format">Alefaso S%1$02dE%2$02d</string>
     <!-- TV navigation rail -->
@@ -1830,15 +1833,15 @@
     <string name="removed_format">Voaesotra %1$s</string>
     <string name="undo_action">Averina</string>
     <!-- Settings flow review, Phase 2 -->
-    <string name="chart_trending_movies">Sarimihetsika miely</string>
-    <string name="chart_trending_shows">Andian-tantara miely</string>
-    <string name="chart_popular_movies">Sarimihetsika malaza</string>
-    <string name="chart_popular_shows">Andian-tantara malaza</string>
-    <string name="chart_top_rated_movies">Sarimihetsika tsara naoty indrindra</string>
-    <string name="chart_top_rated_shows">Andian-tantara tsara naoty indrindra</string>
-    <string name="detail_chart_rank">Laharana %1$d: %2$s</string>
+    <string name="chart_trending_movies">Sarimihetsika miakatra</string>
+    <string name="chart_trending_shows">Andian-tantara miakatra</string>
+    <string name="chart_popular_movies">Sarimihetsika kalaza</string>
+    <string name="chart_popular_shows">Andian-tantara kalaza</string>
+    <string name="chart_top_rated_movies">Sarimihetsika tian\'ny olona</string>
+    <string name="chart_top_rated_shows">Andian-tantara tian\'ny olona</string>
+    <string name="detail_chart_rank">#%1$d: %2$s</string>
     <string name="tmdb_charts_title">Laharana TMDB</string>
-    <string name="tmdb_charts_desc">Andalana misy ny miely amin\'ity herinandro ity, ny malaza ary ny tsara naoty indrindra eo amin\'ny fandraisana, ary lisitra tsirairay ho an\'ny laharana ao amin\'ny Sarimihetsika sy Andian-tantara. Ny an\'ny loharanonao ihany no aseho. Mila fanalahidy TMDB. Ity fitaovana ity ihany.</string>
+    <string name="tmdb_charts_desc">Andalana misy ny miakatra amin\'ity herinandro ity, ny kalaza ary ny tian\'ny olona eo amin\'ny fandraisana, ary lisitra tsirairay ho an\'ny laharana ao amin\'ny Sarimihetsika sy Andian-tantara. Ny an\'ny loharanonao ihany no aseho. Mila fanalahidy TMDB. Ity fitaovana ity ihany.</string>
     <string name="chart_missing_switch">Lohateny tsy ao amin\'ny loharanonao: %1$s</string>
     <string name="chart_missing_on">eny</string>
     <string name="chart_missing_off">tsia</string>

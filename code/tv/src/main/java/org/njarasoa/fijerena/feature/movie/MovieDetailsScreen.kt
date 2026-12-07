@@ -73,7 +73,6 @@ import org.njarasoa.fijerena.core.player.domain.cleanTitle
 import org.njarasoa.fijerena.core.player.model.channelLabel
 import org.njarasoa.fijerena.core.player.model.computeEndsAt
 import org.njarasoa.fijerena.core.player.model.extractYear
-import org.njarasoa.fijerena.core.player.model.formatDuration
 import org.njarasoa.fijerena.core.player.model.formatRating
 import org.njarasoa.fijerena.core.player.model.formatTime
 import org.njarasoa.fijerena.core.player.model.hasMeaningfulDuration
@@ -102,6 +101,7 @@ import org.njarasoa.fijerena.core.ui.theme.CinemaTextSecondary
 import org.njarasoa.fijerena.core.ui.theme.ProvideUiScaledDensity
 import org.njarasoa.fijerena.core.ui.trailer.rememberPlayTrailer
 import org.njarasoa.fijerena.core.ui.utils.displayDate
+import org.njarasoa.fijerena.core.ui.utils.formatDurationText
 import org.njarasoa.fijerena.core.ui.utils.titleFactRows
 import org.njarasoa.fijerena.core.ui.viewmodels.MovieDetailsViewModel
 import org.njarasoa.fijerena.core.ui.viewmodels.MovieDetailsViewModelFactory
@@ -456,7 +456,7 @@ private fun MovieDetailsContent(
                             movieDetail.metadata.contentRating,
                             movieDetail.metadata.duration
                                 ?.takeIf(::hasMeaningfulDuration)
-                                ?.let { formatDuration(it) },
+                                ?.let { formatDurationText(it) },
                             endsAtText?.let { stringResource(R.string.movie_ends_at_format, it) },
                             movieDetail.metadata.genre,
                         )

@@ -75,7 +75,6 @@ import org.njarasoa.fijerena.core.player.domain.seriesYearRange
 import org.njarasoa.fijerena.core.player.domain.sortedSeasons
 import org.njarasoa.fijerena.core.player.model.computeEndsAt
 import org.njarasoa.fijerena.core.player.model.extractYear
-import org.njarasoa.fijerena.core.player.model.formatDuration
 import org.njarasoa.fijerena.core.player.model.formatRating
 import org.njarasoa.fijerena.core.player.model.formatTime
 import org.njarasoa.fijerena.core.player.model.hasMeaningfulDuration
@@ -117,6 +116,7 @@ import org.njarasoa.fijerena.core.ui.theme.CinemaTextPrimary
 import org.njarasoa.fijerena.core.ui.theme.CinemaTheme
 import org.njarasoa.fijerena.core.ui.trailer.rememberPlayTrailer
 import org.njarasoa.fijerena.core.ui.utils.displayDate
+import org.njarasoa.fijerena.core.ui.utils.formatDurationText
 import org.njarasoa.fijerena.core.ui.utils.seasonsAndEpisodesText
 import org.njarasoa.fijerena.core.ui.utils.showWatchedMarkFailure
 import org.njarasoa.fijerena.core.ui.utils.titleFactRows
@@ -1407,7 +1407,7 @@ private fun EpisodeDetailContent(
                 contentRating?.let { { MetaBadge(it) } },
                 episode.metadata.duration
                     ?.takeIf(::hasMeaningfulDuration)
-                    ?.let { { MetaText(formatDuration(it)) } },
+                    ?.let { { MetaText(formatDurationText(it)) } },
                 endsAtText?.let { { MetaText(stringResource(R.string.movie_ends_at_format, it)) } },
             )
         if (episodeMetaSegments.isNotEmpty()) {
@@ -1756,7 +1756,7 @@ private fun EpisodeCard(
                 episode.metadata.duration?.takeIf(::hasMeaningfulDuration)?.let { duration ->
                     Spacer(modifier = Modifier.height(CinemaSpacing.xxs))
                     CinemaText(
-                        text = formatDuration(duration),
+                        text = formatDurationText(duration),
                         role = TextRole.BodySmall,
                         tone = TextTone.Secondary,
                     )

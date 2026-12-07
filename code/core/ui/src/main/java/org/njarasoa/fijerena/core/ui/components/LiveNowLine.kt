@@ -12,6 +12,7 @@ import org.njarasoa.fijerena.core.player.model.elapsedFraction
 import org.njarasoa.fijerena.core.player.model.formatDuration
 import org.njarasoa.fijerena.core.ui.R
 import org.njarasoa.fijerena.core.ui.theme.CinemaSpacing
+import org.njarasoa.fijerena.core.ui.utils.formatDurationText
 
 /**
  * The time [program] has left at [nowEpochSec], as "4m" or "1h 5m". The minutes are rounded up, so
@@ -21,11 +22,16 @@ import org.njarasoa.fijerena.core.ui.theme.CinemaSpacing
 fun programmeTimeLeft(
     program: EpgProgram,
     nowEpochSec: Long,
-): String? {
+): String? = programmeMinutesLeft(program, nowEpochSec)?.let { formatDuration((it * SECONDS_PER_MINUTE).toString()) }
+
+/** The whole minutes [program] has left at [nowEpochSec], rounded up; null when it has ended (or has no end time). */
+internal fun programmeMinutesLeft(
+    program: EpgProgram,
+    nowEpochSec: Long,
+): Long? {
     val secondsLeft = program.endTime - nowEpochSec
     if (secondsLeft <= 0L) return null
-    val minutesLeft = (secondsLeft + SECONDS_PER_MINUTE - 1) / SECONDS_PER_MINUTE
-    return formatDuration((minutesLeft * SECONDS_PER_MINUTE).toString())
+    return (secondsLeft + SECONDS_PER_MINUTE - 1) / SECONDS_PER_MINUTE
 }
 
 /** "4m left" for [program] at [nowEpochSec], in the app language. Null when it has ended. */
@@ -33,7 +39,10 @@ fun programmeTimeLeft(
 fun liveTimeLeft(
     program: EpgProgram,
     nowEpochSec: Long,
-): String? = programmeTimeLeft(program, nowEpochSec)?.let { stringResource(R.string.tv_home_time_left_format, it) }
+): String? =
+    programmeMinutesLeft(program, nowEpochSec)?.let { minutes ->
+        stringResource(R.string.tv_home_time_left_format, formatDurationText((minutes * SECONDS_PER_MINUTE).toString()))
+    }
 
 /**
  * The bar of the programme on air with its time left at its right: "[━━━━────] 29m left". The bar

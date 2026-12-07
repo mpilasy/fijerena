@@ -43,7 +43,6 @@ import org.njarasoa.fijerena.core.player.domain.ContinueWatchingItem
 import org.njarasoa.fijerena.core.player.domain.episodeTitleWithoutSeries
 import org.njarasoa.fijerena.core.player.domain.parseDisplayTitle
 import org.njarasoa.fijerena.core.player.domain.sourceKey
-import org.njarasoa.fijerena.core.player.model.formatDuration
 import org.njarasoa.fijerena.core.ui.R
 import org.njarasoa.fijerena.core.ui.components.CardBadgeLine
 import org.njarasoa.fijerena.core.ui.components.CinemaProgressBar
@@ -61,6 +60,7 @@ import org.njarasoa.fijerena.core.ui.theme.CinemaSurface
 import org.njarasoa.fijerena.core.ui.theme.CinemaTextPrimary
 import org.njarasoa.fijerena.core.ui.theme.CinemaTextSecondary
 import org.njarasoa.fijerena.core.ui.theme.CinemaTheme
+import org.njarasoa.fijerena.core.ui.utils.formatDurationText
 import org.njarasoa.fijerena.feature.category.components.RowActionsHint
 import org.njarasoa.fijerena.ui.components.cards.TvCard
 import org.njarasoa.fijerena.ui.components.cards.TvCardLook
@@ -179,7 +179,7 @@ private fun TvContinueWatchingCard(
                         val upNext = stringResource(R.string.continue_watching_up_next)
                         episode?.let { "$upNext • $it" } ?: upNext
                     } else {
-                        val timeLeft = formatDuration((item.remainingMs / 1000).toString())
+                        val timeLeft = formatDurationText((item.remainingMs / 1000).toString())
                         if (episode != null) {
                             "$episode • " + stringResource(R.string.tv_home_time_left_format, timeLeft)
                         } else {

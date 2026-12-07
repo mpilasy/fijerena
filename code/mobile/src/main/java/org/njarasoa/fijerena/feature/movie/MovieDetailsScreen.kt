@@ -39,7 +39,6 @@ import org.njarasoa.fijerena.core.player.domain.cleanTitle
 import org.njarasoa.fijerena.core.player.model.channelLabel
 import org.njarasoa.fijerena.core.player.model.computeEndsAt
 import org.njarasoa.fijerena.core.player.model.extractYear
-import org.njarasoa.fijerena.core.player.model.formatDuration
 import org.njarasoa.fijerena.core.player.model.formatRating
 import org.njarasoa.fijerena.core.player.model.formatTime
 import org.njarasoa.fijerena.core.player.model.hasMeaningfulDuration
@@ -69,6 +68,7 @@ import org.njarasoa.fijerena.core.ui.theme.CinemaSpacing
 import org.njarasoa.fijerena.core.ui.theme.CinemaTextPrimary
 import org.njarasoa.fijerena.core.ui.trailer.rememberPlayTrailer
 import org.njarasoa.fijerena.core.ui.utils.displayDate
+import org.njarasoa.fijerena.core.ui.utils.formatDurationText
 import org.njarasoa.fijerena.core.ui.utils.titleFactRows
 import org.njarasoa.fijerena.core.ui.viewmodels.MovieDetailsViewModel
 import org.njarasoa.fijerena.core.ui.viewmodels.MovieDetailsViewModelFactory
@@ -364,7 +364,7 @@ private fun MovieDetailsContent(
                             year?.let { { MetaText(it.toString()) } },
                             movieDetail.metadata.rating?.let { { MetaText(ratingOutOfTen(it)) } },
                             movieDetail.metadata.contentRating?.let { { MetaBadge(it) } },
-                            length?.let { { MetaText(formatDuration(it)) } },
+                            length?.let { { MetaText(formatDurationText(it)) } },
                             endsAtText?.let { { MetaText(stringResource(R.string.movie_ends_at_format, it)) } },
                             resolution?.let { { MetaBadge(it) } },
                         )

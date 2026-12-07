@@ -35,7 +35,6 @@ import org.njarasoa.fijerena.core.network.wanted.TmdbTitle
 import org.njarasoa.fijerena.core.player.domain.ContentType
 import org.njarasoa.fijerena.core.player.domain.MediaItem
 import org.njarasoa.fijerena.core.player.domain.RelatedTitles
-import org.njarasoa.fijerena.core.player.model.formatDuration
 import org.njarasoa.fijerena.core.ui.R
 import org.njarasoa.fijerena.core.ui.components.CinemaIcon
 import org.njarasoa.fijerena.core.ui.components.CinemaText
@@ -49,6 +48,7 @@ import org.njarasoa.fijerena.core.ui.theme.CinemaIcons
 import org.njarasoa.fijerena.core.ui.theme.CinemaSpacing
 import org.njarasoa.fijerena.core.ui.trailer.rememberPlayTrailer
 import org.njarasoa.fijerena.core.ui.utils.displayDate
+import org.njarasoa.fijerena.core.ui.utils.formatDurationText
 import org.njarasoa.fijerena.core.ui.utils.titleFactRows
 import org.njarasoa.fijerena.core.ui.viewmodels.TmdbTitleViewModel
 import org.njarasoa.fijerena.core.ui.wanted.label
@@ -151,7 +151,7 @@ fun MobileTmdbTitleScreen(
                                 title.year?.let { { MetaText(it.toString()) } },
                                 { MetaText(typeLabel) },
                                 details.rating?.let { { MetaText(ratingOutOfTen(it.toString())) } },
-                                details.runtimeSeconds?.let { { MetaText(formatDuration(it)) } },
+                                details.runtimeSeconds?.let { { MetaText(formatDurationText(it)) } },
                             ),
                     )
                     // Where a film page has Play: why there is none.

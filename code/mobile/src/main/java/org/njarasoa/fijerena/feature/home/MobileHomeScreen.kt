@@ -69,7 +69,6 @@ import org.njarasoa.fijerena.core.player.domain.parseDisplayTitle
 import org.njarasoa.fijerena.core.player.domain.sourceKey
 import org.njarasoa.fijerena.core.player.model.EpgProgram
 import org.njarasoa.fijerena.core.player.model.elapsedFraction
-import org.njarasoa.fijerena.core.player.model.formatDuration
 import org.njarasoa.fijerena.core.ui.R
 import org.njarasoa.fijerena.core.ui.components.CinemaIcon
 import org.njarasoa.fijerena.core.ui.components.CinemaProgressBar
@@ -108,6 +107,7 @@ import org.njarasoa.fijerena.core.ui.theme.CinemaAlpha
 import org.njarasoa.fijerena.core.ui.theme.CinemaIcons
 import org.njarasoa.fijerena.core.ui.theme.CinemaTheme
 import org.njarasoa.fijerena.core.ui.utils.AppNotices
+import org.njarasoa.fijerena.core.ui.utils.formatDurationText
 import org.njarasoa.fijerena.core.ui.utils.launchGuarded
 import org.njarasoa.fijerena.core.ui.utils.showWatchedMarkFailure
 import org.njarasoa.fijerena.core.ui.viewmodels.CategoryViewModel
@@ -1353,7 +1353,7 @@ private fun continueWatchingLine(item: ContinueWatchingItem): String {
         val upNext = stringResource(R.string.continue_watching_up_next)
         return episode?.let { "$upNext • $it" } ?: upNext
     }
-    val timeLeft = formatDuration((item.remainingMs / 1000).toString())
+    val timeLeft = formatDurationText((item.remainingMs / 1000).toString())
     val left = stringResource(R.string.tv_home_time_left_format, timeLeft)
     return episode?.let { "$it • $left" } ?: left
 }

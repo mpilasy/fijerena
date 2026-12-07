@@ -127,7 +127,6 @@ import org.njarasoa.fijerena.core.player.domain.seriesYearRange
 import org.njarasoa.fijerena.core.player.domain.sortedSeasons
 import org.njarasoa.fijerena.core.player.model.computeEndsAt
 import org.njarasoa.fijerena.core.player.model.extractYear
-import org.njarasoa.fijerena.core.player.model.formatDuration
 import org.njarasoa.fijerena.core.player.model.formatRating
 import org.njarasoa.fijerena.core.player.model.formatTime
 import org.njarasoa.fijerena.core.player.model.hasMeaningfulDuration
@@ -169,6 +168,7 @@ import org.njarasoa.fijerena.core.ui.theme.CinemaTheme
 import org.njarasoa.fijerena.core.ui.theme.ProvideUiScaledDensity
 import org.njarasoa.fijerena.core.ui.trailer.rememberPlayTrailer
 import org.njarasoa.fijerena.core.ui.utils.displayDate
+import org.njarasoa.fijerena.core.ui.utils.formatDurationText
 import org.njarasoa.fijerena.core.ui.utils.seasonsAndEpisodesText
 import org.njarasoa.fijerena.core.ui.utils.showWatchedMarkFailure
 import org.njarasoa.fijerena.core.ui.utils.titleFactRows
@@ -1731,16 +1731,16 @@ private fun NextUpCard(
         }
         if (progress > 0f) {
             // Remaining time, not elapsed: it tells whether the episode is worth starting now.
-            val remainingText =
+            val remainingSeconds =
                 remember(episode.metadata.duration, progress) {
                     val totalSecs = episode.metadata.duration?.let { parseDurationToSeconds(it) } ?: return@remember null
-                    val remainingSecs = (totalSecs * (1f - progress)).toLong().coerceAtLeast(0)
-                    if (remainingSecs <= 0) null else formatDuration(remainingSecs.toString())
+                    (totalSecs * (1f - progress)).toLong().coerceAtLeast(0).takeIf { it > 0 }
                 }
-            remainingText?.let {
+            remainingSeconds?.let { seconds ->
+                val remainingText = formatDurationText(seconds.toString())
                 Spacer(modifier = Modifier.height(Spacing.xxs.scaled(scale)))
                 TvBackdropText(
-                    text = stringResource(R.string.series_remaining_format, it),
+                    text = stringResource(R.string.series_remaining_format, remainingText),
                     role = TextRole.Caption,
                     tone = TextTone.Secondary,
                     maxLines = 1,
@@ -1950,7 +1950,7 @@ private fun EpisodeDetailPanel(
             contentRating,
             episode.metadata.duration
                 ?.takeIf(::hasMeaningfulDuration)
-                ?.let { formatDuration(it) },
+                ?.let { formatDurationText(it) },
             endsAtText?.let { stringResource(R.string.movie_ends_at_format, it) },
             seriesDetail.metadata.genre,
         )
@@ -2454,7 +2454,7 @@ private fun EpisodeCard(
                     Spacer(modifier = Modifier.width(Spacing.md.scaled(scale)))
                     CinemaText(
                         // "1h 33m", as everywhere else — not the provider's "01:33:44" (TV UI audit, X10).
-                        text = formatDuration(duration),
+                        text = formatDurationText(duration),
                         role = TextRole.Body,
                         tone = TextTone.Secondary,
                     )

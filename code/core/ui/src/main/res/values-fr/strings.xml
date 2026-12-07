@@ -1598,6 +1598,9 @@
     <string name="details_rating_out_of_ten">%1$s/10</string>
     <!-- TV polish: search, guide, home, profiles -->
     <string name="tv_home_time_left_format">reste %1$s</string>
+    <string name="duration_hours_minutes_format">%1$dh %2$dm</string>
+    <string name="duration_minutes_format">%1$dm</string>
+    <string name="duration_seconds_format">%1$ds</string>
     <string name="tv_search_placeholder_all">Rechercher films, séries et chaînes</string>
     <string name="tv_search_placeholder_child">Rechercher films et séries</string>
     <string name="tv_search_placeholder_channels">Rechercher des chaînes</string>
