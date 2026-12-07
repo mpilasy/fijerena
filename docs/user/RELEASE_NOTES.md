@@ -2,6 +2,7 @@
 
 ## Version: 2026.12.07.04
 
+- (TV, Phone) **Version in the About row:** the About Fijerena row in Settings now shows the version number.
 - (TV, Phone) **Image subtitles no longer force a transcode:** a film with Blu-ray (PGS), DVD (VobSub) or DVB subtitles inside the file now direct-plays with the subtitle on, where before Jellyfin burned the subtitle into a transcoded picture (flat colours on HDR films). A separate VobSub file next to the film (.idx and .sub) still makes Jellyfin transcode.
 - (TV, Phone) **You choose the subtitle on Jellyfin:** the app now tells Jellyfin which subtitle to use, and it is Off until you pick one, so the server no longer burns in a subtitle by itself. The Subtitles list shows all of a film's subtitle tracks, also when the server transcodes it. A pick there loads the film again at the same place.
 

@@ -661,6 +661,7 @@
     <string name="app_license_notice">Rindrankajy malalaka eo ambanin\'ny GNU General Public License, dika 3 na aoriana, tsy misy antoka. Kaody loharano: github.com/mpilasy/fijerena</string>
     <string name="about_title">Mombamomba ny Fijerena</string>
     <string name="about_desc">Dikan-teny, kaody loharano, fahazoan-dàlana ary fisaorana</string>
+    <string name="about_desc_version_format">Dikan-teny %1$s, kaody loharano, fahazoan-dàlana ary fisaorana</string>
     <string name="about_links_title">Rohy</string>
     <string name="about_source_code">Kaody loharano</string>
     <string name="about_source_code_desc">Ny kaodin\'ny rindranasa, malalaka hovakiana sy hovaina</string>

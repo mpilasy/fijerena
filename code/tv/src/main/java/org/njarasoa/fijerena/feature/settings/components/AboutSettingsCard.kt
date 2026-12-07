@@ -4,6 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.res.stringResource
+import org.njarasoa.fijerena.BuildConfig
 import org.njarasoa.fijerena.core.ui.R
 
 /**
@@ -25,7 +26,7 @@ fun AboutSettingsCard(
     SettingsSection(title = stringResource(R.string.settings_about_section_title)) {
         SettingsRow(
             title = stringResource(R.string.about_title),
-            description = stringResource(R.string.about_desc),
+            description = stringResource(R.string.about_desc_version_format, BuildConfig.VERSION_NAME),
             onClick = onAbout,
             modifier = rowModifier,
             focusRequester = aboutFocusRequester,

@@ -743,6 +743,7 @@
     <string name="app_license_notice">Free software under the GNU General Public License, version 3 or later, with no warranty. Source code: github.com/mpilasy/fijerena</string>
     <string name="about_title">About Fijerena</string>
     <string name="about_desc">Version, source code, licences and credits</string>
+    <string name="about_desc_version_format">Version %1$s, source code, licences and credits</string>
     <string name="about_links_title">Links</string>
     <string name="about_source_code">Source Code</string>
     <string name="about_source_code_desc">The app\'s code, free to read and change</string>

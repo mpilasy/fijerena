@@ -719,6 +719,7 @@
     <string name="app_license_notice">Logiciel libre sous licence publique générale GNU, version 3 ou ultérieure, sans garantie. Code source : github.com/mpilasy/fijerena</string>
     <string name="about_title">À propos de Fijerena</string>
     <string name="about_desc">Version, code source, licences et crédits</string>
+    <string name="about_desc_version_format">Version %1$s, code source, licences et crédits</string>
     <string name="about_links_title">Liens</string>
     <string name="about_source_code">Code source</string>
     <string name="about_source_code_desc">Le code de l’application, libre à lire et à modifier</string>

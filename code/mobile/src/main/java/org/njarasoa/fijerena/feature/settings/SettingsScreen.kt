@@ -38,6 +38,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import kotlinx.coroutines.launch
+import org.njarasoa.fijerena.BuildConfig
 import org.njarasoa.fijerena.core.network.AppSettings
 import org.njarasoa.fijerena.core.network.SettingsExportManager
 import org.njarasoa.fijerena.core.network.friendlyErrorMessage
@@ -649,7 +650,7 @@ private fun MobileSettingsContent(
                     if (aboutSectionOpen) {
                         SettingsListRow(
                             title = stringResource(R.string.about_title),
-                            summary = stringResource(R.string.about_desc),
+                            summary = stringResource(R.string.about_desc_version_format, BuildConfig.VERSION_NAME),
                             onClick = onAbout,
                         )
                         SettingsListRow(
