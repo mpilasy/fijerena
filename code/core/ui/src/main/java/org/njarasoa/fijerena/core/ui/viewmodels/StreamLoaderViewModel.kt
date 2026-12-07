@@ -775,13 +775,15 @@ class StreamLoaderViewModel(
      * choice, then asks the server for the stream again with it, at the position playing now.
      */
     fun reloadWithSubtitle(subtitleIndex: Int) {
-        val request = lastLoadRequest ?: return
+        // The first stream of this screen is loaded without a request (like Retry, which reloads it
+        // through [initializeAndLoad]): its id is the initial stream's.
+        val streamId = lastLoadRequest?.id ?: initialStreamId
         val player = StreamingPlaybackService.getInstance()?.getPlayer()
         val position = player?.currentPosition?.takeIf { it > 0L } ?: 0L
         val duration = player?.duration?.takeIf { it > 0L } ?: 0L
         recordHistory(position, duration, player?.isPlaying != true, null, subtitleIndex)
-        subtitleReload = SubtitleReload(request.id, subtitleIndex, position)
-        loadStream(request, lastLoadZapped)
+        subtitleReload = SubtitleReload(streamId, subtitleIndex, position)
+        retryLastLoad()
     }
 
     private class SubtitleReload(
