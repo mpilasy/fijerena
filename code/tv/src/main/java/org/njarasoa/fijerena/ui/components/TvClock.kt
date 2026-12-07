@@ -141,7 +141,9 @@ fun TvClockOverlay(state: TvClockState) {
             ) {
                 Column(
                     horizontalAlignment = Alignment.End,
-                    modifier = Modifier.padding(horizontal = Spacing.lg, vertical = Spacing.sm),
+                    // The time's line leaves more room above its digits than the date does below its
+                    // letters: a smaller top padding centres the text in the plate.
+                    modifier = Modifier.padding(start = Spacing.lg, end = Spacing.lg, top = Spacing.xs, bottom = Spacing.sm),
                 ) {
                     CinemaText(text = time, role = TextRole.Display, tone = TextTone.Accent)
                     CinemaText(text = date, role = TextRole.BodySmall, tone = TextTone.Secondary)
