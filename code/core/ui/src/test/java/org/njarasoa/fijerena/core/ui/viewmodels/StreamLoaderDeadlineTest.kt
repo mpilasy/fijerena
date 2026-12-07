@@ -58,7 +58,7 @@ class StreamLoaderDeadlineTest {
         every { repository.recentItems(any()) } returns MutableStateFlow(emptyList())
         coEvery { repository.getItems(any(), any()) } returns Result.success(emptyList())
         coEvery { repository.getPlaybackPositionSuspend(any(), any()) } returns null
-        coEvery { repository.resolvePlayableStream(any(), any(), any(), any()) } answers
+        coEvery { repository.resolvePlayableStream(any(), any(), any(), any(), any()) } answers
             { Result.success(PlayableStream(uri = url(firstArg()))) }
     }
 
@@ -70,7 +70,7 @@ class StreamLoaderDeadlineTest {
 
     @Test
     fun `a stream that never resolves ends in Error for that stream`() {
-        coEvery { repository.resolvePlayableStream("a", any(), any(), any()) } coAnswers { awaitCancellation() }
+        coEvery { repository.resolvePlayableStream("a", any(), any(), any(), any()) } coAnswers { awaitCancellation() }
         val loader = loader("a")
 
         val error = awaitState(loader.state) { it is StreamLoaderViewModel.StreamState.Error }
@@ -92,7 +92,7 @@ class StreamLoaderDeadlineTest {
 
     @Test
     fun `a failed resolve names its stream`() {
-        coEvery { repository.resolvePlayableStream("gone", any(), any(), any()) } returns
+        coEvery { repository.resolvePlayableStream("gone", any(), any(), any(), any()) } returns
             Result.failure(NoSuchElementException("Item not found: gone"))
         val loader = loader("gone")
 

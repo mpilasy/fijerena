@@ -47,7 +47,7 @@ class StreamLoaderResumeTest {
         every { repository.recentItems(any()) } returns MutableStateFlow(emptyList())
         coEvery { repository.getItems(any(), any()) } returns Result.success(emptyList())
         coEvery { repository.getPlaybackPositionSuspend(any(), any()) } returns null
-        coEvery { repository.resolvePlayableStream(any(), any(), any(), any()) } returns
+        coEvery { repository.resolvePlayableStream(any(), any(), any(), any(), any()) } returns
             Result.success(PlayableStream(uri = "http://x/a.ts"))
     }
 

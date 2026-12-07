@@ -69,7 +69,7 @@ class LoadRaceTest {
         coEvery { repository.getPlaybackPositionSuspend(any(), any()) } returns null
         coEvery { repository.getSiblingCompletedMovieIds() } returns emptySet()
         coEvery { repository.getSeriesTrackPrefs(any(), any()) } returns null
-        coEvery { repository.resolvePlayableStream(any(), any(), any(), any()) } answers
+        coEvery { repository.resolvePlayableStream(any(), any(), any(), any(), any()) } answers
             { Result.success(PlayableStream(uri = "http://x/${firstArg<String>()}")) }
         coEvery { repository.getMovieDetail(any()) } answers { Result.success(MovieDetail(id = firstArg(), name = firstArg())) }
     }
@@ -183,7 +183,7 @@ class LoadRaceTest {
         ready.complete(Unit)
 
         awaitState(viewModel.state) { (it as? StreamLoaderViewModel.StreamState.Success)?.streamId == "b" }
-        coVerify(exactly = 0) { repository.resolvePlayableStream("a", any(), any(), any()) }
+        coVerify(exactly = 0) { repository.resolvePlayableStream("a", any(), any(), any(), any()) }
     }
 
     @Test

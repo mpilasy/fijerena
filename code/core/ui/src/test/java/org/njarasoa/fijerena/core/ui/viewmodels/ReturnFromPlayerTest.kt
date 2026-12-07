@@ -95,7 +95,7 @@ class ReturnFromPlayerTest {
                     ContentType.MOVIES,
                 ).create(StreamLoaderViewModel::class.java).also(created::add)
             // The first load starts once the repository is ready.
-            coVerify(timeout = TIMEOUT_MS) { repository.resolvePlayableStream(any(), any(), any(), any()) }
+            coVerify(timeout = TIMEOUT_MS) { repository.resolvePlayableStream(any(), any(), any(), any(), any()) }
 
             viewModel.stopPlaybackAwaited(POSITION_MS, DURATION_MS)
 

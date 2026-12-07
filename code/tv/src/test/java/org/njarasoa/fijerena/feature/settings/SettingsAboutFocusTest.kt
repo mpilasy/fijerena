@@ -2,6 +2,7 @@ package org.njarasoa.fijerena.feature.settings
 
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.njarasoa.fijerena.BuildConfig
 import org.njarasoa.fijerena.core.ui.R
 import org.njarasoa.fijerena.testing.SettingsFixture
 import org.njarasoa.fijerena.testing.SettingsFocusTest
@@ -27,7 +28,7 @@ class SettingsAboutFocusTest : SettingsFocusTest() {
         walk.run(
             *toAdminSection("Sync & Backup"),
             down("About"),
-            right("About Fijerena / Version, source code, licences and credits"),
+            right("About Fijerena / Version ${BuildConfig.VERSION_NAME}, source code, licences and credits"),
             down("Device Info / This app and device"),
             down(logs),
             // The end of About: Down stays put.
