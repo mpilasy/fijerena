@@ -1,6 +1,9 @@
 package org.njarasoa.fijerena.feature.category.components
 
 import android.view.KeyEvent
+import androidx.compose.animation.core.AnimationSpec
+import androidx.compose.animation.core.LinearOutSlowInEasing
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.gestures.BringIntoViewSpec
 import androidx.compose.runtime.getValue
@@ -58,6 +61,12 @@ internal fun Modifier.tvLongPress(onLongPress: () -> Unit): Modifier =
 @OptIn(ExperimentalFoundationApi::class)
 internal val MinimalBringIntoView =
     object : BringIntoViewSpec {
+        // The default spring has a long tail: with a held D-pad key, each repeat moves focus before
+        // the scroll for the last one settles, so the focused row stayed cut off for about 2 s. A
+        // short tween finishes inside one key-repeat interval or two, and each new request restarts
+        // it from the live offset.
+        override val scrollAnimationSpec: AnimationSpec<Float> = tween(durationMillis = 90, easing = LinearOutSlowInEasing)
+
         override fun calculateScrollDistance(
             offset: Float,
             size: Float,
