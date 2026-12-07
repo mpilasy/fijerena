@@ -237,17 +237,23 @@ class TmdbChartPages(
     }
 
     /**
-     * The best place [tmdbId] has in the Trending, Top Rated or Popular chart of [contentType], from the
-     * pages already read: no call to TMDB. Null when it is in none, or past the pages read. A tie goes
-     * to Trending, then Top Rated.
+     * The place [tmdbId] has in each of the Trending, Top Rated and Popular charts of [contentType] it
+     * is in, from the pages already read: no call to TMDB. Best place first; a tie goes to Trending,
+     * then Top Rated. Empty when it is in none, or past the pages read.
      */
+    suspend fun ranks(
+        tmdbId: Int,
+        contentType: String,
+    ): List<ChartRank> =
+        listOf(TmdbChart.trending(contentType), TmdbChart.topRated(contentType), TmdbChart.popular(contentType))
+            .mapNotNull { chart -> chart?.let { rankIn(it, tmdbId) } }
+            .sortedBy { it.rank }
+
+    /** The first of [ranks]: the best place, or null when the title is in no chart. */
     suspend fun bestRank(
         tmdbId: Int,
         contentType: String,
-    ): ChartRank? =
-        listOf(TmdbChart.trending(contentType), TmdbChart.topRated(contentType), TmdbChart.popular(contentType))
-            .mapNotNull { chart -> chart?.let { rankIn(it, tmdbId) } }
-            .minByOrNull { it.rank }
+    ): ChartRank? = ranks(tmdbId, contentType).firstOrNull()
 
     private suspend fun rankIn(
         chart: TmdbChart,

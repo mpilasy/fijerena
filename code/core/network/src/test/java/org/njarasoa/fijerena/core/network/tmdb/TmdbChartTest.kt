@@ -270,6 +270,26 @@ class TmdbChartTest {
         }
 
     @Test
+    fun `ranks lists every chart a title is in, best place first`() =
+        runTest {
+            val pages = pages()
+            pages.page(TmdbChart.TRENDING_MOVIES, 1)
+            pages.page(TmdbChart.TRENDING_MOVIES, 2)
+            pages.page(TmdbChart.TOP_RATED_MOVIES, 1)
+            calls.clear()
+
+            // On page 1 of both: the same place, Trending first on the tie.
+            assertEquals(
+                listOf(ChartRank(TmdbChart.TRENDING_MOVIES, 7), ChartRank(TmdbChart.TOP_RATED_MOVIES, 7)),
+                pages.ranks(107, ContentType.MOVIES),
+            )
+            // In one chart only.
+            assertEquals(listOf(ChartRank(TmdbChart.TRENDING_MOVIES, 23)), pages.ranks(203, ContentType.MOVIES))
+            assertEquals(emptyList<ChartRank>(), pages.ranks(999, ContentType.MOVIES))
+            assertEquals(emptyList<Pair<TmdbChart, Int>>(), calls)
+        }
+
+    @Test
     fun `a title only in the Popular chart ranks there, and a tie goes to Trending`() =
         runTest {
             val pages = pages()

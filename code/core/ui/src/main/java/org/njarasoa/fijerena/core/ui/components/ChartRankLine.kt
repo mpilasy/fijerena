@@ -11,9 +11,10 @@ import org.njarasoa.fijerena.core.ui.R
 import org.njarasoa.fijerena.core.ui.home.ChartRows
 
 /**
- * "#7 in Trending Films": the title's place in the Trending, Top Rated or Popular chart, for the line above
- * a detail screen's title. Null while unknown, and for a title in neither chart or past the chart
- * pages read: this asks no one, it reads what Home already stored.
+ * "#7 in Trending Films · #12 in Popular Films": the title's place in each of the Trending, Top Rated
+ * and Popular charts it is in, best first, for the line above a detail screen's title. Null while
+ * unknown, and for a title in none or past the chart pages read: this asks no one, it reads what
+ * Home already stored.
  */
 @Composable
 fun rememberChartRankLine(
@@ -21,8 +22,11 @@ fun rememberChartRankLine(
     contentType: String,
 ): String? {
     val context = LocalContext.current.applicationContext
-    val rank by produceState<ChartRank?>(initialValue = null, tmdbId, contentType) {
-        value = tmdbId?.toIntOrNull()?.let { TmdbChartPages.getInstance(context).bestRank(it, contentType) }
+    val ranks by produceState(initialValue = emptyList<ChartRank>(), tmdbId, contentType) {
+        value = tmdbId?.toIntOrNull()?.let { TmdbChartPages.getInstance(context).ranks(it, contentType) }.orEmpty()
     }
-    return rank?.let { stringResource(R.string.detail_chart_rank, it.rank, stringResource(ChartRows.titleRes(it.chart))) }
+    return ranks
+        .map { stringResource(R.string.detail_chart_rank, it.rank, stringResource(ChartRows.titleRes(it.chart))) }
+        .joinToString(" · ")
+        .ifEmpty { null }
 }
