@@ -1,6 +1,6 @@
 # Release Notes
 
-## Unreleased
+## Version: 2026.12.07.04
 
 - (TV, Phone) **Image subtitles no longer force a transcode:** a film with Blu-ray (PGS), DVD (VobSub) or DVB subtitles inside the file now direct-plays with the subtitle on, where before Jellyfin burned the subtitle into a transcoded picture (flat colours on HDR films). A separate VobSub file next to the film (.idx and .sub) still makes Jellyfin transcode.
 
