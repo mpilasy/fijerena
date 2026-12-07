@@ -20,7 +20,7 @@ class SubtitleStatTest {
 
     @Test
     fun `the track the player shows wins`() {
-        assertEquals("English", subtitleStat(listOf(track("English", true)), server, 1, "Off", "N/A"))
+        assertEquals("English · SRT", subtitleStat(listOf(track("English", true)), server, 1, "Off", "N/A"))
     }
 
     @Test
@@ -37,5 +37,16 @@ class SubtitleStatTest {
     @Test
     fun `unknown when nothing lists a subtitle`() {
         assertEquals("N/A", subtitleStat(emptyList(), emptyList(), -1, "Off", "N/A"))
+    }
+
+    @Test
+    fun `a label that names the format is not given it twice`() {
+        assertEquals("English SRT", subtitleStat(listOf(track("English SRT", true)), emptyList(), -1, "Off", "N/A"))
+    }
+
+    @Test
+    fun `a track with no known format shows its label alone`() {
+        val unknown = track("English", true).copy(mimeType = "unknown")
+        assertEquals("English", subtitleStat(listOf(unknown), emptyList(), -1, "Off", "N/A"))
     }
 }
