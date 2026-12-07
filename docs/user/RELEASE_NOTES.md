@@ -1,6 +1,6 @@
 # Release Notes
 
-## Unreleased
+## Version: 2026.12.07.13
 
 - (TV) **Clock Background setting:** choose the plate behind the TV clock and the player's top-of-hour clock in Settings → This Device → Clock Background: None (halo only), Light (default, 30% tint), Medium (50% tint) or Glass.
 
