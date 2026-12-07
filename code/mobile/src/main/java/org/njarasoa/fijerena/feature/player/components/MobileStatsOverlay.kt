@@ -44,12 +44,14 @@ import org.njarasoa.fijerena.core.player.audio.audioOutputLabel
 import org.njarasoa.fijerena.core.player.audio.nightAudioGainLabel
 import org.njarasoa.fijerena.core.player.model.PlayerMetadata
 import org.njarasoa.fijerena.core.player.model.SlowConnection
+import org.njarasoa.fijerena.core.player.model.SubtitleStatInfo
 import org.njarasoa.fijerena.core.player.model.decoderLabel
 import org.njarasoa.fijerena.core.player.model.durationStat
 import org.njarasoa.fijerena.core.player.model.formatBitrate
 import org.njarasoa.fijerena.core.player.model.formatTime
 import org.njarasoa.fijerena.core.player.model.streamMethod
 import org.njarasoa.fijerena.core.player.model.subtitleStat
+import org.njarasoa.fijerena.core.player.model.subtitleStatInfo
 import org.njarasoa.fijerena.core.player.model.videoRangeLabel
 import org.njarasoa.fijerena.core.player.network.StreamConnection
 import org.njarasoa.fijerena.core.player.service.StreamingPlaybackService
@@ -62,6 +64,7 @@ import org.njarasoa.fijerena.core.ui.components.SourceBadge
 import org.njarasoa.fijerena.core.ui.components.TextRole
 import org.njarasoa.fijerena.core.ui.components.TextTone
 import org.njarasoa.fijerena.core.ui.components.rememberConnectionLabel
+import org.njarasoa.fijerena.core.ui.components.subtitleFlagsText
 import org.njarasoa.fijerena.core.ui.history.LocalSourceShortNames
 import org.njarasoa.fijerena.core.ui.performance.AppPerformanceMonitor
 import org.njarasoa.fijerena.core.ui.player.streamMethodText
@@ -118,6 +121,7 @@ fun MobileStatsOverlay(
     var videoDecoder by remember { mutableStateOf<String?>(null) }
     var videoRange by remember { mutableStateOf<String?>(null) }
     var subtitle by remember { mutableStateOf(naText) }
+    var subtitleInfo by remember { mutableStateOf<SubtitleStatInfo?>(null) }
     val subtitleOffText = stringResource(R.string.player_subtitles_off)
     var audioDecoder by remember { mutableStateOf<String?>(null) }
     val hardwareFormat = stringResource(R.string.player_stats_decoder_hardware_format)
@@ -197,6 +201,9 @@ fun MobileStatsOverlay(
                         naText,
                     )
                 if (newSubtitle != subtitle) subtitle = newSubtitle
+                val newSubtitleInfo =
+                    subtitleStatInfo(service.getSubtitleTracks(), metadata.serverSubtitles, metadata.serverSubtitleChosen)
+                if (newSubtitleInfo != subtitleInfo) subtitleInfo = newSubtitleInfo
                 val newVideoDecoder = service.videoDecoder.value?.let { decoderLabel(it, hardwareFormat, softwareFormat) }
                 if (newVideoDecoder != videoDecoder) videoDecoder = newVideoDecoder
                 val newAudioDecoder = service.audioDecoder.value?.let { decoderLabel(it, hardwareFormat, softwareFormat) }
@@ -413,6 +420,12 @@ fun MobileStatsOverlay(
                 }
 
                 StatNameRow(stringResource(R.string.player_stats_subtitles), subtitle)
+                subtitleInfo?.let { info ->
+                    StatNameRow(stringResource(R.string.player_stats_subtitle_label), info.label)
+                    info.language?.let { StatNameRow(stringResource(R.string.player_stats_subtitle_language), it) }
+                    info.format?.let { StatNameRow(stringResource(R.string.player_stats_subtitle_format), it) }
+                    info.flags?.let { StatNameRow(stringResource(R.string.player_stats_subtitle_flags), subtitleFlagsText(it)) }
+                }
 
                 SectionHeader(stringResource(R.string.player_stats_video))
                 StatRow(stringResource(R.string.player_stats_codec), videoCodec)

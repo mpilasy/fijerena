@@ -49,4 +49,25 @@ class SubtitleStatTest {
         val unknown = track("English", true).copy(mimeType = "unknown")
         assertEquals("English", subtitleStat(listOf(unknown), emptyList(), -1, "Off", "N/A"))
     }
+
+    @Test
+    fun `details of the selected track, with its flags`() {
+        val forcedSdh =
+            track("English", true).copy(
+                languageCode = "en",
+                selectionFlags = androidx.media3.common.C.SELECTION_FLAG_FORCED,
+                roleFlags = androidx.media3.common.C.ROLE_FLAG_DESCRIBES_MUSIC_AND_SOUND,
+            )
+        assertEquals(
+            SubtitleStatInfo("English", "en", "SRT · application/x-subrip", listOf(SubtitleFlag.Forced, SubtitleFlag.Sdh)),
+            subtitleStatInfo(listOf(forcedSdh), emptyList(), -1),
+        )
+    }
+
+    @Test
+    fun `details of a server subtitle have no flags, and none when subtitles are off`() {
+        val french = listOf(ServerSubtitle("French - PGS", "fre", "pgssub"))
+        assertEquals(SubtitleStatInfo("French - PGS", "fre", "pgssub", null), subtitleStatInfo(emptyList(), french, 0))
+        assertEquals(null, subtitleStatInfo(listOf(track("English", false)), french, -1))
+    }
 }

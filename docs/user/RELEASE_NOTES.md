@@ -1,5 +1,10 @@
 # Release Notes
 
+## Unreleased
+
+- (TV, Phone) **Every subtitle detail in Stats for Nerds:** under the Subtitles line, the panel now shows the selected subtitle's label, language, format (its name and MIME type) and flags (Default, Forced, Auto-select, SDH, Captions and so on). A subtitle that a Jellyfin server burns in shows its label, language and codec.
+- (TV, Phone) **All the charts a title is in:** on a film or show page, the line above the title now lists every chart the title is in, best place first, for example "#2 in Top Rated Films · #14 in Popular Films", where before it showed only the best one.
+
 ## Version: 2026.12.07.07
 
 - (TV, Phone) **Subtitle format in Stats for Nerds:** the Subtitles line now names the format after the subtitle, for example "English · SRT" or "en · PGS", so you can tell text subtitles from picture subtitles.
