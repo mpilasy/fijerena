@@ -1,6 +1,6 @@
 # Release Notes
 
-## Unreleased
+## Version: 2026.12.07.09
 
 - (TV) **The profile picker greets everyone:** the "Who's Watching?" title now changes language every second, going through English, French and Malagasy.
 - (TV, Phone) **Malagasy wording:** "menu" is now "safidy" and "messages" are "filazana" in the Malagasy texts, and "language" is "teny" (not "fiteny").
