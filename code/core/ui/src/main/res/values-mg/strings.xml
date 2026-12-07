@@ -292,7 +292,7 @@
     <string name="epg_delete_source_confirm_message">Hofafana ve i \"%1$s\"? Hofafana ny angon\'ny fandaharana avy aminy.</string>
     <string name="epg_clear_source_data_button">Fafao ny angon\'ny fandaharana</string>
     <string name="epg_clear_source_data_title">Hofafana ve ny angon\'ny fandaharana?</string>
-    <string name="epg_clear_source_data_message">Hofafana ve ny angon\'ny fandaharana avy amin\'i \"%1$s\"? Manafaka ny toerana misy azy amin\'ity fitaovana ity izany. Mijanona ny loharanon\'ny fitarihana: rehefa alefanao indray izy, dia haka ny fandaharana indray ny fanavaozana manaraka.</string>
+    <string name="epg_clear_source_data_message">Hofafana ve ny angon\'ny fandaharana avy amin\'i \"%1$s\"? Manafaka ny toerana misy azy amin\'ity fitaovana ity izany. Mijanona ny loharanon\'ny fitarihana: rehefa alefanao indray, dia haka ny fandaharana indray ny fanavaozana manaraka.</string>
     <string name="epg_source_data_cleared">Voafafa ny angon\'ny fandaharana</string>
     <string name="epg_clear_already_running">Efa mamafa ity loharanon\'ny fitarihana ity</string>
     <string name="epg_phase_clearing">Mamafa ny angon\'ny fandaharana</string>
@@ -320,13 +320,13 @@
     <string name="favorite_tags_delete_title">Hofafana ve ny marika?</string>
     <string name="favorite_tags_delete_message">Esorina amin\'ny ankafizina rehetra ve ny marika \"%1$s\"?</string>
     <string name="recent_remove">Esory amin\'ny vao haingana</string>
-    <string name="watched_mark">Mariho ho efa nojerena</string>
-    <string name="watched_unmark">Mariho ho mbola tsy nojerena</string>
-    <string name="watched_mark_season">Mariho ho efa nojerena ny andiany</string>
-    <string name="watched_unmark_season">Mariho ho mbola tsy nojerena ny andiany</string>
-    <string name="watched_mark_show">Mariho ho efa nojerena ny tantara mitohy</string>
-    <string name="watched_unmark_show">Mariho ho mbola tsy nojerena ny tantara mitohy</string>
-    <string name="watched_mark_many_failed">Tsy nety ny fanovana ny marika efa nojerena</string>
+    <string name="watched_mark">Efa hita</string>
+    <string name="watched_unmark">Mbola tsy hita</string>
+    <string name="watched_mark_season">Efa hita</string>
+    <string name="watched_unmark_season">Mbola tsy hita</string>
+    <string name="watched_mark_show">Efa hita</string>
+    <string name="watched_unmark_show">Mbola tsy hita</string>
+    <string name="watched_mark_many_failed">Tsy nety ny fanovana ny marika efa hita</string>
 
     <!-- Login -->
     <string name="login_app_name">fijerena</string>
@@ -437,7 +437,7 @@
     <string name="provider_clear_favorites_button">Fafao daholo ny ankafizina</string>
     <string name="provider_clear_progress_desc">Fafao ny toerana voatahiry rehetra (ho foana ny Tohizo ny fijerena)</string>
     <string name="provider_clear_progress_button">Fafao daholo ny fandrosoana</string>
-    <string name="provider_stream_format_label">Endriky ny fantsakana</string>
+    <string name="provider_stream_format_label">Karazan\'ny fantsakana</string>
     <string name="provider_stream_format_desc">Endriky ny fantsakana mivantana. Ho azy: m3u8 (HLS) amin\'ny angona finday raha ekena ny mpizara, ts (MPEG-TS) any amin\'ny toeran-kafa rehetra</string>
     <string name="provider_stream_format_auto">Ho azy</string>
     <string name="provider_playlist_type_label">Karazana lisitra</string>
@@ -521,7 +521,7 @@
 
     <!-- Episode Selection -->
     <string name="series_refresh_info">Havaozy ny antsipirian\'ny tantara mitohy</string>
-    <string name="series_season_name_format">Andiany %1$d</string>
+    <string name="series_season_name_format">Andiany faha-%1$d</string>
     <string name="series_episode_number_short">E%1$02d</string>
     <plurals name="series_season_count">
         <item quantity="one">Andiany %1$d</item>
@@ -541,7 +541,7 @@
     <string name="series_episode_label">Fizarana %1$d</string>
     <string name="series_continue_watching_badge">Tohizo ny fijerena</string>
     <string name="series_present">mitohy</string>
-    <string name="content_watched_badge">Efa nojerena</string>
+    <string name="content_watched_badge">Efa hita</string>
     <string name="content_untitled">Tsy misy lohateny</string>
 
     <!-- Technical Info -->
@@ -694,7 +694,7 @@
     <string name="terms_desc">Iza no tompon\'andraikitra amin\'ny loharano ampidirinao</string>
     <string name="terms_updated">Novaina farany tamin\'ny 21 Oktobra 2026.</string>
     <string name="terms_s1_title">Inona i Fijerena</string>
-    <string name="terms_s1_body">Mpamaky haino aman-jery i Fijerena. Tsy manome, tsy mitahiry, tsy mivarotra ary tsy manoro votoaty izy, ary tsy misy loharano miaraka aminy. Ny loharano ampidirinao ihany no alefany: mpizara, lisitra ary fandaharana avy amin\'ny hafa.</string>
+    <string name="terms_s1_body">Mpamaky haino aman-jery i Fijerena. Tsy manome, tsy mitahiry, tsy mivarotra ary tsy manoro votoaty Fijerena, ary tsy misy loharano miaraka aminy. Ny loharano ampidirinao ihany no alefany: mpizara, lisitra ary fandaharana avy amin\'ny hafa.</string>
     <string name="terms_s2_title">Andraikitrao ny loharanonao</string>
     <string name="terms_s2_body">Ianao irery no misafidy ny loharano ampidirinao sy ny votoaty alefanao. Ianao irery no tompon\'andraikitra hahazoana antoka fa ara-dalàna eo amin\'ny toerana misy anao ny loharano tsirairay sy ny fampiasanao azy. Anisan\'izany ny fananana ny zo na fahazoan-dàlana amin\'ny votoaty, sy ny fanajana ny lalàna momba ny zon\'ny mpamorona, ny fepetran\'ny mpamatsy tsirairay, ary ny lalàna sy fitsipika hafa rehetra mihatra aminao.</string>
     <string name="terms_s3_title">Tsy misy fanaraha-maso ny loharano</string>
@@ -858,12 +858,12 @@
     <string name="category_recent_label">Vao haingana</string>
     <string name="search_error_session_expired">Tapitra ny fotoana. Midira indray azafady.</string>
     <string name="epg_error_file_too_large">Lehibe loatra ny fandaharana hikarohana toy izao. Andramo fikarohana mazava kokoa.</string>
-    <string name="epg_browser_busy_refreshing_format">Eo am-panavaozana ny fandaharana. Hotanterahina rehefa vonona izy ny fikarohanao \"%1$s\".</string>
-    <string name="epg_browser_busy_rebuilding_format">Eo am-panamboarana indray ny fanondroana fikarohana. Hotanterahina rehefa vonona izy ny fikarohanao \"%1$s\".</string>
+    <string name="epg_browser_busy_refreshing_format">Eo am-panavaozana ny fandaharana. Hotanterahina rehefa vonona ny fikarohanao \"%1$s\".</string>
+    <string name="epg_browser_busy_rebuilding_format">Eo am-panamboarana indray ny fanondroana fikarohana. Hotanterahina rehefa vonona ny fikarohanao \"%1$s\".</string>
     <string name="epg_browser_partial_results_note">Eo am-panavaozana ny fandaharana: fikarohana amin\'ny lohateny ihany no aseho, mety tsy feno. Havaozina ny valiny rehefa vita.</string>
     <!-- Autoplay next episode (per profile) -->
     <string name="settings_autoplay_next_episode_title">Alefaso ho azy ny fizarana manaraka</string>
-    <string name="settings_autoplay_next_episode_desc">Rehefa ho tapitra ny fizarana iray, aroso ny manaraka ary manomboka ho azy rehefa vita izy.</string>
+    <string name="settings_autoplay_next_episode_desc">Rehefa ho tapitra ny fizarana iray, aroso ny manaraka ary manomboka ho azy rehefa vita.</string>
     <string name="settings_audio_language_title">Tenin\'ny feo</string>
     <string name="settings_audio_language_desc">Ampiasaina raha tsy nifidy làlana ho an\'ilay sarimihetsika na tantara mitohy ianao; raha tsy izany, ny tany am-boalohany.</string>
     <string name="settings_subtitle_language_title">Tenin\'ny dikan-teny</string>
@@ -929,7 +929,7 @@
     <string name="settings_doh_custom_hint">Adiresy https, ohatra https://dns.example.com/dns-query</string>
     <string name="settings_doh_custom_error">Soraty adiresy manomboka amin\'ny https:// ary misy anaran\'ny mpizara</string>
     <string name="settings_match_frame_rate_title">Hafainganan\'ny sary mifanaraka</string>
-    <string name="settings_match_frame_rate_desc">Miova ho amin\'ny hafainganan\'ny sarin\'ny video ny efijery. Mainty mandritra ny segondra vitsivitsy izy rehefa miova.</string>
+    <string name="settings_match_frame_rate_desc">Miova ho amin\'ny hafainganan\'ny sarin\'ny video ny efijery. Mainty mandritra ny segondra vitsivitsy sary rehefa miova.</string>
     <string name="settings_key_input_title">Asehoy ny bokotra voatsindry</string>
     <string name="settings_key_input_desc">Ireo bokotra 10 farany noraisin\'ny app, eo ambony ankavanan\'ny efijery rehetra. Maty ho azy rehefa tapitra ny fotoana nofidinao.</string>
     <string name="settings_key_input_until">Maty amin\'ny %1$s.</string>
@@ -958,7 +958,7 @@
     <string name="epg_guide_no_guide_title">Tsy misy fitarihana</string>
     <string name="epg_guide_no_channels">Tsy misy fantsona hasehoana fitarihana.</string>
     <string name="epg_guide_no_guide_message">Tsy manana fitarihana ity loharano ity. Ampio loharanon\'ny fitarihana ao amin\'ny Fandrindrana → Loharano sy fitarihana → Loharanon\'ny fitarihana.</string>
-    <string name="epg_search_no_results_stale">Lany andro ny fitarihana, ka mety mbola tsy ao ity fandaharana ity. Havaozy izy, dia mitadiava indray.</string>
+    <string name="epg_search_no_results_stale">Lany andro ny fitarihana, ka mety mbola tsy ao ity fandaharana ity. Havaozy, dia mitadiava indray.</string>
     <!-- M4 -->
     <string name="provider_section_connection">Fifandraisana</string>
     <string name="provider_save_connection_button">Tehirizo ny fifandraisana</string>
@@ -987,7 +987,7 @@
     <string name="provider_logins_remove_confirm_format">Tsy hampiasain\'ity loharano ity intsony i %1$s.</string>
     <string name="provider_logins_remove_main_confirm_format">I %1$s no fidirana fototra. I %2$s no ho lasa fidirana fototra.</string>
     <string name="provider_logins_checking_add">Manamarina ity fidirana ity…</string>
-    <string name="provider_logins_added_format">Tafiditra i %1$s. Afaka ampiasain\'ny famakiana izy izao.</string>
+    <string name="provider_logins_added_format">Tafiditra i %1$s. Afaka ampiasain\'ny famakiana izao.</string>
     <string name="provider_logins_refused">Tsy neken\'ny mpizara io anaran\'ny mpampiasa sy tenimiafina io.</string>
     <string name="provider_logins_different_server">Ao amin\'ny mpizara hafa ity fidirana ity ka tsy afaka mizara ity loharano ity.</string>
     <string name="provider_logins_duplicate">Efa manana io anaran\'ny mpampiasa io ity loharano ity.</string>
@@ -1277,7 +1277,7 @@
     <string name="live_sync_join_scan">Vakio kaody hidirana</string>
     <string name="live_sync_join_show_code">Hiditra avy amin\'ny finday</string>
     <string name="live_sync_handoff_instructions">Amin\'ny finday efa ao anatin\'ny vondrona fampifanarahana, sokafy ny Fandrindrana → Fampifanarahana mivantana → Vakio kaody, ary atodiho amin\'ity kaody ity. Miditra avy hatrany ity fitaovana ity rehefa voavaky ny kaody.</string>
-    <string name="live_sync_invite_instructions">Amin\'ny fitaovana hampidirina, sokafy ny Fandrindrana → Fampifanarahana mivantana ary vakio ity kaody ity. Indray mandeha monja no mandeha izy, mandritra ny 10 minitra.</string>
+    <string name="live_sync_invite_instructions">Amin\'ny fitaovana hampidirina, sokafy ny Fandrindrana → Fampifanarahana mivantana ary vakio ity kaody ity. Indray mandeha monja no mandeha izany, mandritra ny 10 minitra.</string>
     <string name="live_sync_qr_description">Kaody fampifandraisana</string>
     <string name="live_sync_waiting">Miandry ny famakiana ny kaody…</string>
     <string name="live_sync_status_syncing">Mampifanaraka…</string>
@@ -1295,7 +1295,7 @@
     <string name="time_ago_hours">%1$d ora lasa izay</string>
     <string name="time_ago_days" tools:ignore="PluralsCandidate">%1$d andro lasa izay</string>
     <string name="live_sync_status_never">Mbola tsy nampifanarahana</string>
-    <string name="live_sync_status_failed">Tsy nety ny fampifanarahana farany. Haverina ho azy izy.</string>
+    <string name="live_sync_status_failed">Tsy nety ny fampifanarahana farany. Haverina ho azy izany.</string>
     <string name="live_sync_server_line">Mpizara: %1$s</string>
     <string name="live_sync_now">Ampifanaraho izao</string>
     <string name="live_sync_full_resync">Ampifanaraho daholo</string>
@@ -1347,7 +1347,7 @@
     <string name="live_sync_device_name_label">Anarana</string>
     <string name="live_sync_device_name_hint">Hita amin\'ny fitaovana rehetra ao amin\'ny vondrona. Avelao ho foana raha ny modelin\'ilay fitaovana no tiana.</string>
     <string name="live_sync_device_remove_title">Hesorina ve i %1$s?</string>
-    <string name="live_sync_device_remove_message">Mijanona tsy mampifanaraka avy hatrany izy. Mijanona eo aminy izay efa ananany.</string>
+    <string name="live_sync_device_remove_message">Mijanona tsy mampifanaraka avy hatrany ny milina. Mijanona eo aminy izay efa ananany.</string>
     <string name="live_sync_share_playing">Zarao amin\'ny vondrona fampifanarahana izay mandeha</string>
     <string name="live_sync_share_playing_desc">Hitan\'ny fitaovan\'ny vondrona izay alefan\'ity fitaovana ity sy ny mombamomba mijery. Ity fitaovana ity ihany no mizara izany.</string>
     <string name="live_sync_share_logs">Zarao amin\'ny vondrona fampifanarahana ny tatitra</string>
@@ -1361,7 +1361,7 @@
     <string name="live_sync_now_detail">%1$s · %2$s</string>
     <string name="live_sync_stop">Ajanony</string>
     <string name="live_sync_stop_title">Hajanona ve ny filalaovana amin\'ny %1$s?</string>
-    <string name="live_sync_stop_message">Mijanona izay mandeha any ary mikatona ny mpamaky. Azo alefa indray avy hatrany izy.</string>
+    <string name="live_sync_stop_message">Mijanona izay mandeha any ary mikatona ny mpamaky. Azo alefa indray avy hatrany.</string>
     <string name="live_sync_stopping">Mampijanona…</string>
     <string name="live_sync_stop_unreachable">Tsy tratra ny %1$s</string>
     <string name="live_sync_stopped_from">Najanona avy amin\'ny %1$s ny filalaovana</string>
@@ -1382,13 +1382,13 @@
     <string name="sync_error_not_a_code">Tsy kaody fampifandraisana Fijerena io.</string>
     <string name="live_sync_move">Hifindra mpizara hafa</string>
     <string name="live_sync_move_title">Hifindra mpizara hafa</string>
-    <string name="live_sync_move_desc">Adikan\'ity fitaovana ity any amin\'ny mpizara vaovao ny angon\'ny vondrona, ary mifindra any izy. Mifindra ho azy ny fitaovana hafa amin\'ny manaraka hanokafana azy.</string>
+    <string name="live_sync_move_desc">Adikan\'ity fitaovana ity any amin\'ny mpizara vaovao ny angon\'ny vondrona, ary mifindra any. Mifindra ho azy ny fitaovana hafa amin\'ny manaraka hanokafana azy.</string>
     <string name="live_sync_move_server_label">Adiresin\'ny mpizara fampifanarahana vaovao</string>
-    <string name="live_sync_move_confirm">Avelao hirehitra ity fitaovana ity mandra-pahavitan\'ny fandikana. Raha mijanona izy, ataovy indray ny famindrana mba hanohizana azy amin\'izay nijanonany.</string>
+    <string name="live_sync_move_confirm">Avelao hirehitra ity fitaovana ity mandra-pahavitan\'ny fandikana. Raha mijanona, ataovy indray ny famindrana mba hanohizana azy amin\'izay nijanonany.</string>
     <string name="live_sync_move_start">Afindrao</string>
     <string name="live_sync_move_checking_devices">Manamarina ny fitaovan\'ny vondrona…</string>
     <string name="live_sync_move_update_first">Havaozy aloha: %1$s</string>
-    <string name="live_sync_move_update_first_hint">Havaozy ny rindranasa amin\'ireo fitaovana ireo, na esory ao amin\'ny vondrona izy ireo.</string>
+    <string name="live_sync_move_update_first_hint">Havaozy ny rindranasa amin\'ireo fitaovana ireo, na esory ao amin\'ny vondrona.</string>
     <string name="live_sync_move_in_progress">Misy fitaovana hafa ao amin\'ny vondrona mamindra azy any amin\'ny mpizara vaovao.</string>
     <string name="live_sync_move_old_server_left">Fafao na hadino aloha ny mpizara taloha tamin\'ny famindrana farany.</string>
     <string name="live_sync_move_checking">Manamarina ny mpizara vaovao…</string>
@@ -1396,7 +1396,7 @@
     <string name="live_sync_move_copying">Mandika %1$s amin\'ny %2$s</string>
     <string name="live_sync_move_copying_count">Mandika… %1$s hatreto</string>
     <string name="live_sync_move_switching">Mifindra any amin\'ny mpizara vaovao…</string>
-    <string name="live_sync_move_failed">Tsy nety ny famindrana. Ataovy indray izy mba hanohizana azy amin\'izay nijanonany.</string>
+    <string name="live_sync_move_failed">Tsy nety ny famindrana. Ataovy indray mba hanohizana azy amin\'izay nijanonany.</string>
     <string name="live_sync_move_done">Nety ny famindrana. Mifindra any amin\'ny mpizara vaovao ny fitaovana hafa amin\'ny manaraka hanokafana azy.</string>
     <string name="live_sync_move_cancel">Ajanony ny famindrana</string>
     <string name="live_sync_move_cancel_title">Hajanona ve ny famindrana?</string>
@@ -1404,21 +1404,21 @@
     <string name="live_sync_move_cancel_locked">Mety efa nifindra ny fitaovana hafa: tsy maintsy vita ny famindrana.</string>
     <string name="live_sync_move_cancelling">Manajanona ny famindrana…</string>
     <string name="live_sync_move_same_server">Efa io mpizara io no ampiasain\'ny vondrona.</string>
-    <string name="live_sync_move_no_move_feature">Tsy mahazo vondrona mifindra io mpizara io. Havaozy aloha izy.</string>
+    <string name="live_sync_move_no_move_feature">Tsy mahazo vondrona mifindra io mpizara io. Havaozy aloha.</string>
     <string name="live_sync_moved_away">Nifindra tany amin\'ny %1$s ity vondrona ity. Ampidiro avy amin\'ny fitaovana iray ao amin\'ny vondrona ity fitaovana ity.</string>
     <string name="live_sync_old_server_title">Mpizara taloha</string>
     <string name="live_sync_old_server_checking">Manamarina ny mpizara taloha…</string>
     <string name="live_sync_old_server_not_moved">Mbola tsy nifindra: %1$s</string>
-    <string name="live_sync_old_server_not_moved_hint">Sokafy ireo fitaovana ireo mba hifindrany, na esory ao amin\'ny vondrona izy ireo.</string>
+    <string name="live_sync_old_server_not_moved_hint">Sokafy ireo fitaovana ireo mba hifindrany, na esory ao amin\'ny vondrona.</string>
     <string name="live_sync_old_server_ready">Nifindra avokoa ny fitaovana rehetra. Azonao fafana ao amin\'ny mpizara taloha ny angon\'ny vondrona.</string>
-    <string name="live_sync_old_server_no_purge">Tsy mahafafa ny angon\'ny vondrona io mpizara io. Havaozy izy, na fafao ianao ny angony (ny lahatahiry data amin\'ny Docker, na ny Durable Object amin\'ny Cloudflare), dia safidio ny Hadino ny mpizara taloha.</string>
+    <string name="live_sync_old_server_no_purge">Tsy mahafafa ny angon\'ny vondrona io mpizara io. Havaozy, na fafao ny angony (ny lahatahiry data amin\'ny Docker, na ny Durable Object amin\'ny Cloudflare), dia safidio ny Hadino ny mpizara taloha.</string>
     <string name="live_sync_old_server_unreachable">Tsy tratra ny mpizara taloha.</string>
     <string name="live_sync_old_server_purge">Fafao ny mpizara taloha</string>
     <string name="live_sync_old_server_purge_title">Hofafana ve ny mpizara taloha?</string>
     <string name="live_sync_old_server_purge_message">Hofafana ao amin\'ny %1$s ny angon\'ny vondrona. Mitazona azy rehetra ny mpizara vaovao sy ny fitaovana.</string>
     <string name="live_sync_old_server_forget">Hadino ny mpizara taloha</string>
     <string name="live_sync_old_server_forget_title">Hadinoina ve ny mpizara taloha?</string>
-    <string name="live_sync_old_server_forget_message">Tsy asehon\'ny rindranasa intsony ny %1$s. Tsy misy voafafa ao: raha mbola mitazona ny angon\'ny vondrona izy, fafao ianao.</string>
+    <string name="live_sync_old_server_forget_message">Tsy asehon\'ny rindranasa intsony ny %1$s. Tsy misy voafafa ao: raha mbola mitazona ny angon\'ny vondrona izany, fafao.</string>
     <!-- Phase 6 -->
     <string name="details_action_more">Hafa</string>
     <string name="series_play_next_format">Alefa: %1$s</string>
@@ -1623,7 +1623,7 @@
     <string name="edit_remove_row">Esory</string>
     <string name="recent_clear">Fafao ny vao haingana</string>
     <string name="recent_clear_confirm_title">Hofafana ve ny vao haingana?</string>
-    <string name="recent_clear_confirm_message">Hiala avokoa ny ao amin\'ny lisitry ny vao haingana amin\'ity fizarana ity. Tsy voakitika kosa ny fandrosoana sy ny marika hoe efa nojerena.</string>
+    <string name="recent_clear_confirm_message">Hiala avokoa ny ao amin\'ny lisitry ny vao haingana amin\'ity fizarana ity. Tsy voakitika kosa ny fandrosoana sy ny marika hoe efa hita.</string>
     <string name="tmdb_settings_title">Antsipirian\'ny sarimihetsika sy tantara mitohy (TMDB)</string>
     <string name="tmdb_settings_desc">Mameno ny famintinana sy ny sokajin-taona tsy ampy, ary manampy ny sary lohateny sy ny « Mitovitovy amin\'ity », amin\'ny lakile TMDB maimaim-poana anao manokana. Manontany ny TMDB koa ny fikarohana momba ireo sarimihetsika sy tantara mitohy tsy ananan\'ny loharanonao, ka alefa any amin\'ny TMDB izay soratanao amin\'ny fikarohana. Raha tsy misy lakile dia tsy misy alefa any amin\'ny TMDB.</string>
     <string name="tmdb_key_label">Lakile TMDB</string>
@@ -1727,7 +1727,7 @@
     <string name="provider_not_in_profile">Tsy ampiasain\'ity mombamomba ity</string>
     <string name="settings_import_desc">Avy amin\'ny rakitra tahiry: ianao no misafidy izay haverina</string>
     <string name="provider_clear_library_desc">Fafana ny katalaogy nalaina; alaina indray amin\'ny fampifanarahana manaraka. Mijanona ny ankafizina sy ny tantaran\'ny fijerena.</string>
-    <string name="profile_section_look">Fisehoana</string>
+    <string name="profile_section_look">Endrika</string>
     <string name="ui_theme_title">Endrika iraisana</string>
     <string name="ui_theme_desc">Mametraka miaraka ny « Endrika » sy ny « Endrika sy fahatsapana ». Manokana: safidio tsirairay.</string>
     <string name="ui_theme_custom">Manokana</string>
@@ -1822,7 +1822,7 @@
     <string name="wanted_kind_movie">Sarimihetsika</string>
     <string name="wanted_kind_show">Tantara mitohy</string>
     <string name="wanted_prompt_title">Esorina amin\'ny lisitry ny irinao ve %1$s?</string>
-    <string name="wanted_prompt_text">Efa nojerenao izy.</string>
+    <string name="wanted_prompt_text">Efa hitanao</string>
     <string name="wanted_prompt_remove">Esory</string>
     <string name="wanted_prompt_keep">Tazony</string>
     <string name="wanted_coming">Hivoaka amin\'ny %1$s</string>
@@ -1896,9 +1896,9 @@
         <item quantity="one">Fizarana vaovao %1$d</item>
         <item quantity="other">Fizarana vaovao %1$d</item>
     </plurals>
-    <string name="new_episodes_mark_watched">Mariho ho efa nojerena ny fizarana vaovao</string>
-    <string name="new_episodes_marked_watched_format">Voamarika ho efa nojerena: %1$s</string>
-    <string name="new_episodes_marked_watched_undo_format">Voamarika ho efa nojerena: %1$s · Tazony ny OK na tsindrio Menu hanafoanana</string>
+    <string name="new_episodes_mark_watched">Efa hita ny fizarana vaovao</string>
+    <string name="new_episodes_marked_watched_format">Voamarika ho efa hita: %1$s</string>
+    <string name="new_episodes_marked_watched_undo_format">Voamarika ho efa hita: %1$s · Tazony ny OK na tsindrio Menu hanafoanana</string>
     <string name="new_episodes_banner_open">Asehoy ny fizarana vaovao</string>
     <plurals name="new_episodes_banner">
         <item quantity="one">Misy fizarana vaovao ny tantara mitohy %1$d arahinao</item>
@@ -1963,7 +1963,7 @@
     <string name="player_stats_subtitle">DIKAN-TENY</string>
     <string name="player_stats_subtitle_label">Anarana</string>
     <string name="player_stats_subtitle_language">Teny</string>
-    <string name="player_stats_subtitle_format">Endrika</string>
+    <string name="player_stats_subtitle_format">Karazana</string>
     <string name="player_stats_subtitle_flags">Famantarana</string>
     <string name="player_stats_subtitle_flags_none">Tsy misy</string>
     <string name="subtitle_flag_default">Default</string>
@@ -1990,19 +1990,19 @@
     <string name="settings_restart_app_confirm_message_playing">Mijanona ny famakiana. Mihidy ny fampiharana ary misokatra indray eo amin\'ny efijery fanombohany.</string>
     <string name="settings_restart_app_confirm">Avereno alefa</string>
     <string name="settings_clear_image_cache_title">Fafao ny tahiry vonjimaika sary</string>
-    <string name="settings_clear_image_cache_desc">Ny sary sy ny marika voatahiry amin\'ity fitaovana ity. Alain\'ny efijery tsirairay indray izy ireo.</string>
+    <string name="settings_clear_image_cache_desc">Ny sary sy ny marika voatahiry amin\'ity fitaovana ity. Alain\'ny efijery tsirairay indray.</string>
     <string name="settings_clear_guide_title">Fafao ny angon\'ny fandaharana</string>
     <string name="settings_clear_guide_desc">Ny fandaharana sy ny fantsona avy amin\'ny loharanon\'ny fitarihana rehetra. Alaina indray ny fandaharana amin\'ny fanavaozana manaraka.</string>
     <string name="settings_clear_catalogue_title">Fafao ny katalaogy</string>
     <string name="settings_clear_catalogue_desc">Ny katalaogy nalaina avy amin\'ny loharano rehetra. Mifanaraka indray ny loharano tsirairay. Mijanona ny ankafizina sy ny tantaran\'ny fijerena.</string>
     <string name="settings_clear_catalogue_confirm_title">Hofafana ve ny katalaogy?</string>
-    <string name="settings_clear_catalogue_confirm_message">Fafana ny sokajy, ny fantsona, ny sarimihetsika ary ny tantara mitohy nalaina avy amin\'ny loharano rehetra. Alain\'ny loharano tsirairay indray izy ireo amin\'ny fampifanarahana manaraka. Mijanona ny ankafizina sy ny tantaran\'ny fijerena.</string>
+    <string name="settings_clear_catalogue_confirm_message">Fafana ny sokajy, ny fantsona, ny sarimihetsika ary ny tantara mitohy nalaina avy amin\'ny loharano rehetra. Alain\'ny loharano tsirairay indray amin\'ny fampifanarahana manaraka. Mijanona ny ankafizina sy ny tantaran\'ny fijerena.</string>
     <string name="settings_clear_catalogue_done">Voafafa ny katalaogy</string>
     <string name="settings_clear_catalogue_failed">Tsy nety ny famafana ny katalaogy</string>
     <string name="settings_leave_sync_group_title">Hiala amin\'ny vondrona fampifanarahana</string>
     <string name="settings_leave_sync_group_desc">Mijanona tsy mampifanaraka ity fitaovana ity. Mijanona eo aminy ny angony.</string>
     <string name="settings_leave_sync_group_done">Niala tamin\'ny vondrona fampifanarahana ity fitaovana ity</string>
-    <string name="settings_leave_sync_group_unlisted">Niala tamin\'ny vondrona fampifanarahana ity fitaovana ity. Tsy tratra ny mpizara fampifanarahana, ka mbola asehon\'ny fitaovana hafa izy.</string>
+    <string name="settings_leave_sync_group_unlisted">Niala tamin\'ny vondrona fampifanarahana ity fitaovana ity. Tsy tratra ny mpizara fampifanarahana, ka mbola asehon\'ny fitaovana hafa.</string>
     <string name="settings_leave_sync_group_failed">Tsy nety ny fialana amin\'ny vondrona fampifanarahana</string>
     <string name="settings_reset_settings_title">Averina amin\'ny voalohany ny fandrindrana</string>
     <string name="settings_reset_settings_desc">Miverina amin\'ny sanda voalohany ny fandrindran\'ity fitaovana ity. Mijanona ny loharano, ny mombamomba, ny tantara ary ny ankafizina.</string>
