@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -22,7 +21,6 @@ import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -30,7 +28,6 @@ import androidx.compose.runtime.withFrameMillis
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Alignment.Companion.Center
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
@@ -41,9 +38,7 @@ import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.unit.Dp
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -57,11 +52,8 @@ import org.njarasoa.fijerena.core.player.model.EpgProgram
 import org.njarasoa.fijerena.core.player.model.PlaybackState
 import org.njarasoa.fijerena.core.player.model.PlayerMetadata
 import org.njarasoa.fijerena.core.player.service.StreamingPlaybackService
-import org.njarasoa.fijerena.core.ui.components.CinemaText
 import org.njarasoa.fijerena.core.ui.components.EmbeddedPlayerSurface
 import org.njarasoa.fijerena.core.ui.components.PanelFill
-import org.njarasoa.fijerena.core.ui.components.TextRole
-import org.njarasoa.fijerena.core.ui.components.TextTone
 import org.njarasoa.fijerena.core.ui.components.awaitStarted
 import org.njarasoa.fijerena.core.ui.components.panel
 import org.njarasoa.fijerena.core.ui.components.rememberSceneFrame
@@ -70,11 +62,10 @@ import org.njarasoa.fijerena.core.ui.components.rememberSlowConnectionText
 import org.njarasoa.fijerena.core.ui.components.showUpNext
 import org.njarasoa.fijerena.core.ui.components.upNextOnEnd
 import org.njarasoa.fijerena.core.ui.components.upNextSecondsLeft
-import org.njarasoa.fijerena.core.ui.theme.CinemaAlpha
 import org.njarasoa.fijerena.core.ui.theme.CinemaBackground
-import org.njarasoa.fijerena.core.ui.theme.TimeFormat
 import org.njarasoa.fijerena.core.ui.viewmodel.PlaybackViewModel
 import org.njarasoa.fijerena.ui.components.HideTvClock
+import org.njarasoa.fijerena.ui.components.TvClockPlate
 import org.njarasoa.fijerena.ui.components.TvGlassPanel
 import org.njarasoa.fijerena.ui.player.components.BufferingContent
 import org.njarasoa.fijerena.ui.player.components.EndedContent
@@ -90,7 +81,6 @@ import org.njarasoa.fijerena.ui.player.components.overlays.TvTuningOverlay
 import org.njarasoa.fijerena.ui.player.components.overlays.TvUpNextOverlay
 import org.njarasoa.fijerena.ui.theme.Spacing
 import org.njarasoa.fijerena.ui.theme.TvMediaTheme
-import java.util.Date
 
 @Composable
 fun PlayerScreen(
@@ -521,35 +511,16 @@ fun PlayerScreen(
                 )
             }
 
-            // Top-of-hour clock.
+            // Top-of-hour clock: shares TvClockOverlay's plate, at the top left with time only.
             AnimatedVisibility(
                 visible = state.showTopOfHourClock && !state.showControls && !state.showStreamInfo && !state.showStats,
                 enter = fadeIn(),
                 exit = fadeOut(),
             ) {
-                // Ticks itself: only this composable recomposes each second.
-                var tick by remember { mutableLongStateOf(0L) }
-                LaunchedEffect(Unit) {
-                    while (true) {
-                        tick = System.currentTimeMillis()
-                        delay(1000L)
-                    }
-                }
-                val screenHeight = Dp(LocalConfiguration.current.screenHeightDp.toFloat())
-                Box(
-                    modifier =
-                        Modifier
-                            .fillMaxSize()
-                            .padding(Spacing.xl),
-                    contentAlignment = Alignment.TopStart,
-                ) {
-                    CinemaText(
-                        text = TimeFormat.formatClockTime(Date(tick)),
-                        role = TextRole.Display,
-                        tone = TextTone.OnMedia,
-                        modifier = Modifier.height(screenHeight * 0.1f).alpha(CinemaAlpha.textDisabled),
-                    )
-                }
+                TvClockPlate(
+                    showDate = false,
+                    alignment = Alignment.TopStart,
+                )
             }
 
             // Controls overlay, declared before the channel panel so that it draws under it on the rare overlap

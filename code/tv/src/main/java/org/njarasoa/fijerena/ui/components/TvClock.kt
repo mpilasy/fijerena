@@ -25,12 +25,15 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.isSpecified
 import kotlinx.coroutines.delay
 import org.njarasoa.fijerena.core.ui.components.CinemaText
-import org.njarasoa.fijerena.core.ui.components.GlassPanel
+import org.njarasoa.fijerena.core.ui.components.PanelCorner
+import org.njarasoa.fijerena.core.ui.components.PanelFill
 import org.njarasoa.fijerena.core.ui.components.TextRole
 import org.njarasoa.fijerena.core.ui.components.TextTone
+import org.njarasoa.fijerena.core.ui.components.panel
 import org.njarasoa.fijerena.core.ui.theme.TimeFormat
 import org.njarasoa.fijerena.ui.theme.Spacing
 import java.util.Date
@@ -116,40 +119,85 @@ fun Modifier.belowTvClock(): Modifier =
 
 /**
  * The clock over the screens, at the top right; nothing while [TvClockState.visible] is false. The
- * time in the accent colour, with the date under it in a smaller, secondary text, on a glass plate.
+ * time in the accent colour, with the date under it in a smaller, secondary text, on a translucent
+ * plate.
  */
 @Composable
 fun TvClockOverlay(state: TvClockState) {
-    if (!state.visible) return
+    if (state.visible) {
+        val density = LocalDensity.current
+        TvClockPlate(
+            showDate = true,
+            alignment = Alignment.TopEnd,
+            onPlateSizeChanged = {
+                with(density) {
+                    state.width = it.width.toDp()
+                    state.height = it.height.toDp()
+                }
+            },
+        )
+    }
+}
+
+/**
+ * The translucent clock plate shared by [TvClockOverlay] (top right, time and date) and the
+ * player's top-of-hour clock (top left, time only): a 30 % background tint ([PanelFill.Veil]) with
+ * a 3-layer halo ([TvClockHaloText]) so text stays legible over bright artwork and video.
+ */
+@Composable
+fun TvClockPlate(
+    modifier: Modifier = Modifier,
+    showDate: Boolean = true,
+    alignment: Alignment = Alignment.TopEnd,
+    onPlateSizeChanged: ((IntSize) -> Unit)? = null,
+) {
     val density = LocalDensity.current
     val tick = rememberClockTick()
     val time = TimeFormat.formatClockTime(Date(tick))
-    val date = TimeFormat.formatClockDate(tick)
-    Box(Modifier.fillMaxSize().padding(horizontal = Spacing.xxl, vertical = Spacing.xl)) {
+    val date = if (showDate) TimeFormat.formatClockDate(tick) else null
+    val description = if (date != null) "$time, $date" else time
+    Box(modifier.fillMaxSize().padding(horizontal = Spacing.xxl, vertical = Spacing.xl)) {
         CompositionLocalProvider(LocalDensity provides Density(density.density, density.fontScale * CLOCK_TEXT_SCALE)) {
-            GlassPanel(
+            Column(
+                // Both lines centred: the date is wider than the time, so right-aligned the time sat off to one side.
+                horizontalAlignment = Alignment.CenterHorizontally,
                 modifier =
                     Modifier
-                        .align(Alignment.TopEnd)
-                        .clearAndSetSemantics { contentDescription = "$time, $date" }
-                        .onSizeChanged {
-                            with(density) {
-                                state.width = it.width.toDp()
-                                state.height = it.height.toDp()
-                            }
-                        },
+                        .align(alignment)
+                        .clearAndSetSemantics { contentDescription = description }
+                        .then(if (onPlateSizeChanged != null) Modifier.onSizeChanged(onPlateSizeChanged) else Modifier)
+                        .panel(PanelFill.Veil, PanelCorner.Card)
+                        // The time's line leaves more room above its digits than the date does below its
+                        // letters: a smaller top padding centres the text in the plate.
+                        .padding(
+                            start = Spacing.lg,
+                            end = Spacing.lg,
+                            top = Spacing.xs,
+                            bottom = if (showDate) Spacing.sm else Spacing.xs,
+                        ),
             ) {
-                Column(
-                    // Both lines centred: the date is wider than the time, so right-aligned the time sat off to one side.
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    // The time's line leaves more room above its digits than the date does below its
-                    // letters: a smaller top padding centres the text in the plate.
-                    modifier = Modifier.padding(start = Spacing.lg, end = Spacing.lg, top = Spacing.xs, bottom = Spacing.sm),
-                ) {
-                    CinemaText(text = time, role = TextRole.Display, tone = TextTone.Accent)
-                    CinemaText(text = date, role = TextRole.BodySmall, tone = TextTone.Secondary)
+                TvClockHaloText(text = time, role = TextRole.Display, tone = TextTone.Accent)
+                if (date != null) {
+                    TvClockHaloText(text = date, role = TextRole.BodySmall, tone = TextTone.Secondary)
                 }
             }
+        }
+    }
+}
+
+/**
+ * Stacked [TvBackdropText] halo: one blurred shadow is too faint on bright artwork or video, so
+ * drawing it [CLOCK_HALO_LAYERS] times darkens the halo behind the text (as MobileClock's HaloText).
+ */
+@Composable
+private fun TvClockHaloText(
+    text: String,
+    role: TextRole,
+    tone: TextTone,
+) {
+    Box {
+        repeat(CLOCK_HALO_LAYERS) {
+            TvBackdropText(text = text, role = role, tone = tone)
         }
     }
 }
@@ -182,3 +230,6 @@ internal fun clockClearance(clockWidth: Dp): Dp = clockWidth + Spacing.xxl - Spa
 
 /** The clock's text size, as a multiple of the text's own size. */
 private const val CLOCK_TEXT_SCALE = 1.25f
+
+/** How many halo layers the clock draws behind its text, matching MobileClock. */
+private const val CLOCK_HALO_LAYERS = 3

@@ -1,5 +1,9 @@
 # Release Notes
 
+## Unreleased
+
+- (TV) **Translucent clock plate:** the top-right clock and date now sit on a 30% translucent plate with a soft halo instead of an opaque glass plate, so artwork shows through while the text stays readable. The player's top-of-hour clock at the top left uses the same plate (time only).
+
 ## Version: 2026.12.07.11
 
 - (TV, Phone) **Malagasy wording:** "version" is "Laharana" (About, Device Info, newer-data messages), and "language" is "Teny" in "Tenin'ny feo" and "Tenin'ny dikan-teny". The Live TV label is "Mivantana", Play film is "Alefaso", More Like This is "Ohatra an'ity", Look is "Endrika", and "format" is "Karazana". Watched is "Efa hita" and unwatched is "Mbola tsy hita" everywhere (marks, the badge, messages), and a season is "Andiany faha-3". Many sentences no longer carry a needless "izy" ("it"), and "fafao ianao" is now "fafao".
