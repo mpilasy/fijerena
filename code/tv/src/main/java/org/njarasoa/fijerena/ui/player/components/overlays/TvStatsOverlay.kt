@@ -61,6 +61,7 @@ import org.njarasoa.fijerena.core.player.model.durationStat
 import org.njarasoa.fijerena.core.player.model.formatBitrate
 import org.njarasoa.fijerena.core.player.model.formatTime
 import org.njarasoa.fijerena.core.player.model.streamMethod
+import org.njarasoa.fijerena.core.player.model.subtitleStat
 import org.njarasoa.fijerena.core.player.model.videoRangeLabel
 import org.njarasoa.fijerena.core.player.network.StreamConnection
 import org.njarasoa.fijerena.core.player.service.StreamingPlaybackService
@@ -94,6 +95,7 @@ data class StatsSnapshot(
     val videoBitrate: String,
     val videoDecoder: String?,
     val videoRange: String?,
+    val subtitle: String,
     val audioCodec: String,
     val audioSampleRate: String,
     val audioChannels: String,
@@ -128,6 +130,7 @@ fun TvStatsOverlay(
     }
 
     val naText = stringResource(R.string.player_stats_na)
+    val subtitleOffText = stringResource(R.string.player_subtitles_off)
     val connection = rememberConnectionLabel()
     val unknownText = stringResource(R.string.player_error_unknown)
     val vodTypeText = stringResource(R.string.player_stream_type_vod)
@@ -148,6 +151,7 @@ fun TvStatsOverlay(
                 videoBitrate = naText,
                 videoDecoder = null,
                 videoRange = null,
+                subtitle = naText,
                 audioCodec = naText,
                 audioSampleRate = naText,
                 audioChannels = naText,
@@ -352,6 +356,14 @@ fun TvStatsOverlay(
                     videoFrameRate = curVideoFrameRate,
                     videoBitrate = curVideoBitrate,
                     videoRange = selectedVideoFormat?.let { videoRangeLabel(it) },
+                    subtitle =
+                        subtitleStat(
+                            StreamingPlaybackService.getInstance()?.getSubtitleTracks().orEmpty(),
+                            metadata.serverSubtitles,
+                            metadata.serverSubtitleChosen,
+                            subtitleOffText,
+                            naText,
+                        ),
                     videoDecoder =
                         StreamingPlaybackService.getInstance()?.videoDecoder?.value?.let {
                             decoderLabel(
@@ -448,6 +460,7 @@ fun TvStatsOverlay(
                     XtreamLoginPicker.describe(metadata.streamUrl)?.let { (n, of) ->
                         StatNameRow(stringResource(R.string.player_stats_login), stringResource(R.string.player_stats_login_format, n, of))
                     }
+                    StatNameRow(stringResource(R.string.player_stats_subtitles), stats.subtitle)
                     // Polled (stats.position, every tick of the LaunchedEffect above), not read from the playback state:
                     // PlaybackState.Playing.position is a snapshot from the last state change, so during steady
                     // playback it looked frozen. The duration too: a buffering film has none in its state.

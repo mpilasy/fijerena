@@ -49,6 +49,7 @@ import org.njarasoa.fijerena.core.player.model.durationStat
 import org.njarasoa.fijerena.core.player.model.formatBitrate
 import org.njarasoa.fijerena.core.player.model.formatTime
 import org.njarasoa.fijerena.core.player.model.streamMethod
+import org.njarasoa.fijerena.core.player.model.subtitleStat
 import org.njarasoa.fijerena.core.player.model.videoRangeLabel
 import org.njarasoa.fijerena.core.player.network.StreamConnection
 import org.njarasoa.fijerena.core.player.service.StreamingPlaybackService
@@ -116,6 +117,8 @@ fun MobileStatsOverlay(
     var audioOutput by remember { mutableStateOf(naText) }
     var videoDecoder by remember { mutableStateOf<String?>(null) }
     var videoRange by remember { mutableStateOf<String?>(null) }
+    var subtitle by remember { mutableStateOf(naText) }
+    val subtitleOffText = stringResource(R.string.player_subtitles_off)
     var audioDecoder by remember { mutableStateOf<String?>(null) }
     val hardwareFormat = stringResource(R.string.player_stats_decoder_hardware_format)
     val softwareFormat = stringResource(R.string.player_stats_decoder_software_format)
@@ -185,6 +188,15 @@ fun MobileStatsOverlay(
                 val newOutput =
                     service.audioOutputEncoding.value?.let { audioOutputLabel(it, pcmOutputText, passthroughOutputFormat) } ?: naText
                 if (newOutput != audioOutput) audioOutput = newOutput
+                val newSubtitle =
+                    subtitleStat(
+                        service.getSubtitleTracks(),
+                        metadata.serverSubtitles,
+                        metadata.serverSubtitleChosen,
+                        subtitleOffText,
+                        naText,
+                    )
+                if (newSubtitle != subtitle) subtitle = newSubtitle
                 val newVideoDecoder = service.videoDecoder.value?.let { decoderLabel(it, hardwareFormat, softwareFormat) }
                 if (newVideoDecoder != videoDecoder) videoDecoder = newVideoDecoder
                 val newAudioDecoder = service.audioDecoder.value?.let { decoderLabel(it, hardwareFormat, softwareFormat) }
@@ -399,6 +411,8 @@ fun MobileStatsOverlay(
                 XtreamLoginPicker.describe(metadata.streamUrl)?.let { (n, of) ->
                     StatNameRow(stringResource(R.string.player_stats_login), stringResource(R.string.player_stats_login_format, n, of))
                 }
+
+                StatNameRow(stringResource(R.string.player_stats_subtitles), subtitle)
 
                 SectionHeader(stringResource(R.string.player_stats_video))
                 StatRow(stringResource(R.string.player_stats_codec), videoCodec)

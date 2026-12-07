@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- (TV, Phone) **Subtitle in Stats for Nerds:** the panel has a **Subtitles** line with the selected subtitle, Off, or N/A when the stream lists none.
 - (TV, Phone) **Version in the About row:** the About Fijerena row in Settings now shows the version number.
 - (TV, Phone) **You choose the subtitle on Jellyfin:** the app now tells Jellyfin which subtitle to use, and it is Off until you pick one, so the server no longer burns in a subtitle by itself. The Subtitles list shows all of a film's subtitle tracks, also when the server transcodes it. A pick there loads the film again at the same place.
 

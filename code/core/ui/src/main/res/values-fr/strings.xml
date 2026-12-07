@@ -1960,6 +1960,7 @@
     <string name="player_stats_method_direct_stream">Flux direct</string>
     <string name="player_stats_method_transcode">Transcodage</string>
     <string name="player_stats_method_reasons_format">%1$s (%2$s)</string>
+    <string name="player_stats_subtitles">Sous-titres</string>
     <string name="player_stats_decoder">Décodeur</string>
     <string name="player_stats_decoder_hardware_format">%1$s · matériel</string>
     <string name="player_stats_decoder_software_format">%1$s · logiciel</string>
