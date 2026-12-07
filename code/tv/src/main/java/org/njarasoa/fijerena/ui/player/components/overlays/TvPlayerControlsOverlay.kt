@@ -174,7 +174,10 @@ fun TvPlayerControlsOverlay(
     // may never change again, which left the counts at 0 and hid the track buttons.
     val tracksVersion by viewModel.tracksVersion.collectAsStateWithLifecycle()
     val nightAudioOn = rememberNightAudioOn()
-    val subtitleTrackCount = remember(metadata, tracksVersion) { viewModel.getSubtitleTracks().size }
+    // A Jellyfin transcode has no text tracks in the stream, but the server lists the film's subtitles:
+    // the button stays, so one can be chosen (or turned off) with a reload.
+    val subtitleTrackCount =
+        remember(metadata, tracksVersion) { maxOf(viewModel.getSubtitleTracks().size, metadata.serverSubtitles.size) }
     val qualityCount = remember(metadata, tracksVersion) { viewModel.getVideoQualities().size }
 
     var videoCodec by remember { mutableStateOf<String?>(null) }
