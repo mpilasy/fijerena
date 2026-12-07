@@ -1,5 +1,10 @@
 # Release Notes
 
+## Unreleased
+
+- (TV, Phone) **Subtitle format in Stats for Nerds:** the Subtitles line now names the format after the subtitle, for example "English · SRT" or "en · PGS", so you can tell text subtitles from picture subtitles.
+- (TV) **Clock centred in its plate:** the time and date now sit in the middle of the clock plate at the top right.
+
 ## Version: 2026.12.07.06
 
 - (TV) **Held OK no longer acts in the options menu:** when you hold OK on a row to open its options (Add to Favourites, Remove from Recent, and so on), the rest of the press no longer runs the first option.
