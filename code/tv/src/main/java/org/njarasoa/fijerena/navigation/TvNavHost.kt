@@ -1443,6 +1443,11 @@ fun TvNavHost(
                         navController.navigate(playable.route) {
                             if (replacesPlayer) popUpTo<Screen.Player> { inclusive = true }
                         }
+                        // After the navigation: the new profile's language restarts the screens.
+                        if (switches) {
+                            org.njarasoa.fijerena.core.ui.utils.LocaleManager
+                                .refresh(context)
+                        }
                     },
                     modifier = Modifier.align(Alignment.TopCenter),
                 )

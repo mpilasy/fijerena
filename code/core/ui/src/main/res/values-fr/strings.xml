@@ -88,6 +88,9 @@
     <string name="settings_search_hint">Rechercher dans les paramètres</string>
     <string name="settings_search_no_results">Aucun paramètre ne correspond</string>
     <string name="settings_language">Langue</string>
+    <string name="profile_language_title">Langue</string>
+    <string name="profile_language_follow_device">Comme cet appareil</string>
+    <string name="profile_language_desc">Menus et messages de ce profil. « Comme cet appareil » utilise la langue choisie dans Cet appareil.</string>
     <string name="settings_language_en">English</string>
     <string name="settings_language_mg">Malagasy</string>
     <string name="settings_language_fr">Français</string>

@@ -40,6 +40,8 @@ import org.njarasoa.fijerena.core.ui.components.PinRequest
 import org.njarasoa.fijerena.core.ui.components.ProfilePinFlow
 import org.njarasoa.fijerena.core.ui.components.TextRole
 import org.njarasoa.fijerena.core.ui.components.TextTone
+import org.njarasoa.fijerena.core.ui.components.profileLanguageChoices
+import org.njarasoa.fijerena.core.ui.components.profileLanguageLabel
 import org.njarasoa.fijerena.core.ui.components.rememberPinPromptState
 import org.njarasoa.fijerena.core.ui.components.rememberProfilePinFlow
 import org.njarasoa.fijerena.core.ui.home.SourceChoice
@@ -536,6 +538,21 @@ internal fun ProfileOwnRows(
     var trackLanguages by remember(profileId) { mutableStateOf(viewModel.trackLanguagesOf(profileId)) }
     var choosingAudioLanguage by rememberSaveable { mutableStateOf(false) }
     var choosingSubtitleLanguage by rememberSaveable { mutableStateOf(false) }
+    var uiLanguage by remember(profileId) { mutableStateOf(viewModel.uiLanguageOf(profileId)) }
+    var choosingUiLanguage by rememberSaveable { mutableStateOf(false) }
+    if (choosingUiLanguage) {
+        SettingsPickerDialog(
+            title = stringResource(R.string.profile_language_title),
+            options = profileLanguageChoices(),
+            selected = uiLanguage,
+            onSelect = { code ->
+                uiLanguage = code
+                viewModel.setUiLanguage(profileId, code)
+                choosingUiLanguage = false
+            },
+            onDismiss = { choosingUiLanguage = false },
+        )
+    }
     if (choosingAudioLanguage) {
         SettingsPickerDialog(
             title = stringResource(R.string.settings_audio_language_title),
@@ -635,6 +652,11 @@ internal fun ProfileOwnRows(
         )
     }
 
+    SettingsListRow(
+        title = stringResource(R.string.profile_language_title),
+        summary = profileLanguageLabel(uiLanguage) + " · " + stringResource(R.string.profile_language_desc),
+        onClick = { choosingUiLanguage = true },
+    )
     SettingsGroupHeader(stringResource(R.string.profile_section_look))
     SettingsListRow(
         title = stringResource(R.string.ui_theme_title),

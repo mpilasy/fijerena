@@ -3,19 +3,23 @@ package org.njarasoa.fijerena.core.ui.utils
 import android.content.Context
 import android.content.res.Configuration
 import android.content.res.Resources
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import org.njarasoa.fijerena.core.network.AppSettings
 import java.util.Locale
 
 object LocaleManager {
     /**
-     * Wrap an activity's base context with the saved app language.
+     * Wrap an activity's base context with the app language in use: the active profile's own, else
+     * this device's.
      * Must be called from Activity.attachBaseContext so the activity's Resources
      * are created with the locale already applied. Patching Resources after
      * super.onCreate() does not survive: the framework re-applies the system
      * configuration and the UI falls back to the phone language.
      */
     fun wrap(base: Context): Context {
-        val language = AppSettings(base).language
+        val language = AppSettings(base).effectiveLanguage
         currentLanguage = language
         return localized(base, language)
     }
@@ -59,18 +63,43 @@ object LocaleManager {
 
     private const val ENGLISH = "en"
 
-    /** Persist the chosen language. Caller recreates the activity to apply it. */
+    private val _changes = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+
+    /**
+     * Emits when the app language in use changed under the screens ([refresh]: a profile switch, or
+     * a profile's own language): the activity recreates to apply it.
+     */
+    val changes: SharedFlow<Unit> = _changes.asSharedFlow()
+
+    /**
+     * Reads the app language in use again, after the active profile or its language changed. When it
+     * is another language, the application's Resources follow at once and [changes] emits.
+     */
+    fun refresh(context: Context) {
+        val language = AppSettings(context).effectiveLanguage
+        if (language == currentLanguage) return
+        currentLanguage = language
+        Locale.setDefault(localeFor(language))
+        _changes.tryEmit(Unit)
+    }
+
+    /**
+     * Persist this device's language, the one a profile with no language of its own uses. Caller
+     * recreates the activity to apply it.
+     */
     fun updateLocale(
         context: Context,
         language: String,
     ) {
         AppSettings(context).language = language
+        // The device's choice shows only for a profile with no language of its own.
+        val inUse = AppSettings(context).effectiveLanguage
         // The application's Resources follow [currentLanguage] at once, so text looked up through the
         // application context (ViewModels) switches with the recreated activity. Patching the
         // application's Resources in place does not hold: the next configuration change puts the launch
         // language back.
-        currentLanguage = language
-        Locale.setDefault(localeFor(language))
+        currentLanguage = inUse
+        Locale.setDefault(localeFor(inUse))
     }
 }
 

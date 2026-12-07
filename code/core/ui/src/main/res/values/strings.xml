@@ -88,6 +88,9 @@
     <string name="settings_search_hint">Search Settings</string>
     <string name="settings_search_no_results">No setting matches</string>
     <string name="settings_language">Language</string>
+    <string name="profile_language_title">Language</string>
+    <string name="profile_language_follow_device">Same as This Device</string>
+    <string name="profile_language_desc">Menus and messages on this profile. Same as This Device uses the language set under This Device.</string>
     <string name="settings_language_en">English</string>
     <string name="settings_language_mg">Malagasy</string>
     <string name="settings_language_fr">Français</string>

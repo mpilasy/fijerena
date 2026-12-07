@@ -11,7 +11,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
+import kotlinx.coroutines.launch
 import org.njarasoa.fijerena.core.network.AppSettings
 import org.njarasoa.fijerena.core.network.sports.GameReminderAlerts
 import org.njarasoa.fijerena.core.player.service.StreamingPlaybackService
@@ -38,6 +42,10 @@ class MainActivity : ComponentActivity() {
         // black until Compose's first frame.
         val splash = installSplashScreen()
         super.onCreate(savedInstanceState)
+        // A profile switch or a profile's own language changed the app language: restart the screen in it.
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) { LocaleManager.changes.collect { recreate() } }
+        }
 
         // Hold the splash until Compose has drawn, then hand off to AppLoadingScreen, which shows the same
         // marble on the same black while the nav host finishes init.

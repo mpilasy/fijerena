@@ -204,6 +204,9 @@ class AppContainer(
     suspend fun switchProfileExternally(profileId: String) {
         switchProfile(profileId)
         _externalSwitches.emit(Unit)
+        // After the screens' own switch: a restart for the new profile's language must not come first.
+        org.njarasoa.fijerena.core.ui.utils.LocaleManager
+            .refresh(context.applicationContext)
     }
 
     /**

@@ -136,6 +136,9 @@ class ProfilesViewModel(
                         try {
                             AppContainer.getInstance(context).switchProfile(id)
                             onSwitched()
+                            // Last: the new profile's language restarts the screens, after the caller's navigation.
+                            org.njarasoa.fijerena.core.ui.utils.LocaleManager
+                                .refresh(context)
                         } finally {
                             _switchingTo.value = null
                         }
@@ -425,6 +428,19 @@ class ProfilesViewModel(
         code: String,
     ) {
         if (ProfileRules.changesLook(actor(), id)) appSettings.setAudioLanguage(id, code)
+    }
+
+    /** [id]'s own app language ("en", "fr", "mg"), or blank to follow the device; the screens restart in it when [id] is in use. */
+    fun uiLanguageOf(id: String): String = appSettings.uiLanguage(id)
+
+    fun setUiLanguage(
+        id: String,
+        code: String,
+    ) {
+        if (!ProfileRules.changesLook(actor(), id)) return
+        appSettings.setUiLanguage(id, code)
+        org.njarasoa.fijerena.core.ui.utils.LocaleManager
+            .refresh(context)
     }
 
     fun setSubtitleLanguage(

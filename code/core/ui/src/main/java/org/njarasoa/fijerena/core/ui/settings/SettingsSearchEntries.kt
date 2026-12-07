@@ -178,6 +178,7 @@ val settingsSearchEntries: List<SettingsSearchEntry> =
             R.string.settings_autoplay_next_episode_desc,
             SettingsPage.YOUR_PROFILE,
         ),
+        SettingsSearchEntry(R.string.profile_language_title, R.string.profile_language_desc, SettingsPage.YOUR_PROFILE),
         SettingsSearchEntry(R.string.settings_audio_language_title, R.string.settings_audio_language_desc, SettingsPage.YOUR_PROFILE),
         SettingsSearchEntry(R.string.settings_subtitle_language_title, page = SettingsPage.YOUR_PROFILE),
         SettingsSearchEntry(

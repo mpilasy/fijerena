@@ -88,6 +88,9 @@
     <string name="settings_search_hint">Tadiavo ny fandrindrana</string>
     <string name="settings_search_no_results">Tsy misy fandrindrana mifanaraka</string>
     <string name="settings_language">Fiteny</string>
+    <string name="profile_language_title">Fiteny</string>
+    <string name="profile_language_follow_device">Mitovy amin’ity fitaovana ity</string>
+    <string name="profile_language_desc">Ny menio sy ny hafatra amin’ity mombamomba ity. Ny « Mitovy amin’ity fitaovana ity » dia mampiasa ny fiteny voafidy ao amin’ny Ity fitaovana ity.</string>
     <string name="settings_language_en">English</string>
     <string name="settings_language_mg">Malagasy</string>
     <string name="settings_language_fr">Français</string>

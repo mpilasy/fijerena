@@ -63,6 +63,8 @@ import org.njarasoa.fijerena.core.ui.components.ProfilePinFlow
 import org.njarasoa.fijerena.core.ui.components.TextRole
 import org.njarasoa.fijerena.core.ui.components.TextTone
 import org.njarasoa.fijerena.core.ui.components.profileColourName
+import org.njarasoa.fijerena.core.ui.components.profileLanguageChoices
+import org.njarasoa.fijerena.core.ui.components.profileLanguageLabel
 import org.njarasoa.fijerena.core.ui.components.rememberPinPromptState
 import org.njarasoa.fijerena.core.ui.components.rememberProfilePinFlow
 import org.njarasoa.fijerena.core.ui.home.SourceChoice
@@ -308,10 +310,14 @@ fun ProfileEditPane(
     val accentFocus = remember { FocusRequester() }
     // The profile's track languages: saved as they are picked, like the theme.
     var trackLanguages by remember(profile.id) { mutableStateOf(viewModel.trackLanguagesOf(profile.id)) }
+    var uiLanguage by remember(profile.id) { mutableStateOf(viewModel.uiLanguageOf(profile.id)) }
     var choosingAudioLanguage by rememberSaveable { mutableStateOf(false) }
     var choosingSubtitleLanguage by rememberSaveable { mutableStateOf(false) }
     var returnToAudioLanguage by remember { mutableStateOf(false) }
     var returnToSubtitleLanguage by remember { mutableStateOf(false) }
+    var choosingUiLanguage by rememberSaveable { mutableStateOf(false) }
+    var returnToUiLanguage by remember { mutableStateOf(false) }
+    val uiLanguageFocus = remember { FocusRequester() }
     val audioLanguageFocus = remember { FocusRequester() }
     val subtitleLanguageFocus = remember { FocusRequester() }
     // A packaged UI theme sets the colour theme and the Look and Feel (the UI themes plan).
@@ -418,6 +424,20 @@ fun ProfileEditPane(
             onBack = {
                 returnToSubtitleLanguage = true
                 choosingSubtitleLanguage = false
+            },
+        )
+    } else if (choosingUiLanguage) {
+        SettingsPickerPane(
+            title = stringResource(R.string.profile_language_title),
+            options = profileLanguageChoices().map { (label, code) -> PickerOption(label, code) },
+            selectedValue = uiLanguage,
+            onPick = {
+                uiLanguage = it
+                viewModel.setUiLanguage(profile.id, it)
+            },
+            onBack = {
+                returnToUiLanguage = true
+                choosingUiLanguage = false
             },
         )
     } else if (choosingUiTheme) {
@@ -546,6 +566,7 @@ fun ProfileEditPane(
             val target =
                 when {
                     returnToColour -> colourFocus
+                    returnToUiLanguage -> uiLanguageFocus
                     returnToAudioLanguage -> audioLanguageFocus
                     returnToSubtitleLanguage -> subtitleLanguageFocus
                     returnToUiTheme -> uiThemeFocus
@@ -559,6 +580,7 @@ fun ProfileEditPane(
                 }
             target?.requestFocusWithRetry()
             returnToColour = false
+            returnToUiLanguage = false
             returnToAudioLanguage = false
             returnToSubtitleLanguage = false
             returnToUiTheme = false
@@ -667,6 +689,13 @@ fun ProfileEditPane(
                         enabled = adminView || profile.isActive,
                     )
                 }
+                SettingsRow(
+                    title = stringResource(R.string.profile_language_title),
+                    description = stringResource(R.string.profile_language_desc),
+                    value = profileLanguageLabel(uiLanguage),
+                    onClick = { choosingUiLanguage = true },
+                    focusRequester = uiLanguageFocus,
+                )
                 CinemaText(stringResource(R.string.profile_section_look), role = TextRole.Heading, tone = TextTone.Primary)
                 SettingsRow(
                     title = stringResource(R.string.ui_theme_title),

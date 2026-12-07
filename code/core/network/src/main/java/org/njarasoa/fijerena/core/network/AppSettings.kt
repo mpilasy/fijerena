@@ -118,6 +118,7 @@ class AppSettings(
         private const val KEY_EPG_SEARCH_HISTORY = "epg_search_history"
         private const val KEY_LAST_TAB = "last_tab"
         private const val KEY_LANGUAGE = "app_language"
+        private const val KEY_UI_LANGUAGE = "ui_language"
         private const val KEY_SHARE_NOW_PLAYING = "share_now_playing"
         private const val KEY_DIAGNOSTICS_CLEARED_AT = "diagnostics_cleared_at"
         private const val KEY_SHARE_LOGS_WITH_GROUP = "share_logs_with_group"
@@ -144,6 +145,9 @@ class AppSettings(
         /** The accent colour id for the colour theme's own accent: what every profile has until it picks one. */
         const val DEFAULT_ACCENT_ID = "theme"
 
+        /** The app languages a profile can choose. */
+        val UI_LANGUAGES = setOf("en", "fr", "mg")
+
         /**
          * The user's TMDB key: synced like a setting, but stored in [TmdbKeyStore]'s encrypted file,
          * not in these prefs. Sync records are end-to-end encrypted, so the server never sees it.
@@ -158,6 +162,7 @@ class AppSettings(
                 KEY_UI_THEME_ID,
                 KEY_POSTER_BACKDROP,
                 KEY_ACCENT_ID,
+                KEY_UI_LANGUAGE,
                 KEY_ADMIN,
                 KEY_AUTOPLAY_NEXT_EPISODE,
                 KEY_AUDIO_LANGUAGE,
@@ -176,6 +181,7 @@ class AppSettings(
                 KEY_UI_THEME_ID,
                 KEY_POSTER_BACKDROP,
                 KEY_ACCENT_ID,
+                KEY_UI_LANGUAGE,
                 KEY_ADMIN,
                 KEY_AUTOPLAY_NEXT_EPISODE,
                 KEY_AUDIO_LANGUAGE,
@@ -954,6 +960,13 @@ class AppSettings(
                     }
                 }
 
+                // Blank: follow the device. Any other value that is not an app language is dropped.
+                KEY_UI_LANGUAGE -> {
+                    if (profileId != SyncKind.SHARED && value.isString && (value.content.isEmpty() || value.content in UI_LANGUAGES)) {
+                        putString(profileKey(key, profileId), value.content)
+                    }
+                }
+
                 // A device-wide theme an older build sends (profile id SHARED) has no profile to go to: dropped.
                 KEY_THEME_ID, KEY_UI_STYLE_ID, KEY_UI_THEME_ID, KEY_ACCENT_ID -> {
                     if (profileId != SyncKind.SHARED && value.isString && value.content.isNotBlank()) {
@@ -1020,6 +1033,7 @@ class AppSettings(
                     KEY_UI_STYLE_ID,
                     KEY_UI_THEME_ID,
                     KEY_ACCENT_ID,
+                    KEY_UI_LANGUAGE,
                     KEY_PIN_HASH,
                     KEY_AUDIO_LANGUAGE,
                     KEY_SUBTITLE_LANGUAGE,
@@ -1339,6 +1353,28 @@ class AppSettings(
     var language: String
         get() = prefs.getString(KEY_LANGUAGE, "en") ?: "en"
         set(value) = prefs.edit { putString(KEY_LANGUAGE, value) }
+
+    /**
+     * [profileId]'s own app language, "en", "fr" or "mg", or blank to follow this device's [language].
+     * Per profile and synced, unlike the device's own choice, which stays on the device.
+     */
+    fun uiLanguage(profileId: String): String =
+        prefs.getString(profileKey(KEY_UI_LANGUAGE, profileId), null)?.takeIf { it in UI_LANGUAGES }.orEmpty()
+
+    fun setUiLanguage(
+        profileId: String,
+        code: String,
+    ) {
+        prefs.edit { putString(profileKey(KEY_UI_LANGUAGE, profileId), code.takeIf { it in UI_LANGUAGES }.orEmpty()) }
+        SettingsSyncQueue.setting(context, KEY_UI_LANGUAGE, profileId)
+    }
+
+    /** The app language in use: the active profile's own, else this device's [language]. */
+    val effectiveLanguage: String
+        get() = uiLanguage(activeProfileId).ifEmpty { language }
+
+    /** Drops a deleted profile's language. */
+    fun removeUiLanguage(profileId: String) = prefs.edit { remove(profileKey(KEY_UI_LANGUAGE, profileId)) }
 
     /**
      * The retired device-wide external XMLTV EPG URL, read only by the one-time migration to guide
