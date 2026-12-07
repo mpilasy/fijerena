@@ -98,6 +98,12 @@ class FijerenaApplication :
         // Before anything can start the playback service, which builds its error messages in the
         // app's language only through this.
         PlaybackServiceLocale.wrap = LocaleManager::wrap
+        // Reads the device's video decoders off the main thread: the Jellyfin device profile offers only the
+        // codecs and Dolby Vision profiles this device decodes. Until it is done, every codec is offered.
+        Thread({
+            org.njarasoa.fijerena.core.player.device.DeviceDetector
+                .detect(this)
+        }, "device-detect").start()
         // Lets the player move a refused stream to another of its source's logins (shared logins).
         org.njarasoa.fijerena.core.network.xtream.XtreamLoginPicker
             .install(this)

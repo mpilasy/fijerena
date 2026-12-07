@@ -21,11 +21,16 @@ data class DeviceCapabilities(
     val supports4K: Boolean = false,
     val maxResolution: Pair<Int, Int> = 1920 to 1080,
     val preferredCodecs: List<String> = emptyList(),
+    /** Dolby Vision profile numbers (4, 5, 7, 8…) a hardware decoder takes. */
+    val dolbyVisionProfiles: Set<Int> = emptySet(),
 )
 
 object DeviceDetector {
     @Volatile
     private var cachedCapabilities: DeviceCapabilities? = null
+
+    /** The capabilities when [detect] has run, else null: for code with no Context (the Jellyfin device profile). */
+    fun cached(): DeviceCapabilities? = cachedCapabilities
 
     fun detect(context: Context): DeviceCapabilities =
         cachedCapabilities ?: synchronized(this) {
@@ -80,8 +85,16 @@ object DeviceDetector {
                     info.supportedTypes
                         .filter { it.startsWith("video/") }
                         .map { type ->
-                            val video = info.getCapabilitiesForType(type).videoCapabilities
-                            VideoDecoder(type, video?.isSizeSupported(UHD_WIDTH, UHD_HEIGHT) == true)
+                            val capabilities = info.getCapabilitiesForType(type)
+                            val video = capabilities.videoCapabilities
+                            val dolbyVision =
+                                if (type == DOLBY_VISION_MIME) {
+                                    // A profile constant is 1 shifted left by the profile number.
+                                    capabilities.profileLevels.map { Integer.numberOfTrailingZeros(it.profile) }.toSet()
+                                } else {
+                                    emptySet()
+                                }
+                            VideoDecoder(type, video?.isSizeSupported(UHD_WIDTH, UHD_HEIGHT) == true, dolbyVision)
                         }
                 }
         } catch (e: Exception) {
@@ -89,6 +102,7 @@ object DeviceDetector {
         }
 }
 
+private const val DOLBY_VISION_MIME = "video/dolby-vision"
 private const val UHD_WIDTH = 3840
 private const val UHD_HEIGHT = 2160
 
@@ -96,6 +110,7 @@ private const val UHD_HEIGHT = 2160
 internal data class VideoDecoder(
     val mimeType: String,
     val decodes4K: Boolean,
+    val dolbyVisionProfiles: Set<Int> = emptySet(),
 )
 
 /**
@@ -124,5 +139,6 @@ internal fun capabilitiesOf(
         supports4K = supports4K,
         maxResolution = if (supports4K) UHD_WIDTH to UHD_HEIGHT else 1920 to 1080,
         preferredCodecs = preferredCodecs,
+        dolbyVisionProfiles = decoders.flatMapTo(mutableSetOf()) { it.dolbyVisionProfiles },
     )
 }

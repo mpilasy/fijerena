@@ -1,5 +1,9 @@
 # Release Notes
 
+## Unreleased
+
+- (TV, Phone) **Jellyfin sends what your device can decode:** the app now tells Jellyfin which video codecs and Dolby Vision profiles the device decodes. A file in AV1, or in Dolby Vision profile 5 or 7, that the device cannot decode is now transcoded by the server, where before it showed "Video codec not supported". The picture can look pale on a server with tone mapping off.
+
 ## Version: 2026.12.07.02
 
 - (TV, Phone) **Stats for Nerds shows the range and the method:** the Video section has a **Range** line (Dolby Vision profile, HDR10, HLG or SDR) and, for Jellyfin films, a **Method** line (Direct play, Direct stream or Transcode, with the reasons Jellyfin gives).

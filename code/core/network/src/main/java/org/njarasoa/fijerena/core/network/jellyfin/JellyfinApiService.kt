@@ -30,6 +30,8 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.decodeFromStream
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
+import org.njarasoa.fijerena.core.player.device.DeviceCapabilities
+import org.njarasoa.fijerena.core.player.device.DeviceDetector
 import org.njarasoa.fijerena.core.player.diagnostics.recordFailedCalls
 
 class JellyfinApiService(
@@ -100,7 +102,9 @@ class JellyfinApiService(
 
     // DeviceProfile describing ExoPlayer + Jellyfin FFmpeg extension capabilities.
     // Jellyfin uses this to decide: direct play, direct stream, or transcode.
-    private val deviceProfile: JsonObject by lazy { buildDeviceProfile() }
+    // Built for each request: the decoders are read in the background at start, so a profile built
+    // before that finished would stay without them.
+    private val deviceProfile: JsonObject get() = buildDeviceProfile(DeviceDetector.cached())
 
     fun getAccessToken(): String? = accessToken
 
@@ -764,8 +768,22 @@ class JellyfinApiService(
      *
      * Max bitrate is set to 140 Mbps to handle 4K HDR content.
      */
-    private fun buildDeviceProfile(): JsonObject =
+    internal fun buildDeviceProfile(capabilities: DeviceCapabilities?): JsonObject =
         buildJsonObject {
+            // Codecs the device has no hardware decoder for are not offered as direct play, so the server
+            // transcodes them. Without capabilities (not read yet) every codec is offered.
+            fun codecs(list: String): String =
+                list
+                    .split(',')
+                    .filter { codec ->
+                        capabilities == null ||
+                            when (codec) {
+                                "av1" -> capabilities.supportsAv1
+                                "hevc" -> capabilities.supportsHevc
+                                else -> true
+                            }
+                    }.joinToString(",")
+
             put("MaxStreamingBitrate", 140_000_000)
             put("MaxStaticBitrate", 140_000_000)
             put("MusicStreamingTranscodingBitrate", 384_000)
@@ -775,27 +793,27 @@ class JellyfinApiService(
                 addJsonObject {
                     put("Container", "mp4,m4v")
                     put("Type", "Video")
-                    put("VideoCodec", "h264,hevc,vp9,av1,mpeg4")
+                    put("VideoCodec", codecs("h264,hevc,vp9,av1,mpeg4"))
                     put("AudioCodec", "aac,mp3,ac3,eac3,dts,truehd,mlp,flac,opus,vorbis,pcm")
                 }
                 // MKV — common for high-quality rips
                 addJsonObject {
                     put("Container", "mkv")
                     put("Type", "Video")
-                    put("VideoCodec", "h264,hevc,vp9,av1,mpeg4")
+                    put("VideoCodec", codecs("h264,hevc,vp9,av1,mpeg4"))
                     put("AudioCodec", "aac,mp3,ac3,eac3,dts,truehd,mlp,flac,opus,vorbis,pcm")
                 }
                 addJsonObject {
                     put("Container", "webm")
                     put("Type", "Video")
-                    put("VideoCodec", "vp8,vp9,av1")
+                    put("VideoCodec", codecs("vp8,vp9,av1"))
                     put("AudioCodec", "opus,vorbis")
                 }
                 // MPEG-TS (broadcast/recording)
                 addJsonObject {
                     put("Container", "ts,mpegts,m2ts")
                     put("Type", "Video")
-                    put("VideoCodec", "h264,hevc,mpeg2video")
+                    put("VideoCodec", codecs("h264,hevc,mpeg2video"))
                     put("AudioCodec", "aac,mp3,ac3,eac3")
                 }
                 // Audio-only
@@ -832,6 +850,30 @@ class JellyfinApiService(
             putJsonArray("ContainerProfiles") { }
 
             putJsonArray("CodecProfiles") {
+                // Dolby Vision the device cannot decode: profile 5 and 7 have no usable base layer for a
+                // plain HEVC decoder. Not required, so a server that sends no range type is not blocked.
+                if (capabilities != null) {
+                    val unsupported =
+                        buildList {
+                            add("DOVIInvalid")
+                            if (5 !in capabilities.dolbyVisionProfiles) add("DOVI")
+                            if (7 !in capabilities.dolbyVisionProfiles) addAll(listOf("DOVIWithEL", "DOVIWithELHDR10Plus"))
+                        }
+                    addJsonObject {
+                        put("Type", "Video")
+                        put("Codec", "hevc")
+                        putJsonArray("Conditions") {
+                            unsupported.forEach { type ->
+                                addJsonObject {
+                                    put("Condition", "NotEquals")
+                                    put("Property", "VideoRangeType")
+                                    put("Value", type)
+                                    put("IsRequired", false)
+                                }
+                            }
+                        }
+                    }
+                }
                 // H.264: up to High@L5.2
                 addJsonObject {
                     put("Type", "Video")
