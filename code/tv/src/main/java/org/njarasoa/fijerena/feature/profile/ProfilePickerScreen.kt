@@ -25,6 +25,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -192,10 +193,11 @@ private const val PICKER_TITLE_MS = 1000L
 @Composable
 private fun rotatingPickerTitle(): String {
     val context = LocalContext.current
+    val configuration = LocalConfiguration.current
     val titles =
-        remember(context) {
+        remember(context, configuration) {
             PICKER_TITLE_LANGUAGES.map { code ->
-                val config = android.content.res.Configuration(context.resources.configuration)
+                val config = android.content.res.Configuration(configuration)
                 config.setLocale(LocaleManager.localeFor(code))
                 context.createConfigurationContext(config).getString(R.string.profile_picker_title)
             }
