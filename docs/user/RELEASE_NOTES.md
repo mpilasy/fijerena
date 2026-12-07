@@ -1,6 +1,6 @@
 # Release Notes
 
-## Unreleased
+## Version: 2026.12.07.01
 
 - (TV, Phone) **Sync a source from the list:** the ⋮ menu of an Xtream or Jellyfin source in Sources now has **Sync data now**, as the edit screen already had.
 
