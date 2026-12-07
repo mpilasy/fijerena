@@ -37,6 +37,9 @@ class SettingsProfilePageFocusTest : SettingsFocusTest() {
             left("Colour"),
             down("PIN / Asked in Settings before sources, backups and profiles / Off"),
             down("Nerd / Shows technical details"),
+            down(
+                "Language / Menus and messages on this profile. Same as This Device uses the language set under This Device. / Same as This Device",
+            ),
             down("UI Theme"),
             down("Theme"),
             down("Look and Feel"),
@@ -77,6 +80,9 @@ class SettingsProfilePageFocusTest : SettingsFocusTest() {
             down("Colour"),
             down("PIN"),
             down("Nerd"),
+            down(
+                "Language / Menus and messages on this profile. Same as This Device uses the language set under This Device. / Same as This Device",
+            ),
             down("UI Theme"),
             down("Theme"),
             down("Look and Feel"),
@@ -111,6 +117,9 @@ class SettingsProfilePageFocusTest : SettingsFocusTest() {
             down("Colour"),
             down("PIN / Asked in Settings before sources, backups and profiles / Off"),
             down("Nerd / Shows technical details"),
+            down(
+                "Language / Menus and messages on this profile. Same as This Device uses the language set under This Device. / Same as This Device",
+            ),
             down("UI Theme"),
             down("Theme"),
             down("Look and Feel"),
@@ -136,6 +145,9 @@ class SettingsProfilePageFocusTest : SettingsFocusTest() {
             down("Colour"),
             down("PIN"),
             down("Nerd / Shows technical details"),
+            down(
+                "Language / Menus and messages on this profile. Same as This Device uses the language set under This Device. / Same as This Device",
+            ),
             down("UI Theme"),
             down("Theme"),
             down("Look and Feel"),
@@ -163,6 +175,9 @@ class SettingsProfilePageFocusTest : SettingsFocusTest() {
             down("Colour"),
             down("PIN / Asked in Settings before sources, backups and profiles / Off"),
             down("Nerd / Shows technical details"),
+            down(
+                "Language / Menus and messages on this profile. Same as This Device uses the language set under This Device. / Same as This Device",
+            ),
             down("UI Theme"),
             down("Theme"),
             down("Look and Feel"),
@@ -198,6 +213,9 @@ class SettingsProfilePageFocusTest : SettingsFocusTest() {
             center("Edit Name / Name / Kid"),
             down("Colour"),
             down("PIN / Asked in Settings before sources, backups and profiles / On"),
+            down(
+                "Language / Menus and messages on this profile. Same as This Device uses the language set under This Device. / Same as This Device",
+            ),
             down("UI Theme"),
             down("Theme"),
             down("Look and Feel"),

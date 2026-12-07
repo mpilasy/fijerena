@@ -207,11 +207,12 @@ A backup file holds your sources and their logins. Keep it private.
 To find a setting, type its name in **Search Settings** at the top of Settings (on TV, the first
 item on the left; press OK to type). Select a result to open its page.
 
-- **Your Profile:** your name, colour, PIN, look (theme and style), and playback choices (audio and
-  subtitle language, play the next episode automatically).
+- **Your Profile:** your name, colour, PIN, your language (English, French, Malagasy, or the same as
+  This Device), look (theme and style), and playback choices (audio and subtitle language, play the
+  next episode automatically).
 - **Profiles** (admin): add, change and remove profiles.
 - **Parental Controls** (admin): word lists and content filters for each profile.
-- **This Device** (admin): language (English, French or Malagasy), text size on TV, reminder time.
+- **This Device** (admin): language (English, French or Malagasy; used by every profile that has not chosen its own), text size on TV, reminder time.
 - **Sources & Guide** (admin): sources, guide sources, TMDB key, Sports on or off.
 - **Sync & Backup** (admin): live sync, back up and restore.
 - **About:** the version, the licences, device information and the logs.

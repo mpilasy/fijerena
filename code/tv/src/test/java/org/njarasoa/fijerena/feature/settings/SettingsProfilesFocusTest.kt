@@ -38,6 +38,9 @@ class SettingsProfilesFocusTest : SettingsFocusTest() {
             down("Colour"),
             down("PIN"),
             down("Nerd / Shows technical details"),
+            down(
+                "Language / Menus and messages on this profile. Same as This Device uses the language set under This Device. / Same as This Device",
+            ),
             down("UI Theme"),
             down("Theme"),
             down("Look and Feel"),
@@ -60,6 +63,9 @@ class SettingsProfilesFocusTest : SettingsFocusTest() {
             center("Edit Name / Name / Kid"),
             down("Colour"),
             down("PIN"),
+            down(
+                "Language / Menus and messages on this profile. Same as This Device uses the language set under This Device. / Same as This Device",
+            ),
             down("UI Theme"),
             down("Theme"),
             down("Look and Feel"),

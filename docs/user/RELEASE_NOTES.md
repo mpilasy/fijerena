@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- (TV, Phone) **Malagasy wording:** "menu" is now "safidy" and "messages" are "filazana" in the Malagasy texts.
+- (TV, Phone) **A language for each profile:** a profile's page has a Language row (Same as This Device, English, Malagasy or Français). It is synced with the profile, so it follows you to your other devices. The Language under This Device stays on the device, is not synced, and is used by every profile that has not chosen its own. Switching to a profile with another language restarts the screen in that language.
 - (TV, Phone) **One line for each chart:** when a film or show is in more than one chart, each place now has its own line, right-aligned, instead of all on one line.
 - (TV) **Clock centred in its plate:** the time and the date are now centred in the clock plate at the top right.
 

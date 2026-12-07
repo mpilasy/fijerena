@@ -90,7 +90,7 @@
     <string name="settings_language">Fiteny</string>
     <string name="profile_language_title">Fiteny</string>
     <string name="profile_language_follow_device">Mitovy amin’ity fitaovana ity</string>
-    <string name="profile_language_desc">Ny menio sy ny hafatra amin’ity mombamomba ity. Ny « Mitovy amin’ity fitaovana ity » dia mampiasa ny fiteny voafidy ao amin’ny Ity fitaovana ity.</string>
+    <string name="profile_language_desc">Ny safidy sy ny filazana amin’ity mombamomba ity. Ny « Mitovy amin’ity fitaovana ity » dia mampiasa ny fiteny voafidy ao amin’ny Ity fitaovana ity.</string>
     <string name="settings_language_en">English</string>
     <string name="settings_language_mg">Malagasy</string>
     <string name="settings_language_fr">Français</string>
@@ -479,7 +479,7 @@
     <string name="provider_qc_timeout">Ela loatra ny fiandrasana fankatoavana. Andramo indray.</string>
     <string name="provider_connecting_server">Mifandray amin\'ny mpizara…</string>
     <string name="provider_qc_enter_code">Ampidiro ao amin\'ny Jellyfin ity kaody ity:</string>
-    <string name="provider_qc_instructions">Amin\'ny fitaovana efa niditra tao amin\'ny Jellyfin, sokafy ny menion\'ny mombamomba anao → Quick Connect ary ampidiro ny kaody etsy ambony.</string>
+    <string name="provider_qc_instructions">Amin\'ny fitaovana efa niditra tao amin\'ny Jellyfin, sokafy ny safidin\'ny mombamomba anao → Quick Connect ary ampidiro ny kaody etsy ambony.</string>
     <string name="provider_qc_waiting">Miandry fankatoavana…</string>
 
     <!-- Provider Selection -->
@@ -561,7 +561,7 @@
     <string name="player_playback_error_prefix">⚠️ Nisy fahadisoana ny famakiana</string>
     <string name="player_technical_details">Antsipiriany ara-teknika (Mpitantana):</string>
     <string name="player_error_type_label">Karazany: </string>
-    <string name="player_error_message_label">Hafatra: </string>
+    <string name="player_error_message_label">Filazana: </string>
     <string name="player_error_stack_trace_label">Stack Trace:</string>
     <string name="player_error_unknown">Tsy fantatra</string>
     <string name="player_no_stack_trace">Tsy misy stack trace</string>
@@ -938,7 +938,7 @@
         <item quantity="one">%1$d minitra</item>
         <item quantity="other">%1$d minitra</item>
     </plurals>
-    <string name="settings_language_desc">Fiteny ho an\'ny menio sy ny hafatra</string>
+    <string name="settings_language_desc">Fiteny ho an\'ny safidy sy ny filazana</string>
     <!-- M3 -->
     <!-- Phase 3 -->
     <string name="row_actions_hint">Tazony ny OK na tsindrio Menu hahitana ny asa</string>
@@ -1061,7 +1061,7 @@
     <string name="episode_series_cast">Mpilalao ao amin\'ny andian-tantara</string>
     <string name="details_tab_details">Antsipiriany</string>
     <string name="details_saved_copy">Antsipiriany voatahiry: tsy tratra ny loharano</string>
-    <string name="details_saved_copy_tv">Antsipiriany voatahiry: tsy tratra ny loharano. Havaozy amin\'ny menio Fanampiny.</string>
+    <string name="details_saved_copy_tv">Antsipiriany voatahiry: tsy tratra ny loharano. Havaozy amin\'ny safidy Fanampiny.</string>
     <string name="details_more_like_this">Mitovitovy amin\'ity</string>
     <string name="details_no_link_handler">Tsy misy rindrankajy amin\'ity fitaovana ity afaka manokatra io rohy io</string>
     <string name="trailer_unavailable">Tsy misy amin\'ny YouTube intsony io topi-maso io</string>

@@ -514,7 +514,7 @@ An entry matches whole words, any case, without accents; `*` at the end matches 
 - Live sync and backup restores never give Admin or Nerd to a child; with no admin left, the oldest grown-up gets Admin.
 - On the phone, only an admin sees another profile's page.
 - Shared setup (sources, guide sources, TMDB key, Parental Controls, live sync) is admin only; those screens close for anyone else, and guide search shows Guide Sources only to an admin.
-- Device settings (Language, Text & Grid Size, Items in Recent, Add a Channel to Recent After, Show Clock, Match Frame Rate, Show Key Input) are admin only (This Device). Any profile changes Reminder Time (Reminders page) and Night Audio (player), also per device. Language and Text & Grid Size are not synced or exported.
+- Device settings (Language, Text & Grid Size, Items in Recent, Add a Channel to Recent After, Show Clock, Match Frame Rate, Show Key Input) are admin only (This Device). Any profile changes Reminder Time (Reminders page) and Night Audio (player), also per device. The device's Language and Text & Grid Size are not synced or exported. Each profile can also choose its own Language on its page (Same as This Device, English, Malagasy or Français); that choice is synced per profile and wins over the device's.
 
 ## Live Sync
 

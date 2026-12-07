@@ -53,6 +53,7 @@ RIGHT	Edit Name / Name / Admin
 DOWN	Colour
 DOWN	PIN / Asked in Settings before sources, backups and profiles / Off
 DOWN	Nerd / Shows technical details
+DOWN	Language / Menus and messages on this profile. Same as This Device uses the language set under This Device. / Same as This Device
 DOWN	UI Theme
 DOWN	Theme
 DOWN	Look and Feel
@@ -110,6 +111,7 @@ CENTER	Edit Name / Name / Admin
 DOWN	Colour
 DOWN	PIN / Asked in Settings before sources, backups and profiles / Off
 DOWN	Nerd / Shows technical details
+DOWN	Language / Menus and messages on this profile. Same as This Device uses the language set under This Device. / Same as This Device
 DOWN	UI Theme
 DOWN	Theme
 DOWN	Look and Feel
@@ -131,6 +133,7 @@ DOWN	Kid
 CENTER	Edit Name / Name / Kid
 DOWN	Colour
 DOWN	PIN / Asked in Settings before sources, backups and profiles / Off
+DOWN	Language / Menus and messages on this profile. Same as This Device uses the language set under This Device. / Same as This Device
 DOWN	UI Theme
 DOWN	Theme
 DOWN	Look and Feel
