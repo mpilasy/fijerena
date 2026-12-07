@@ -472,12 +472,6 @@ fun TvStatsOverlay(
                         StatNameRow(stringResource(R.string.player_stats_login), stringResource(R.string.player_stats_login_format, n, of))
                     }
                     StatNameRow(stringResource(R.string.player_stats_subtitles), stats.subtitle)
-                    stats.subtitleInfo?.let { info ->
-                        StatNameRow(stringResource(R.string.player_stats_subtitle_label), info.label)
-                        info.language?.let { StatNameRow(stringResource(R.string.player_stats_subtitle_language), it) }
-                        info.format?.let { StatNameRow(stringResource(R.string.player_stats_subtitle_format), it) }
-                        info.flags?.let { StatNameRow(stringResource(R.string.player_stats_subtitle_flags), subtitleFlagsText(it)) }
-                    }
                     // Polled (stats.position, every tick of the LaunchedEffect above), not read from the playback state:
                     // PlaybackState.Playing.position is a snapshot from the last state change, so during steady
                     // playback it looked frozen. The duration too: a buffering film has none in its state.
@@ -726,6 +720,16 @@ fun TvStatsOverlay(
                                     .take(15),
                             )
                             CompactStatRow(stringResource(R.string.player_stats_api), "${android.os.Build.VERSION.SDK_INT}")
+
+                            // Everything known about the selected subtitle: the last section, in the
+                            // column that has room (the left one runs longer).
+                            stats.subtitleInfo?.let { info ->
+                                SectionHeader(stringResource(R.string.player_stats_subtitle))
+                                StatNameRow(stringResource(R.string.player_stats_subtitle_label), info.label)
+                                info.language?.let { StatNameRow(stringResource(R.string.player_stats_subtitle_language), it) }
+                                info.format?.let { StatNameRow(stringResource(R.string.player_stats_subtitle_format), it) }
+                                info.flags?.let { StatNameRow(stringResource(R.string.player_stats_subtitle_flags), subtitleFlagsText(it)) }
+                            }
                         }
                     }
 

@@ -420,12 +420,6 @@ fun MobileStatsOverlay(
                 }
 
                 StatNameRow(stringResource(R.string.player_stats_subtitles), subtitle)
-                subtitleInfo?.let { info ->
-                    StatNameRow(stringResource(R.string.player_stats_subtitle_label), info.label)
-                    info.language?.let { StatNameRow(stringResource(R.string.player_stats_subtitle_language), it) }
-                    info.format?.let { StatNameRow(stringResource(R.string.player_stats_subtitle_format), it) }
-                    info.flags?.let { StatNameRow(stringResource(R.string.player_stats_subtitle_flags), subtitleFlagsText(it)) }
-                }
 
                 SectionHeader(stringResource(R.string.player_stats_video))
                 StatRow(stringResource(R.string.player_stats_codec), videoCodec)
@@ -590,6 +584,15 @@ fun MobileStatsOverlay(
                 SectionHeader(stringResource(R.string.player_stats_device))
                 StatRow(stringResource(R.string.player_stats_model), android.os.Build.MODEL)
                 StatRow(stringResource(R.string.player_stats_api), "${android.os.Build.VERSION.SDK_INT}")
+
+                // Everything known about the selected subtitle, a section of its own at the bottom.
+                subtitleInfo?.let { info ->
+                    SectionHeader(stringResource(R.string.player_stats_subtitle))
+                    StatNameRow(stringResource(R.string.player_stats_subtitle_label), info.label)
+                    info.language?.let { StatNameRow(stringResource(R.string.player_stats_subtitle_language), it) }
+                    info.format?.let { StatNameRow(stringResource(R.string.player_stats_subtitle_format), it) }
+                    info.flags?.let { StatNameRow(stringResource(R.string.player_stats_subtitle_flags), subtitleFlagsText(it)) }
+                }
 
                 val caps =
                     androidx.compose.ui.platform.LocalContext.current.let { context ->

@@ -1954,7 +1954,8 @@
     <string name="player_stats_method_transcode">Fanovana (transcode)</string>
     <string name="player_stats_method_reasons_format">%1$s (%2$s)</string>
     <string name="player_stats_subtitles">Dikan-teny</string>
-    <string name="player_stats_subtitle_label">Anaran’ny dikan-teny</string>
+    <string name="player_stats_subtitle">DIKAN-TENY</string>
+    <string name="player_stats_subtitle_label">Anarana</string>
     <string name="player_stats_subtitle_language">Fiteny</string>
     <string name="player_stats_subtitle_format">Endrika</string>
     <string name="player_stats_subtitle_flags">Famantarana</string>

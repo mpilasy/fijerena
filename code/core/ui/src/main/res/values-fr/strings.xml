@@ -1961,10 +1961,11 @@
     <string name="player_stats_method_transcode">Transcodage</string>
     <string name="player_stats_method_reasons_format">%1$s (%2$s)</string>
     <string name="player_stats_subtitles">Sous-titres</string>
-    <string name="player_stats_subtitle_label">Libellé du sous-titre</string>
-    <string name="player_stats_subtitle_language">Langue du sous-titre</string>
-    <string name="player_stats_subtitle_format">Format du sous-titre</string>
-    <string name="player_stats_subtitle_flags">Indicateurs du sous-titre</string>
+    <string name="player_stats_subtitle">SOUS-TITRE</string>
+    <string name="player_stats_subtitle_label">Libellé</string>
+    <string name="player_stats_subtitle_language">Langue</string>
+    <string name="player_stats_subtitle_format">Format</string>
+    <string name="player_stats_subtitle_flags">Indicateurs</string>
     <string name="player_stats_subtitle_flags_none">Aucun</string>
     <string name="subtitle_flag_default">Par défaut</string>
     <string name="subtitle_flag_forced">Forcé</string>

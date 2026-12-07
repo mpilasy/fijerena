@@ -1957,10 +1957,11 @@
     <string name="player_stats_method_transcode">Transcode</string>
     <string name="player_stats_method_reasons_format">%1$s (%2$s)</string>
     <string name="player_stats_subtitles">Subtitles</string>
-    <string name="player_stats_subtitle_label">Subtitle Label</string>
-    <string name="player_stats_subtitle_language">Subtitle Language</string>
-    <string name="player_stats_subtitle_format">Subtitle Format</string>
-    <string name="player_stats_subtitle_flags">Subtitle Flags</string>
+    <string name="player_stats_subtitle">SUBTITLE</string>
+    <string name="player_stats_subtitle_label">Label</string>
+    <string name="player_stats_subtitle_language">Language</string>
+    <string name="player_stats_subtitle_format">Format</string>
+    <string name="player_stats_subtitle_flags">Flags</string>
     <string name="player_stats_subtitle_flags_none">None</string>
     <string name="subtitle_flag_default">Default</string>
     <string name="subtitle_flag_forced">Forced</string>
