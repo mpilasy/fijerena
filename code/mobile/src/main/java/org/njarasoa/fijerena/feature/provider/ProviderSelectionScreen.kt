@@ -126,6 +126,7 @@ fun MobileProviderSelectionScreen(
                         onDelete = { deleteConfirmProvider = it },
                         onDuplicate = { duplicateProvider = it },
                         onCopyTo = { copyFromProvider = it },
+                        onSync = { viewModel.syncProvider(it.id) },
                     )
                 }
 
@@ -138,6 +139,7 @@ fun MobileProviderSelectionScreen(
                         onDelete = { deleteConfirmProvider = it },
                         onDuplicate = { duplicateProvider = it },
                         onCopyTo = { copyFromProvider = it },
+                        onSync = { viewModel.syncProvider(it.id) },
                     )
                 }
             }
@@ -209,6 +211,7 @@ private fun MobileProviderList(
     onDelete: (ProviderEntity) -> Unit,
     onDuplicate: (ProviderEntity) -> Unit,
     onCopyTo: (ProviderEntity) -> Unit,
+    onSync: (ProviderEntity) -> Unit,
 ) {
     LazyColumn(
         verticalArrangement = Arrangement.spacedBy(CinemaSpacing.sm),
@@ -225,6 +228,7 @@ private fun MobileProviderList(
                 onDelete = onDelete,
                 onDuplicate = onDuplicate,
                 onCopyTo = onCopyTo,
+                onSync = onSync,
             )
         }
     }
@@ -244,6 +248,7 @@ private fun MobileProviderRow(
     onDelete: (ProviderEntity) -> Unit,
     onDuplicate: (ProviderEntity) -> Unit,
     onCopyTo: (ProviderEntity) -> Unit,
+    onSync: (ProviderEntity) -> Unit,
 ) {
     var menuOpen by remember { mutableStateOf(false) }
     GlassPanel(
@@ -303,6 +308,8 @@ private fun MobileProviderRow(
                         listOfNotNull(
                             MenuAction(CinemaIcons.LiveTv, stringResource(R.string.epg_sources_header)) { onManageEpg(provider.id) }
                                 .takeIf { MediaProviderFactory.hasLiveTv(provider) },
+                            MenuAction(CinemaIcons.Sync, stringResource(R.string.provider_sync_now_button)) { onSync(provider) }
+                                .takeIf { MediaProviderFactory.syncsCatalogue(provider.type) },
                             MenuAction(
                                 CinemaIcons.ContentCopy,
                                 stringResource(R.string.provider_duplicate_button),

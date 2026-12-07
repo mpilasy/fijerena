@@ -37,9 +37,11 @@ class SourcesFocusTest : SettingsFocusTest() {
             down("Source One"),
             right("Guide"),
             right("More actions for Source One"),
-            // The menu (a dialog) opens on Duplicate, never on Delete. Back closes a dialog through
-            // its window, which a test key doesn't reach: the walk keeps that move.
-            center("Duplicate"),
+            // The menu (a dialog) opens on its first action, Sync Data Now for a source with a
+            // catalogue, never on Delete. Back closes a dialog through its window, which a test
+            // key doesn't reach: the walk keeps that move.
+            center("Sync data now"),
+            down("Duplicate"),
             down("Copy to"),
             down("Delete"),
         )

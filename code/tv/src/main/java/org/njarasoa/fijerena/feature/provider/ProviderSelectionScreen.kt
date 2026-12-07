@@ -228,6 +228,7 @@ fun TvProviderSelectionScreen(
         ProviderActionsMenuDialog(
             provider = provider,
             canCopyTo = allProviders.size > 1,
+            onSync = { viewModel.syncProvider(provider.id) },
             onDuplicate = { duplicateProvider = provider },
             onCopyTo = { copyFromProvider = provider },
             onDelete = { deleteConfirmProvider = provider },
@@ -359,7 +360,7 @@ private fun ProviderList(
                         )
                     }
                 }
-                // Duplicate / Copy to… / Delete with text labels (see ProviderActionsMenuDialog). White like the
+                // Sync Data Now / Duplicate / Copy to… / Delete with text labels (see ProviderActionsMenuDialog). White like the
                 // slots' icons, not the accent.
                 CinemaIconButton(
                     onClick = { onMoreActions(provider) },

@@ -39,6 +39,7 @@ import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
 import kotlinx.coroutines.delay
 import org.njarasoa.fijerena.core.network.AppSettings
+import org.njarasoa.fijerena.core.network.MediaProviderFactory
 import org.njarasoa.fijerena.core.network.friendlyErrorMessage
 import org.njarasoa.fijerena.core.network.jellyfin.JellyfinApiService
 import org.njarasoa.fijerena.core.network.provider.CategoryFilters
@@ -552,7 +553,7 @@ fun DuplicateProviderDialog(
 /**
  * Overflow menu for a source row's actions, in the shared order of the ux overhaul plan Part I
  * ("Source actions"): Duplicate, Copy to…, then Delete last, as an action menu ([TvActionMenu]).
- * Opens with focus on Duplicate; Back or Cancel closes it (T-10). Delete opens its confirm. Edit is
+ * Opens with focus on Sync Data Now (Duplicate where the source has no catalogue sync); Back or Cancel closes it (T-10). Delete opens its confirm. Edit is
  * OK on the row and Guide sources is the row's Guide slot, so the menu does not repeat them (the
  * settings flow review, E6).
  */
@@ -560,6 +561,7 @@ fun DuplicateProviderDialog(
 fun ProviderActionsMenuDialog(
     provider: ProviderEntity,
     canCopyTo: Boolean,
+    onSync: () -> Unit,
     onDuplicate: () -> Unit,
     onCopyTo: () -> Unit,
     onDelete: () -> Unit,
@@ -569,6 +571,8 @@ fun ProviderActionsMenuDialog(
         title = provider.name,
         actions =
             listOfNotNull(
+                MenuAction(CinemaIcons.Sync, stringResource(R.string.provider_sync_now_button), onClick = onSync)
+                    .takeIf { MediaProviderFactory.syncsCatalogue(provider.type) },
                 MenuAction(CinemaIcons.ContentCopy, stringResource(R.string.provider_duplicate_button), onClick = onDuplicate),
                 MenuAction(
                     CinemaIcons.SwapHoriz,
