@@ -1,5 +1,9 @@
 # Release Notes
 
+## Unreleased
+
+- (TV, Phone) **Malagasy wording:** "version" is "Laharana" (About, Device Info, newer-data messages), and "language" is "Teny" in "Tenin'ny feo" and "Tenin'ny dikan-teny". The Live TV label is "Mivantana", Play film is "Alefaso", and More Like This is "Ohatra an'ity".
+
 ## Version: 2026.12.07.10
 
 - (TV, Phone) **Times left follow the language:** "2h 15m left" and "37m remaining" take their unit letters and word order from the language. In Malagasy they read "2o15m sisa" and "37m sisa". Film and episode lengths follow too.
