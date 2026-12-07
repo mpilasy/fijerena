@@ -1,6 +1,6 @@
 # Release Notes
 
-## Unreleased
+## Version: 2026.12.07.05
 
 - (TV, Phone) **Subtitle in Stats for Nerds:** the panel has a **Subtitles** line with the selected subtitle, Off, or N/A when the stream lists none.
 - (TV, Phone) **Version in the About row:** the About Fijerena row in Settings now shows the version number.
