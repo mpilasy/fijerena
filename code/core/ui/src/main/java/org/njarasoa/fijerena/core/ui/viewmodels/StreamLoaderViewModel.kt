@@ -207,6 +207,15 @@ class StreamLoaderViewModel(
     // Builds the repository; not a load, so a new load never cancels it.
     private var setupJob: Job? = null
 
+    private class SubtitleReload(
+        val streamId: String,
+        val subtitleIndex: Int,
+        val positionMs: Long,
+    )
+
+    @Volatile
+    private var subtitleReload: SubtitleReload? = null
+
     init {
         currentCategoryId = categoryId
         initializeAndLoad()
@@ -785,15 +794,6 @@ class StreamLoaderViewModel(
         subtitleReload = SubtitleReload(streamId, subtitleIndex, position)
         retryLastLoad()
     }
-
-    private class SubtitleReload(
-        val streamId: String,
-        val subtitleIndex: Int,
-        val positionMs: Long,
-    )
-
-    @Volatile
-    private var subtitleReload: SubtitleReload? = null
 
     fun retryLastLoad() {
         val request = lastLoadRequest
