@@ -1,6 +1,6 @@
 # Release Notes
 
-## Unreleased
+## Version: 2026.12.07.10
 
 - (TV, Phone) **Times left follow the language:** "2h 15m left" and "37m remaining" take their unit letters and word order from the language. In Malagasy they read "2o15m sisa" and "37m sisa". Film and episode lengths follow too.
 - (Phone) **Chart places under the genre:** the places a film or show has in the charts are small text under the genre, side by side while they fit. They no longer sit beside the title logo, so the logo keeps its full size and the art its whole picture. TV is as before.
