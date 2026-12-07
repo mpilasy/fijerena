@@ -17,7 +17,9 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -36,6 +38,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.tv.material3.ExperimentalTvMaterial3Api
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import org.njarasoa.fijerena.core.ui.R
 import org.njarasoa.fijerena.core.ui.components.CinemaSpinner
@@ -46,6 +49,7 @@ import org.njarasoa.fijerena.core.ui.components.TextTone
 import org.njarasoa.fijerena.core.ui.theme.CinemaAccentLight
 import org.njarasoa.fijerena.core.ui.theme.CinemaTextPrimary
 import org.njarasoa.fijerena.core.ui.theme.CinemaTheme
+import org.njarasoa.fijerena.core.ui.utils.LocaleManager
 import org.njarasoa.fijerena.core.ui.viewmodels.ProfileUi
 import org.njarasoa.fijerena.core.ui.viewmodels.ProfilesViewModel
 import org.njarasoa.fijerena.core.ui.viewmodels.SettingsViewModelFactory
@@ -95,7 +99,7 @@ fun ProfilePickerScreen(onProfileChosen: () -> Unit) {
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.testTag("profile_picker")) {
             CinemaText(
-                stringResource(R.string.profile_picker_title),
+                rotatingPickerTitle(),
                 role = TextRole.Display,
                 tone = TextTone.Primary,
             )
@@ -173,3 +177,35 @@ private fun PickerCard(
 
 /** The picker's big avatars carry a letter twice the Display role's size. */
 private const val PICKER_INITIAL_SCALE = 2f
+
+/** The app languages the picker's title goes through, one a second. */
+private val PICKER_TITLE_LANGUAGES = listOf("en", "fr", "mg")
+
+private const val PICKER_TITLE_MS = 1000L
+
+/**
+ * The picker's title ("Who's Watching?") in each app language in turn, a new one every second, from
+ * the language in use: the profile is chosen before anyone's own language applies, so the picker
+ * speaks to everyone. Each text comes from a copy of the configuration with that language, which
+ * leaves the app's own language and the default locale as they are.
+ */
+@Composable
+private fun rotatingPickerTitle(): String {
+    val context = LocalContext.current
+    val titles =
+        remember(context) {
+            PICKER_TITLE_LANGUAGES.map { code ->
+                val config = android.content.res.Configuration(context.resources.configuration)
+                config.setLocale(LocaleManager.localeFor(code))
+                context.createConfigurationContext(config).getString(R.string.profile_picker_title)
+            }
+        }
+    var index by remember { mutableIntStateOf(PICKER_TITLE_LANGUAGES.indexOf(LocaleManager.currentLanguage).coerceAtLeast(0)) }
+    LaunchedEffect(titles) {
+        while (true) {
+            delay(PICKER_TITLE_MS)
+            index = (index + 1) % titles.size
+        }
+    }
+    return titles[index]
+}
