@@ -20,6 +20,7 @@ import org.njarasoa.fijerena.core.ui.components.TextTone
 import org.njarasoa.fijerena.core.ui.components.inMenuOrder
 import org.njarasoa.fijerena.core.ui.theme.CinemaSpacing
 import org.njarasoa.fijerena.ui.components.input.TvInputListItem
+import org.njarasoa.fijerena.ui.components.modifiers.ignoreHeldOk
 import org.njarasoa.fijerena.ui.theme.TvDimensions
 
 /**
@@ -43,6 +44,7 @@ fun TvActionMenu(
     val firstSafeFocus = remember { FocusRequester() }
     CinemaAlertDialog(
         onDismissRequest = onDismiss,
+        modifier = Modifier.ignoreHeldOk(),
         title = title,
         text =
             listed.takeIf { it.isNotEmpty() }?.let {

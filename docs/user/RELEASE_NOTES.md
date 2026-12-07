@@ -1,5 +1,10 @@
 # Release Notes
 
+## Unreleased
+
+- (TV) **Held OK no longer acts in the options menu:** when you hold OK on a row to open its options (Add to Favourites, Remove from Recent, and so on), the rest of the press no longer runs the first option.
+- (TV) **Lists keep up with a held D-pad key:** when you hold Up or Down in a list, the list now scrolls fast enough to keep the focused row in view.
+
 ## Version: 2026.12.07.05
 
 - (TV, Phone) **Subtitle in Stats for Nerds:** the panel has a **Subtitles** line with the selected subtitle, Off, or N/A when the stream lists none.
