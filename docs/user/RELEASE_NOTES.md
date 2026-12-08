@@ -1,6 +1,6 @@
 # Release Notes
 
-## Unreleased
+## Version: 2026.12.08.02
 
 - (Phone, TV) **Title logo plate:** a dark title logo on a light plate (for example The Super Mario Bros. Movie) now gets a plate only as wide as the logo, not a bar across the whole screen.
 
