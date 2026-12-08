@@ -2,6 +2,9 @@ package org.njarasoa.fijerena.core.ui.components
 
 import android.graphics.Bitmap
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -17,6 +20,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.dp
 import coil3.BitmapImage
 import coil3.compose.AsyncImage
+import coil3.compose.AsyncImagePainter
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -46,52 +50,83 @@ fun AdaptiveLogoImage(
     // under StrictMode; the next level rock solid resilience plan → R-28). Invisible until then, a
     // frame or two, so a dark logo never flashes bare and the plate never shifts the layout.
     var isDark by remember(logoUrl) { mutableStateOf(LogoToneCache.get(logoUrl)) }
+    // The logo's width / height, known once it loads: the plate hugs the drawn logo with it.
+    var aspect by remember(logoUrl) { mutableStateOf<Float?>(null) }
     val scope = rememberCoroutineScope()
     val c = CinemaTheme.colors
     // The plate decision compares the logo with the theme: isDark == the theme is dark.
     val plate: Boolean? = isDark?.let { it != c.isLight }
-    AsyncImage(
-        model = logoUrl,
-        contentDescription = contentDescription,
-        contentScale = ContentScale.Fit,
-        alignment = alignment,
-        onError = { onError() },
-        onSuccess = { state ->
-            val bitmap = (state.result.image as? BitmapImage)?.bitmap
-            if (isDark == null) {
-                scope.launch {
-                    val dark =
-                        withContext(Dispatchers.Default) {
-                            // Best effort: a light logo with no plate (the common case) is a far better failure than
-                            // a crash over a decorative check.
-                            runCatching { bitmap?.let(::isDarkLogo) ?: false }.getOrDefault(false)
-                        }
-                    LogoToneCache.put(logoUrl, dark)
-                    isDark = dark
-                }
+    val onSuccess: (AsyncImagePainter.State.Success) -> Unit = { state ->
+        val image = state.result.image
+        if (image.height > 0) aspect = image.width.toFloat() / image.height
+        val bitmap = (image as? BitmapImage)?.bitmap
+        if (isDark == null) {
+            scope.launch {
+                val dark =
+                    withContext(Dispatchers.Default) {
+                        // Best effort: a light logo with no plate (the common case) is a far better failure than
+                        // a crash over a decorative check.
+                        runCatching { bitmap?.let(::isDarkLogo) ?: false }.getOrDefault(false)
+                    }
+                LogoToneCache.put(logoUrl, dark)
+                isDark = dark
             }
-        },
-        modifier =
-            when (plate) {
-                null -> {
-                    modifier.alpha(0f)
-                }
+        }
+    }
+    val logoAspect = aspect
+    when {
+        // Invisible until the tone and the shape are known, so the plate never shifts the layout.
+        plate == null || logoAspect == null -> {
+            AsyncImage(
+                model = logoUrl,
+                contentDescription = contentDescription,
+                contentScale = ContentScale.Fit,
+                alignment = alignment,
+                onError = { onError() },
+                onSuccess = onSuccess,
+                modifier = modifier.alpha(0f),
+            )
+        }
 
-                // A logo the same lightness as the background behind it vanishes: a dark wordmark on
-                // a dark theme gets a light plate, a light one (most logos) on a light theme a dark one.
-                true -> {
-                    val plateColor =
-                        if (c.isLight) c.mediaScrim.copy(alpha = LOGO_PLATE_DARK_ALPHA) else c.onMedia.copy(alpha = LOGO_PLATE_ALPHA)
-                    modifier
-                        .background(plateColor, cornerShape(ControlStyle.logoPlateCorner))
-                        .padding(horizontal = ControlStyle.logoPlatePaddingHorizontal, vertical = ControlStyle.logoPlatePaddingVertical)
-                }
+        // A logo the same lightness as the background behind it vanishes: a dark wordmark on
+        // a dark theme gets a light plate, a light one (most logos) on a light theme a dark one.
+        // The plate is only as wide as the drawn logo, even when the caller's modifier fills the width.
+        plate -> {
+            val plateColor =
+                if (c.isLight) c.mediaScrim.copy(alpha = LOGO_PLATE_DARK_ALPHA) else c.onMedia.copy(alpha = LOGO_PLATE_ALPHA)
+            Box(modifier, contentAlignment = alignment) {
+                AsyncImage(
+                    model = logoUrl,
+                    contentDescription = contentDescription,
+                    contentScale = ContentScale.Fit,
+                    alignment = alignment,
+                    onError = { onError() },
+                    onSuccess = onSuccess,
+                    modifier =
+                        Modifier
+                            .fillMaxHeight()
+                            .aspectRatio(logoAspect)
+                            .background(plateColor, cornerShape(ControlStyle.logoPlateCorner))
+                            .padding(
+                                horizontal = ControlStyle.logoPlatePaddingHorizontal,
+                                vertical = ControlStyle.logoPlatePaddingVertical,
+                            ),
+                )
+            }
+        }
 
-                false -> {
-                    modifier
-                }
-            },
-    )
+        else -> {
+            AsyncImage(
+                model = logoUrl,
+                contentDescription = contentDescription,
+                contentScale = ContentScale.Fit,
+                alignment = alignment,
+                onError = { onError() },
+                onSuccess = onSuccess,
+                modifier = modifier,
+            )
+        }
+    }
 }
 
 /**

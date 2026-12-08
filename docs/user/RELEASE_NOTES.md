@@ -1,5 +1,9 @@
 # Release Notes
 
+## Unreleased
+
+- (Phone, TV) **Title logo plate:** a dark title logo on a light plate (for example The Super Mario Bros. Movie) now gets a plate only as wide as the logo, not a bar across the whole screen.
+
 ## Version: 2026.12.08.01
 
 - (TV) **Clock plate at start-up:** a clock set to None, Medium or Glass no longer shows the Light plate for one frame when the app starts.
