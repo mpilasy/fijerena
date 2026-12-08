@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -25,7 +24,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -36,14 +34,11 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.isSpecified
 import kotlinx.coroutines.delay
 import org.njarasoa.fijerena.core.ui.components.CinemaText
+import org.njarasoa.fijerena.core.ui.components.ClockHaloText
 import org.njarasoa.fijerena.core.ui.components.LocalTextTone
 import org.njarasoa.fijerena.core.ui.components.TextRole
 import org.njarasoa.fijerena.core.ui.components.TextTone
-import org.njarasoa.fijerena.core.ui.components.colorOf
-import org.njarasoa.fijerena.core.ui.components.textStyleOf
-import org.njarasoa.fijerena.core.ui.theme.CinemaAlpha
 import org.njarasoa.fijerena.core.ui.theme.CinemaSpacing
-import org.njarasoa.fijerena.core.ui.theme.CinemaTheme
 import org.njarasoa.fijerena.core.ui.theme.TimeFormat
 import java.util.Date
 
@@ -140,34 +135,8 @@ fun MobileClockOverlay(state: MobileClockState) {
                     .onSizeChanged { with(density) { state.width = it.width.toDp() } },
         ) {
             // Title, not Display: the Display line and the date do not fit in the lowest top bar.
-            HaloText(text = time, role = TextRole.Title, tone = TextTone.Accent)
-            HaloText(text = date, role = TextRole.BodySmall, tone = TextTone.Secondary)
-        }
-    }
-}
-
-/**
- * [text] with a soft halo in the theme's background colour, as TV's backdrop text has, for a clock
- * with no panel behind it.
- */
-@Composable
-private fun HaloText(
-    text: String,
-    role: TextRole,
-    tone: TextTone,
-) {
-    val haloColor = CinemaTheme.colors.background
-    val style = textStyleOf(role)
-    val haloStyle =
-        remember(style, haloColor) {
-            style.copy(shadow = Shadow(color = haloColor.copy(alpha = CinemaAlpha.textHigh), blurRadius = CLOCK_HALO_BLUR))
-        }
-    val color = colorOf(tone)
-    // One halo is too faint on white art: the same text drawn again darkens it.
-    Box {
-        repeat(CLOCK_HALO_LAYERS) {
-            // look-ok: CinemaText has no shadow; the halo is the clock's backing (as TV's TvBackdropText)
-            Text(text = text, style = haloStyle, color = color)
+            ClockHaloText(text = time, role = TextRole.Title, tone = TextTone.Accent)
+            ClockHaloText(text = date, role = TextRole.BodySmall, tone = TextTone.Secondary)
         }
     }
 }
@@ -202,9 +171,3 @@ private fun rememberClockTick(): Long {
 @Composable
 @ReadOnlyComposable
 internal fun clockClearance(clockWidth: Dp): Dp = clockWidth + CinemaSpacing.md + CinemaSpacing.xxs
-
-/** Blur of the halo behind the screens' clock, in px (as TV's backdrop text). */
-private const val CLOCK_HALO_BLUR = 8f
-
-/** How many halos the screens' clock draws under its text. */
-private const val CLOCK_HALO_LAYERS = 3

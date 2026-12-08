@@ -87,8 +87,6 @@ import org.njarasoa.fijerena.core.ui.viewmodels.SettingsViewModel
 import org.njarasoa.fijerena.core.ui.viewmodels.SettingsViewModelFactory
 import org.njarasoa.fijerena.core.ui.viewmodels.TmdbKeyViewModel
 import org.njarasoa.fijerena.feature.settings.components.*
-import org.njarasoa.fijerena.feature.settings.components.ClockBackgroundPickerPane
-import org.njarasoa.fijerena.feature.settings.components.ClockBackgroundSettingsRow
 import org.njarasoa.fijerena.feature.settings.components.DangerZoneSection
 import org.njarasoa.fijerena.feature.settings.components.DohPickerPane
 import org.njarasoa.fijerena.feature.settings.components.DohSettingsRow

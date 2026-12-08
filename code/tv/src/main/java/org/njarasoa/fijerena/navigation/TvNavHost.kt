@@ -204,7 +204,7 @@ fun TvNavHost(
     val admin by remember { appSettings.observeAdmin().map { it.second } }
         .collectAsStateWithLifecycle(initialValue = appSettings.isAdmin)
     // The clock over every screen, for every profile, when this device's Show Clock is on.
-    val clock = remember { TvClockState() }
+    val clock = remember { TvClockState().also { it.background = appSettings.clockBackground } }
     val showClock by remember { appSettings.observeShowClock() }.collectAsStateWithLifecycle(initialValue = appSettings.showClock)
     val clockBackground by remember { appSettings.observeClockBackground() }
         .collectAsStateWithLifecycle(initialValue = appSettings.clockBackground)

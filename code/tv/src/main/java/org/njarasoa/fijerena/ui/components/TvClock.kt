@@ -30,6 +30,7 @@ import androidx.compose.ui.unit.isSpecified
 import kotlinx.coroutines.delay
 import org.njarasoa.fijerena.core.network.ClockBackground
 import org.njarasoa.fijerena.core.ui.components.CinemaText
+import org.njarasoa.fijerena.core.ui.components.ClockHaloText
 import org.njarasoa.fijerena.core.ui.components.GlassPanel
 import org.njarasoa.fijerena.core.ui.components.PanelCorner
 import org.njarasoa.fijerena.core.ui.components.PanelFill
@@ -178,57 +179,36 @@ fun TvClockPlate(
                     top = Spacing.xs,
                     bottom = if (showDate) Spacing.sm else Spacing.xs,
                 )
-            if (background == ClockBackground.GLASS) {
-                GlassPanel(modifier = baseModifier, overVideo = overVideo) {
-                    Column(
-                        // Both lines centred: the date is wider than the time, so right-aligned the time sat off to one side.
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        modifier = platePadding,
-                    ) {
-                        CinemaText(text = time, role = TextRole.Display, tone = TextTone.Accent)
-                        if (date != null) {
-                            CinemaText(text = date, role = TextRole.BodySmall, tone = TextTone.Secondary)
-                        }
-                    }
-                }
-            } else {
-                val fillModifier =
-                    when (background) {
-                        ClockBackground.NONE -> Modifier
-                        ClockBackground.LIGHT -> Modifier.panel(PanelFill.Veil, PanelCorner.Card).then(platePadding)
-                        ClockBackground.MEDIUM -> Modifier.panel(PanelFill.Dim, PanelCorner.Card).then(platePadding)
-                        ClockBackground.GLASS -> Modifier
-                    }
+            val content: @Composable () -> Unit = {
                 Column(
                     // Both lines centred: the date is wider than the time, so right-aligned the time sat off to one side.
                     horizontalAlignment = Alignment.CenterHorizontally,
-                    modifier = baseModifier.then(fillModifier),
+                    modifier = platePadding,
                 ) {
-                    TvClockHaloText(text = time, role = TextRole.Display, tone = TextTone.Accent)
-                    if (date != null) {
-                        TvClockHaloText(text = date, role = TextRole.BodySmall, tone = TextTone.Secondary)
-                    }
+                    val glass = background == ClockBackground.GLASS
+                    TvClockLine(time, TextRole.Display, TextTone.Accent, glass)
+                    if (date != null) TvClockLine(date, TextRole.BodySmall, TextTone.Secondary, glass)
                 }
+            }
+            when (background) {
+                ClockBackground.GLASS -> GlassPanel(modifier = baseModifier, overVideo = overVideo) { content() }
+                ClockBackground.NONE -> Box(baseModifier) { content() }
+                ClockBackground.LIGHT -> Box(baseModifier.panel(PanelFill.Veil, PanelCorner.Card)) { content() }
+                ClockBackground.MEDIUM -> Box(baseModifier.panel(PanelFill.Dim, PanelCorner.Card)) { content() }
             }
         }
     }
 }
 
-/**
- * Stacked [TvBackdropText] halo: one blurred shadow is too faint on bright artwork or video, so
- * drawing it [CLOCK_HALO_LAYERS] times darkens the halo behind the text (as MobileClock's HaloText).
- */
+/** One line of the clock: plain on the glass plate, with a halo on the other plates. */
 @Composable
-private fun TvClockHaloText(
+private fun TvClockLine(
     text: String,
     role: TextRole,
     tone: TextTone,
+    glass: Boolean,
 ) {
-    Box {
-        repeat(CLOCK_HALO_LAYERS) {
-            TvBackdropText(text = text, role = role, tone = tone)
-        }
-    }
+    if (glass) CinemaText(text = text, role = role, tone = tone) else ClockHaloText(text = text, role = role, tone = tone)
 }
 
 /** The time, in the system's 12/24 h format, ticking each second. For the player's controls. */
@@ -259,6 +239,3 @@ internal fun clockClearance(clockWidth: Dp): Dp = clockWidth + Spacing.xxl - Spa
 
 /** The clock's text size, as a multiple of the text's own size. */
 private const val CLOCK_TEXT_SCALE = 1.25f
-
-/** How many halo layers the clock draws behind its text, matching MobileClock. */
-private const val CLOCK_HALO_LAYERS = 3
