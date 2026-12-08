@@ -34,3 +34,4 @@ local.properties
 /scripts/wake-macs.local
 /scripts/deploy-targets.local
 /scripts/deploy-targets.beta.local
+__pycache__/
