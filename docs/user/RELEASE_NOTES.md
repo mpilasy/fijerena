@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- (TV, Phone) **Fewer stops on a slow connection:** when a film stops to buffer again and again, the app now waits longer each time before it plays on: 1.5 seconds after the first stop, then 3 seconds, then 6 seconds at most (on mobile data 2.5 seconds, then 5, then 6). The next film starts with the short wait again. On a connection that is fast enough nothing changes.
+- (TV, Phone) **Fewer stops on a slow connection:** when a film stops to buffer again and again, the app now waits longer each time before it plays on: 1.5 seconds after the first stop, then 3 seconds, then 6 seconds at most (on mobile data 2.5 seconds, then 5, then 6). The next film, or a stop more than 2 minutes after the last one, starts with the short wait again. On a connection that is fast enough nothing changes.
 
 ## Version: 2026.12.08.02
 

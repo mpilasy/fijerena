@@ -1,5 +1,6 @@
 package org.njarasoa.fijerena.core.player.config
 
+import android.os.SystemClock
 import androidx.annotation.OptIn
 import androidx.media3.common.C
 import androidx.media3.common.util.UnstableApi
@@ -27,6 +28,7 @@ class AdaptiveLoadControl(
     private val cellularVodMultiplier: Float = 1.0f,
     // From NetworkBufferProfile.vodTargetBufferBytes(largeMemoryClass) — the device-scaled cap.
     private val vodTargetBufferBytes: Int = NetworkBufferProfile.VOD_TARGET_BUFFER_BYTES,
+    private val nowMs: () -> Long = SystemClock::elapsedRealtime,
 ) : LoadControl {
     private val sharedAllocator = DefaultAllocator(true, C.DEFAULT_BUFFER_SEGMENT_SIZE)
 
@@ -60,6 +62,11 @@ class AdaptiveLoadControl(
     // Written on the playback thread; volatile for the read on Main in startThresholdMs().
     @Volatile
     private var recoveredStalls = 0
+
+    // When playback last came back from a film stall, and whether a stall is being waited out now.
+    // Playback thread only.
+    private var lastRecoveryMs = 0L
+    private var waitingOutStall = false
 
     /**
      * Video, ms, the player holds before it plays: at a start or after a seek, or after a stall
@@ -243,6 +250,7 @@ class AdaptiveLoadControl(
         // A new film starts with the normal buffer again (the memory guard lasts one load).
         lowMemory = false
         recoveredStalls = 0
+        waitingOutStall = false
         lastPreparedPlayerId = playerId
         current.control.onPrepared(playerId)
     }
@@ -319,9 +327,19 @@ class AdaptiveLoadControl(
             return delegate.control.shouldStartPlayback(parameters) || sizeStart
         }
         // A film after a stall: the delegate's rule, with the wait made longer by earlier stalls.
+        // A stall that comes long after the last one starts again from the base wait: one Wi-Fi dip
+        // must not keep the long wait for the rest of the film.
+        if (!waitingOutStall) {
+            waitingOutStall = true
+            if (nowMs() - lastRecoveryMs >= STALL_MEMORY_MS) recoveredStalls = 0
+        }
         val bufferedUs = Util.getPlayoutDurationForMediaDuration(parameters.bufferedDurationUs, parameters.playbackSpeed)
         val start = bufferedUs >= Util.msToUs(rebufferWaitMs(delegate).toLong()) || sizeStart
-        if (start) recoveredStalls++
+        if (start) {
+            recoveredStalls++
+            lastRecoveryMs = nowMs()
+            waitingOutStall = false
+        }
         return start
     }
 
@@ -356,6 +374,9 @@ class AdaptiveLoadControl(
         }
 
         private const val MAX_DOUBLINGS = 8
+
+        // A film that played this long, ms, since its last stall waits the base time again.
+        internal const val STALL_MEMORY_MS = 120_000L
 
         @Volatile
         private var lowMemory = false

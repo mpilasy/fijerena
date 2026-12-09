@@ -44,7 +44,7 @@ measure.
 | BUF-4 | Keep the heap-based byte cap. No device-RAM tiers. | The heap is what limits ExoPlayer. |
 | BUF-5 | No user "Film buffer" setting. | It adds a knob and no gain now that the stall is fixed. |
 | BUF-6 | No bitrate-aware sizing. | Our cap is already a ceiling at heap/4, and the heap blocks raising it. |
-| BUF-8 | After each film stall that playback comes back from, the next wait doubles, up to 6 s; a new load starts at the base again. Live is not changed. (User, 2026-12-09.) | The device check: on a slow line a 1.5 s wait gave a stop every few seconds. |
+| BUF-8 | After each film stall that playback comes back from, the next wait doubles, up to 6 s; a new load, or a stall 2 minutes or more after the last one, starts at the base again. Live is not changed. (User, 2026-12-09.) | The device check: on a slow line a 1.5 s wait gave a stop every few seconds. |
 | BUF-7 | The 4K buffer-depth gap stays: a 100 Mbps film buffers 5 to 10 s in ours, about 120 s in mpv's native cache. | Closing it needs a second engine (the mpv engine plan, dropped and archived 2026-12-04). Not worth it for this alone. |
 
 ## Progress

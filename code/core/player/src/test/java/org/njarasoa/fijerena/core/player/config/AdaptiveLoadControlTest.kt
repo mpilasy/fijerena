@@ -202,4 +202,20 @@ class AdaptiveLoadControlTest {
         repeat(3) { assertTrue(control.shouldStartPlayback(params(base, rebuffering = true))) }
         assertEquals(base.toInt(), control.startThresholdMs(rebuffering = true))
     }
+
+    @Test
+    fun `a film stall two minutes after the last one waits the base time again`() {
+        var now = 1_000_000L
+        val control = prepared(AdaptiveLoadControl(PlayerConfigFactory.ContentType.VOD, nowMs = { now }))
+        val base = NetworkBufferProfile.WIFI_VOD_REBUFFER_MS.toLong()
+
+        assertTrue(control.shouldStartPlayback(params(base, rebuffering = true)))
+        now += 30_000
+        assertFalse("a stall soon after waits longer", control.shouldStartPlayback(params(base, rebuffering = true)))
+        assertTrue(control.shouldStartPlayback(params(base * 2, rebuffering = true)))
+
+        now += AdaptiveLoadControl.STALL_MEMORY_MS
+        assertTrue("a stall long after waits the base time", control.shouldStartPlayback(params(base, rebuffering = true)))
+        assertEquals(base.toInt() * 2, control.startThresholdMs(rebuffering = true))
+    }
 }
