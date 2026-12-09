@@ -1,6 +1,6 @@
 # Release Notes
 
-## Unreleased
+## Version: 2026.12.09.02
 
 - (TV, Phone) **Jellyfin films on a slow connection:** before a Jellyfin film starts, the app now measures the connection to the server (about a second, then kept for 10 minutes) and asks Jellyfin for a stream that fits in 70% of it. On a slow line Jellyfin sends a lighter version, so a heavy 4K film starts and plays without stops; on a fast line, such as a wired TV, nothing changes. Stats for Nerds shows the limit on the Method line, for example "Transcode, limit 16 Mbps".
 - (Phone) **Stats for Nerds:** a long value no longer touches its label.
