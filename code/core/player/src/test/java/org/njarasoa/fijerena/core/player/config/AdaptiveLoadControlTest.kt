@@ -31,19 +31,21 @@ class AdaptiveLoadControlTest {
         )
     private val periodId = MediaPeriodId(timeline.getUidOfPeriod(0))
 
-    private fun params(bufferedMs: Long) =
-        LoadControl.Parameters(
-            playerId,
-            timeline,
-            periodId,
-            0L,
-            bufferedMs * 1000,
-            1f,
-            true,
-            false,
-            C.TIME_UNSET,
-            C.TIME_UNSET,
-        )
+    private fun params(
+        bufferedMs: Long,
+        rebuffering: Boolean = false,
+    ) = LoadControl.Parameters(
+        playerId,
+        timeline,
+        periodId,
+        0L,
+        bufferedMs * 1000,
+        1f,
+        true,
+        rebuffering,
+        C.TIME_UNSET,
+        C.TIME_UNSET,
+    )
 
     private fun prepared(control: AdaptiveLoadControl): AdaptiveLoadControl {
         control.onPrepared(playerId)
@@ -161,5 +163,43 @@ class AdaptiveLoadControlTest {
         assertFalse(AdaptiveLoadControl.stopsForLowMemory(false, 60_000_000, 30_000_000))
         assertFalse(AdaptiveLoadControl.stopsForLowMemory(true, 10_000_000, 30_000_000))
         assertTrue(AdaptiveLoadControl.stopsForLowMemory(true, 30_000_000, 30_000_000))
+    }
+
+    @Test
+    fun `the wait after a film stall doubles for each earlier stall, up to the cap`() {
+        val base = NetworkBufferProfile.WIFI_VOD_REBUFFER_MS
+        assertEquals(base, AdaptiveLoadControl.escalatedRebufferMs(base, 0))
+        assertEquals(base * 2, AdaptiveLoadControl.escalatedRebufferMs(base, 1))
+        assertEquals(AdaptiveLoadControl.MAX_VOD_REBUFFER_MS, AdaptiveLoadControl.escalatedRebufferMs(base, 2))
+        assertEquals(AdaptiveLoadControl.MAX_VOD_REBUFFER_MS, AdaptiveLoadControl.escalatedRebufferMs(base, 40))
+    }
+
+    @Test
+    fun `each recovered film stall makes the next wait longer, until the next load`() {
+        val control = prepared(AdaptiveLoadControl(PlayerConfigFactory.ContentType.VOD))
+        val base = NetworkBufferProfile.WIFI_VOD_REBUFFER_MS.toLong()
+
+        assertTrue("the first stall waits the base time", control.shouldStartPlayback(params(base, rebuffering = true)))
+        assertEquals(base.toInt() * 2, control.startThresholdMs(rebuffering = true))
+        assertFalse("the second waits twice as long", control.shouldStartPlayback(params(base, rebuffering = true)))
+        assertTrue(control.shouldStartPlayback(params(base * 2, rebuffering = true)))
+        assertEquals(AdaptiveLoadControl.MAX_VOD_REBUFFER_MS, control.startThresholdMs(rebuffering = true))
+        assertTrue(
+            "a seek or a start keeps the start gate",
+            control.shouldStartPlayback(params(NetworkBufferProfile.WIFI_VOD_PLAYBACK_MS.toLong())),
+        )
+
+        prepared(control)
+        assertEquals(base.toInt(), control.startThresholdMs(rebuffering = true))
+        assertTrue(control.shouldStartPlayback(params(base, rebuffering = true)))
+    }
+
+    @Test
+    fun `a live stall always waits the same time`() {
+        val control = prepared(AdaptiveLoadControl(PlayerConfigFactory.ContentType.LIVE_TV))
+        val base = NetworkBufferProfile.WIFI_LIVE_REBUFFER_MS.toLong()
+
+        repeat(3) { assertTrue(control.shouldStartPlayback(params(base, rebuffering = true))) }
+        assertEquals(base.toInt(), control.startThresholdMs(rebuffering = true))
     }
 }

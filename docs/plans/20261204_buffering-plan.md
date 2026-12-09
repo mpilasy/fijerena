@@ -1,7 +1,8 @@
 # Buffering and start-up
 
 **Status:** In progress. The start gate, the wait after a stall and the low-memory guard are done
-(2026-12-04). One check is open: the new start gate has not been run on a phone yet.
+(2026-12-04). The device check ran 2026-12-09 (results below). BUF-8, a longer wait after each
+repeated film stall, is built (2026-12-09) and waits for a check on the XZ2 Compact and a release.
 
 ## Goal
 
@@ -43,6 +44,7 @@ measure.
 | BUF-4 | Keep the heap-based byte cap. No device-RAM tiers. | The heap is what limits ExoPlayer. |
 | BUF-5 | No user "Film buffer" setting. | It adds a knob and no gain now that the stall is fixed. |
 | BUF-6 | No bitrate-aware sizing. | Our cap is already a ceiling at heap/4, and the heap blocks raising it. |
+| BUF-8 | After each film stall that playback comes back from, the next wait doubles, up to 6 s; a new load starts at the base again. Live is not changed. (User, 2026-12-09.) | The device check: on a slow line a 1.5 s wait gave a stop every few seconds. |
 | BUF-7 | The 4K buffer-depth gap stays: a 100 Mbps film buffers 5 to 10 s in ours, about 120 s in mpv's native cache. | Closing it needs a second engine (the mpv engine plan, dropped and archived 2026-12-04). Not worth it for this alone. |
 
 ## Progress
@@ -51,6 +53,29 @@ measure.
 |---|---|
 | BUF-1, BUF-2 | Done 2026-12-04. Not released. |
 | BUF-3 | Done 2026-12-04 (`AdaptiveLoadControl.onLowMemory`, called from `FijerenaApplication.onTrimMemory`; tests in `AdaptiveLoadControlTest`). |
-| Check BUF-1 and BUF-2 on a phone and a TV | Open. If a film stops again soon after it starts on a slow line, raise that profile's start gate. |
+| Check BUF-1 and BUF-2 on a phone and a TV | Done 2026-12-09, see Device Check. The start gate is kept. |
+| BUF-8 | Built 2026-12-09 (`AdaptiveLoadControl.escalatedRebufferMs`; tests in `AdaptiveLoadControlTest`). Open: a check on the XZ2 Compact with a bears film, then release. |
 | A start-up timing line in Stats for Nerds (request sent, first byte, start gate met, first frame) | Offered, not decided. It would show which step costs time. |
 | BUF-4 to BUF-7 | Decided: not doing. |
+
+## Device Check (2026-12-09)
+
+Release 2026.12.08.02, darcy (debug, wired) and the Xperia XZ2 Compact (localRelease, Wi-Fi). Times
+are from `StartupTiming` in logcat; each run played 60 to 75 s.
+
+| Device | Stream | Picture after | Stops |
+|---|---|---|---|
+| darcy | Jellyfin film, resumed | 2.1 s | none |
+| darcy | bears live channel | 1.9 s | none |
+| darcy | bears film | 3.4 s | none |
+| darcy | bears film "Madden", not 4K | 1.8 s | none |
+| XZ2 | bears film, 4K Dolby Vision | 3.4 s | 5, the first at +2 s |
+| XZ2 | bears film "Madden", not 4K | 4.0 s | 3, the first at +7 s |
+| XZ2 | Jellyfin MP4 film, resumed | 8.9 s | none |
+
+- The same film played without a stop on darcy, so the start gate is not the cause. The XZ2's Wi-Fi
+  reported a 468 Mbps link but downloaded 17 Mbps from the host on the home network and 20 Mbps
+  from Cloudflare (the host: 293 Mbps). The phone's Wi-Fi is slower than some bears films.
+- On such a line the 1.5 s wait after a stall gave a stop every few seconds. BUF-8 answers that.
+- The 8.9 s Jellyfin start: the first byte came after 0.09 s, then about 6.5 s went to the MP4
+  index before the decoder started. Not caused by this plan; see DEVELOPING.md → Known Issues.

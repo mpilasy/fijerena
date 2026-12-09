@@ -1,5 +1,9 @@
 # Release Notes
 
+## Unreleased
+
+- (TV, Phone) **Fewer stops on a slow connection:** when a film stops to buffer again and again, the app now waits longer each time before it plays on: 1.5 seconds after the first stop, then 3 seconds, then 6 seconds at most (on mobile data 2.5 seconds, then 5, then 6). The next film starts with the short wait again. On a connection that is fast enough nothing changes.
+
 ## Version: 2026.12.08.02
 
 - (Phone, TV) **Title logo plate:** a dark title logo on a light plate (for example The Super Mario Bros. Movie) now gets a plate only as wide as the logo, not a bar across the whole screen.

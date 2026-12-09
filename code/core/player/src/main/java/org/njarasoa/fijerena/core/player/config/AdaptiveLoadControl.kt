@@ -55,15 +55,28 @@ class AdaptiveLoadControl(
     // DefaultLoadControl. Playback thread only.
     private var stoppedBySize = false
 
+    // Film stalls in this load that playback came back from. Each one doubles the wait after the
+    // next stall, so a line that cannot keep up stops less often for longer, not often for short.
+    // Written on the playback thread; volatile for the read on Main in startThresholdMs().
+    @Volatile
+    private var recoveredStalls = 0
+
     /**
      * Video, ms, the player holds before it plays: at a start or after a seek, or after a stall
      * ([rebuffering]). For the Nerd's buffering line; the size cap can start playback sooner.
      * Uses the newest delegate, also when the playback thread has not installed it yet.
      */
     fun startThresholdMs(rebuffering: Boolean): Int {
-        val durations = (pending.get() ?: current).durations
-        return if (rebuffering) durations.rebufferMs else durations.playbackMs
+        val delegate = pending.get() ?: current
+        return if (rebuffering) rebufferWaitMs(delegate) else delegate.durations.playbackMs
     }
+
+    private fun rebufferWaitMs(delegate: Delegate): Int =
+        if (delegate.isVod) {
+            escalatedRebufferMs(delegate.durations.rebufferMs, recoveredStalls)
+        } else {
+            delegate.durations.rebufferMs
+        }
 
     fun updateForNetwork(networkType: NetworkType) {
         this.networkType = networkType
@@ -103,6 +116,7 @@ class AdaptiveLoadControl(
         val durations: BufferDurations,
         val targetBufferBytes: Int,
         val prioritizeTimeOverSize: Boolean,
+        val isVod: Boolean,
     )
 
     private fun buildDelegate(
@@ -186,7 +200,13 @@ class AdaptiveLoadControl(
                 .setBackBuffer(durations.backBufferMs, true)
                 .setPrioritizeTimeOverSizeThresholds(prioritizeTimeOverSize)
                 .build()
-        return Delegate(control, durations, targetBufferBytes, prioritizeTimeOverSize)
+        return Delegate(
+            control,
+            durations,
+            targetBufferBytes,
+            prioritizeTimeOverSize,
+            isVod = contentType == PlayerConfigFactory.ContentType.VOD,
+        )
     }
 
     private data class BufferDurations(
@@ -222,6 +242,7 @@ class AdaptiveLoadControl(
         stoppedBySize = false
         // A new film starts with the normal buffer again (the memory guard lasts one load).
         lowMemory = false
+        recoveredStalls = 0
         lastPreparedPlayerId = playerId
         current.control.onPrepared(playerId)
     }
@@ -293,8 +314,15 @@ class AdaptiveLoadControl(
     override fun shouldStartPlayback(parameters: LoadControl.Parameters): Boolean {
         install()
         val delegate = current
-        return delegate.control.shouldStartPlayback(parameters) ||
-            (!delegate.prioritizeTimeOverSize && sizeReached(delegate))
+        val sizeStart = !delegate.prioritizeTimeOverSize && sizeReached(delegate)
+        if (!(parameters.rebuffering && delegate.isVod)) {
+            return delegate.control.shouldStartPlayback(parameters) || sizeStart
+        }
+        // A film after a stall: the delegate's rule, with the wait made longer by earlier stalls.
+        val bufferedUs = Util.getPlayoutDurationForMediaDuration(parameters.bufferedDurationUs, parameters.playbackSpeed)
+        val start = bufferedUs >= Util.msToUs(rebufferWaitMs(delegate).toLong()) || sizeStart
+        if (start) recoveredStalls++
+        return start
     }
 
     private fun sizeReached(delegate: Delegate): Boolean = sharedAllocator.totalBytesAllocated >= delegate.targetBufferBytes
@@ -312,6 +340,22 @@ class AdaptiveLoadControl(
     companion object {
         // DefaultLoadControl's floor, so that playback cannot get stuck on a tiny minimum buffer.
         private const val MIN_BUFFER_FLOOR_US = 500_000L
+
+        // The longest wait after a film stall, ms. Product X's mpv waits 1 s every time; a slow
+        // line then stops every few seconds.
+        internal const val MAX_VOD_REBUFFER_MS = 6_000
+
+        /** The wait after a film stall: [baseMs], doubled for each earlier stall, at most [MAX_VOD_REBUFFER_MS]. */
+        internal fun escalatedRebufferMs(
+            baseMs: Int,
+            recoveredStalls: Int,
+        ): Int {
+            if (recoveredStalls <= 0) return baseMs
+            val doubled = baseMs.toLong() shl min(recoveredStalls, MAX_DOUBLINGS)
+            return min(doubled, MAX_VOD_REBUFFER_MS.toLong()).toInt().coerceAtLeast(baseMs)
+        }
+
+        private const val MAX_DOUBLINGS = 8
 
         @Volatile
         private var lowMemory = false
