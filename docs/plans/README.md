@@ -18,16 +18,13 @@ is active, partly done or deliberately deferred. When it is finished or dropped 
 
 ## Next Up
 
-1. **Buffering and start-up** (BUF-1 to BUF-3 done 2026-12-04): film and mobile-live start gate 1 s,
-   wait after a stall halved, low-memory guard. Open: check the new start gate on a phone and a TV.
+1. **Buffering and start-up** (BUF-1 to BUF-3 done 2026-12-04, device check 2026-12-09): BUF-8, a
+   longer wait after each repeated film stall, is built. Open: a check on the XZ2 Compact, then release.
 
 ## Backlog
 
 Planned and decided, not scheduled. The user picks the next one.
 
-- **Background sync ping** (plan 20261205; BP-Q1 to BP-Q3 decided: push only, 3 hours, a Last synced line on every row): one push-only
-  Live Sync call at the end of the catalogue and EPG jobs, so a device that nobody opens still
-  reports its version; "Last seen" stays the last human use and "Last synced" is new.
 - **Liquid glass on newer phones** (plan 20261204; LG-D1 open): a pilot on the phone bottom bar, API 33
   and up, Haze below. Small expected value; after the mobile data fix.
 - **M3U in the merged lists** (about 2 days; decisions M3U-D1 to M3U-D7 taken 2026-12-02).
@@ -60,7 +57,7 @@ or a device before it becomes work.
 
 | Date | Plan | Goal | Left |
 |---|---|---|---|
-| 2026-12-04 | [Buffering and start-up](20261204_buffering-plan.md) | Films and channels start as fast as in Product X, resume as fast after a stall, and never run the app out of memory while they buffer | BUF-1 to BUF-3 done 2026-12-04; check the new start gate on a phone and a TV |
+| 2026-12-04 | [Buffering and start-up](20261204_buffering-plan.md) | Films and channels start as fast as in Product X, resume as fast after a stall, and never run the app out of memory while they buffer | BUF-1 to BUF-3 done 2026-12-04; device check done 2026-12-09; BUF-8 built, check on the XZ2 Compact and release |
 | 2026-12-02 | [M3U in the merged lists](20261202_m3u-merge-plan.md) | A Remote M3U source's channels and video files in the merged lists, Search and the guide from a local copy of its playlist; Browse goes | Decisions taken 2026-12-02 (M3U-D1 to M3U-D7); not scheduled |
 | 2026-12-01 | [Future UI enhancements](20261201_future-ui-enhancements-plan.md) | UI ideas from another IPTV app's screenshots that are not planned yet (quality badges, resume chip, name tags as chips, chart rank, all versions, Settings counts and pins) | Accent picker and frosted glass done 2026-12-02; the other ideas not picked |
 | 2026-11-01 | [Home row order](20261101_home-row-order-plan.md) | Each profile orders (and may hide) its Home rows on TV and phone; the order syncs to every device of the profile | Planned 2026-11-01; open questions HO-Q1 to HO-Q3 |

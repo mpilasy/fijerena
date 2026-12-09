@@ -139,6 +139,17 @@ fijerena/
 
 Issues that are known and left alone on purpose. Each says how to see it and why it stays.
 
+- **TV: some labels in French on an English screen (seen 2026-12-09).** On darcy, profile `test`,
+  the Films chips read "Récents", "Favoris", "Films tendance" and a film page's button read "Lire le
+  film", while the rest of the screen was in English. `CategoryViewModel` builds the Recent label
+  with the application context (`context.getString`), not the screen's language. Seen during the
+  buffering device check; not checked yet which language setting darcy and the profile have.
+- **Phone: a long Jellyfin MP4 takes about 9 s to resume (seen 2026-12-09).** On the XZ2 Compact,
+  Inception (2h 28m, MP4) resumed at 35:34 showed its picture after 8.9 s: the first byte came after
+  0.09 s, then about 6.5 s passed before the decoder started, while Media3 read the MP4 index
+  (`BoxParser.parseTraks`). An MKV on darcy resumed in 2.1 s. Seen during the buffering device check;
+  not caused by it. Not checked yet whether the index sits at the end of the file.
+
 - **Phone: the slow-connection banner goes under Stats for Nerds (seen 2026-12-02).** On the phone
   emulator in landscape, with a film that rebuffers on a slow connection, the "Connection too slow
   for this video" banner runs behind the right half of the open Stats for Nerds panel, so its end is
