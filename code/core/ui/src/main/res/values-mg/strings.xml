@@ -1965,6 +1965,7 @@
     <string name="player_stats_method_direct_stream">Alefa mivantana</string>
     <string name="player_stats_method_transcode">Fanovana (transcode)</string>
     <string name="player_stats_method_reasons_format">%1$s (%2$s)</string>
+    <string name="player_stats_method_limit_format">%1$s, fetra %2$s</string>
     <string name="player_stats_subtitles">Dikan-teny</string>
     <string name="player_stats_subtitle">DIKAN-TENY</string>
     <string name="player_stats_subtitle_label">Anarana</string>

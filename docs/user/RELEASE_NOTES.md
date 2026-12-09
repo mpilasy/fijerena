@@ -1,5 +1,10 @@
 # Release Notes
 
+## Unreleased
+
+- (TV, Phone) **Jellyfin films on a slow connection:** before a Jellyfin film starts, the app now measures the connection to the server (about a second, then kept for 10 minutes) and asks Jellyfin for a stream that fits in 70% of it. On a slow line Jellyfin sends a lighter version, so a heavy 4K film starts and plays without stops; on a fast line, such as a wired TV, nothing changes. Stats for Nerds shows the limit on the Method line, for example "Transcode, limit 16 Mbps".
+- (Phone) **Stats for Nerds:** a long value no longer touches its label.
+
 ## Version: 2026.12.09.01
 
 - (TV, Phone) **Fewer stops on a slow connection:** when a film stops to buffer again and again, the app now waits longer each time before it plays on: 1.5 seconds after the first stop, then 3 seconds, then 6 seconds at most (on mobile data 2.5 seconds, then 5, then 6). The next film, or a stop more than 2 minutes after the last one, starts with the short wait again. On a connection that is fast enough nothing changes.

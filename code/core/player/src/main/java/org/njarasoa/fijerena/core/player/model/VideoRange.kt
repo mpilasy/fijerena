@@ -80,10 +80,14 @@ private fun dolbyVisionName(
 private const val UNKNOWN_PROFILE = -1
 private val DOLBY_VISION_CODEC = Regex("""(?:dvhe|dvh1|dvav|dva1|dav1)\.(\d{1,2})(?:\..*)?""")
 
-/** How a Jellyfin stream reaches the player, and why it is a transcode when Jellyfin says so. */
+/**
+ * How a Jellyfin stream reaches the player, why it is a transcode when Jellyfin says so, and the
+ * bitrate limit the app sent ([limitBitsPerSecond], null when unknown).
+ */
 data class StreamMethod(
     val kind: Kind,
     val reasons: String? = null,
+    val limitBitsPerSecond: Long? = null,
 ) {
     enum class Kind { DIRECT_PLAY, DIRECT_STREAM, TRANSCODE }
 }
@@ -92,6 +96,7 @@ data class StreamMethod(
  * The method of a Jellyfin stream URL, or null for any other stream. `Static=true` is the file as it is.
  * A transcoding URL carries `TranscodeReasons`: when none of them is about the video (for example only
  * the container or the audio), Jellyfin copies the video, which is a direct stream; else it is a transcode.
+ * A bitrate over the limit is about the video too: Jellyfin encodes it again at a lower bitrate.
  */
 fun streamMethod(url: String): StreamMethod? {
     if (!url.substringBefore('?').contains("/Videos/", ignoreCase = true)) return null
@@ -102,17 +107,19 @@ fun streamMethod(url: String): StreamMethod? {
             .mapNotNull { it.split('=', limit = 2).takeIf { p -> p.size == 2 }?.let { p -> p[0].lowercase() to p[1] } }
             .toMap()
     val reasons = query["transcodereasons"]?.split(',')?.filter { it.isNotBlank() }.orEmpty()
-    return when {
-        query["static"].equals("true", ignoreCase = true) -> {
-            StreamMethod(StreamMethod.Kind.DIRECT_PLAY)
-        }
+    val method =
+        when {
+            query["static"].equals("true", ignoreCase = true) -> {
+                StreamMethod(StreamMethod.Kind.DIRECT_PLAY)
+            }
 
-        reasons.isNotEmpty() && reasons.none { it.startsWith("Video") } -> {
-            StreamMethod(StreamMethod.Kind.DIRECT_STREAM, reasons.joinToString(", "))
-        }
+            reasons.isNotEmpty() && reasons.none { it.startsWith("Video") || it == "ContainerBitrateExceedsLimit" } -> {
+                StreamMethod(StreamMethod.Kind.DIRECT_STREAM, reasons.joinToString(", "))
+            }
 
-        else -> {
-            StreamMethod(StreamMethod.Kind.TRANSCODE, reasons.joinToString(", ").ifEmpty { null })
+            else -> {
+                StreamMethod(StreamMethod.Kind.TRANSCODE, reasons.joinToString(", ").ifEmpty { null })
+            }
         }
-    }
+    return method.copy(limitBitsPerSecond = StreamBitrateLimits.of(url))
 }

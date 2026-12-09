@@ -1972,6 +1972,7 @@
     <string name="player_stats_method_direct_stream">Flux direct</string>
     <string name="player_stats_method_transcode">Transcodage</string>
     <string name="player_stats_method_reasons_format">%1$s (%2$s)</string>
+    <string name="player_stats_method_limit_format">%1$s, limite %2$s</string>
     <string name="player_stats_subtitles">Sous-titres</string>
     <string name="player_stats_subtitle">SOUS-TITRE</string>
     <string name="player_stats_subtitle_label">Libellé</string>

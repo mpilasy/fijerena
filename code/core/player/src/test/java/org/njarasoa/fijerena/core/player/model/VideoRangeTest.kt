@@ -65,6 +65,16 @@ class VideoRangeTest {
     }
 
     @Test
+    fun `the method carries the bitrate limit the app sent for that url`() {
+        val url = "https://j.test/Videos/limit/master.m3u8?TranscodeReasons=ContainerBitrateExceedsLimit&api_key=k"
+        StreamBitrateLimits.record(url, 14_000_000)
+        assertEquals(
+            StreamMethod(StreamMethod.Kind.TRANSCODE, "ContainerBitrateExceedsLimit", 14_000_000),
+            streamMethod(url),
+        )
+    }
+
+    @Test
     fun `other streams have no method`() {
         assertNull(streamMethod("http://iptv.test/live/u/p/123.ts"))
         assertNull(streamMethod(""))

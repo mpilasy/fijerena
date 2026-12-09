@@ -22,7 +22,9 @@ import io.ktor.http.HttpHeaders
 import io.ktor.http.contentType
 import io.ktor.serialization.kotlinx.json.json
 import io.ktor.utils.io.jvm.javaio.toInputStream
+import io.ktor.utils.io.readAvailable
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.addJsonObject
@@ -104,7 +106,7 @@ class JellyfinApiService(
     // Jellyfin uses this to decide: direct play, direct stream, or transcode.
     // Built for each request: the decoders are read in the background at start, so a profile built
     // before that finished would stay without them.
-    private val deviceProfile: JsonObject get() = buildDeviceProfile(DeviceDetector.cached())
+    private fun deviceProfile(maxBitrate: Long): JsonObject = buildDeviceProfile(DeviceDetector.cached(), maxBitrate)
 
     fun getAccessToken(): String? = accessToken
 
@@ -222,6 +224,9 @@ class JellyfinApiService(
      * - [JellyfinPlaybackMediaSource.supportsDirectPlay] = true → stream file as-is
      * - [JellyfinPlaybackMediaSource.transcodingUrl] set → server will transcode to HLS
      * - [JellyfinPlaybackInfoResponse.playSessionId] → include in progress reports
+     *
+     * [maxBitrate]: what the line carries (see [JellyfinBitrateEstimator]); Jellyfin transcodes a file
+     * above it.
      */
     suspend fun getPlaybackInfo(
         itemId: String,
@@ -229,15 +234,17 @@ class JellyfinApiService(
         startTimeTicks: Long = 0,
         subtitleStreamIndex: Int? = null,
         mediaSourceId: String? = null,
+        maxBitrate: Long = JELLYFIN_MAX_BITRATE,
     ): Result<JellyfinPlaybackInfoResponse> =
         try {
             val request =
                 JellyfinPlaybackInfoRequest(
                     userId = userId,
+                    maxStreamingBitrate = maxBitrate,
                     startTimeTicks = startTimeTicks,
                     subtitleStreamIndex = subtitleStreamIndex,
                     mediaSourceId = mediaSourceId,
-                    deviceProfile = deviceProfile,
+                    deviceProfile = deviceProfile(maxBitrate),
                 )
             val response =
                 client
@@ -253,6 +260,41 @@ class JellyfinApiService(
             Log.e(TAG, "PlaybackInfo request failed for $itemId", e)
             Result.failure(e)
         }
+
+    /**
+     * Reads [sizeBytes] of Jellyfin's speed test (`GET /Playback/BitrateTest`) for at most [deadlineMs].
+     * At the deadline the bytes read until then are the sample. Null when the call failed or read nothing.
+     */
+    suspend fun bitrateTest(
+        sizeBytes: Int,
+        deadlineMs: Long,
+    ): BitrateSample? {
+        val startMs = System.nanoTime() / NANOS_PER_MS
+        var read = 0L
+        try {
+            withTimeoutOrNull(deadlineMs) {
+                client
+                    .prepareGet("$serverUrl/Playback/BitrateTest") {
+                        parameter("Size", sizeBytes)
+                    }.execute { response ->
+                        val channel = response.bodyAsChannel()
+                        val buffer = ByteArray(TEST_BUFFER_BYTES)
+                        while (true) {
+                            val n = channel.readAvailable(buffer, 0, buffer.size)
+                            if (n < 0) break
+                            read += n
+                        }
+                    }
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.w(TAG, "Bitrate test failed: ${e.javaClass.simpleName}")
+            return null
+        }
+        if (read == 0L) return null
+        return BitrateSample(read, System.nanoTime() / NANOS_PER_MS - startMs)
+    }
 
     suspend fun getLibraries(): Result<List<JellyfinItem>> =
         try {
@@ -770,9 +812,13 @@ class JellyfinApiService(
      *   1. Direct play  — server streams the original file, client decodes it
      *   2. Transcoding  — server encodes to HLS/H.264+AAC, client plays HLS
      *
-     * Max bitrate is set to 140 Mbps to handle 4K HDR content.
+     * [maxBitrate]: the limit for this line (at most 140 Mbps, enough for 4K HDR). Jellyfin transcodes a
+     * file above it.
      */
-    internal fun buildDeviceProfile(capabilities: DeviceCapabilities?): JsonObject =
+    internal fun buildDeviceProfile(
+        capabilities: DeviceCapabilities?,
+        maxBitrate: Long = JELLYFIN_MAX_BITRATE,
+    ): JsonObject =
         buildJsonObject {
             // Codecs the device has no hardware decoder for are not offered as direct play, so the server
             // transcodes them. Without capabilities (not read yet) every codec is offered.
@@ -788,8 +834,8 @@ class JellyfinApiService(
                             }
                     }.joinToString(",")
 
-            put("MaxStreamingBitrate", 140_000_000)
-            put("MaxStaticBitrate", 140_000_000)
+            put("MaxStreamingBitrate", maxBitrate)
+            put("MaxStaticBitrate", maxBitrate)
             put("MusicStreamingTranscodingBitrate", 384_000)
 
             putJsonArray("DirectPlayProfiles") {
@@ -968,6 +1014,9 @@ class JellyfinApiService(
 
         /** Overall deadline of every call but the library listings. */
         private const val REQUEST_TIMEOUT_MS = 60_000L
+
+        private const val TEST_BUFFER_BYTES = 64 * 1024
+        private const val NANOS_PER_MS = 1_000_000L
     }
 }
 

@@ -1968,6 +1968,7 @@
     <string name="player_stats_method_direct_stream">Direct stream</string>
     <string name="player_stats_method_transcode">Transcode</string>
     <string name="player_stats_method_reasons_format">%1$s (%2$s)</string>
+    <string name="player_stats_method_limit_format">%1$s, limit %2$s</string>
     <string name="player_stats_subtitles">Subtitles</string>
     <string name="player_stats_subtitle">SUBTITLE</string>
     <string name="player_stats_subtitle_label">Label</string>

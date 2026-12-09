@@ -31,6 +31,7 @@ import org.njarasoa.fijerena.core.player.domain.ContentType
 import org.njarasoa.fijerena.core.player.domain.EpisodeId
 import org.njarasoa.fijerena.core.player.domain.MediaType
 import org.njarasoa.fijerena.core.player.domain.SeriesId
+import org.njarasoa.fijerena.core.player.model.StreamBitrateLimits
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
@@ -310,7 +311,7 @@ class JellyfinLocalCatalogueTest {
     fun aFilmPlayedFromTheMergedListReportsItsSessionAndReadsItsResumePoint() =
         runTest {
             synced()
-            coEvery { api.getPlaybackInfo(FILM_A, "user", any(), any(), any()) } returns
+            coEvery { api.getPlaybackInfo(FILM_A, "user", any(), any(), any(), any()) } returns
                 Result.success(
                     JellyfinPlaybackInfoResponse(
                         mediaSources = listOf(JellyfinPlaybackMediaSource(id = "source-a", container = "mkv", supportsDirectPlay = true)),
@@ -346,7 +347,7 @@ class JellyfinLocalCatalogueTest {
     fun aFilmIsAskedForTheSavedSubtitleOrNoneAndListsAllItsSubtitles() =
         runTest {
             synced()
-            coEvery { api.getPlaybackInfo(FILM_A, "user", any(), any(), any()) } returns
+            coEvery { api.getPlaybackInfo(FILM_A, "user", any(), any(), any(), any()) } returns
                 Result.success(
                     JellyfinPlaybackInfoResponse(
                         mediaSources = listOf(JellyfinPlaybackMediaSource(id = "source-a", container = "mkv", supportsDirectPlay = true)),
@@ -371,14 +372,14 @@ class JellyfinLocalCatalogueTest {
             val none = provider.resolvePlayableStream(film, ContentType.MOVIES, null, null, null).getOrThrow()
             // The request names the media source: without it Jellyfin drops the subtitle index. The answer's
             // first source is another one here, so the request goes again with that source.
-            coVerify { api.getPlaybackInfo(FILM_A, "user", any(), -1, FILM_A) }
-            coVerify { api.getPlaybackInfo(FILM_A, "user", any(), -1, "source-a") }
+            coVerify { api.getPlaybackInfo(FILM_A, "user", any(), -1, FILM_A, any()) }
+            coVerify { api.getPlaybackInfo(FILM_A, "user", any(), -1, "source-a", any()) }
             assertEquals(listOf("Track 2", "Track 6", "Track 9"), none.subtitleOptions.map { it.label })
             assertEquals(-1, none.chosenSubtitle)
 
             // The second subtitle in the list is Jellyfin's stream 6.
             val second = provider.resolvePlayableStream(film, ContentType.MOVIES, null, null, 1).getOrThrow()
-            coVerify { api.getPlaybackInfo(FILM_A, "user", any(), 6, "source-a") }
+            coVerify { api.getPlaybackInfo(FILM_A, "user", any(), 6, "source-a", any()) }
             assertEquals(1, second.chosenSubtitle)
         }
 
@@ -386,7 +387,7 @@ class JellyfinLocalCatalogueTest {
     fun aFilmWhoseFirstSourceIsItsOwnIsAskedOnce() =
         runTest {
             synced()
-            coEvery { api.getPlaybackInfo(FILM_A, "user", any(), any(), any()) } returns
+            coEvery { api.getPlaybackInfo(FILM_A, "user", any(), any(), any(), any()) } returns
                 Result.success(
                     JellyfinPlaybackInfoResponse(
                         mediaSources = listOf(JellyfinPlaybackMediaSource(id = FILM_A, container = "mkv", supportsDirectPlay = true)),
@@ -396,7 +397,27 @@ class JellyfinLocalCatalogueTest {
 
             assertTrue(provider().resolvePlayableStream(filmA.toString(), ContentType.MOVIES, null, null, null).isSuccess)
 
-            coVerify(exactly = 1) { api.getPlaybackInfo(FILM_A, "user", any(), -1, FILM_A) }
+            coVerify(exactly = 1) { api.getPlaybackInfo(FILM_A, "user", any(), -1, FILM_A, any()) }
+        }
+
+    @Test
+    fun aFilmIsAskedWithTheLimitOfTheMeasuredLine() =
+        runTest {
+            synced()
+            // 20 Mbps: the limit is 14 Mbps.
+            coEvery { api.bitrateTest(any(), any()) } returns BitrateSample(bytes = 2_500_000, elapsedMs = 1_000)
+            coEvery { api.getPlaybackInfo(FILM_A, "user", any(), any(), any(), any()) } returns
+                Result.success(
+                    JellyfinPlaybackInfoResponse(
+                        mediaSources = listOf(JellyfinPlaybackMediaSource(id = FILM_A, container = "mkv", supportsDirectPlay = true)),
+                    ),
+                )
+            coEvery { api.getItemById(FILM_A) } returns Result.success(JellyfinItem(id = FILM_A, name = "Harbour Lights", type = "Movie"))
+
+            val stream = provider().resolvePlayableStream(filmA.toString(), ContentType.MOVIES, null, null, null).getOrThrow()
+
+            coVerify { api.getPlaybackInfo(FILM_A, "user", any(), -1, FILM_A, 14_000_000L) }
+            assertEquals(14_000_000L, StreamBitrateLimits.of(stream.uri))
         }
 
     @Test
@@ -439,7 +460,7 @@ class JellyfinLocalCatalogueTest {
     fun anEpisodePlayedFromTheMergedListReportsItsSession() =
         runTest {
             synced()
-            coEvery { api.getPlaybackInfo(EPISODE, "user", any(), any(), any()) } returns
+            coEvery { api.getPlaybackInfo(EPISODE, "user", any(), any(), any(), any()) } returns
                 Result.success(
                     JellyfinPlaybackInfoResponse(
                         mediaSources = listOf(JellyfinPlaybackMediaSource(id = "source-e", container = "mkv", supportsDirectPlay = true)),

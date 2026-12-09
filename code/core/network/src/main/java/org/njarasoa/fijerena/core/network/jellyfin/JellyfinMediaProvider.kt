@@ -47,6 +47,7 @@ import org.njarasoa.fijerena.core.player.domain.TitleFacts
 import org.njarasoa.fijerena.core.player.domain.VideoTechInfo
 import org.njarasoa.fijerena.core.player.domain.trailerUrl
 import org.njarasoa.fijerena.core.player.model.ServerSubtitle
+import org.njarasoa.fijerena.core.player.model.StreamBitrateLimits
 import java.util.concurrent.ConcurrentHashMap
 
 /**
@@ -98,6 +99,9 @@ class JellyfinMediaProvider(
     private val playSessionIds = ConcurrentHashMap<String, String>()
     private val mediaSourceIds = ConcurrentHashMap<String, String>()
     private val playMethods = ConcurrentHashMap<String, String>()
+
+    // What the line carries: Jellyfin transcodes a file above it, so a slow line starts fast.
+    private val bitrateEstimator = JellyfinBitrateEstimator(api::bitrateTest)
 
     // Movie and series detail rarely changes: the assembled result is cached, so a reopen does
     // not ask the server again.
@@ -508,8 +512,16 @@ class JellyfinMediaProvider(
         itemId: String,
         userId: String,
         subtitleIndex: Int,
+        maxBitrate: Long,
     ): Result<JellyfinPlaybackInfoResponse> {
-        val first = api.getPlaybackInfo(itemId, userId, subtitleStreamIndex = subtitleIndex, mediaSourceId = mediaSourceIdOf(itemId))
+        val first =
+            api.getPlaybackInfo(
+                itemId,
+                userId,
+                subtitleStreamIndex = subtitleIndex,
+                mediaSourceId = mediaSourceIdOf(itemId),
+                maxBitrate = maxBitrate,
+            )
         val answered =
             first
                 .getOrNull()
@@ -517,7 +529,7 @@ class JellyfinMediaProvider(
                 ?.firstOrNull()
                 ?.id ?: return first
         if (mediaSourceIdOf(answered) == mediaSourceIdOf(itemId)) return first
-        return api.getPlaybackInfo(itemId, userId, subtitleStreamIndex = subtitleIndex, mediaSourceId = answered)
+        return api.getPlaybackInfo(itemId, userId, subtitleStreamIndex = subtitleIndex, mediaSourceId = answered, maxBitrate = maxBitrate)
     }
 
     override suspend fun resolvePlayableStream(
@@ -555,6 +567,7 @@ class JellyfinMediaProvider(
             // both, instead of each call independently reconnecting (which would race).
             // The subtitle index the request carried: the picker marks this one, not another value.
             var sentSubtitleIndex = NO_SUBTITLE
+            var sentMaxBitrate = JELLYFIN_MAX_BITRATE
             val fetched =
                 withAutoReconnect {
                     coroutineScope {
@@ -569,7 +582,10 @@ class JellyfinMediaProvider(
                                 NO_SUBTITLE
                             }
                         sentSubtitleIndex = subtitleIndex
-                        val playbackInfoResult = playbackInfoWithSubtitle(streamItemId, userId, subtitleIndex)
+                        // Measured while the item loads: about a second, once in 10 minutes.
+                        val maxBitrate = bitrateEstimator.limit()
+                        sentMaxBitrate = maxBitrate
+                        val playbackInfoResult = playbackInfoWithSubtitle(streamItemId, userId, subtitleIndex, maxBitrate)
                         val itemResult = itemDeferred.await()
                         val unauthorized =
                             listOf(playbackInfoResult, itemResult).firstNotNullOfOrNull { result ->
@@ -650,6 +666,7 @@ class JellyfinMediaProvider(
                         }
                     }
 
+                StreamBitrateLimits.record(streamUrl, sentMaxBitrate)
                 return@coroutineScope Result.success(
                     PlayableStream(
                         uri = streamUrl,

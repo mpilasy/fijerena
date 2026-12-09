@@ -184,7 +184,7 @@ data class JellyfinClientCapabilities(
 @Serializable
 data class JellyfinPlaybackInfoRequest(
     @SerialName("UserId") val userId: String,
-    @SerialName("MaxStreamingBitrate") val maxStreamingBitrate: Long = 140_000_000,
+    @SerialName("MaxStreamingBitrate") val maxStreamingBitrate: Long = JELLYFIN_MAX_BITRATE,
     @SerialName("StartTimeTicks") val startTimeTicks: Long = 0,
     @SerialName("AudioStreamIndex") val audioStreamIndex: Int? = null,
     @SerialName("SubtitleStreamIndex") val subtitleStreamIndex: Int? = null,

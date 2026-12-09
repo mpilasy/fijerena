@@ -692,7 +692,8 @@ private fun StatRow(
 ) {
     Row(
         modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
+        // A gap, and the value takes the rest and wraps: a long value never touches its label.
+        horizontalArrangement = Arrangement.spacedBy(CinemaSpacing.sm),
     ) {
         CinemaText(
             text = label,
@@ -701,6 +702,8 @@ private fun StatRow(
         )
         CinemaText(
             text = value,
+            textAlign = TextAlign.End,
+            modifier = Modifier.weight(1f),
             role = TextRole.BodySmall,
             tone = TextTone.Primary,
         )
@@ -715,7 +718,8 @@ private fun StatRowColored(
 ) {
     Row(
         modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
+        // A gap, and the value takes the rest and wraps: a long value never touches its label.
+        horizontalArrangement = Arrangement.spacedBy(CinemaSpacing.sm),
     ) {
         CinemaText(
             text = label,
@@ -724,6 +728,8 @@ private fun StatRowColored(
         )
         CinemaText(
             text = value,
+            textAlign = TextAlign.End,
+            modifier = Modifier.weight(1f),
             role = TextRole.BodySmall,
             tone = valueTone,
         )
