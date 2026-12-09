@@ -2,7 +2,7 @@
 
 **Status:** In progress. The start gate, the wait after a stall and the low-memory guard are done
 (2026-12-04). The device check ran 2026-12-09 (results below). BUF-8, a longer wait after each
-repeated film stall, is built (2026-12-09) and waits for a check on the XZ2 Compact and a release.
+repeated film stall, is built and checked on the XZ2 Compact (2026-12-09); it waits for a release.
 
 ## Goal
 
@@ -54,7 +54,7 @@ measure.
 | BUF-1, BUF-2 | Done 2026-12-04. Not released. |
 | BUF-3 | Done 2026-12-04 (`AdaptiveLoadControl.onLowMemory`, called from `FijerenaApplication.onTrimMemory`; tests in `AdaptiveLoadControlTest`). |
 | Check BUF-1 and BUF-2 on a phone and a TV | Done 2026-12-09, see Device Check. The start gate is kept. |
-| BUF-8 | Built 2026-12-09 (`AdaptiveLoadControl.escalatedRebufferMs`; tests in `AdaptiveLoadControlTest`). Open: a check on the XZ2 Compact with a bears film, then release. |
+| BUF-8 | Built 2026-12-09 (`AdaptiveLoadControl.escalatedRebufferMs`; tests in `AdaptiveLoadControlTest`). Checked on the XZ2 Compact 2026-12-09 (see Device Check). Open: release. |
 | A start-up timing line in Stats for Nerds (request sent, first byte, start gate met, first frame) | Offered, not decided. It would show which step costs time. |
 | BUF-4 to BUF-7 | Decided: not doing. |
 
@@ -79,3 +79,19 @@ are from `StartupTiming` in logcat; each run played 60 to 75 s.
 - On such a line the 1.5 s wait after a stall gave a stop every few seconds. BUF-8 answers that.
 - The 8.9 s Jellyfin start: the first byte came after 0.09 s, then about 6.5 s went to the MP4
   index before the decoder started. Not caused by this plan; see DEVELOPING.md → Known Issues.
+
+### BUF-8 on the XZ2 Compact (debug build, profile `test`, 2026-12-09)
+
+"Madden" (bears, 1080p H.264) has 22 E-AC-3 5.1 audio tracks. A progressive MKV must be read whole,
+so the phone downloads every track: about 20 Mbps, more than its Wi-Fi gives. ExoPlayer's
+`loading` stayed true for the whole run, so the app never paused the download.
+
+| Stop | Wait needed | Stop lasted | Played before the next stop |
+|---|---|---|---|
+| 1 | 1.5 s | 5.5 s | 1.4 s |
+| 2 | 3 s | 41.8 s | 12.8 s |
+| 3 | 6 s | 20.3 s | 42.3 s |
+| 4 | 6 s | 8.3 s | to the end of the run (6 s+) |
+
+The wait grows as designed and the time played between stops grows with it. The phone cannot
+play this file without stops on this Wi-Fi; that is the file and the line, not the app.
