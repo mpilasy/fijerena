@@ -44,7 +44,14 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         // A profile switch or a profile's own language changed the app language: restart the screen in it.
         lifecycleScope.launch {
-            repeatOnLifecycle(Lifecycle.State.STARTED) { LocaleManager.changes.collect { recreate() } }
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                // A change while stopped was not heard: catch it up first.
+                if (LocaleManager.isStale(resources.configuration.locales[0])) {
+                    recreate()
+                    return@repeatOnLifecycle
+                }
+                LocaleManager.changes.collect { recreate() }
+            }
         }
 
         // Hold the splash until Compose has drawn, then hand off to AppLoadingScreen, which shows the same

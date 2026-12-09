@@ -16,4 +16,14 @@ class LocaleManagerTest {
         assertEquals(Locale.forLanguageTag("fr"), LocaleManager.localeFor("fr"))
         assertEquals(Locale.forLanguageTag("mg"), LocaleManager.localeFor("mg"))
     }
+
+    @Test
+    fun `a screen in another language than the one in use is stale`() {
+        assertEquals(true, LocaleManager.isStale(Locale.UK, "fr"))
+        assertEquals(false, LocaleManager.isStale(Locale.FRENCH, "fr"))
+        assertEquals(false, LocaleManager.isStale(Locale.UK, "en"))
+        assertEquals(true, LocaleManager.isStale(Locale.FRENCH, "mg"))
+        // Not read yet: nothing to catch up.
+        assertEquals(false, LocaleManager.isStale(Locale.FRENCH, null))
+    }
 }

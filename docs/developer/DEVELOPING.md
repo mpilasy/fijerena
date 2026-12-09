@@ -139,12 +139,6 @@ fijerena/
 
 Issues that are known and left alone on purpose. Each says how to see it and why it stays.
 
-- **TV: a screen in two languages (seen 2026-12-09).** On darcy, profile `test` (its language is
-  French; on the XZ2 Compact the same profile shows all French), the Films chips read "Récents",
-  "Favoris", "Films tendance" and a film page's button read "Lire le film", while the rest of the
-  screen (side menu, "Categories", "Play film" a moment before) was in English. `CategoryViewModel`
-  builds the Recent label with the application context (`context.getString`). Seen during the
-  buffering device check; not checked which part fails to follow the profile language.
 - **Phone: a long Jellyfin MP4 takes about 9 s to resume (seen 2026-12-09).** On the XZ2 Compact,
   Inception (2h 28m, MP4) resumed at 35:34 showed its picture after 8.9 s: the first byte came after
   0.09 s, then about 6.5 s passed before the decoder started, while Media3 read the MP4 index

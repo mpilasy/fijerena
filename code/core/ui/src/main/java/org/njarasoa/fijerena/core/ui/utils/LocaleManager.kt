@@ -72,6 +72,17 @@ object LocaleManager {
     val changes: SharedFlow<Unit> = _changes.asSharedFlow()
 
     /**
+     * True when [screen] (an activity's Resources locale) is not in the app language in use. [changes]
+     * reaches only a started activity: a switch while the screen was stopped (a synced profile switch,
+     * the app in the background) left it in the old language while the application's text changed,
+     * so one screen showed two languages. The activity checks this each time it starts.
+     */
+    fun isStale(
+        screen: Locale,
+        inUse: String? = currentLanguage,
+    ): Boolean = inUse != null && localeFor(inUse).language != screen.language
+
+    /**
      * Reads the app language in use again, after the active profile or its language changed. When it
      * is another language, the application's Resources follow at once and [changes] emits.
      */

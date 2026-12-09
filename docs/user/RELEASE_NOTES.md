@@ -1,5 +1,9 @@
 # Release Notes
 
+## Unreleased
+
+- (TV, Phone) **One language on screen:** when the profile changed while the app was not on screen (for example a profile switch from another device), the app could show some text in the new profile's language and the rest in the old one. The screen now restarts in the profile's language when it comes back.
+
 ## Version: 2026.12.09.02
 
 - (TV, Phone) **Jellyfin films on a slow connection:** before a Jellyfin film starts, the app now measures the connection to the server (about a second, then kept for 10 minutes) and asks Jellyfin for a stream that fits in 70% of it. On a slow line Jellyfin sends a lighter version, so a heavy 4K film starts and plays without stops; on a fast line, such as a wired TV, nothing changes. Stats for Nerds shows the limit on the Method line, for example "Transcode, limit 16 Mbps".
