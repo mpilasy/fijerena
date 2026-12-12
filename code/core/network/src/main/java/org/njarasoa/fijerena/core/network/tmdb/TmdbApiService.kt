@@ -133,7 +133,7 @@ class TmdbApiService(
     suspend fun getTvDetails(tvId: Int): TmdbRecommendation = fetch("tv/$tvId", Language.APP).body()
 
     /**
-     * As [getMovieDetails] or [getTvDetails], with the cast and crew and the videos in the same call
+     * As [getMovieDetails] or [getTvDetails], with the cast and crew, the videos and the keywords in the same call
      * (a TMDB page). Videos in the app language, English or none, since most trailers are English.
      * A film's cast and crew come in `credits`; a show's in `aggregate_credits`, which covers all its
      * seasons (CT-D3), and in `credits`, which gives its series regulars (the regulars apart from
@@ -148,7 +148,7 @@ class TmdbApiService(
                 if (movie) "movie/$id" else "tv/$id",
                 Language.APP,
                 mapOf(
-                    "append_to_response" to if (movie) "credits,videos" else "aggregate_credits,credits,videos",
+                    "append_to_response" to if (movie) "credits,videos,keywords" else "aggregate_credits,credits,videos,keywords",
                     "include_video_language" to "${appLanguage()},en,null",
                 ),
             ).body()

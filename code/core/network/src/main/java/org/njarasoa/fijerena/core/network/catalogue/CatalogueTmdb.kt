@@ -55,9 +55,9 @@ class CatalogueTmdb(
     // (the TV detail hero) makes one round trip.
     private val imagesCache = TtlCache<Pair<Int, String>, TmdbImagesResponse>(CACHE_TTL_MS)
 
-    // getTmdbTitle, getTmdbTrailerUrl and getTmdbCredits all read one details response with the
-    // credits and the videos (getDetailsWithCredits). The mutex makes the three callers of a details
-    // page share one call.
+    // getTmdbTitle, getTmdbTrailerUrl, getTmdbCredits and getTmdbKeywords all read one details
+    // response with the credits, the videos and the keywords (getDetailsWithCredits). The mutex makes
+    // the callers of a details page share one call.
     private val detailsCache = TtlCache<Pair<Int, String>, TmdbRecommendation>(CACHE_TTL_MS)
     private val detailsMutex = Mutex()
 
@@ -181,6 +181,11 @@ class CatalogueTmdb(
         contentType: String,
     ): TitleCredits? = getTmdbDetails(tmdbId, contentType)?.let { titleCredits(it, movie = contentType == ContentType.MOVIES) }
 
+    override suspend fun getTmdbKeywords(
+        tmdbId: String?,
+        contentType: String,
+    ): List<String>? = getTmdbDetails(tmdbId, contentType)?.let { it.keywords?.names.orEmpty() }
+
     /** See `MediaProvider.getTmdbLogoUrl`. */
     suspend fun getTmdbLogoUrl(
         tmdbId: String?,
@@ -215,7 +220,7 @@ class CatalogueTmdb(
         )
     }
 
-    /** Shared by [getTmdbTitle], [getTmdbTrailerUrl] and [getTmdbCredits]: one details call, cached. */
+    /** Shared by [getTmdbTitle], [getTmdbTrailerUrl], [getTmdbCredits] and [getTmdbKeywords]: one details call, cached. */
     private suspend fun getTmdbDetails(
         tmdbId: String?,
         contentType: String,

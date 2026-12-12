@@ -196,6 +196,9 @@ data class TmdbRecommendation(
     // Only with `append_to_response=videos`.
     @SerialName("videos")
     val videos: TmdbVideos? = null,
+    // Only with `append_to_response=keywords`.
+    @SerialName("keywords")
+    val keywords: TmdbKeywords? = null,
     // The facts a details page lists (TitleFacts); only on a details response.
     @SerialName("original_language")
     val originalLanguage: String? = null,
@@ -517,6 +520,22 @@ data class TmdbCreditSeason(
     @SerialName("episode_count")
     val episodeCount: Int = 0,
 )
+
+/**
+ * `keywords` on a details response: a film's come in `keywords`, a show's in `results`. TMDB
+ * gives them in English only.
+ */
+@Serializable
+data class TmdbKeywords(
+    @SerialName("keywords")
+    val keywords: List<TmdbNamed> = emptyList(),
+    @SerialName("results")
+    val results: List<TmdbNamed> = emptyList(),
+) {
+    /** The keyword names, a film's or a show's, without blanks and repeats. */
+    val names: List<String>
+        get() = keywords.ifEmpty { results }.mapNotNull { it.name?.trim()?.takeIf(String::isNotEmpty) }.distinct()
+}
 
 /** `videos` on a details response: trailers, teasers, clips… */
 @Serializable

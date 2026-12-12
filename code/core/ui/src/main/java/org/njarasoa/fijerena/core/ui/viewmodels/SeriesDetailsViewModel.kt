@@ -97,6 +97,10 @@ class SeriesDetailsViewModel(
     private val _credits = MutableStateFlow<TitleCredits?>(null)
     val credits: StateFlow<TitleCredits?> = _credits.asStateFlow()
 
+    // TMDB's keywords for the Details tab; empty without TMDB.
+    private val _keywords = MutableStateFlow<List<String>>(emptyList())
+    val keywords: StateFlow<List<String>> = _keywords.asStateFlow()
+
     /** TMDB's transparent-PNG wordmark art, shown in place of the plain-text headline when present. */
     private val _logoUrl = MutableStateFlow<String?>(null)
     val logoUrl: StateFlow<String?> = _logoUrl.asStateFlow()
@@ -210,6 +214,7 @@ class SeriesDetailsViewModel(
         tmdbTitleJob = null
         _tmdbTitle.value = null
         _credits.value = null
+        _keywords.value = emptyList()
         artworkJob?.cancel()
         artworkJob = null
         tmdbTrailerJob?.cancel()
@@ -321,6 +326,7 @@ class SeriesDetailsViewModel(
                     }.getOrNull()
                 // The same TMDB call as the title, kept by the provider: no extra call.
                 _credits.value = suspendRunCatching { ensureRepo().getTmdbCredits(tmdbId, "TV_SHOWS") }.getOrNull()
+                _keywords.value = suspendRunCatching { ensureRepo().getTmdbKeywords(tmdbId, "TV_SHOWS") }.getOrNull().orEmpty()
             }
     }
 

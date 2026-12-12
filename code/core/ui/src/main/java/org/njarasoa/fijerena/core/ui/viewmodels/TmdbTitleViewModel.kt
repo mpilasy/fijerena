@@ -63,6 +63,8 @@ class TmdbTitleViewModel(
         val trailerUrl: String? = null,
         /** Country, original title, studios… as a film page lists them; the makers are in [director]. */
         val facts: TitleFacts = TitleFacts(),
+        /** TMDB's keywords, as a film page lists them. */
+        val keywords: List<String> = emptyList(),
     )
 
     private val _details = MutableStateFlow(Details(overview = title.overview))
@@ -135,6 +137,7 @@ class TmdbTitleViewModel(
                 releaseDate = (info?.releaseDate ?: info?.firstAirDate)?.takeIf { it.isNotBlank() },
                 director = info?.let(::makers),
                 facts = info?.facts?.copy(creators = emptyList()) ?: TitleFacts(),
+                keywords = info?.keywords?.names.orEmpty(),
                 cast =
                     info
                         ?.anyCredits

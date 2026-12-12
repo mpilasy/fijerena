@@ -933,6 +933,12 @@ class MediaRepository(
         contentType: String,
     ): TitleCredits? = (provider as? TmdbCatalogueFeatures)?.getTmdbCredits(tmdbId, contentType)
 
+    /** See [TmdbCatalogueFeatures.getTmdbKeywords]. Null for a source without those features. */
+    suspend fun getTmdbKeywords(
+        tmdbId: String?,
+        contentType: String,
+    ): List<String>? = (provider as? TmdbCatalogueFeatures)?.getTmdbKeywords(tmdbId, contentType)
+
     /** See [TmdbCatalogueFeatures.getTmdbEpisodeGuests]. Null for a source without those features. */
     suspend fun getTmdbEpisodeGuests(
         tmdbId: String?,

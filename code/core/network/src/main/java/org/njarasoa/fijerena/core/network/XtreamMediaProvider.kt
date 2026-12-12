@@ -768,6 +768,11 @@ class XtreamMediaProvider(
         contentType: String,
     ): TitleCredits? = catalogueTmdb.getTmdbCredits(tmdbId, contentType)
 
+    override suspend fun getTmdbKeywords(
+        tmdbId: String?,
+        contentType: String,
+    ): List<String>? = catalogueTmdb.getTmdbKeywords(tmdbId, contentType)
+
     override suspend fun getTmdbLogoUrl(
         tmdbId: String?,
         contentType: String,

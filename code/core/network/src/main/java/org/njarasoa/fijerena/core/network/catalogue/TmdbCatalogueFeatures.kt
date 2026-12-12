@@ -31,6 +31,15 @@ interface TmdbCatalogueFeatures {
     ): TitleCredits?
 
     /**
+     * The title's TMDB keywords ("martial arts", "kung fu"), from the same call as [getTmdbCredits]:
+     * null without a TMDB id or key, or when TMDB fails; empty when TMDB has none.
+     */
+    suspend fun getTmdbKeywords(
+        tmdbId: String?,
+        contentType: String,
+    ): List<String>? = null
+
+    /**
      * The guest stars of episode [episode] of season [season] of the TMDB show [tmdbId], in billing
      * order (the episode cast plan). Null without a TMDB id or key; empty when TMDB names none or
      * fails.

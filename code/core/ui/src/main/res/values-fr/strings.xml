@@ -1601,6 +1601,9 @@
     <string name="details_status_pilot">Pilote</string>
     <string name="details_label_stream_name">Nom du flux :</string>
     <string name="details_label_tmdb">TMDB :</string>
+    <string name="details_label_keywords">Mots-clés :</string>
+    <string name="details_tmdb_page_title">Page TMDB</string>
+    <string name="details_tmdb_open">Ouvrir la page TMDB</string>
     <string name="details_rating_out_of_ten">%1$s/10</string>
     <!-- TV polish: search, guide, home, profiles -->
     <string name="tv_home_time_left_format">reste %1$s</string>

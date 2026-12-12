@@ -1591,6 +1591,9 @@
     <string name="details_status_pilot">Andrana</string>
     <string name="details_label_stream_name">Anaran\'ny fantsakana:</string>
     <string name="details_label_tmdb">TMDB:</string>
+    <string name="details_label_keywords">Teny fototra:</string>
+    <string name="details_tmdb_page_title">Pejy TMDB</string>
+    <string name="details_tmdb_open">Hanokatra ny pejy TMDB</string>
     <string name="details_rating_out_of_ten">%1$s/10</string>
     <!-- TV polish: search, guide, home, profiles -->
     <string name="tv_home_time_left_format">%1$s sisa</string>

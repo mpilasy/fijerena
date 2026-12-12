@@ -1600,6 +1600,9 @@
     <string name="details_status_pilot">Pilot</string>
     <string name="details_label_stream_name">Stream Name:</string>
     <string name="details_label_tmdb">TMDB:</string>
+    <string name="details_label_keywords">Keywords:</string>
+    <string name="details_tmdb_page_title">TMDB Page</string>
+    <string name="details_tmdb_open">Open the TMDB page</string>
     <string name="details_rating_out_of_ten">%1$s/10</string>
     <!-- TV polish: search, guide, home, profiles -->
     <string name="tv_home_time_left_format">%1$s left</string>
