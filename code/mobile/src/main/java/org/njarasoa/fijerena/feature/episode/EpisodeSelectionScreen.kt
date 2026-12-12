@@ -144,6 +144,7 @@ import org.njarasoa.fijerena.ui.components.MobileDetailHero
 import org.njarasoa.fijerena.ui.components.MobileDetailRow
 import org.njarasoa.fijerena.ui.components.MobileErrorState
 import org.njarasoa.fijerena.ui.components.MobileScreenHeader
+import org.njarasoa.fijerena.ui.components.MobileTmdbLinkRow
 import org.njarasoa.fijerena.ui.components.OtherCopiesList
 import org.njarasoa.fijerena.ui.components.RelatedTitlesRow
 import org.njarasoa.fijerena.ui.components.SavedCopyNote
@@ -201,6 +202,7 @@ fun MobileEpisodeSelectionScreen(
     val backdropUrl by viewModel.backdropUrl.collectAsStateWithLifecycle()
     val alternateStreams by viewModel.alternateStreams.collectAsStateWithLifecycle()
     val sourceNames by viewModel.sourceNames.collectAsStateWithLifecycle()
+    val keywords by viewModel.keywords.collectAsStateWithLifecycle()
     val sourceName = rememberSourceName(providerId)
     val isFavorite = (uiState as? SeriesDetailsViewModel.UiState.Success)?.isFavorite ?: false
 
@@ -382,6 +384,7 @@ fun MobileEpisodeSelectionScreen(
                             // An actor's episode names its season too; a Continue Watching card does not.
                             openAtTop = initialEpisodeId != null && initialSeason == null,
                             categoryName = lastSuccess?.categoryName,
+                            keywords = keywords,
                             logoUrl = logoUrl,
                             backdropUrl = backdropUrl,
                             topBarHeight = paddingValues.calculateTopPadding(),
@@ -455,6 +458,7 @@ private fun EpisodeListContent(
     // not scroll to it. An actor's episode scrolls into view.
     openAtTop: Boolean,
     categoryName: String?,
+    keywords: List<String>,
     logoUrl: String?,
     backdropUrl: String?,
     // The list draws under the top bar (for the backdrop); the pinned season row sits below it.
@@ -1058,6 +1062,7 @@ private fun EpisodeListContent(
                         sourceNames = sourceNames,
                         sourceName = sourceName,
                         categoryName = categoryName,
+                        keywords = keywords,
                         onAlternateStreamSelected = onAlternateStreamSelected,
                         onCategorySelected = onCategorySelected,
                     )
@@ -1133,8 +1138,8 @@ private fun seriesDetailTabLabel(tab: SeriesDetailTab): String =
     }
 
 /**
- * Details tab: director, the stream-name picker (other cached copies of this series), TMDB id, then
- * the category button. Cast has its own tab ([CastChipsTabContent]); episodes are in the Episodes
+ * Details tab: director, facts, keywords, the stream-name picker (other cached copies of this series),
+ * the TMDB page link, then the category link. Cast has its own tab ([CastChipsTabContent]); episodes are in the Episodes
  * tab.
  */
 @Composable
@@ -1145,6 +1150,7 @@ private fun SeriesDetailsTabContent(
     sourceNames: Map<Long, String>,
     sourceName: String?,
     categoryName: String?,
+    keywords: List<String>,
     onAlternateStreamSelected: (MediaItem) -> Unit,
     onCategorySelected: () -> Unit,
 ) {
@@ -1155,6 +1161,9 @@ private fun SeriesDetailsTabContent(
             titleFactRows(seriesDetail.metadata.facts, seriesDetail.name.ifBlank { seriesName }, isShow = true).forEach {
                 MobileDetailRow(label = it.label, value = it.value)
             }
+            if (keywords.isNotEmpty()) {
+                MobileDetailRow(label = stringResource(R.string.details_label_keywords), value = keywords.joinToString(", "))
+            }
             MobileDetailRow(label = stringResource(R.string.details_label_stream_name)) {
                 StreamNamePicker(
                     currentName = seriesName,
@@ -1164,13 +1173,7 @@ private fun SeriesDetailsTabContent(
                     onSelect = onAlternateStreamSelected,
                 )
             }
-            // The TMDB id is for a Nerd only.
-            if (LocalNerd.current) {
-                MobileDetailRow(
-                    label = stringResource(R.string.details_label_tmdb),
-                    value = seriesDetail.metadata.tmdbId ?: stringResource(R.string.details_tmdb_none),
-                )
-            }
+            MobileTmdbLinkRow(tmdbId = seriesDetail.metadata.tmdbId, isShow = true)
             categoryName?.let { MobileCategoryLinkRow(categoryName = it, onClick = onCategorySelected) }
         }
     }

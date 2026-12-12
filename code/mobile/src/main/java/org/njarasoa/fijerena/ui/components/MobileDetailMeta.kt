@@ -21,6 +21,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
@@ -31,6 +32,7 @@ import org.njarasoa.fijerena.core.ui.components.CinemaIcon
 import org.njarasoa.fijerena.core.ui.components.CinemaText
 import org.njarasoa.fijerena.core.ui.components.TextRole
 import org.njarasoa.fijerena.core.ui.components.TextTone
+import org.njarasoa.fijerena.core.ui.history.LocalNerd
 import org.njarasoa.fijerena.core.ui.theme.CinemaAlpha
 import org.njarasoa.fijerena.core.ui.theme.CinemaCornerRadius
 import org.njarasoa.fijerena.core.ui.theme.CinemaIcons
@@ -39,6 +41,8 @@ import org.njarasoa.fijerena.core.ui.theme.CinemaTextPrimary
 import org.njarasoa.fijerena.core.ui.theme.CinemaTextSecondary
 import org.njarasoa.fijerena.core.ui.theme.CinemaTheme
 import org.njarasoa.fijerena.core.ui.theme.cornerShape
+import org.njarasoa.fijerena.core.ui.utils.TmdbPageLink
+import org.njarasoa.fijerena.core.ui.utils.openExternalUrl
 import org.njarasoa.fijerena.ui.theme.MobileDimensions
 
 /**
@@ -198,17 +202,56 @@ fun MobileCategoryLinkRow(
     categoryName: String,
     onClick: () -> Unit,
 ) {
-    MobileDetailRow(
+    MobileDetailLinkRow(
         label = stringResource(R.string.details_label_category),
+        value = categoryName,
+        onClickLabel = null,
+        onClick = onClick,
+    )
+}
+
+/**
+ * The Details tab's "TMDB: themoviedb.org/movie/123 ›", for every profile: a tap opens the title's
+ * TMDB page. Without a TMDB id, a Nerd sees "TMDB: None" and other profiles see no row.
+ */
+@Composable
+fun MobileTmdbLinkRow(
+    tmdbId: String?,
+    isShow: Boolean,
+) {
+    val context = LocalContext.current
+    val link = remember(tmdbId, isShow) { TmdbPageLink.of(tmdbId, isShow) }
+    if (link != null) {
+        MobileDetailLinkRow(
+            label = stringResource(R.string.details_label_tmdb),
+            value = link.shownUrl,
+            onClickLabel = stringResource(R.string.details_tmdb_open),
+            onClick = { openExternalUrl(context, link.url) },
+        )
+    } else if (LocalNerd.current) {
+        MobileDetailRow(label = stringResource(R.string.details_label_tmdb), value = stringResource(R.string.details_tmdb_none))
+    }
+}
+
+/** A [MobileDetailRow] whose [value] is a link: the whole row takes the tap, tall enough for a thumb. */
+@Composable
+private fun MobileDetailLinkRow(
+    label: String,
+    value: String,
+    onClickLabel: String?,
+    onClick: () -> Unit,
+) {
+    MobileDetailRow(
+        label = label,
         modifier =
             Modifier
                 .fillMaxWidth()
-                .clickable(role = Role.Button, onClick = onClick)
+                .clickable(onClickLabel = onClickLabel, role = Role.Button, onClick = onClick)
                 .defaultMinSize(minHeight = MobileDimensions.iconXLarge)
                 .padding(vertical = CinemaSpacing.sm),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            CinemaText(text = categoryName, tone = TextTone.Primary)
+            CinemaText(text = value, tone = TextTone.Primary, modifier = Modifier.weight(1f, fill = false))
             CinemaIcon(
                 imageVector = CinemaIcons.KeyboardArrowRight,
                 contentDescription = null,

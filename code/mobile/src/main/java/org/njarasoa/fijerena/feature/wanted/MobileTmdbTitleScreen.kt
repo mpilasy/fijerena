@@ -44,7 +44,6 @@ import org.njarasoa.fijerena.core.ui.components.TextTone
 import org.njarasoa.fijerena.core.ui.components.ThumbnailContentType
 import org.njarasoa.fijerena.core.ui.components.panel
 import org.njarasoa.fijerena.core.ui.components.rememberChartRankLine
-import org.njarasoa.fijerena.core.ui.history.LocalNerd
 import org.njarasoa.fijerena.core.ui.theme.CinemaIcons
 import org.njarasoa.fijerena.core.ui.theme.CinemaSpacing
 import org.njarasoa.fijerena.core.ui.trailer.rememberPlayTrailer
@@ -65,6 +64,7 @@ import org.njarasoa.fijerena.ui.components.MobileCreditsTabContent
 import org.njarasoa.fijerena.ui.components.MobileDetailHero
 import org.njarasoa.fijerena.ui.components.MobileDetailRow
 import org.njarasoa.fijerena.ui.components.MobileScreenHeader
+import org.njarasoa.fijerena.ui.components.MobileTmdbLinkRow
 import org.njarasoa.fijerena.ui.components.RelatedTitlesRow
 import org.njarasoa.fijerena.ui.components.buttons.CinemaIconButton
 import org.njarasoa.fijerena.ui.components.buttons.DetailIconAction
@@ -260,8 +260,10 @@ private fun TmdbTitleTabs(
                 }
                 details.director?.let { MobileDetailRow(label = stringResource(R.string.details_label_director), value = it) }
                 titleFactRows(details.facts, shownName, isShow).forEach { MobileDetailRow(label = it.label, value = it.value) }
-                // The TMDB id is for a Nerd only, as on the film and show pages.
-                if (LocalNerd.current) MobileDetailRow(label = stringResource(R.string.details_label_tmdb), value = tmdbId)
+                if (details.keywords.isNotEmpty()) {
+                    MobileDetailRow(label = stringResource(R.string.details_label_keywords), value = details.keywords.joinToString(", "))
+                }
+                MobileTmdbLinkRow(tmdbId = tmdbId, isShow = isShow)
             }
         }
 

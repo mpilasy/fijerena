@@ -58,7 +58,6 @@ import org.njarasoa.fijerena.core.ui.components.ThumbnailContentType
 import org.njarasoa.fijerena.core.ui.components.panel
 import org.njarasoa.fijerena.core.ui.components.rememberChartRankLine
 import org.njarasoa.fijerena.core.ui.components.rememberChildProfile
-import org.njarasoa.fijerena.core.ui.history.LocalNerd
 import org.njarasoa.fijerena.core.ui.history.LocalShowSourceBadges
 import org.njarasoa.fijerena.core.ui.history.rememberSourceName
 import org.njarasoa.fijerena.core.ui.theme.ButtonKind
@@ -91,6 +90,7 @@ import org.njarasoa.fijerena.ui.components.MobileDetailHero
 import org.njarasoa.fijerena.ui.components.MobileDetailRow
 import org.njarasoa.fijerena.ui.components.MobileErrorState
 import org.njarasoa.fijerena.ui.components.MobileScreenHeader
+import org.njarasoa.fijerena.ui.components.MobileTmdbLinkRow
 import org.njarasoa.fijerena.ui.components.OtherCopiesList
 import org.njarasoa.fijerena.ui.components.RelatedTitlesRow
 import org.njarasoa.fijerena.ui.components.SavedCopyNote
@@ -139,6 +139,7 @@ fun MobileMovieDetailsScreen(
     val backdropUrl by viewModel.backdropUrl.collectAsStateWithLifecycle()
     val alternateStreams by viewModel.alternateStreams.collectAsStateWithLifecycle()
     val sourceNames by viewModel.sourceNames.collectAsStateWithLifecycle()
+    val keywords by viewModel.keywords.collectAsStateWithLifecycle()
     val sourceName = rememberSourceName(providerId)
     val isFavorite = (uiState as? MovieDetailsViewModel.UiState.Success)?.isFavorite ?: false
     val isWatched = (uiState as? MovieDetailsViewModel.UiState.Success)?.isWatched ?: false
@@ -221,6 +222,7 @@ fun MobileMovieDetailsScreen(
                             resumePositionMs = shown.resumePositionMs,
                             resumeDurationMs = shown.resumeDurationMs,
                             categoryName = shown.categoryName,
+                            keywords = keywords,
                             logoUrl = logoUrl,
                             backdropUrl = backdropUrl,
                             onHeroCovered = { heroCovered = it },
@@ -288,6 +290,7 @@ private fun MovieDetailsContent(
     resumePositionMs: Long,
     resumeDurationMs: Long,
     categoryName: String?,
+    keywords: List<String>,
     logoUrl: String?,
     backdropUrl: String?,
     onHeroCovered: (Boolean) -> Unit,
@@ -514,6 +517,7 @@ private fun MovieDetailsContent(
                                 sourceName = sourceName,
                                 onAlternateStreamSelected = onAlternateStreamSelected,
                                 categoryName = categoryName,
+                                keywords = keywords,
                                 onCategorySelected = onCategorySelected,
                             )
                         }
@@ -584,6 +588,7 @@ private fun MovieDetailsTabContent(
     sourceName: String?,
     onAlternateStreamSelected: (MediaItem) -> Unit,
     categoryName: String?,
+    keywords: List<String>,
     onCategorySelected: () -> Unit,
 ) {
     Column(modifier = Modifier.fillMaxWidth()) {
@@ -598,6 +603,9 @@ private fun MovieDetailsTabContent(
             movieDetail.metadata.director?.let { MobileDetailRow(label = stringResource(R.string.details_label_director), value = it) }
             titleFactRows(movieDetail.metadata.facts, movieDetail.name.ifBlank { movieName }, isShow = false).forEach {
                 MobileDetailRow(label = it.label, value = it.value)
+            }
+            if (keywords.isNotEmpty()) {
+                MobileDetailRow(label = stringResource(R.string.details_label_keywords), value = keywords.joinToString(", "))
             }
             // A child's page has no technical rows (UX-D5).
             val child = rememberChildProfile()
@@ -672,13 +680,7 @@ private fun MovieDetailsTabContent(
             movieDetail.extension?.takeUnless { child }?.let { ext ->
                 MobileDetailRow(label = stringResource(R.string.tech_container_label), value = ext.uppercase())
             }
-            // The TMDB id is for a Nerd only (phone UI audit, #2).
-            if (LocalNerd.current) {
-                MobileDetailRow(
-                    label = stringResource(R.string.details_label_tmdb),
-                    value = movieDetail.metadata.tmdbId ?: stringResource(R.string.details_tmdb_none),
-                )
-            }
+            MobileTmdbLinkRow(tmdbId = movieDetail.metadata.tmdbId, isShow = false)
             categoryName?.let { MobileCategoryLinkRow(categoryName = it, onClick = onCategorySelected) }
         }
     }
