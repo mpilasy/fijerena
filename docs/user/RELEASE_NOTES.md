@@ -1,5 +1,9 @@
 # Release Notes
 
+## Unreleased
+
+- (TV, Phone) **Jellyfin films in a collection:** a Jellyfin source showed a collection (for example "Kung Fu Panda Collection") in place of the films in it, so those films were missing. Each film now shows on its own; the next sync of the source adds them.
+
 ## Version: 2026.12.12.02
 
 - (TV, Phone) **TMDB id for a Nerd:** the page of a film or show that is not in your sources now shows its TMDB id in Details for a Nerd, as the film and show pages already do.

@@ -15,7 +15,8 @@ import java.time.Instant
 
 /**
  * [JellyfinApiService.getItemsPage], the catalogue sync's call, against a local socket: the query it
- * sends (paging, fields, no user state, changes since a date, missing episodes left out) and the
+ * sends (paging, fields, no user state, no collection in place of its films, changes since a date,
+ * missing episodes left out) and the
  * page it reads, with the server's clock from the `Date` header. The fixture is written by hand,
  * with placeholder ids and titles.
  */
@@ -63,6 +64,8 @@ class JellyfinItemsPageTest {
         assertEquals("lib1", query["ParentId"])
         assertEquals("Movie", query["IncludeItemTypes"])
         assertEquals("true", query["Recursive"])
+        // Each film, not its collection in place of it (Kung Fu Panda 2 was missing, 2026-12-12).
+        assertEquals("false", query["CollapseBoxSetItems"])
         assertEquals("300", query["StartIndex"])
         assertEquals("300", query["Limit"])
         assertEquals("false", query["EnableUserData"])

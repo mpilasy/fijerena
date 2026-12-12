@@ -327,6 +327,7 @@ class JellyfinApiService(
                     parameter("SortOrder", sortOrder)
                     parameter("Fields", "Overview,People,Genres,Studios,MediaSources,UserData,ParentId")
                     parameter("Recursive", true)
+                    parameter("CollapseBoxSetItems", false)
                     timeout { requestTimeoutMillis = HttpTimeoutConfig.INFINITE_TIMEOUT_MS }
                 }.execute { response ->
                     response.bodyAsChannel().toInputStream().use { stream ->
@@ -360,6 +361,7 @@ class JellyfinApiService(
                 parameter("SortOrder", sortOrder)
                 parameter("Fields", "Overview,People,Genres,Studios,MediaSources,UserData,ParentId")
                 parameter("Recursive", true)
+                parameter("CollapseBoxSetItems", false)
                 timeout { requestTimeoutMillis = HttpTimeoutConfig.INFINITE_TIMEOUT_MS }
             }.execute { response ->
                 response.bodyAsChannel().toInputStream().use { stream ->
@@ -376,7 +378,8 @@ class JellyfinApiService(
      * catalogue sync. With [fields] null, only the ids come (no images, no extra fields): the pass
      * that finds removals. [minDateLastSaved] (ISO 8601) gives only the items changed since then;
      * [ids] (comma-separated) gives those items only. Never the user's state (`EnableUserData=false`,
-     * the Jellyfin merge plan, JM-D8). Sorted by name, so the pages follow one order.
+     * the Jellyfin merge plan, JM-D8). Sorted by name, so the pages follow one order. Each film comes
+     * on its own, never folded into its collection (`CollapseBoxSetItems=false`).
      */
     @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
     suspend fun getItemsPage(
@@ -394,6 +397,9 @@ class JellyfinApiService(
                     parentId?.let { parameter("ParentId", it) }
                     parameter("IncludeItemTypes", includeItemTypes)
                     parameter("Recursive", true)
+                    // Each film, not its collection: by default the server lists a collection (BoxSet) in
+                    // place of the films in it.
+                    parameter("CollapseBoxSetItems", false)
                     parameter("SortBy", "SortName")
                     parameter("SortOrder", "Ascending")
                     parameter("StartIndex", startIndex)
