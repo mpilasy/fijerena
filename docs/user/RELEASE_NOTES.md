@@ -1,6 +1,6 @@
 # Release Notes
 
-## Unreleased
+## Version: 2026.12.12.02
 
 - (TV, Phone) **TMDB id for a Nerd:** the page of a film or show that is not in your sources now shows its TMDB id in Details for a Nerd, as the film and show pages already do.
 
