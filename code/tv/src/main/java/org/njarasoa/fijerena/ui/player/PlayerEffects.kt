@@ -77,13 +77,13 @@ fun PlayerEffects(
         state.focusRequester.requestFocus()
     }
 
-    // Top-of-hour clock: show 30 s before the hour, hide 90 s after.
+    // Top-of-hour clock: show 15 s before the hour, hide 15 s after.
     LaunchedEffect(Unit) {
         while (true) {
             val now = Calendar.getInstance()
             val totalSecondsIntoHour = now.get(Calendar.MINUTE) * 60 + now.get(Calendar.SECOND)
-            val showAtSecond = 59 * 60 + 30 // 3570s into the hour
-            state.showTopOfHourClock = totalSecondsIntoHour >= showAtSecond || totalSecondsIntoHour < 90
+            val showAtSecond = 59 * 60 + 45 // 3585 s into the hour
+            state.showTopOfHourClock = totalSecondsIntoHour >= showAtSecond || totalSecondsIntoHour < 15
             delay(1000L)
         }
     }

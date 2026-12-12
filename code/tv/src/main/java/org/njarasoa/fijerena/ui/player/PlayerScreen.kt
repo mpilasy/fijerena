@@ -65,6 +65,7 @@ import org.njarasoa.fijerena.core.ui.components.upNextSecondsLeft
 import org.njarasoa.fijerena.core.ui.theme.CinemaBackground
 import org.njarasoa.fijerena.core.ui.viewmodel.PlaybackViewModel
 import org.njarasoa.fijerena.ui.components.HideTvClock
+import org.njarasoa.fijerena.ui.components.TOP_OF_HOUR_CLOCK_SCALE
 import org.njarasoa.fijerena.ui.components.TvClockPlate
 import org.njarasoa.fijerena.ui.components.TvGlassPanel
 import org.njarasoa.fijerena.ui.player.components.BufferingContent
@@ -521,6 +522,7 @@ fun PlayerScreen(
                     showDate = false,
                     alignment = Alignment.TopStart,
                     overVideo = true,
+                    sizeScale = TOP_OF_HOUR_CLOCK_SCALE,
                 )
             }
 

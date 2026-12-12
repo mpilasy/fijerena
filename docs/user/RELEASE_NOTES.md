@@ -1,5 +1,9 @@
 # Release Notes
 
+## Unreleased
+
+- (TV) **Top-of-hour clock:** the player's clock is now twice as large and shows from 15 seconds before the hour until 15 seconds after it (was 30 seconds before until 90 seconds after).
+
 ## Version: 2026.12.10.01
 
 - (TV, Phone) **One language on screen:** when the profile changed while the app was not on screen (for example a profile switch from another device), the app could show some text in the new profile's language and the rest in the old one. The screen now restarts in the profile's language when it comes back.

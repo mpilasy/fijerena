@@ -149,7 +149,8 @@ fun TvClockOverlay(state: TvClockState) {
 /**
  * The clock plate shared by [TvClockOverlay] (top right, time and date) and the player's
  * top-of-hour clock (top left, time only). [background] chooses the backing plate (None, Light,
- * Medium, or Glass); [overVideo] keeps [GlassPanel] from frosting live video.
+ * Medium, or Glass); [overVideo] keeps [GlassPanel] from frosting live video. [sizeScale]
+ * multiplies the size of the plate and its text, not the margin to the screen edge.
  */
 @Composable
 fun TvClockPlate(
@@ -158,6 +159,7 @@ fun TvClockPlate(
     alignment: Alignment = Alignment.TopEnd,
     background: ClockBackground = LocalTvClock.current?.background ?: ClockBackground.DEFAULT,
     overVideo: Boolean = false,
+    sizeScale: Float = 1f,
     onPlateSizeChanged: ((IntSize) -> Unit)? = null,
 ) {
     val density = LocalDensity.current
@@ -166,7 +168,7 @@ fun TvClockPlate(
     val date = if (showDate) TimeFormat.formatClockDate(tick) else null
     val description = if (date != null) "$time, $date" else time
     Box(modifier.fillMaxSize().padding(horizontal = Spacing.xxl, vertical = Spacing.xl)) {
-        CompositionLocalProvider(LocalDensity provides Density(density.density, density.fontScale * CLOCK_TEXT_SCALE)) {
+        CompositionLocalProvider(LocalDensity provides Density(density.density * sizeScale, density.fontScale * CLOCK_TEXT_SCALE)) {
             val baseModifier =
                 Modifier
                     .align(alignment)
@@ -239,3 +241,6 @@ internal fun clockClearance(clockWidth: Dp): Dp = clockWidth + Spacing.xxl - Spa
 
 /** The clock's text size, as a multiple of the text's own size. */
 private const val CLOCK_TEXT_SCALE = 1.25f
+
+/** The player's top-of-hour clock, as a multiple of the screens' clock size. */
+internal const val TOP_OF_HOUR_CLOCK_SCALE = 2f
