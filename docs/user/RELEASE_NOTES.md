@@ -1,6 +1,6 @@
 # Release Notes
 
-## Unreleased
+## Version: 2026.12.12.03
 
 - (TV, Phone) **Jellyfin films in a collection:** a Jellyfin source showed a collection (for example "Kung Fu Panda Collection") in place of the films in it, so those films were missing. Each film now shows on its own; the next sync of the source adds them.
 
