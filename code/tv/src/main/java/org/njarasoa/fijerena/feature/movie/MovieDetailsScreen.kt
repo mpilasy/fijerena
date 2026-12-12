@@ -100,6 +100,7 @@ import org.njarasoa.fijerena.core.ui.theme.CinemaTextPrimary
 import org.njarasoa.fijerena.core.ui.theme.CinemaTextSecondary
 import org.njarasoa.fijerena.core.ui.theme.ProvideUiScaledDensity
 import org.njarasoa.fijerena.core.ui.trailer.rememberPlayTrailer
+import org.njarasoa.fijerena.core.ui.utils.TmdbPageLink
 import org.njarasoa.fijerena.core.ui.utils.displayDate
 import org.njarasoa.fijerena.core.ui.utils.formatDurationText
 import org.njarasoa.fijerena.core.ui.utils.titleFactRows
@@ -118,6 +119,7 @@ import org.njarasoa.fijerena.ui.components.TvIcon
 import org.njarasoa.fijerena.ui.components.TvOtherCopiesList
 import org.njarasoa.fijerena.ui.components.TvPickerDialog
 import org.njarasoa.fijerena.ui.components.TvSectionTabs
+import org.njarasoa.fijerena.ui.components.TvTmdbLinkRow
 import org.njarasoa.fijerena.ui.components.WishlistRemovePrompt
 import org.njarasoa.fijerena.ui.components.buttons.CinemaIconButton
 import org.njarasoa.fijerena.ui.components.buttons.CinemaPrimaryButton
@@ -172,6 +174,7 @@ fun MovieDetailsScreen(
     val relatedTitles by viewModel.relatedTitles.collectAsStateWithLifecycle()
     val tmdbTitle by viewModel.tmdbTitle.collectAsStateWithLifecycle()
     val credits by viewModel.credits.collectAsStateWithLifecycle()
+    val keywords by viewModel.keywords.collectAsStateWithLifecycle()
     val logoUrl by viewModel.logoUrl.collectAsStateWithLifecycle()
     val backdropUrl by viewModel.backdropUrl.collectAsStateWithLifecycle()
     val alternateStreams by viewModel.alternateStreams.collectAsStateWithLifecycle()
@@ -215,6 +218,7 @@ fun MovieDetailsScreen(
                 // A child's are filtered like its Search (relatedInSources → forChild).
                 relatedTitles = relatedTitles,
                 credits = credits,
+                keywords = keywords,
                 tmdbTitle = tmdbTitle,
                 logoUrl = logoUrl,
                 backdropUrl = backdropUrl,
@@ -258,6 +262,7 @@ private fun MovieDetailsContent(
     movieDetail: MovieDetail,
     relatedTitles: RelatedTitles,
     credits: TitleCredits?,
+    keywords: List<String>,
     tmdbTitle: String?,
     logoUrl: String?,
     backdropUrl: String?,
@@ -659,6 +664,7 @@ private fun MovieDetailsContent(
                             MovieDetailTab.DETAILS -> {
                                 DetailsTabContent(
                                     movieDetail = movieDetail,
+                                    keywords = keywords,
                                     movieName = movieName,
                                     providerName = providerName,
                                     categoryName = categoryName,
@@ -794,6 +800,7 @@ internal fun CastTabContent(cast: String) {
 @Composable
 private fun DetailsTabContent(
     movieDetail: MovieDetail,
+    keywords: List<String>,
     movieName: String,
     providerName: String,
     categoryName: String?,
@@ -823,6 +830,9 @@ private fun DetailsTabContent(
         movieDetail.metadata.director?.let { TvDetailRow(label = stringResource(R.string.details_label_director), value = it) }
         titleFactRows(movieDetail.metadata.facts, movieDetail.name.ifBlank { movieName }, isShow = false).forEach {
             TvDetailRow(label = it.label, value = it.value)
+        }
+        if (keywords.isNotEmpty()) {
+            TvDetailRow(label = stringResource(R.string.details_label_keywords), value = keywords.joinToString(", "))
         }
 
         // A child's page has no technical rows (UX-D5).
@@ -914,12 +924,8 @@ private fun DetailsTabContent(
                 onFocusedChanged = onStreamFocusedChanged,
             )
         }
-        if (LocalNerd.current) {
-            TvDetailRow(
-                label = stringResource(R.string.details_label_tmdb),
-                value = movieDetail.metadata.tmdbId ?: stringResource(R.string.details_tmdb_none),
-            )
-        }
+        // Every profile's (the Jellyfin app shows it too); without an id, a Nerd's "None".
+        TvTmdbLinkRow(link = TmdbPageLink.of(movieDetail.metadata.tmdbId, isShow = false), modifier = Modifier.leftToRail())
 
         if (categoryName != null) {
             Spacer(modifier = Modifier.height(Spacing.sm))

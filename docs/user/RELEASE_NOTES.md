@@ -1,5 +1,9 @@
 # Release Notes
 
+## Unreleased
+
+- (TV, Phone) **TMDB link and keywords:** the Details tab of a film or show now shows TMDB's keywords and a link to the title's TMDB page, for every profile. On the phone, the link opens in the browser. On TV, OK on the link shows a QR code to open the page on a phone. This replaces the TMDB id that only a Nerd saw.
+
 ## Version: 2026.12.12.03
 
 - (TV, Phone) **Jellyfin films in a collection:** a Jellyfin source showed a collection (for example "Kung Fu Panda Collection") in place of the films in it, so those films were missing. Each film now shows on its own; the next sync of the source adds them.

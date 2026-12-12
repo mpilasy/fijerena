@@ -167,6 +167,7 @@ import org.njarasoa.fijerena.core.ui.theme.CinemaTextSecondary
 import org.njarasoa.fijerena.core.ui.theme.CinemaTheme
 import org.njarasoa.fijerena.core.ui.theme.ProvideUiScaledDensity
 import org.njarasoa.fijerena.core.ui.trailer.rememberPlayTrailer
+import org.njarasoa.fijerena.core.ui.utils.TmdbPageLink
 import org.njarasoa.fijerena.core.ui.utils.displayDate
 import org.njarasoa.fijerena.core.ui.utils.formatDurationText
 import org.njarasoa.fijerena.core.ui.utils.seasonsAndEpisodesText
@@ -196,6 +197,7 @@ import org.njarasoa.fijerena.ui.components.TvKeyHints
 import org.njarasoa.fijerena.ui.components.TvOtherCopiesList
 import org.njarasoa.fijerena.ui.components.TvPickerDialog
 import org.njarasoa.fijerena.ui.components.TvSectionTabs
+import org.njarasoa.fijerena.ui.components.TvTmdbLinkRow
 import org.njarasoa.fijerena.ui.components.WishlistRemovePrompt
 import org.njarasoa.fijerena.ui.components.buttons.CinemaButton
 import org.njarasoa.fijerena.ui.components.buttons.CinemaIconButton
@@ -266,6 +268,7 @@ fun EpisodeSelectionScreen(
     val relatedTitles by viewModel.relatedTitles.collectAsStateWithLifecycle()
     val tmdbTitle by viewModel.tmdbTitle.collectAsStateWithLifecycle()
     val credits by viewModel.credits.collectAsStateWithLifecycle()
+    val keywords by viewModel.keywords.collectAsStateWithLifecycle()
     val logoUrl by viewModel.logoUrl.collectAsStateWithLifecycle()
     val backdropUrl by viewModel.backdropUrl.collectAsStateWithLifecycle()
     val alternateStreams by viewModel.alternateStreams.collectAsStateWithLifecycle()
@@ -301,6 +304,7 @@ fun EpisodeSelectionScreen(
                 // A child's are filtered like its Search (relatedInSources → forChild).
                 relatedTitles = relatedTitles,
                 credits = credits,
+                keywords = keywords,
                 tmdbTitle = tmdbTitle,
                 logoUrl = logoUrl,
                 backdropUrl = backdropUrl,
@@ -367,6 +371,7 @@ internal fun EpisodeListContent(
     onAlternateStreamSelected: (MediaItem) -> Unit,
     sourceNames: Map<Long, String> = emptyMap(),
     credits: TitleCredits? = null,
+    keywords: List<String> = emptyList(),
     onPersonSelected: (personId: String, name: String, crew: Boolean) -> Unit = { _, _, _ -> },
     initialSeason: Int? = null,
 ) {
@@ -1501,6 +1506,7 @@ internal fun EpisodeListContent(
                                     ) {
                                         SeriesDetailsTabContent(
                                             seriesDetail = seriesDetail,
+                                            keywords = keywords,
                                             seriesName = seriesName,
                                             providerName = providerName,
                                             categoryName = categoryName,
@@ -1615,12 +1621,13 @@ private fun SeriesCastTabContent(cast: String) {
 
 /**
  * Details tab: tagline and full synopsis, then one label/value row each — director, the title
- * facts, the stream-name picker, TMDB id and the source last — then the category button. Cast lives in its own
+ * facts, the keywords, the stream-name picker and the TMDB link — then the category button. Cast lives in its own
  * tab ([SeriesCastTabContent]), not repeated here.
  */
 @Composable
 private fun SeriesDetailsTabContent(
     seriesDetail: SeriesDetail,
+    keywords: List<String>,
     seriesName: String,
     providerName: String,
     categoryName: String?,
@@ -1631,8 +1638,8 @@ private fun SeriesDetailsTabContent(
     onStreamFocusedChanged: (Boolean) -> Unit,
     onCategorySelected: () -> Unit,
     // D-pad Up from this section's topmost focusable goes to the tab row (see `upToTabRow`). The picker
-    // is normally that row, but with no alternate streams it is plain Text, so the Category button is
-    // the top.
+    // is normally that row, but with no alternate streams it is plain Text, so the TMDB link is the
+    // top, or the Category button when there is no link.
     topFocusModifier: Modifier = Modifier,
     categoryButtonFocusRequester: FocusRequester? = null,
 ) {
@@ -1652,6 +1659,9 @@ private fun SeriesDetailsTabContent(
         titleFactRows(seriesDetail.metadata.facts, seriesDetail.name.ifBlank { seriesName }, isShow = true).forEach {
             TvDetailRow(label = it.label, value = it.value)
         }
+        if (keywords.isNotEmpty()) {
+            TvDetailRow(label = stringResource(R.string.details_label_keywords), value = keywords.joinToString(", "))
+        }
         TvDetailRow(label = stringResource(R.string.details_label_stream_name)) {
             StreamNamePicker(
                 currentName = seriesName,
@@ -1664,13 +1674,12 @@ private fun SeriesDetailsTabContent(
                 modifier = topFocusModifier.leftToRail(),
             )
         }
-        if (LocalNerd.current) {
-            TvDetailRow(
-                label = stringResource(R.string.details_label_tmdb),
-                value = seriesDetail.metadata.tmdbId ?: stringResource(R.string.details_tmdb_none),
-            )
-        }
-        // For a Nerd only, like the source badges.
+        // Every profile's (the Jellyfin app shows it too); without an id, a Nerd's "None".
+        val tmdbLink = TmdbPageLink.of(seriesDetail.metadata.tmdbId, isShow = true)
+        TvTmdbLinkRow(
+            link = tmdbLink,
+            modifier = (if (alternateStreams.isEmpty()) topFocusModifier else Modifier).leftToRail(),
+        )
 
         if (categoryName != null) {
             Spacer(modifier = Modifier.height(Spacing.sm))
@@ -1678,9 +1687,9 @@ private fun SeriesDetailsTabContent(
                 onClick = onCategorySelected,
                 text = stringResource(R.string.details_category_format, categoryName),
                 // Only the actual top of the section forwards Up to the tab row — with no
-                // alternates, the picker above is plain Text and this button is it instead.
+                // alternates and no TMDB link, the picker above is plain Text and this button is it instead.
                 modifier =
-                    (if (alternateStreams.isEmpty()) topFocusModifier else Modifier)
+                    (if (alternateStreams.isEmpty() && tmdbLink == null) topFocusModifier else Modifier)
                         .then(categoryButtonFocusRequester?.let { Modifier.focusRequester(it) } ?: Modifier)
                         .leftToRail(),
             )

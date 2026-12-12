@@ -121,7 +121,7 @@ Search, the TV Guide and Search the guide open Live TV on the selected channel; 
 
 Films by category from all the profile's Xtream and Jellyfin sources (see [Browsing across sources](#browsing-across-sources)). On the phone, a film or show page opens on a full-width backdrop (TMDB's, else the poster) with the logo art (else the title) at its bottom; the clear top bar becomes solid when the backdrop scrolls away.
 
-Details: plot, tagline, cast, director, genre, rating, year, duration, video/audio info. The Details tab adds country, original title, original language, spoken languages and studios (TMDB, else the source). Related titles, and the trailer (the source's, else TMDB's with a TMDB key).
+Details: plot, tagline, cast, director, genre, rating, year, duration, video/audio info. The Details tab adds country, original title, original language, spoken languages and studios (TMDB, else the source), TMDB's keywords, and a link to the title's TMDB page for every profile: the phone opens it in the browser, the TV shows its QR code. The page of a film or show that is not in your sources has the same keywords and link. Related titles, and the trailer (the source's, else TMDB's with a TMDB key).
 
 The trailer plays full screen in YouTube's embedded player and closes at its end or on Back. On TV its title shows for five seconds and while paused. When the source's trailer fails, TMDB's plays. A removed video shows "This trailer is no longer on YouTube"; a video blocked from other apps opens in the YouTube app; a link that is not YouTube opens in the browser.
 
@@ -131,7 +131,7 @@ The trailer plays full screen in YouTube's embedded player and closes at its end
 
 On an Xtream title, the plot and genres come from TMDB in French, else English, when TMDB has them; else from the source.
 
-On a child profile, film, show and episode pages show no Video, Audio, Subtitles, Container, bitrate or TMDB id (the Stream Name menu stays, without source badges), and More Like This cards show no language tags.
+On a child profile, film, show and episode pages show no Video, Audio, Subtitles, Container or bitrate (the Stream Name menu and the TMDB link stay, without source badges), and More Like This cards show no language tags.
 
 ## TV Shows
 

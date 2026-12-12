@@ -39,7 +39,7 @@ import org.njarasoa.fijerena.core.ui.viewmodels.SettingsViewModelFactory
 import org.njarasoa.fijerena.feature.settings.components.SettingsRow
 import org.njarasoa.fijerena.feature.settings.components.SettingsSection
 import org.njarasoa.fijerena.feature.settings.components.TmdbAttributionRow
-import org.njarasoa.fijerena.ui.components.CinemaAlertDialog
+import org.njarasoa.fijerena.ui.components.TvQrLinkDialog
 import org.njarasoa.fijerena.ui.components.TvScreenHeader
 import org.njarasoa.fijerena.ui.components.input.NavReturnFocusEffect
 import org.njarasoa.fijerena.ui.components.input.navReturnFocusTarget
@@ -207,26 +207,7 @@ private fun ProjectLinkDialog(
     link: QrLink,
     onDismiss: () -> Unit,
 ) {
-    val scale = LocalUiScale.current
-    CinemaAlertDialog(
-        onDismissRequest = onDismiss,
-        title = stringResource(link.titleRes),
-        wide = true,
-        text = {
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(Spacing.lg.scaled(scale)),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                // look-ok: the QR code's size is what a phone camera needs to scan it from the sofa, not a look
-                QrCode(text = link.url, size = 220.dp, contentDescription = stringResource(R.string.about_qr_description, link.shownUrl))
-                Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm.scaled(scale))) {
-                    CinemaText(link.shownUrl, role = TextRole.Body, tone = TextTone.Primary)
-                    CinemaText(stringResource(R.string.about_qr_hint), role = TextRole.Body, tone = TextTone.Secondary)
-                }
-            }
-        },
-        cancel = DialogAction(stringResource(R.string.common_close), onClick = onDismiss),
-    )
+    TvQrLinkDialog(title = stringResource(link.titleRes), url = link.url, shownUrl = link.shownUrl, onDismiss = onDismiss)
 }
 
 private const val RETURN_TERMS = "terms"
