@@ -1,5 +1,9 @@
 # Release Notes
 
+## Unreleased
+
+- (TV, Phone) **TMDB id for a Nerd:** the page of a film or show that is not in your sources now shows its TMDB id in Details for a Nerd, as the film and show pages already do.
+
 ## Version: 2026.12.12.01
 
 - (TV) **Top-of-hour clock:** the player's clock is now twice as large and shows from 15 seconds before the hour until 15 seconds after it (was 30 seconds before until 90 seconds after).

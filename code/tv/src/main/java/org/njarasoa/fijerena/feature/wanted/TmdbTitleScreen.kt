@@ -53,6 +53,7 @@ import org.njarasoa.fijerena.core.ui.components.TextTone
 import org.njarasoa.fijerena.core.ui.components.ThumbnailContentType
 import org.njarasoa.fijerena.core.ui.components.panel
 import org.njarasoa.fijerena.core.ui.components.rememberChartRankLine
+import org.njarasoa.fijerena.core.ui.history.LocalNerd
 import org.njarasoa.fijerena.core.ui.theme.CinemaIcons
 import org.njarasoa.fijerena.core.ui.trailer.rememberPlayTrailer
 import org.njarasoa.fijerena.core.ui.utils.displayDate
@@ -305,6 +306,10 @@ fun TmdbTitleScreen(
                                     }
                                     titleFactRows(details.facts, title.title, isShow = title.contentType != ContentType.MOVIES).forEach {
                                         TvDetailRow(label = it.label, value = it.value)
+                                    }
+                                    // The TMDB id is for a Nerd only, as on the film and show pages.
+                                    if (LocalNerd.current) {
+                                        TvDetailRow(label = stringResource(R.string.details_label_tmdb), value = title.tmdbId)
                                     }
                                 }
                             }

@@ -139,6 +139,15 @@ fijerena/
 
 Issues that are known and left alone on purpose. Each says how to see it and why it stays.
 
+- **TV: the rail marks Home on a title page opened from Search (seen 2026-12-12).** On the TV
+  emulator, a "Not in your sources" result opened from Search showed its page with the side rail
+  on Home, not on Search. Seen during the TMDB id check; that rail did not change there. Not
+  checked yet whether the page belongs to Home on purpose.
+- **TV: the profile picker title is not in the app language (seen 2026-12-11).** On the TV
+  emulator (English), the "Who's watching?" title showed in French ("Qui regarde ?") one evening
+  and in Malagasy ("Iza no mijery?") the next morning. Seen during the top-of-hour clock check;
+  the picker did not change there. Not checked yet which language the picker uses.
+
 - **Phone: a long Jellyfin MP4 takes about 9 s to resume (seen 2026-12-09).** On the XZ2 Compact,
   Inception (2h 28m, MP4) resumed at 35:34 showed its picture after 8.9 s: the first byte came after
   0.09 s, then about 6.5 s passed before the decoder started, while Media3 read the MP4 index
