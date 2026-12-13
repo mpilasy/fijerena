@@ -14,14 +14,14 @@ All in `EpgIndexDatabase.kt` and `EpgIndexer.kt`.
 |---|---|---|
 | Page size | `seedPageSize()`, only when the file does not exist yet | 4096 (§5) |
 | `auto_vacuum` | `CreationPragmaFactory.onConfigure`, before Room creates the schema | `INCREMENTAL` (§4) |
-| `temp_store` | same, set once per connection | `FILE`: temp B-trees of a large ingest or FTS rebuild stay off the native heap; switching it per ingest dropped Room's TEMP `room_table_modification_log` |
+| `temp_store` | same, set once per connection | `FILE`: temp B-trees of a large ingest or FTS rebuild stay off the native heap. Switching it per ingest dropped Room's TEMP `room_table_modification_log` |
 | Journal mode | Room builder | WAL |
-| `synchronous` | `onOpen`, and again around every bulk step | `NORMAL`, never `OFF` (a power cut mid-write could corrupt the file) |
-| `cache_size` | `onOpen` | 8 MB per pooled connection (`-8000`); 32 MB during bulk ingest, 16 MB for an FTS rebuild, 2 MB on that connection after a rebuild, 8 MB again after `endBulkIngestion` |
+| `synchronous` | `onOpen`, and again around every bulk step | `NORMAL`, never `OFF`, because a power cut mid-write could corrupt the file |
+| `cache_size` | `onOpen` | 8 MB per pooled connection (`-8000`). 32 MB during bulk ingest, 16 MB for an FTS rebuild, 2 MB on that connection after a rebuild, 8 MB again after `endBulkIngestion` |
 | `journal_size_limit` | `onOpen`, through `execPragma` | 10 MB |
-| Reclaim | `EpgIndexer.incrementalVacuum()`, after every refresh that ingested rows, after a purge and after `EpgFtsRebuildWorker`'s rebuild | 2000-page batches, `wal_checkpoint(TRUNCATE)` and one retry when a batch frees nothing (§3); always ends with `wal_checkpoint(TRUNCATE)`, so the WAL file shrinks also when there are no free pages |
+| Reclaim | `EpgIndexer.incrementalVacuum()`, after every refresh that ingested rows, after a purge and after `EpgFtsRebuildWorker`'s rebuild | 2000-page batches, `wal_checkpoint(TRUNCATE)` and one retry when a batch frees nothing (§3). It always ends with `wal_checkpoint(TRUNCATE)`, so the WAL file shrinks also when there are no free pages |
 | WAL checkpoint before an FTS rebuild | `rebuildFtsAndUpdateState`, `swapAndRebuildFts` | `PASSIVE`: `TRUNCATE` blocked every reader for the length of the rebuild |
-| Free space before a write | `EpgFileManager.shouldUseStaging` and `ingestDownloadedSource`; `EpgIndexer.ftsRebuildShortfall` (in `rebuildFtsAndUpdateState` and `EpgFtsRebuildWorker`) | `StorageSpace.shortfall`: the need (`SpaceNeed`) and a 50 MB margin. Staged ingest 1.5 × this file, else direct; a direct ingest the uncompressed source (10 × a `.gz` file); an FTS rebuild 0.5 × this file. Without the space the step does not start: the source keeps its rows and a `STORAGE_LOW` error, and a rebuild leaves an `Indexed` state as it was (the low storage plan) |
+| Free space before a write | `EpgFileManager.shouldUseStaging` and `ingestDownloadedSource`, `EpgIndexer.ftsRebuildShortfall` (in `rebuildFtsAndUpdateState` and `EpgFtsRebuildWorker`) | `StorageSpace.shortfall`: the need (`SpaceNeed`) and a 50 MB margin. A staged ingest needs 1.5 × this file, else the ingest is direct. A direct ingest needs the uncompressed source (10 × a `.gz` file). An FTS rebuild needs 0.5 × this file. Without the space, the step does not start: the source keeps its rows and a `STORAGE_LOW` error, and a rebuild leaves an `Indexed` state as it was (the low storage plan) |
 | A full disk during a write | `EpgFileManager.freeStagingAfterFullDisk`, `EpgIndexer.writeBatch` | Staging: the staging rows of the source (all of them when the swap fails) are deleted and `incrementalVacuum` runs at once, not at the next run. A batch keeps its `SQLiteFullException` when SQLite rolled the transaction back by itself and the closing ROLLBACK fails ("cannot rollback - no transaction is active"), so the source shows `STORAGE_LOW` |
 
 `mmap_size` is not set (§6). Clearing the guide (`EpgIndexer.clearAll()`) deletes the file and its
@@ -69,7 +69,7 @@ The same pattern silently disabled three more statements:
 | `journal_size_limit` | `EpgIndexDatabase.onOpen` | WAL size cap not applied |
 
 `execPragma()` in `EpgIndexer.kt` is the fix: it steps the cursor so the statement actually runs.
-`execSQL` is not an option for these — Requery rejects it for any statement that can return rows.
+`execSQL` is not an option for these: Requery rejects it for any statement that can return rows.
 
 **Rule for this codebase:** a PRAGMA that can return rows goes through `execPragma`, never through
 `query(...).close()`.
@@ -106,8 +106,8 @@ never have taken effect on a fresh file. It now runs from `CreationPragmaFactory
 
 ## 5. Page Size: Requery Hardcodes 1024
 
-`epg_index.db` runs on 1 KB pages while every Room-default database in the app is on 4 KB —
-deeper B-trees and four times the page lookups per scan, on the largest database the app owns.
+`epg_index.db` runs on 1 KB pages while every Room-default database in the app is on 4 KB.
+This gives deeper B-trees and four times the page lookups per scan, on the largest database that the app owns.
 
 Decompiled from `sqlite-android-3.49.0`:
 
@@ -125,9 +125,9 @@ per connection before any callback of ours runs. There is no configuration hook 
 
 Two approaches that **do not work**, both tried on hardware first:
 
-- `PRAGMA page_size = 4096` + `VACUUM` — inert on a WAL database. SQLite documents this. phone-b
+- `PRAGMA page_size = 4096` + `VACUUM`: inert on a WAL database. SQLite documents this. phone-b
   spent 77 s vacuuming 506 MB and stayed on 1024.
-- Seeding the file through Requery before Room opens it — Requery stamps its own size on the
+- Seeding the file through Requery before Room opens it: Requery stamps its own size on the
   connection first.
 
 What works is `EpgIndexDatabase.seedPageSize()`: create the file with the **framework**
@@ -135,8 +135,8 @@ What works is `EpgIndexDatabase.seedPageSize()`: create the file with the **fram
 throwaway table to force the header out. By the time Room and Requery open it the file is no
 longer empty, so nothing can change the page size back.
 
-It only runs when the file is absent. **There is no in-place route for an existing index** — not a
-Room migration, not a VACUUM, nothing.
+It only runs when the file is absent. **There is no in-place route for an existing index.** A Room
+migration cannot change it, and a VACUUM cannot change it.
 
 Since 2026-11-30 the other databases also open with Requery, and `BundledSqlite.createFile` seeds
 them the same way (4 KB pages, `auto_vacuum = FULL`), so they keep the header that the system
@@ -148,8 +148,8 @@ SQLite gave them.
 
 The `mmap_size = 268435456` pragma had never once executed. Repairing it along with the others
 would have switched on a 256 MB mapping in a process that already sits at ~497 MB against a 512 MB
-per-app ceiling. It was removed rather than fixed — enabling it is a memory decision, not a bug
-fix. `cache_size` did apply, because it goes through `execSQL`; it was 64 MB then and is 8 MB per
+per-app ceiling. It was removed, not fixed. To enable it is a memory decision, and not a bug
+fix. `cache_size` did apply, because it goes through `execSQL`. It was 64 MB then and is 8 MB per
 connection now (§0).
 
 ---
@@ -168,7 +168,7 @@ creates. The mechanisms are version-independent instead.
 | `auto_vacuum` at creation | no (already set on existing files) | yes |
 | 4 KB page size | **only via delete-and-rebuild** (v21 deletes every older index once, §11) | yes |
 
-The first sync after upgrading is slower than usual on a neglected index — it walks the whole
+The first sync after upgrading is slower than usual on a neglected index. It walks the whole
 accumulated freelist once. Every later sync is short.
 
 ---
@@ -185,8 +185,8 @@ accumulated freelist once. Every later sync is short.
 The index settles at a few tens of MB of slack rather than zero, because the vacuum runs
 mid-pipeline and later sources free more pages afterwards. That is steady state, not a leak.
 
-As of 2026-08-21 both devices were still on 1 KB pages; converting one needs a delete-and-rebuild
-("Clear All Data" in the guide settings does it).
+As of 2026-08-21, both devices were still on 1 KB pages. To convert one needs a delete-and-rebuild.
+"Clear All Data" in the guide settings does it.
 
 ---
 
@@ -205,7 +205,7 @@ adb -s "$D" shell "run-as org.njarasoa.fijerena \
 | 16 | 2 | page size (1 means 65536) |
 | 28 | 4 | database size in pages |
 | 36 | 4 | total free pages |
-| 52 | 4 | largest root b-tree page — non-zero iff auto-vacuum |
+| 52 | 4 | largest root b-tree page (non-zero iff auto-vacuum) |
 | 64 | 4 | incremental-vacuum flag |
 
 Free pages × page size is the dead space. Note the header reflects the last checkpoint, so it can
@@ -223,14 +223,14 @@ can afford, and they are not derivable from the code.
 
 - Process sits at **~497 MB PSS against a 512 MB per-app ceiling**: native heap 208 MB live in a
   533 MB arena, Dalvik 45 MB live.
-- GC pauses are **71–117 µs** — not stop-the-world stalls. Each GC does 360–630 ms of *concurrent*
+- GC pauses are **71–117 µs**. These are not stop-the-world stalls. Each GC does 360–630 ms of *concurrent*
   work, and they are `NativeAlloc`-triggered, i.e. native pressure rather than Java pressure.
 - 14 minutes of steady playback produced **zero** app GCs. They come in bursts tied to catalogue
   and EPG work, not to playback.
 - The Stats-for-Nerds `GC nn runs, nnnnn ms` figure comes from `Debug.getRuntimeStat("art.gc.*")`
-  and is **cumulative since process start** — it includes startup and indexing, and cannot tell
+  and is **cumulative since process start**. It includes startup and indexing, and cannot tell
   you whether GC is happening now.
-- Coil's memory cache was `maxSizePercent(0.25)`; with `largeHeap` on a 512 MB heap class that is a
+- Coil's memory cache was `maxSizePercent(0.25)`. With `largeHeap` on a 512 MB heap class that is a
   **128 MB** bitmap cache. It has since been lowered to `0.15` (`FijerenaApplication`).
 
 ---
@@ -256,16 +256,16 @@ and `dbstat`:
 | File | 238.1 MB | 128.9 MB (−46%) |
 
 - Each airing keeps a channel number (`channel_ref`) and a text id (`text_id`) and no text.
-- Each distinct (title, description, category) is one `epg_text` row per guide source (GD-Q4);
-  the search index has one entry per text.
+- Each distinct (title, description, category) is one `epg_text` row per guide source.
+  The search index has one entry per text.
 - The 8,541 programmes on channels the guide does not list (1.75%) are not stored.
 - No migration: the file of an older version is deleted before Room opens it, and the guide
-  downloads again once (GD-Q3). The new file gets 4 KB pages, and the old file's space goes back
+  downloads again once. The new file gets 4 KB pages, and the old file's space goes back
   at once.
 
-The numbers come from Robolectric's SQLite, not Requery's on a device, and without `auto_vacuum`
-(the file was vacuumed before `dbstat`). On the TV emulator (Requery), the rebuilt file has
-version 21, 4 KB pages, `auto_vacuum = INCREMENTAL` and `matchinfo=fts3` (no `_docsize`), and
+The numbers come from Robolectric's SQLite, not Requery's on a device, and without `auto_vacuum`.
+The file was vacuumed before `dbstat`. On the TV emulator (Requery), the rebuilt file has
+version 21, 4 KB pages, `auto_vacuum = INCREMENTAL` and `matchinfo=fts3` (no `_docsize`).
 Device Info shows `epg_index.db` at 66.5 MB for 227,211 programmes of one guide source, where the
 v20 file had 116.2 MB for 231,839.
 
