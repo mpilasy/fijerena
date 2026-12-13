@@ -12,7 +12,7 @@ follows the [Code of Conduct](../.github/CODE_OF_CONDUCT.md).
 |----------|----------|
 | [USER_GUIDE.md](user/USER_GUIDE.md) | How to start with the apps, in plain words, with links into FEATURES.md |
 | [FEATURES.md](user/FEATURES.md) | The full reference: every feature, setting and theme in detail |
-| [RELEASE_NOTES.md](user/RELEASE_NOTES.md) | What changed in each version |
+| [RELEASE_NOTES.md](../RELEASE_NOTES.md) | What changed in each version |
 | [TERMS.md](user/TERMS.md) | Terms of Use (the same text as in the app) |
 | [PITCH.md](user/PITCH.md) | Fijerena in two minutes |
 | [COMPARISON_PRODUCT_X.md](user/COMPARISON_PRODUCT_X.md) | Fijerena beside another open-source IPTV app, with measured resource use |

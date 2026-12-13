@@ -143,7 +143,7 @@ you add and for making sure that your use of them is legal where you are. The fu
 ## Help and More
 
 - **[User Guide](docs/user/USER_GUIDE.md):** how to start, in plain words.
-- **[Release notes](docs/user/RELEASE_NOTES.md):** what changed in each version.
+- **[Release notes](RELEASE_NOTES.md):** what changed in each version.
 - **[Feature reference](docs/user/FEATURES.md):** every feature in full detail.
 - **[Comparison](docs/user/COMPARISON_PRODUCT_X.md):** Fijerena beside another open-source IPTV app, with measured memory and CPU.
 - **[Fijerena in two minutes](docs/user/PITCH.md):** what it is, who it is for and why, for a quick conversation.

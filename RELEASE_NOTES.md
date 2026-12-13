@@ -827,4 +827,4 @@
 - (TV, Phone) **Sync catches up after an update:** when an update adds a new kind of synced data, the device downloads the sync group's data again once. Only newer changes are applied.
 - (TV, Phone) **Full resync:** Settings → Live Sync has a **Full resync** button that downloads all the sync group's data again without leaving the group.
 
-Older versions (before 2026-11-01) are in [RELEASE_NOTES_ARCHIVE.md](RELEASE_NOTES_ARCHIVE.md).
+Older versions (before 2026-11-01) are in [RELEASE_NOTES_ARCHIVE.md](docs/user/RELEASE_NOTES_ARCHIVE.md).

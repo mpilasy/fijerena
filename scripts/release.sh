@@ -7,7 +7,7 @@
 # It does not wait for Android Build first: the Release workflow builds while Android Build runs and
 # publishes only when Android Build has passed on the same code (scripts/wait-android-build.sh). If it
 # failed, the workflow publishes nothing and deletes the tag. Run it when the code is committed and
-# pushed and docs/user/RELEASE_NOTES.md has its `## Unreleased` section.
+# pushed and RELEASE_NOTES.md has its `## Unreleased` section.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -15,7 +15,7 @@ kind=${1:-stable}
 [[ $kind == stable || $kind == beta ]] || { echo "usage: $0 [stable|beta]" >&2; exit 2; }
 if ! { git diff --quiet && git diff --cached --quiet; }; then echo "Uncommitted changes: commit them first." >&2; exit 1; fi
 [[ $(git rev-parse HEAD) == "$(git rev-parse '@{u}')" ]] || { echo "HEAD is not pushed: push it first." >&2; exit 1; }
-grep -q '^## Unreleased$' docs/user/RELEASE_NOTES.md || { echo "RELEASE_NOTES.md has no '## Unreleased' section." >&2; exit 1; }
+grep -q '^## Unreleased$' RELEASE_NOTES.md || { echo "RELEASE_NOTES.md has no '## Unreleased' section." >&2; exit 1; }
 
 # Waits until the newest run of workflow $1 on commit $2 is completed; succeeds when it passed.
 wait_run() {
@@ -37,8 +37,8 @@ wait_run() {
 V=$(scripts/next-version.sh "$kind")
 C=$(sed -n 's/^fijerena.versionCode=//p' code/gradle.properties)
 sed -i "s/^fijerena.versionName=.*/fijerena.versionName=$V/; s/^fijerena.versionCode=.*/fijerena.versionCode=$((C + 1))/" code/gradle.properties
-sed -i "0,/^## Unreleased$/s//## Version: $V/" docs/user/RELEASE_NOTES.md
-git add code/gradle.properties docs/user/RELEASE_NOTES.md
+sed -i "0,/^## Unreleased$/s//## Version: $V/" RELEASE_NOTES.md
+git add code/gradle.properties RELEASE_NOTES.md
 git commit -q -m "chore(release): $V"
 git push -q origin main
 SHA=$(git rev-parse HEAD)

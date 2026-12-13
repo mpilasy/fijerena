@@ -1,6 +1,6 @@
 # Release Notes: Archive
 
-This file keeps the release notes for versions before 2026-11-01. The newer versions are in [RELEASE_NOTES.md](RELEASE_NOTES.md).
+This file keeps the release notes for versions before 2026-11-01. The newer versions are in [RELEASE_NOTES.md](../../RELEASE_NOTES.md).
 
 ## Version: 0.9.20261031225716
 

@@ -343,7 +343,7 @@ Downloadable APKs are published on the repository's GitHub Releases page by
 that doesn't match `versionName`. It builds the TV and the phone app in two parallel jobs, each
 `assembleRelease` signed with the release key (release plan D7: one key for both apps), then a third
 job waits for Android Build and publishes `fijerena-tv-<version>.apk`,
-`fijerena-phone-<version>.apk` and `SHA256SUMS`, with `docs/user/RELEASE_NOTES.md`'s first section as
+`fijerena-phone-<version>.apk` and `SHA256SUMS`, with `RELEASE_NOTES.md`'s first section as
 the notes. R8 shrinks the release build (see Release Builds above). Android Build builds only the
 debug variants, so an R8 error would show first in the Release workflow, after the tag: run
 `./gradlew assembleRelease` once before a release whose change touches `proguard-rules.pro`, a
@@ -414,7 +414,7 @@ helps; generate it again when start-up, Home or navigation changes much, and at 
    latest (`gh release edit v<version> --prerelease --latest=false`). With semver rules the beta
    sorts before its stable release; a plain text sort puts it after. Set
    `git config versionsort.suffix -beta` for a version-aware `git tag --sort=version:refname`.
-3. Retitle `docs/user/RELEASE_NOTES.md`'s `## Unreleased` heading to `## Version: <version>`.
+3. Retitle `RELEASE_NOTES.md`'s `## Unreleased` heading to `## Version: <version>`.
 4. Commit with the message `chore(release): <version>`, push `main`, wait for that commit's
    Static checks to pass (under a minute), then tag and push the tag: `git tag v<version> && git push
    origin v<version>`. Do not wait for Android Build first. The Release workflow builds the APKs while

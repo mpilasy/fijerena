@@ -13,7 +13,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 used() {
-    { git tag; grep -hE '^## (Version: )?v?[0-9]' docs/user/RELEASE_NOTES.md docs/user/RELEASE_NOTES_ARCHIVE.md 2>/dev/null || true; } |
+    { git tag; grep -hE '^## (Version: )?v?[0-9]' RELEASE_NOTES.md docs/user/RELEASE_NOTES_ARCHIVE.md 2>/dev/null || true; } |
         sed -E 's/^## (Version: )?//; s/^v//' | sed -E 's/[[:space:]].*$//' | sort -u
 }
 
