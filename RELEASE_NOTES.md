@@ -1,5 +1,9 @@
 # Release Notes
 
+## Unreleased
+
+- (TV, Phone) **Malagasy:** the Watch Now button says "Jereo izao" (was "Hijery izao").
+
 ## Version: 2026.12.13.01
 
 - (TV, Phone) **TMDB link and keywords:** the Details tab of a film or show now shows TMDB's keywords and a link to the title's TMDB page, for every profile. On the phone, the link opens in the browser. On TV, OK on the link shows a QR code to open the page on a phone. This replaces the TMDB id that only a Nerd saw.

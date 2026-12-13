@@ -606,7 +606,7 @@
     <string name="epg_browser_optimizing_label">Manatsara…</string>
     <string name="epg_browser_hint_search_titles">Karohy ny lohatenin\'ny fandaharana</string>
     <string name="epg_browser_no_file_message">Mbola tsy misy fandaharana.\nAmpio loharanon\'ny fitarihana ao amin\'ny Fandrindrana → Loharano sy fitarihana → Loharanon\'ny fitarihana.</string>
-    <string name="epg_browser_watch_now_btn">Hijery izao</string>
+    <string name="epg_browser_watch_now_btn">Jereo izao</string>
     <string name="epg_browser_add_calendar_btn">Ampidiro ao amin\'ny alimanaka</string>
     <string name="epg_browser_no_calendar_app">Tsy misy rindrankajy alimanaka hita amin\'ity fitaovana ity</string>
     <string name="epg_browser_show_less">Ahena</string>
