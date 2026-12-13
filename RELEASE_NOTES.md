@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- (TV, Phone) **Malagasy:** the Watch Now button says "Jereo izao" (was "Hijery izao").
+- (TV, Phone) **Malagasy:** the Watch Now button says "Jereo izao" and the Recent Channels row says "Vao nojerena farany".
 
 ## Version: 2026.12.13.01
 
