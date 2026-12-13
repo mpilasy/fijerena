@@ -266,7 +266,8 @@ Commands, CI gates and workflows are in [DEVELOPING.md](docs/developer/DEVELOPIN
 
 A doc change goes in the same commit as the change it describes.
 
-- Update the user docs (`docs/user/FEATURES.md`, `docs/user/USER_GUIDE.md`, the release notes in `docs/user/RELEASE_NOTES.md`) only when behaviour that users see changes.
+- Update the user docs only when behaviour that users see changes. `docs/user/FEATURES.md` is the one full description of what the app does: put the details there. `docs/user/USER_GUIDE.md` is a short start with links into FEATURES.md: change it only when the first steps or its list of topics change.
+- A release note is one sentence for each change, in `RELEASE_NOTES.md` under `## Unreleased`: `- (TV, Phone) **TMDB link and keywords:** the Details tab shows TMDB's keywords and a link to the title's TMDB page.` It says what changed, not how it works: the details go in FEATURES.md.
 - Start each release-note bullet with the parts it changes, in brackets: `(TV)`, `(Phone)`, `(TV, Phone)`, `(Sync server)`, `(Docs)` or `(Developers)`.
 - Update a developer doc (`docs/developer/`, this file) only when what it describes changes.
 
@@ -285,7 +286,9 @@ A doc change goes in the same commit as the change it describes.
 
 - Plan multi-phase work in writing before you build it, in `docs/plans/YYYYMMDD_<kebab-case-topic>-plan.md`, indexed in [`docs/plans/README.md`](docs/plans/README.md).
 - A plan states its status at the top and keeps it current while the work runs (a Progress table for multi-lane work).
-- A finished or abandoned plan goes to a private archive, so code and docs name a plan in words, never by its path (`// Phase 6 of the watch state durable storage plan`). Before you archive a plan, move what it still records as live (a known problem, a deferred follow-up) into the standing docs.
+- A finished or abandoned plan goes to a private archive. Before you archive a plan, move what it still records as live (a known problem, a deferred follow-up) into the standing docs.
+- **Code comments never name a plan,** a phase or a plan item ID (`R-05`, `CT-D7`). A comment says why the code is so, in words that stay true after the plan is archived. When you change a comment that names a plan, rewrite it without the plan. `scripts/check-plan-refs.py` fails when the count of such comment lines goes up; lower its `BASELINE` when you remove some.
+- The archive is a record of the past, not a reference: the standing docs and the code hold what is true now. Do not read or search `docs/plans/archive/` unless the task is about a past decision.
 
 ---
 

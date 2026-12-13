@@ -32,7 +32,6 @@ jobs:
             scripts/check-commit-messages.sh "HEAD^!"
           fi
 
-      # the rock solid stability resilience plan → F-20, F-33.
       - name: User-data databases have no blanket destructive fallback
         run: |
           if grep -rnE 'fallbackToDestructiveMigration(OnDowngrade)?\(' --include='*.kt' code/core/network/src/main | grep -v 'EpgIndexDatabase'; then
@@ -40,11 +39,9 @@ jobs:
             exit 1
           fi
 
-      # the rock solid stability resilience plan → F-27.
       - name: Suspend code does not swallow cancellation
         run: scripts/check-cancellation.sh
 
-      # the next level rock solid resilience plan → R-09.
       - name: ViewModel coroutines have an exception boundary
         run: scripts/check-viewmodel-launch.sh
 
@@ -52,11 +49,9 @@ jobs:
       - name: Init blocks come after the properties they can read
         run: scripts/check-init-order.py
 
-      # the next level rock solid resilience plan → R-05.
       - name: TV focus requests retry on the result, not an exception
         run: scripts/check-focus-retry.sh
 
-      # the design system plan.
       - name: Looks come from the theme and Look and Feel
         run: scripts/check-design-system.sh
 
@@ -66,6 +61,9 @@ jobs:
       - name: The release gate finds the commits with the same code
         run: scripts/wait-android-build.sh --self-test
 
-      # the provider data tests plan: this repository is public.
+      # This repository is public.
       - name: Test fixtures hold no login, provider host or token
         run: scripts/check-fixture-privacy.sh
+
+      - name: Comments do not name plans (the count may only go down)
+        run: scripts/check-plan-refs.py

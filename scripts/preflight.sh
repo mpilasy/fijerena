@@ -47,4 +47,5 @@ for s in scripts/check-cancellation.sh scripts/check-viewmodel-launch.sh scripts
     bash "$s" > /dev/null || { echo "preflight: $s failed" >&2; exit 1; }
 done
 python3 scripts/check-init-order.py > /dev/null || { echo "preflight: check-init-order.py failed" >&2; exit 1; }
+python3 scripts/check-plan-refs.py > /dev/null || { echo "preflight: check-plan-refs.py failed" >&2; exit 1; }
 echo "preflight: ok"

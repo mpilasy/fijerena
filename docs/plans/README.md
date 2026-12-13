@@ -2,7 +2,7 @@
 
 Multi-phase work is planned in writing before it is built. A plan lives in `docs/plans/` while it
 is active, partly done or deliberately deferred. When it is finished or dropped it moves to
-`docs/plans/archive/`, which is not published. `docs/user/RELEASE_NOTES.md` stays the record of what shipped.
+`docs/plans/archive/`, which is not published. `RELEASE_NOTES.md` stays the record of what shipped.
 
 - **Commit hashes** in plans written before 2026-10-23 refer to the project's earlier history,
   which is kept privately; they don't resolve in the public repository.
@@ -12,9 +12,8 @@ is active, partly done or deliberately deferred. When it is finished or dropped 
   the date, and the release version once it ships) when it lands. Plans carry no commit hashes: they
   go stale when history changes. The plan's own Status line is the source of truth; this index is a
   summary of it.
-- **Finishing a plan:** source comments cite open plans by path and phase. When a plan moves to
-  `archive/`, every citation of it becomes its name in words ("the catchup plan", `git grep
-  <file name>`), and anything it still records as live moves into the standing docs.
+- **Finishing a plan:** when a plan moves to `archive/`, anything it still records as live moves
+  into the standing docs. Code comments do not name plans (CONTRIBUTING.md → Plans).
 
 ## Next Up
 
