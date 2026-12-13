@@ -1,56 +1,58 @@
 # Fijerena in Two Minutes
 
-**One line:** Fijerena is a free, open-source app that turns the IPTV, Jellyfin and playlist
-sources you already have into one calm TV service for the whole household, on Android TV and on
-phones.
+Fijerena is a free, open-source app for Android TV and Android phones. It plays the sources that
+you already have: IPTV services with an Xtream login, Jellyfin servers and playlists. It puts all
+your sources into one catalogue of channels, films and shows, with a guide, Continue Watching,
+posters and details. The app has no ads and no tracking, and you need no account.
 
-## The 30-Second Pitch
+## What It Does
 
-Most IPTV apps are a long list of channels on one screen. Fijerena treats your sources like a real
-TV service. It puts every source you have into one catalogue, with a guide, Continue Watching,
-posters and details. It knows who is watching: each person has a profile, children get their own
-Home on the TV, and a PIN keeps Settings safe. And it works across the house: start a film on the phone and
-send it to the TV, and your progress and favourites follow you from room to room. Your data goes
-through a sync server that you host yourself, end-to-end encrypted. No ads, no tracking, no
-account.
+Most IPTV apps show a long list of channels on one screen. Fijerena is made for a household with
+several people and several screens.
 
-## Three Things Make It Different
+Each person has a profile. Children get their own Home on the TV, and a PIN protects Settings.
 
-1. **One household, many screens.** Live sync keeps profiles, favourites, watch history and
-   settings the same on every device. Send to TV plays a film, an episode or a channel from the
-   phone on the TV. A phone can stop playback on a TV, and you can type the TV's PIN on your phone
-   so nobody in the room sees it.
-2. **One catalogue from all your sources.** Xtream panels, Jellyfin servers and playlists show as
-   one set of channels, films and shows. A title watched on one source shows as watched on the
-   others. With more than one login on a panel, Fijerena picks a free one.
-3. **It does the remembering.** It knows when a show you follow has a new episode, and tells you
-   when a source adds a film on your wish list. It reminds you before your team's next game and
-   finds the channel that shows it. Each live channel shows how long the programme on air has
-   left.
+Live sync keeps profiles, favourites, watch history and settings the same on every device. The data
+goes through a sync server that you host yourself, and it is encrypted end to end. With Send to
+TV, you pick a film, an episode or a channel on the phone, and it plays on the TV. A phone can also
+stop playback on a TV. When the TV asks for a PIN, you can type it on your phone, so nobody in the
+room sees it.
+
+Xtream panels, Jellyfin servers and playlists show as one set of channels, films and shows. When
+you watch a title on one source, it shows as watched on the other sources too. When a panel has
+more than one login, Fijerena picks a login that is free.
+
+The app tells you when a show that you follow has a new episode, and when a source adds a film from
+your wishlist. It reminds you before your team's next game and finds the channel that shows the
+game. Each live channel shows the time left of the programme on air.
+
+On the TV, every screen works with the arrow keys and OK. The main screens show which keys do
+something there. The app is in English, French and Malagasy.
 
 ## Who It Is For
 
-- **Households that share one IPTV subscription** across a living-room TV, a bedroom TV and some
+- Households that share one IPTV subscription across a living-room TV, a bedroom TV and some
   phones.
-- **Jellyfin users** who also want live TV, in one app with one remote.
-- **Parents** who want a simple Home for the children on the TV and the adult controls behind a
+- Jellyfin users who also want live TV, in one app with one remote.
+- Parents who want a separate Home for the children on the TV, with the adult controls behind a
   PIN.
-- **People who care about privacy:** no account, no ads, no tracking, and sync that they host
-  themselves.
+- People who care about privacy. The app needs no account and has no ads and no tracking. They
+  host the sync server themselves.
 
-## Proof Points
+## Measured Numbers and Devices
 
-- **Light on old hardware.** In a measured test on the same TV emulator and source, Fijerena used
-  114 MB of memory on Home, against 151 MB for a comparable open-source IPTV app, with about the
-  same CPU (`docs/user/COMPARISON_PRODUCT_X.md`).
-- **Runs on Android 9 and later,** on TV and phone. Tested on NVIDIA Shield, Chromecast with
-  Google TV, Sony Bravia TVs and Android phones.
-- **Large sources stay fast:** a guide of about 450,000 programmes loads in about 7 seconds, and
-  you can search the whole guide.
-- **Built for the remote:** every TV screen works with the arrows and OK, and the main screens
-  show the keys that do something there.
-- **Open source** (GPL-3.0), with releases on GitHub, installed with Obtainium.
-- **Languages:** English, French and Malagasy.
+We measured both apps on the same TV emulator with the same source. On Home, Fijerena used 114 MB
+of memory. A comparable open-source IPTV app used 151 MB. The CPU use was about the same. The
+details are in the [comparison](COMPARISON_PRODUCT_X.md).
+
+Large sources stay fast. A guide of about 450,000 programmes loads in about 7 seconds, and you can
+search the whole guide.
+
+The app runs on Android 9 and later, on TV and phone. It is tested on NVIDIA Shield, Chromecast
+with Google TV, Sony Bravia TVs and Android phones.
+
+Fijerena is open source under the GPL-3.0. The releases are on GitHub, and you install them with
+Obtainium.
 
 ## Questions People Ask
 
@@ -58,19 +60,13 @@ account.
 a Jellyfin server or a playlist. Fijerena is the player, and you are responsible for the sources
 that you add.
 
-**Is it free?** Yes. No price, no ads, no subscription, no account.
+**Is it free?** Yes. There is no price, no subscription and no account, and the app has no ads.
 
 **Do I need the sync server?** No. Every device works on its own. Live sync is optional, and you
-host it yourself (on Cloudflare or with Docker); it sees only encrypted data.
+host the server yourself, on Cloudflare or with Docker. The server sees only encrypted data.
 
-**Does it record or download?** No. It streams, and plays catch-up from sources that keep an
-archive ("Start over", "Go back 30 minutes").
+**Does it record or download?** No. It streams. It also plays catch-up from sources that keep an
+archive, for example with "Start over" and "Go back 30 minutes".
 
-**Where do I get it?** From the GitHub releases, best through Obtainium, which keeps it up to
-date. See the README → Get the App.
-
-## The Close
-
-"If your household already pays for IPTV or runs Jellyfin, Fijerena gives you the TV service that
-should have come with it: one catalogue, a profile for each person, and every screen in the house
-in step, free and private."
+**Where do I get it?** From the GitHub releases. Obtainium is the best way, because it keeps the
+app up to date. See [Get the App](../../README.md#get-the-app) in the README.
