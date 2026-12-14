@@ -57,8 +57,13 @@ class WantedTitles internal constructor(
     private val scope = AppScopes.create("WantedTitles", Dispatchers.IO)
     private val db get() = XtreamDatabase.getInstance(context)
 
+    // Counts clear() calls: a refresh that began before one does not publish its result after it.
+    @Volatile
+    private var clearCount = 0
+
     /** Clears the in-memory state immediately, e.g. on a profile switch before [refresh] finishes. */
     fun clear() {
+        clearCount++
         _state.value = State()
     }
 
@@ -71,9 +76,17 @@ class WantedTitles internal constructor(
         withContext(Dispatchers.IO) {
             mutex.withLock {
                 try {
-                    _state.value = compute()
+                    // A result is dropped when the profile was cleared or changed while it was worked out.
+                    val clearsBefore = clearCount
+                    val profileBefore = AppSettings(context).activeProfileId
+                    val stillCurrent = { clearsBefore == clearCount && profileBefore == AppSettings(context).activeProfileId }
+                    val computed = compute()
+                    if (stillCurrent()) _state.value = computed
                     // Then the release data of what no source has, at most weekly, and the state again.
-                    if (refreshReleases(_state.value)) _state.value = compute()
+                    if (stillCurrent() && refreshReleases(_state.value)) {
+                        val again = compute()
+                        if (stillCurrent()) _state.value = again
+                    }
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {

@@ -99,6 +99,35 @@ class WantedTitlesTest {
         }
 
     @Test
+    fun `a refresh that began before a profile switch does not publish the old profile's list`() =
+        runBlocking {
+            db.wantedTitleDao().upsert(wanted("438631", "Dune"))
+            // The profile changes while the list is worked out, as in a profile switch.
+            coEvery { anyConstructed<ProviderRepository>().profileSourcesList(any()) } answers {
+                AppSettings(context).activeProfileId = "other"
+                emptyList()
+            }
+
+            titles.refresh()
+
+            assertEquals(WantedTitles.State(), titles.state.value)
+        }
+
+    @Test
+    fun `a refresh that began before clear does not publish its result`() =
+        runBlocking {
+            db.wantedTitleDao().upsert(wanted("438631", "Dune"))
+            coEvery { anyConstructed<ProviderRepository>().profileSourcesList(any()) } answers {
+                titles.clear()
+                emptyList()
+            }
+
+            titles.refresh()
+
+            assertEquals(WantedTitles.State(), titles.state.value)
+        }
+
+    @Test
     fun `removing a title records its removal and updates the state`() =
         runBlocking {
             titles.add(wanted("438631", "Dune"))

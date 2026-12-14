@@ -71,8 +71,13 @@ class NewEpisodesStore internal constructor(
     // Outlives the screen that asks: Home marks its banner told as it leaves.
     private val scope = AppScopes.create("NewEpisodesStore", Dispatchers.IO)
 
+    // Counts clear() calls: a refresh that began before one does not publish its result after it.
+    @Volatile
+    private var clearCount = 0
+
     /** Clears the in-memory state immediately, e.g. on a profile switch before [refresh] finishes. */
     fun clear() {
+        clearCount++
         _state.value = NewEpisodesState()
     }
 
@@ -82,8 +87,13 @@ class NewEpisodesStore internal constructor(
             mutex.withLock {
                 try {
                     val settings = AppSettings(context)
+                    val clearsBefore = clearCount
+                    val profileBefore = settings.activeProfileId
                     val shows = MergedLists.forSections(context)?.let { NewEpisodes.forProfile(it) }.orEmpty()
-                    _state.value = NewEpisodesState(shows, settings.newEpisodesToldAt(settings.activeProfileId))
+                    // Dropped when the profile was cleared or changed while it was worked out.
+                    if (clearsBefore == clearCount && profileBefore == settings.activeProfileId) {
+                        _state.value = NewEpisodesState(shows, settings.newEpisodesToldAt(profileBefore))
+                    }
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {
