@@ -2,7 +2,7 @@
 
 ## Version: 2026.12.14.01
 
-- (Phone, TV) **Profile switch:** switching to a child profile from Settings (or pressing Back during a switch) could leave the previous profile's history, Continue Watching and favourites on screen until you switched away and back. Profile switches now clear the previous profile's data before switching screens and cannot be interrupted mid-switch.
+- (TV, Phone) **Profile switch:** switching to a child profile from Settings, or pressing Back during a switch, no longer leaves the previous profile's history, Continue Watching and favourites on screen.
 - (TV, Phone) **Malagasy:** the Watch Now button says "Jereo izao" and the Recent Channels row says "Vao nojerena farany".
 
 ## Version: 2026.12.13.01

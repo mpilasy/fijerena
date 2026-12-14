@@ -48,4 +48,5 @@ for s in scripts/check-cancellation.sh scripts/check-viewmodel-launch.sh scripts
 done
 python3 scripts/check-init-order.py > /dev/null || { echo "preflight: check-init-order.py failed" >&2; exit 1; }
 python3 scripts/check-plan-refs.py > /dev/null || { echo "preflight: check-plan-refs.py failed" >&2; exit 1; }
+python3 scripts/check-release-notes.py > /dev/null || { python3 scripts/check-release-notes.py >&2; echo "preflight: check-release-notes.py failed" >&2; exit 1; }
 echo "preflight: ok"

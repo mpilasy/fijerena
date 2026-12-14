@@ -67,3 +67,6 @@ jobs:
 
       - name: Comments do not name plans (the count may only go down)
         run: scripts/check-plan-refs.py
+
+      - name: Unreleased release notes follow the rule
+        run: scripts/check-release-notes.py
