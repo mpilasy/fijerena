@@ -107,15 +107,15 @@ scripts/check-fixture-privacy.sh    # no login, provider host, address or token 
 
 `scripts/check-sports-apis.sh` calls each sports endpoint (ESPN, NHL, MLB) once and prints OK or FAIL. These APIs have no public contract: run it by hand when sports data looks wrong. CI does not run it, because it calls outside services.
 
-CI runs on pushes to `main` and by hand (`workflow_dispatch`). Each workflow has its own path
-filter. The instrumented tests also run nightly. The workflows are under `.github/workflows/`:
-- `checks.yml` runs a grep for blanket destructive Room fallbacks and the six gates above.
+CI runs on pushes to `main` and by hand (`workflow_dispatch`). `android-build.yml`, `server.yml` and
+`instrumented-tests.yml` have path filters. `checks.yml` runs on every push to `main`, and `release.yml` on tags. The instrumented tests also run nightly. The workflows are under `.github/workflows/`:
+- `checks.yml` runs a grep for blanket destructive Room fallbacks, the six gates above, the commit message check, the plan reference check and the self-tests of `next-version.sh` and `wait-android-build.sh`.
 - `android-build.yml` runs ktlint, the unit tests, Android Lint, a check that the build left
   `code/core/network/schemas` unchanged, `assembleDebug`, then `assembleDebugAndroidTest` so that
   the instrumented tests keep compiling. It does not run for docs-only, server-only or focus-walk
   changes. It uploads both APKs as artifacts from `main` and manual runs only. Gradle runs on JDK 21
   (`code/gradle/gradle-daemon-jvm.properties`).
-- `server.yml` runs the sync server's `npm ci && npm test`, only when `code/server/` changes.
+- `server.yml` runs the sync server's `npm ci && npm test`, only when `code/server/`, the sync fixtures or the workflow change.
 - `instrumented-tests.yml` runs nightly at 06:17 UTC or by hand. It runs `connectedDebugAndroidTest`
   for `core:network` and `mobile` on a phone emulator, and uploads the test reports as artifacts. It
   also runs the TV walk (job `tv-walk`, see "Focus Walks" → "Nightly TV Walk in CI").
@@ -289,7 +289,7 @@ Two sources on one library show each title two times, so the merge is easy to se
 #### Test Source: Fake Xtream
 
 `tools/fake-xtream/server.py` is a fake Xtream panel with fixed data, for the nightly TV walk and
-other scripted checks. It is Python 3 with the standard library only. It serves:
+other scripted checks. It is Python 3 with the standard library only (`--art` needs Pillow). It serves:
 
 - 3 live categories (News, Kids, Adult) with 6 channels
 - 3 film categories (Drama, Kids, Adult) with 8 films
@@ -390,7 +390,7 @@ Baseline profiles: each app ships a baseline profile of its start-up, Home and f
 The profiles are committed in `code/<app>/src/main/generated/baselineProfiles/`. An APK installed outside the Play
 Store is not compiled at install. The app writes the profile at its first launch, and Android
 compiles with it in idle maintenance, usually at night. The deploy scripts do not wait for that.
-After they install a release or localRelease build, `scripts/compile-baseline-profile.sh` writes the
+After a release or localRelease install on a real device (`deploy-all.sh`, `deploy-tv-ip.sh`, `deploy-mobile-usb.sh`), `scripts/compile-baseline-profile.sh` writes the
 profile and compiles with it (5 s on a Shield), so the first launch after an update does not freeze.
 The profiles come from journeys in `:tv:baselineprofile` and `:mobile:baselineprofile`, which run
 only on the emulators, never on a Shield or a phone. No build needs a device: a build uses the

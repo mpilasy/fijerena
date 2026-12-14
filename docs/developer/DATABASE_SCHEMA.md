@@ -6,7 +6,7 @@ Room's own exported schema for `xtream_v2.db` and `providers.db` is committed un
 
 **Which SQLite:** since 2026-11-30, every database opens with the bundled SQLite, not the system
 SQLite. The bundled SQLite is requery `sqlite-android` 3.49, through `BundledSqlite` in
-`core:network`. Before that date only `epg_index.db` used it, for FTS5.
+`core:network`. Before that date only `epg_index.db` used it.
 
 | Database | SQLite | Header of a new file |
 |---|---|---|
@@ -998,8 +998,9 @@ The file is `app_settings.xml`, backed by `AppSettings` (`code/core/network/.../
 | `show_tmdb_charts` | BOOLEAN | The TMDB chart rows on Home and the Charts lists (absent = on; they show only with a TMDB key). Off, no chart page is read. Per device, set by an Admin. Not synced, not exported |
 | `show_sports` | BOOLEAN | The sports teams, leagues and games (absent = on). Off, no sports API is called. Per device, set by an Admin. Not synced, not exported |
 | `new_episodes_told_at_<profileId>` | LONG | The newest find of new episodes that the Home banner told that profile about on this device (ms). Not synced: each device finds new episodes itself |
-| `night_audio` | BOOLEAN | Night Audio (absent = off; `NightAudioProcessor.KEY`): quiet speech louder, loud sounds quieter. Per device, not synced. The player service reads the key directly |
+| `night_audio` | BOOLEAN | Night Audio (absent = off; `NightAudioSetting.KEY`): quiet speech louder, loud sounds quieter. Per device, not synced. The player service reads the key directly |
 | `match_frame_rate` | BOOLEAN | Match Frame Rate (TV, absent = off): the full-screen player asks the display for a mode at the content's frame rate. Per device: not synced, not exported |
+| `use_default_user_agent`, `custom_user_agent` | BOOLEAN, TEXT | Use Default User-Agent (a Nerd's row in Admin → This Device; absent = on): on, each call sends its own User-Agent; off, every call sends the custom one when it is not blank. Per device: not synced, not exported |
 | `doh_service`, `doh_custom_url` | TEXT, TEXT | DNS over HTTPS (Settings → This Device): `off` (absent), `cloudflare`, `google`, `quad9` or `custom` (`DohService.key`), and the Custom https address (kept when another service is chosen; Custom without a valid address works as off). Handed to `SecureDns` at start and on each change. Per device: not synced, not exported |
 | `watch_delay_seconds`| INT | Delay before a live channel counts as watched (5-120, default 10) |
 | `epg_url` | TEXT | Legacy global XMLTV URL. Read once, by `EpgFileManager`'s migration into an `epg_source` row (`migrated_to_sources_v1`). Never written |

@@ -9,7 +9,7 @@ Fijerena is a native Android media player for Xtream IPTV, Jellyfin, SMB shares,
 | Source | Live TV | Films | TV Shows | Search | Progress sync | Auth |
 |--------|---------|--------|----------|--------|---------------|------|
 | Xtream | Yes | Yes | Yes | Local catalogue | No | Username/password |
-| Jellyfin | No | Yes | Yes | Server-side | Yes | Username/password or Quick Connect |
+| Jellyfin | No | Yes | Yes | Local catalogue (the server, before the first sync) | Yes | Username/password or Quick Connect |
 | SMB (debug builds) | No | Yes | No | Filename | No | Optional |
 | Local (debug builds) | With an M3U file | Yes | No | Filename | No | No |
 | Remote M3U | Yes | Playlist entries that are video files | No | Title match | No | No |
@@ -122,7 +122,7 @@ Each section tab opens on Recent, newest first. Live TV docks the last channel. 
 
 The TV navigation rail is a line of faint icons on the left edge. It has these items:
 
-- your profile, Home and Search
+- your profile, Home and Search. A child profile's rail has only these three.
 - Live TV, Films and TV Shows, for the sections that the sources have
 - Sports, while the Sports switch of the Admin settings is on. A child does not get it.
 - **Browse <source>** for each M3U, SMB or local source
@@ -474,8 +474,8 @@ Settings → Sources & Guide → Guide Sources and Search the guide open the pag
 - **Edit** has the same Use for list. A source's own guide shows "Used for: <source>" as text. The app refuses a URL that another guide source has: "Already a guide source: <name>".
 - **Delete** removes the guide source for all its sources. The confirmation names them. To stop the guide source for one source, clear that source in Use for.
 - **Refresh stale** and **Retry failed** cover all guide sources. On the phone they are top-bar icons with the count, and show only when needed. A waiting card shows "Waiting for <name> to finish…" (or "Waiting to refresh…") with a moving bar, then its progress, then "Indexing…". Indexing can take minutes on a slow device. The statistics show **Downloaded in**, **Imported in** and **Indexed in**. When you ask for a refresh that is already asked for, the app only says "Already refreshing".
-- When storage is almost full (less than 5 % or 500 MB free), no guide refresh starts. The page shows "Storage almost full (… free): guide refreshes do not start until you free up space on this device.". A refresh leaves "This device's storage is almost full. Free up space, then try again." on its cards. The automatic refresh waits. A catalogue sync also waits and shows this reason.
-- The switch on the card turns the guide source on or off, for this device only. A guide source that is off keeps its data, but the app does not use, search or refresh it. Its card then has **Clear guide data**. After a confirmation, this deletes the data and frees the space. It shows "Clearing guide data: 50,000 of 302,400 programmes…", "Freeing space…" and "Guide data cleared". It continues when you leave the page. The next refresh then gets the whole guide. Delete frees space in the same way. For a source's own guide (`<host> (Bulk)`), the switch is Provides a guide in Edit Source. When the server address of an Xtream source changes, its own guide moves to the new server, and the old guide data is deleted.
+- When storage is almost full (less free space than 5 % of the storage, at most 500 MB), no guide refresh starts. The page shows "Storage almost full (… free): guide refreshes do not start until you free up space on this device.". A refresh leaves a message on its cards: the storage is almost full, with the ways to free space. The automatic refresh waits. A catalogue sync also waits and shows this reason.
+- The switch on the card turns the guide source on or off, for this device only. A guide source that is off keeps its data, but the app does not use, search or refresh it. Its card then has **Clear guide data**. After a confirmation, this deletes the data and frees the space. It shows "Clearing guide data: 50,000 of 302,400 programmes…", "Freeing space…" and "Guide data cleared". It continues when you leave the page. The next refresh then gets the whole guide. Delete frees space in the same way. For a source's own guide (`<host> (Bulk)`), the switch is Provides a Guide in Edit Source. When the server address of an Xtream source changes, its own guide moves to the new server, and the old guide data is deleted.
 - The card actions are, in the same order on TV and phone: Refresh, Edit, Auto-refresh (clock icon), Clear guide data (when off) and Delete (red).
 - The card shows:
   - the label and the time zone offset. A change of the offset moves the times at once.
@@ -483,7 +483,7 @@ Settings → Sources & Guide → Guide Sources and Search the guide open the pag
   - the auto-refresh ("Refreshes daily", "Auto-refresh off")
   - a status dot: green for fresh, yellow for old, red for an error, grey for off
   - the download and import percentages, with the channel and programme counts.
-  After a failed refresh, the card shows **Last Failure**, **Failures Since Last Success** and the reason in red, until a refresh succeeds. These details stay on this device.
+  After a failed refresh, the card shows **Last failure**, **Failures since last success** and the reason in red, until a refresh succeeds. These details stay on this device.
 - A guide that has not changed is not downloaded again. Its card says **"Unchanged"**. The app tries again after a cut-off download and after a failed refresh.
 - The guide keeps every programme in the file. A refresh removes the programmes that the file no longer lists and the programmes that ended more than 8 days ago. Catch-up shows up to 7 past days. When a programme runs past the start of the next one on its channel, it ends where the next one starts. A programme that ends on another day names that day ("18:25 – Mon 15:00").
 - Each guide source has its own auto-refresh interval: Off, 6 hours, 12 hours, daily (the default) or weekly. While the guide source is off, the interval says "Off: not used, not refreshed". To change it, use **Auto-refresh**. On TV it shows a picker in place of the list. On the phone it shows a dialog. An older interval (4, 8 or 48 hours) stays as an extra choice until you pick another. One background job refreshes all due guide sources of the profile's live sources. A guide source that several sources share downloads once. You cannot set a time of day.
@@ -502,7 +502,7 @@ The player plays HLS, DASH, MPEG-TS, MP4, MKV, WebM and more, with AC3, EAC3, DT
 - OK opens the controls and never pauses. The controls are a row of icon buttons, and the focused button shows its name. They hide 5 s after the last key. See [NAVIGATION_GUIDE.md](../developer/NAVIGATION_GUIDE.md#live-tv-preview--dock-back-stack).
   - Live: Channels, Guide, Start over or Go back 30 minutes, Favourite, Subtitles, Audio, Quality, Stats. Start over and Go back 30 minutes are for catch-up, when the channel has an archive. Audio always shows, for Night Audio.
   - Films and episodes: the progress bar is above the row. The row has Play/Pause (with focus), Chapters, Favourite, Subtitles, Audio, Quality, Next episode and Stats.
-  - Catch-up: the film controls under "CATCH-UP · programme · channel · day time". Watch live is first, and there is no Favourite.
+  - Catch-up: the film controls under "CATCH-UP · programme · channel · day time". Play/Pause is first, then Watch live, and there is no Favourite.
 - In Live TV, Up and Down change the channel in the list of the channel panel, with or without the controls.
 - In Live TV, with no controls, Left and Right open the channel panel over the video. In the panel, Left and Right change the tab (Recent ↔ Favourites), OK tunes and Back closes.
 - In films and episodes, with no controls or on the progress bar, a press of Left or Right jumps 10 s. Hold the key to move a scrub cursor faster and faster, up to about 10 minutes each second. Then release the key or press OK to seek. Back cancels. Rewind and Fast-forward move the same cursor, 10 s for each press.
@@ -739,7 +739,7 @@ A profile's page: **Your Profile** (Settings, all profiles, no PIN) has the pers
 
 - Name, colour, **PIN**, **Nerd** and **Language**. Language is Same as This Device, English, Malagasy or Français. See [Profile rules](#profiles).
 - **Look**:
-  - **UI Theme**: Custom, Standard, then Aurora (Modern), Balanced, Clay (Calm), Console, Crimson (Bold), Forest (Groove), Indigo (Dial), Meadow (admin only), Meadow dusk, Rounded, Royal (Spotlight), Sharp and Slate. A packaged theme locks Theme and Look and Feel. It does not lock Accent Colour or Poster in the Background. Each option shows in its own font and colours. TV previews the option in focus in the pane. OK applies it, and Back cancels. The phone previews an option that you tap, and OK saves it.
+  - **UI Theme**: Custom, Standard, then Aurora (Modern), Balanced, Clay (Calm), Console, Crimson (Bold), Forest (Groove), Indigo (Dial), Meadow (admin only), Meadow dusk, Rounded, Royal (Spotlight), Sharp and Slate. A packaged theme locks Theme, Look and Feel and Accent Colour (it uses its own accent). It does not lock Poster in the Background. Each option shows in its own font and colours. TV previews the option in focus in the pane. OK applies it, and Back cancels. The phone previews an option that you tap, and OK saves it.
   - **Theme** and **Look and Feel**.
   - **Accent Colour**: see [Themes, Look and Feel, Language](#themes-look-and-feel-language).
   - **Poster in the Background** (on by default). Off hides the blurred title picture behind Home and the lists, and the title art on TV Home. This uses less memory. Glass panels then show the plain glass colour.
@@ -749,7 +749,7 @@ A profile's page: **Your Profile** (Settings, all profiles, no PIN) has the pers
   - **Subtitle Language**: Stream default, Off or a language. Under it is **Only When the Audio Is in Another Language**, on by default.
   - The language list: English, French and Malagasy, then Arabic, Chinese, Dutch, German, Greek, Hindi, Italian, Japanese, Korean, Polish, Portuguese, Romanian, Russian, Spanish, Swedish, Turkish and Ukrainian. A code set on a newer version also shows.
   - These settings sync to the profile's devices.
-- **Admin**, in Settings → Profiles only: **Child Profile**, **Admin** (not on a child), **Sources ›** (with two or more sources), **Content Filters ›** and, for a child, **Parental Controls ›**.
+- **Admin**, in Settings → Profiles only: **Child Profile**, **Admin** (not on a child), **Sources ›** (with two or more sources), **Content Filters ›** and, for a child, **Parental Controls ›** and **Favourites ›**.
 - **Switch to this profile** and **Delete profile**. You cannot delete the profile in use or the last profile.
 
 **Content Filters ›** shows when there is an Xtream or Jellyfin source. It opens the filter editor for this profile and a source. With two or more sources, it asks which source. Save stores the filters at once. They apply when the profile is in use.
@@ -794,7 +794,7 @@ The Live Sync page:
 - To add a device, use **Add** (on TV, an icon in the header). A phone scans the invite QR code of a member. A TV shows a code for a phone of the group to scan. A code works once, for 10 minutes.
 - To manage the group: the last sync, Sync now, Full resync, the devices with Rename and Remove, and Leave the sync group. Full resync gets all data again and keeps the data that is newer here. When you leave, the local data stays.
 - Device names: a device joins with its model name ("SHIELD Android TV"). **Rename** sets its name for the whole group and in "Playback stopped from <device>". An empty name goes back to the model name.
-- Device builds: each device row shows its build, for example "0.9.20261106024835 · debug · Android 11". It shows **Older build** when the build is older than the newest. It shows "Build not reported yet" before the device reports. A device shows a new build only after someone opens it.
+- Device builds: each device row shows its build, for example "2026.12.13.01 · debug · Android 11". It shows **Older build** when the build is older than the newest. It shows "Build not reported yet" before the device reports. A device shows a new build only after someone opens it.
 
 Device logs: with **Share Logs with My Sync Group** on, a device sends its group a masked summary of its Logs. This setting is per device and on by default. The summary holds crashes, ANRs, system stops and errors in 7 days, failed server calls in 24 h, the last safe mode, and the newest 20 entries in 14 days. The device sends it when it comes to the foreground, and only when it changed or is a day old. A crash goes out at the next launch. Nothing goes in the background. When the setting is off, the device sends an empty report. A device that nobody opens sends nothing.
 
@@ -870,7 +870,7 @@ Search: a search field is at the top of Settings. On TV it is the first item of 
 - It looks in the title and the description of every Settings row, in the app language, ignoring case and accents. This includes the group names and the rows of Live Sync and About Fijerena. It needs every word. Title matches come first.
 - Each result shows the setting and its page ("Night Audio · This Device"). With no match, it says "No setting matches".
 - You find only the rows that you can see. A grown-up that is not an admin finds no Admin rows. Only a Nerd finds the User-Agent rows. Conditional rows show only when they apply: Guide Sources, Refresh Charts, Restore from Downloads, Only When the Audio Is in Another Language and Leave Sync Group.
-- Opening a result goes to the row on its page. For an Admin page, the PIN comes first. Where the row has a picker or a dialog, the result opens it: Language, Items in Recent, Add a Channel to Recent After, Reminder Time, DNS over HTTPS, the actions of Guide Data Maintenance, and the TMDB key. A row with its own screen opens that screen, for example Manage Sources, Live Sync or Logs. Check a Source opens Parental Controls with Check a Source open.
+- Opening a result goes to the row on its page. For an Admin page, the PIN comes first. Where the row has a picker or a dialog, the result opens it: Language, Items in Recent, Add a Channel to Recent After, Text & Grid Size, Clock Background, Reminder Time, DNS over HTTPS, the actions of Guide Data Maintenance, and the TMDB key. A row with its own screen opens that screen, for example Manage Sources, Live Sync or Logs. Check a Source opens Parental Controls with Check a Source open.
 
 | Entry | Rows |
 |-------|------|
@@ -987,7 +987,7 @@ Import:
 - When a source name exists already, choose **Overwrite** to update it in place, **Duplicate** to add it with an `(imported)` suffix, or **Skip**.
 - Guide sources merge by URL. An existing guide gets the sources from the file that it does not have yet. Sources that are not on the device are left out. An Xtream source's own guide is never merged.
 - Favourites merge, and duplicates are skipped.
-- A file that the app cannot read gives "Import failed" with a plain reason ("This file isn't a Fijerena settings file."). Only a Nerd sees the raw error.
+- A file that the app cannot read gives "Couldn't import the settings: <reason>" with a plain reason ("This file isn't a Fijerena settings file."). Only a Nerd sees the raw error.
 - An added or overwritten source is on or off for the profile in use, as in the file.
 - You must enter the passwords again.
 
@@ -1010,7 +1010,7 @@ Themes are dark unless stated:
 
 Themes change without a restart. For the palettes, see [DESIGN.md](../developer/DESIGN.md#palettes).
 
-**Accent Colour** is per profile and comes after Look and Feel. It is **Theme Default** or one of 8 colours: Blue, Red, Green, Orange, Gold, Cyan, Purple and Pink. Theme Default is the theme's own accent, and is the default. The colour replaces the theme's accent everywhere: main buttons, switches that are on, focus marks, the clock and the selected tab. Each colour has a bright tone for the dark themes and a deep tone for the light themes. Its text is black or white, so that it reads on the colour (at least 4.5:1). Each option shows a dot of its colour on the profile's theme. A check mark shows on the chosen one. A packaged UI theme does not change the accent colour. TV previews the colour in focus in the pane. OK applies it, and Back cancels. On the phone, a tap applies it. The accent colour syncs, goes into the export, and is copied to a new profile with the rest of the look.
+**Accent Colour** is per profile and comes after Look and Feel. It is **Theme Default** or one of 8 colours: Blue, Red, Green, Orange, Gold, Cyan, Purple and Pink. Theme Default is the theme's own accent, and is the default. The colour replaces the theme's accent everywhere: main buttons, switches that are on, focus marks, the clock and the selected tab. Each colour has a bright tone for the dark themes and a deep tone for the light themes. Its text is black or white, so that it reads on the colour (at least 4.5:1). Each option shows a dot of its colour on the profile's theme. A check mark shows on the chosen one. While a profile uses a packaged UI theme, the accent is the theme's own and Accent Colour cannot be changed. TV previews the colour in focus in the pane. OK applies it, and Back cancels. On the phone, a tap applies it. The accent colour syncs, goes into the export, and is copied to a new profile with the rest of the look.
 
 Look and Feel is independent of the theme. It sets the corners, the fonts, the focus zoom and outline, and the dialog position. The dialog position applies on the phone only. TV dialogs stay centred.
 

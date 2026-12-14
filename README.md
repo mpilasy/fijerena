@@ -141,7 +141,7 @@ than 1 GB.
 
 The app has no analytics, no ads and no crash upload, and you need no account with us. Your logins
 stay on your device, encrypted. The app connects only to the sources you add, and to TMDB, the
-sports services or YouTube when you use those features. Live sync is optional and uses a sync
+sports services, YouTube, Cloudflare (the speed test) or your DNS over HTTPS service when you use those features. Live sync is optional and uses a sync
 server that you set up yourself. The Fijerena project runs no sync server and never gets your sync
 data. That data is encrypted end to end. The details are in [PRIVACY.md](PRIVACY.md).
 

@@ -19,7 +19,7 @@ stop playback on a TV. When the TV asks for a PIN, you can type it on your phone
 room sees it.
 
 Xtream panels, Jellyfin servers and playlists show as one set of channels, films and shows. When
-you watch a title on one source, it shows as watched on the other sources too. When a panel has
+you watch a title on one Xtream source, it shows as watched on the profile's other Xtream sources too. When a panel has
 more than one login, Fijerena picks a login that is free.
 
 The app tells you when a show that you follow has a new episode, and when a source adds a film from

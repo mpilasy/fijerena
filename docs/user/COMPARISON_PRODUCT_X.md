@@ -17,7 +17,7 @@ Product X is a name for this document only.
 | Downloads | Films and episodes to device storage | No: streaming only |
 | Recording (PVR) | Live channels to device storage | No: catch-up from the source's archive only |
 | Sources | Xtream, M3U/M3U8 (URL or file), Stalker/Ministra portals | Xtream, Jellyfin, Remote M3U |
-| Jellyfin | No | Yes: films, shows, Quick Connect, server search, watch progress |
+| Jellyfin | No | Yes: films, shows, Quick Connect, local catalogue search, watch progress |
 | Sports | Scores, calendar, league tables, channel finder | Team schedules, live scores, reminders, calendar export, channel matching across sources |
 | League tables | Yes, by sport (points, OTL, PCT, GB) | No: fixtures and results only |
 | Game reminders | No | Yes: TV banner and phone notification. One switch turns on every game of a team |
@@ -26,7 +26,7 @@ Product X is a name for this document only.
 | Sync between devices | Local Wi-Fi sync and a backup file | Self-hosted sync server, end-to-end encrypted (`code/server/`) |
 | Between devices | Phone pairs over local Wi-Fi to enter a source | Send to TV, stop a TV from the phone, Now Playing, PIN entry on the phone ("Use my phone") |
 | Profiles | Profiles with PIN, a simple kids mode, hidden categories | Roles (Admin, Child, Nerd) and Parental Controls with 5 word lists |
-| More than one source | Pick one source at a time | One catalogue across sources. A title watched on one source shows as watched on the others |
+| More than one source | Pick one source at a time | One catalogue across sources. A title watched on one Xtream source shows as watched on the other Xtream sources |
 | Logins on one panel | No | Picks a free login when a source has more than one |
 | Audio | Volume boost to 150% | Night Audio: compressor, limiter, speech lift at 2 kHz |
 | Remote keys | Keys can be changed | Fixed keys |

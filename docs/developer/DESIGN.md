@@ -231,7 +231,7 @@ Auth: `JellyfinApiService` adds `Authorization: MediaBrowser …` and, once sign
 
 Before each playback the app negotiates the stream with `POST /Items/{id}/PlaybackInfo`:
 
-1. DeviceProfile (`buildDeviceProfile(capabilities)`) is built for each request from `DeviceDetector.cached()`. AV1 and HEVC are offered only with a hardware decoder. Dolby Vision profiles 5 and 7 are excluded without a Dolby Vision decoder. Subtitles: text formats External, image formats (PGS, VobSub, DVB) Embed. PlaybackInfo always carries `SubtitleStreamIndex`: the saved choice mapped to Jellyfin's stream index, else -1 = off. Direct-play containers are MP4/M4V, MKV, WebM and TS, with H.264, HEVC, VP9, AV1, AC3, EAC3, DTS, TrueHD, FLAC and Opus. The transcode profile is HLS/TS, H.264 + AAC/MP3, `BreakOnNonKeyFrames=true`. Codec profiles are H.264 up to High@L5.2 and HEVC Main/Main10 up to L6. `MaxStreamingBitrate` is 140 Mbps.
+1. DeviceProfile (`buildDeviceProfile(capabilities)`) is built for each request from `DeviceDetector.cached()`. AV1 and HEVC are offered only with a hardware decoder. Dolby Vision profiles 5 and 7 are excluded without a Dolby Vision decoder. Subtitles: text formats External, image formats (PGS, VobSub, DVB) Embed. PlaybackInfo always carries `SubtitleStreamIndex`: the saved choice mapped to Jellyfin's stream index, else -1 = off. Direct-play containers are MP4/M4V, MKV, WebM and TS, with H.264, HEVC, VP9, AV1, AC3, EAC3, DTS, TrueHD, FLAC and Opus. The transcode profile is HLS/TS, H.264 + AAC/MP3, `BreakOnNonKeyFrames=true`. Codec profiles are H.264 up to High@L5.2 and HEVC Main/Main10 up to L6. `MaxStreamingBitrate` is 70 % of the source's measured line speed (`/Playback/BitrateTest`), kept between 1.5 and 140 Mbps. It is 140 Mbps when the line was not measured.
 2. Response (`JellyfinPlaybackInfoResponse`): the first media source decides the URL.
    - `supportsDirectPlay` → `buildStreamUrl(itemId, container, mediaSourceId)` (`/Videos/{id}/stream…?Static=true`).
    - `transcodingUrl` → `$serverUrl$transcodingUrl` (HLS).
@@ -328,11 +328,11 @@ code/mobile/.../ui/theme/Color.kt        re-exports (computed get() properties)
 | Deep Night (default) | `deep_night` | `#2979FF` electric blue | `#0F1014` | `#161A20` |
 | Midnight | `midnight` | `#8FD3FF` ice blue | `#0A1020`, glow `#1D2F5C`, to `#05070D` | `#0F1830` |
 | Ember | `ember` | `#FFB547` amber | `#141010`, glow `#3B2414`, to `#0B0909` | `#1C1615` |
-| Aurora | `aurora` | `#5EF0C4` mint | `#0A1820`, glow `#0F3A44`, to `#1E1238` | `#0E1F26` |
+| Aurora | `aurora` | `#1CE783` green | `#0B0C0F` | `#16181D` |
 | Graphite | `graphite` | `#C6F135` lime (cyan-blue `#3DA5FF` until 2026-10-19) | `#202124` (a neutral mid grey, the lightest dark theme), glow `#303236`, to `#18191B` | `#2A2B2F` |
 | Pure Black | `amoled_black` | `#E0E0E0` near-white | `#000000` | `#0A0A0A` |
 | Amethyst | `amethyst` | `#9C6BFF` purple | `#140E1F` plum, glow `#2E1B52`, to `#08060D` | `#1C1430` |
-| Forest | `forest` | `#2EBD85` green | `#0E1311` | `#141B18` |
+| Forest | `forest` | `#1DB954` green | `#121212` | `#181818` |
 | Slate | `slate` | `#A8C7FA` light blue, `#062E6F` text on it | `#131314` (plain, no glow) | `#1E1F20` |
 | Indigo | `indigo` | `#FFFFFF` white, `#1C1E3A` navy text on it. Badges and TV focus `#FFD23F` yellow (`badgeFill`, `focusFill`) | `#1C1E3A`, glow `#2A2E5C`, to `#14152B` | `#24274A` |
 | Crimson | `crimson` | `#E8141C` red | `#141414` | `#1C1C1C` |
@@ -351,7 +351,7 @@ an accent-tinted glass edge follow on every screen with no per-screen code. Each
 tone (bright, black text) and a light tone (deep, white text, also the soft accent). The text colour
 is stated, and `AccentColoursTest` checks 4.5:1 on the accent and on the grounds.
 
-Midnight, Ember, Aurora, Graphite, Amethyst, Indigo, Royal and Clay have a ground with depth (`groundGlow`, `groundEnd`). Teal (`teal`) went on 2026-10-19 and reads as Aurora (`paletteById`). `Modifier.cinemaGround` draws the glow from the top right over the background, which fades to the far colour corner to corner, behind every screen that has the ambient backdrop. The secondary colour is `#FF6D00` in the older dark themes (`#D84315` in Daylight). Midnight, Ember and Aurora have their own. Each profile has its own theme (`theme_id_<profileId>`). `palettesFor(admin, current)` leaves Daylight and Meadow out of the picker for anyone but an admin.
+Midnight, Ember, Graphite, Amethyst, Indigo, Royal and Clay have a ground with depth (`groundGlow`, `groundEnd`). Teal (`teal`) went on 2026-10-19 and reads as Aurora (`paletteById`). `Modifier.cinemaGround` draws the glow from the top right over the background, which fades to the far colour corner to corner, behind every screen that has the ambient backdrop. The secondary colour is `#FF6D00` in Deep Night, Amoled Black, Amethyst and Graphite, and `#E65100` in Daylight. The other themes have their own. Each profile has its own theme (`theme_id_<profileId>`). `palettesFor(admin, current)` leaves Daylight and Meadow out of the picker for anyone but an admin.
 
 ### Look and Feel (`UiStyle`)
 
@@ -367,7 +367,7 @@ Settings → This Device → Text & Grid Size: Auto (the default, worked out fro
 |-----------|--------|----------|
 | `CinemaColors.kt` | core:ui | `Cinema*` colours from the active palette |
 | `CinemaAlpha` | core:ui | Opacity constants (glass, scrim, tint, text levels) |
-| `CinemaAnimation` | core:ui | Durations: focus, nav transition (300 ms), controls auto-hide (TV and mobile 5 s), toast (3 s), stats update (1 s), up-next lead (90 s) |
+| `CinemaAnimation` | core:ui | Durations: focus, nav transition (300 ms), controls auto-hide (TV and mobile 5 s), toast (3 s), stats update (1 s) |
 | `CinemaCornerRadius` | core:ui | Corner radii |
 | `CinemaSpacing` | core:ui | Spacing scale (none, xxxs through xxl) |
 | `CinemaThemePalette` | core:ui | Palette data class and the palettes |

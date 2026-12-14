@@ -111,7 +111,7 @@ The rest of this page gives the details.
   YouTube opens in the app that handles it. YouTube's privacy policy applies to those requests.
 - The app runs the internet speed test only when you start it. Settings → About → Device Info → Test
   internet speed downloads up to 200 MB from `speed.cloudflare.com`, the speed test server of
-  Cloudflare. On mobile data the limit is 50 MB. The download stops after 10 seconds at most, and
+  Cloudflare. On mobile data or another metered connection the limit is 50 MB. The download stops after 10 seconds at most, and
   the app throws the data away. Cloudflare receives the request from your device's address, as for
   any website it serves. The app sends nothing else. Cloudflare's privacy policy applies to that
   request.
