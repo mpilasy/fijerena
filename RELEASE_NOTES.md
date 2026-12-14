@@ -1,5 +1,9 @@
 # Release Notes
 
+## Unreleased
+
+- (TV, Phone) **Profile switch:** the Wanted list and New Episodes no longer show the previous profile's titles for a moment after a switch.
+
 ## Version: 2026.12.14.01
 
 - (TV, Phone) **Profile switch:** switching to a child profile from Settings, or pressing Back during a switch, no longer leaves the previous profile's history, Continue Watching and favourites on screen.
