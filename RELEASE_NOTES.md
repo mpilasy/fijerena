@@ -1,6 +1,6 @@
 # Release Notes
 
-## Unreleased
+## Version: 2026.12.14.02
 
 - (TV, Phone) **Profile switch:** the Wanted list and New Episodes no longer show the previous profile's titles for a moment after a switch.
 
