@@ -219,6 +219,7 @@ dependencies {
         exclude(group = "androidx.media3")
     }
 
+    testImplementation(libs.mockk)
     testImplementation(libs.junit)
     // Compose UI tests on the JVM (Robolectric), no device: connectedAndroidTest uninstalls the
     // app and wipes the device's data (the codebase robustness plan, Phase 5).
