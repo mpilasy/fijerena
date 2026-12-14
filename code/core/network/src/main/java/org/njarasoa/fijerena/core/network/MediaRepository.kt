@@ -664,6 +664,8 @@ class MediaRepository(
 
     fun getProviderId(): Long = providerId
 
+    fun getProfileId(): String = profileId
+
     // --- Provider-delegated operations ---
 
     suspend fun connect(): kotlin.Result<Unit> = provider?.connect() ?: kotlin.Result.failure(Exception("No provider set"))

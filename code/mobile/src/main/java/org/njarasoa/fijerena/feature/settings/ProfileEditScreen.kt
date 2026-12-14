@@ -115,6 +115,9 @@ fun MobileProfileEditScreen(
     onParentalControls: () -> Unit = {},
 ) {
     val profiles by viewModel.profiles.collectAsStateWithLifecycle()
+    val switchingTo by viewModel.switchingTo.collectAsStateWithLifecycle()
+    // Keep Back from leaving this screen while a profile switch is running.
+    BackHandler(enabled = switchingTo != null) {}
     // Content filters act on Xtream catalogues only (as they did in Edit Source).
     val filterSources by remember(profileId) { viewModel.filterSources(profileId) }.collectAsStateWithLifecycle(emptyList())
     val sources by remember(profileId) { viewModel.profileSources(profileId) }.collectAsStateWithLifecycle(emptyList())
@@ -128,7 +131,7 @@ fun MobileProfileEditScreen(
             MobileScreenHeader(
                 // Your Profile: the profile in use edits its own page, as on TV.
                 title = stringResource(if (adminRows) R.string.profile_dialog_edit_title else R.string.profile_own_page_title),
-                onBack = { leavePage.action() },
+                onBack = { if (switchingTo == null) leavePage.action() },
             )
         },
     ) { paddingValues ->
@@ -177,8 +180,10 @@ fun MobileProfileEditScreen(
                 )
             }
             val leave = {
-                apply(name)
-                onBack()
+                if (switchingTo == null) {
+                    apply(name)
+                    onBack()
+                }
             }
             BackHandler(onBack = leave)
             leavePage.action = leave
@@ -312,6 +317,7 @@ fun MobileProfileEditScreen(
                                 viewModel.switchTo(profileId, onProfileSwitched)
                             },
                             modifier = Modifier.fillMaxWidth(),
+                            enabled = switchingTo == null,
                         ) { CinemaText(stringResource(R.string.profile_switch_to_button), role = TextRole.Label, tone = TextTone.Inherit) }
                     }
                     if (canDelete) {

@@ -71,6 +71,11 @@ class NewEpisodesStore internal constructor(
     // Outlives the screen that asks: Home marks its banner told as it leaves.
     private val scope = AppScopes.create("NewEpisodesStore", Dispatchers.IO)
 
+    /** Clears the in-memory state immediately, e.g. on a profile switch before [refresh] finishes. */
+    fun clear() {
+        _state.value = NewEpisodesState()
+    }
+
     /** Works out [state] again. Never throws: a failure is logged and [state] stays as it was. */
     suspend fun refresh() {
         withContext(Dispatchers.IO) {

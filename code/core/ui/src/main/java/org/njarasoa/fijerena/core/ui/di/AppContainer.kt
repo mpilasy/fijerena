@@ -3,6 +3,7 @@ package org.njarasoa.fijerena.core.ui.di
 import android.content.Context
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.asSharedFlow
@@ -105,10 +106,17 @@ class AppContainer(
     private suspend fun cachedOrNewRepository(providerId: Long): MediaRepository {
         val repo =
             mutex.withLock {
-                mediaRepositories[providerId] ?: run {
+                val activeProfileId = AppSettings(context.applicationContext).activeProfileId
+                val cached = mediaRepositories[providerId]
+                if (cached != null && cached.getProfileId() == activeProfileId) {
+                    cached
+                } else {
+                    if (cached != null) {
+                        mediaRepositories.remove(providerId)
+                        closeRepositorySafely(cached, "profile mismatch for provider $providerId")
+                    }
                     val settings = providerRepository.getProviderSettings(providerId)
-                    val profileId = AppSettings(context.applicationContext).activeProfileId
-                    val newRepo = MediaRepository(context.applicationContext, providerId, profileId, settings)
+                    val newRepo = MediaRepository(context.applicationContext, providerId, activeProfileId, settings)
 
                     val entity = providerRepository.getProviderById(providerId)
 
@@ -132,6 +140,23 @@ class AppContainer(
         return repo
     }
 
+    private fun closeRepositorySafely(
+        repo: MediaRepository,
+        reason: String,
+    ) {
+        try {
+            repo.close()
+        } catch (e: Exception) {
+            // cancellation-ok: non-suspend
+            android.util.Log.w("AppContainer", "Error closing MediaRepository during $reason", e)
+        }
+    }
+
+    private fun clearMediaRepositories(reason: String) {
+        mediaRepositories.values.forEach { repo -> closeRepositorySafely(repo, reason) }
+        mediaRepositories.clear()
+    }
+
     /**
      * Waits for the writes each cached repository still has in its queue (watch progress,
      * favourites, Recent): Restart App calls it before the process ends.
@@ -147,15 +172,7 @@ class AppContainer(
      */
     suspend fun clearAllCaches() {
         mutex.withLock {
-            mediaRepositories.values.forEach { repo ->
-                try {
-                    repo.close()
-                } catch (e: Exception) {
-                    // cancellation-ok: non-suspend
-                    android.util.Log.w("AppContainer", "Error closing MediaRepository during clearAllCaches", e)
-                }
-            }
-            mediaRepositories.clear()
+            clearMediaRepositories("clearAllCaches")
             MediaProviderFactory.clearAllCaches()
         }
     }
@@ -168,30 +185,28 @@ class AppContainer(
      * two profiles get their hidden-category flags recomputed. The lists reload over the new
      * profile's own sources (multi-source plan, Phase 6). Callers must also drop any screen still
      * holding a repository: the nav hosts rebuild the back stack from home.
+     *
+     * Runs non-cancellably and writes `activeProfileId` last, after caches are cleared and category
+     * filters are updated, so a screen pop or observer reaction cannot abort the switch with stale
+     * repositories still cached under the new profile id.
      */
     suspend fun switchProfile(profileId: String) {
-        withContext(Dispatchers.IO) {
+        withContext(Dispatchers.IO + NonCancellable) {
             val started = android.os.SystemClock.elapsedRealtime()
             mutex.withLock {
                 val locked = android.os.SystemClock.elapsedRealtime()
                 val appSettings = AppSettings(context.applicationContext)
                 val previousProfileId = appSettings.activeProfileId
-                appSettings.activeProfileId = profileId
+                clearMediaRepositories("profile switch")
+                WantedTitles.getInstance(context).clear()
+                NewEpisodesStore.getInstance(context).clear()
+                val cleared = android.os.SystemClock.elapsedRealtime()
                 providerRepository.applyCategoryFiltersForSwitch(previousProfileId, profileId)
-                val filtered = android.os.SystemClock.elapsedRealtime()
-                mediaRepositories.values.forEach { repo ->
-                    try {
-                        repo.close()
-                    } catch (e: Exception) {
-                        // cancellation-ok: non-suspend
-                        android.util.Log.w("AppContainer", "Error closing MediaRepository during profile switch", e)
-                    }
-                }
-                mediaRepositories.clear()
+                appSettings.activeProfileId = profileId
                 val done = android.os.SystemClock.elapsedRealtime()
                 android.util.Log.i(
                     "ProfileSwitch",
-                    "to $profileId: ${done - started} ms (lock wait ${locked - started}, filters ${filtered - locked}, teardown ${done - filtered})",
+                    "to $profileId: ${done - started} ms (lock wait ${locked - started}, teardown ${cleared - locked}, filters ${done - cleared})",
                 )
             }
         }

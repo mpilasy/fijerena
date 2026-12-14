@@ -173,6 +173,9 @@ private fun SettingsScreenContent(
     val profilesViewModel: ProfilesViewModel = viewModel(factory = SettingsViewModelFactory(context))
     val profiles by profilesViewModel.profiles.collectAsStateWithLifecycle()
     val profilesMessage by profilesViewModel.message.collectAsStateWithLifecycle()
+    val switchingTo by profilesViewModel.switchingTo.collectAsStateWithLifecycle()
+    // Keep Back from popping Settings while a profile switch is running.
+    BackHandler(enabled = switchingTo != null) {}
     // "Switch to this profile" away from a child profile asks an Admin's PIN (the child lock).
     TvLeaveChildPinDialog(profilesViewModel, onProfileSwitched)
     // Settings opens without the PIN; Admin (shared setup, this device, every profile) asks the PIN
@@ -564,7 +567,9 @@ private fun SettingsScreenContent(
     Box(
         modifier =
             Modifier.fillMaxSize().onPreviewKeyEvent { event ->
-                if (event.key == Key.Back && paneHasFocus && picker == null && !ownProfilePage) {
+                if (event.key == Key.Back && switchingTo != null) {
+                    true
+                } else if (event.key == Key.Back && paneHasFocus && picker == null && !ownProfilePage) {
                     if (event.type == KeyEventType.KeyUp) paneBack()
                     true
                 } else {

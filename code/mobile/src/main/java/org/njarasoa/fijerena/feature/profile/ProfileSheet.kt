@@ -56,7 +56,7 @@ fun ProfileSheet(
     val switchingTo by viewModel.switchingTo.collectAsStateWithLifecycle()
     // Leaving a child profile asks an Admin's PIN (the child lock); Cancel keeps the child.
     LeaveChildPinDialog(viewModel, onProfileChosen)
-    CinemaSheet(onDismissRequest = onDismiss, dismissible = !mustChoose, rows = true) {
+    CinemaSheet(onDismissRequest = onDismiss, dismissible = !mustChoose && switchingTo == null, rows = true) {
         Column {
             val switchingName = switchingTo
             if (switchingName != null) {

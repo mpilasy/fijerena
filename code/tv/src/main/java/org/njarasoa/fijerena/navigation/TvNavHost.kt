@@ -1510,8 +1510,10 @@ fun TvNavHost(
                 destination?.isSettingsTree() == true && !SafeMode.isActive && appSettings.isChildProfile(appSettings.activeProfileId)
             }
         LaunchedEffect(entry, childInSettings) {
-            if (childInSettings && !navController.popBackStack(Screen.ContentTypeSelection, inclusive = false)) {
-                navController.navigate(Screen.ContentTypeSelection) { popUpTo(navController.graph.id) { inclusive = true } }
+            if (childInSettings) {
+                startOverFromHome()
+                org.njarasoa.fijerena.core.ui.utils.LocaleManager
+                    .refresh(context)
             }
         }
         inUse?.let { profile ->

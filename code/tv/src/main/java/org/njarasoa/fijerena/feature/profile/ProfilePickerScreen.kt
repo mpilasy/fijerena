@@ -2,6 +2,7 @@
 
 package org.njarasoa.fijerena.feature.profile
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -25,6 +26,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
@@ -71,6 +75,8 @@ fun ProfilePickerScreen(onProfileChosen: () -> Unit) {
     val viewModel: ProfilesViewModel = viewModel(factory = SettingsViewModelFactory(context))
     val profiles by viewModel.profiles.collectAsStateWithLifecycle()
     val switchingTo by viewModel.switchingTo.collectAsStateWithLifecycle()
+    // Keep Back from popping the picker while a profile switch is running.
+    BackHandler(enabled = switchingTo != null) {}
     // No Add profile here: no profile is in use yet, and profiles are added in Settings.
     val activeFocusRequester = remember { FocusRequester() }
     val listState = rememberLazyListState()
@@ -91,6 +97,7 @@ fun ProfilePickerScreen(onProfileChosen: () -> Unit) {
         modifier =
             Modifier
                 .fillMaxSize()
+                .onPreviewKeyEvent { event -> event.key == Key.Back && switchingTo != null }
                 // Only top and bottom margins: the row runs the full width, its own padding keeping the cards in the
                 // safe area, so a scrolled row is not cut off mid-screen.
                 .padding(vertical = Spacing.tvSafeMarginVertical)

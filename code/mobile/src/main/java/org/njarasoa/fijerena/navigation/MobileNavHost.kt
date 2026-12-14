@@ -1509,7 +1509,13 @@ fun MobileNavHost(navController: NavHostController = rememberNavController()) {
     // back stack, a switch to a child while it is open) gives way to Home. Safe mode keeps its Logs.
     val childRefused =
         !SafeMode.isActive && activeProfile?.let { appSettings.isChildProfile(it.id) } == true && gateEntry.isSettingsArea()
-    LaunchedEffect(gateEntry, childRefused) { if (childRefused) restartOn(MobileTab.HOME) }
+    LaunchedEffect(gateEntry, childRefused) {
+        if (childRefused) {
+            startOver()
+            org.njarasoa.fijerena.core.ui.utils.LocaleManager
+                .refresh(context)
+        }
+    }
     activeProfile?.let { profile ->
         LaunchedEffect(profile.id) { PinSession.onActiveProfile(profile.id) }
         if (!refused &&

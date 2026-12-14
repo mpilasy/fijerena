@@ -57,6 +57,11 @@ class WantedTitles internal constructor(
     private val scope = AppScopes.create("WantedTitles", Dispatchers.IO)
     private val db get() = XtreamDatabase.getInstance(context)
 
+    /** Clears the in-memory state immediately, e.g. on a profile switch before [refresh] finishes. */
+    fun clear() {
+        _state.value = State()
+    }
+
     /**
      * Works out [state] again for the profile in use: after a catalogue sync, at start, on a
      * profile switch, and when live sync changes the list or favourites. Never throws: a failure
