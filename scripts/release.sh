@@ -1,8 +1,9 @@
 #!/bin/bash
-# Makes a release: bump the version, tag, wait for the Release workflow; a stable one is also deployed to every device, a beta only to the devices in scripts/deploy-targets.beta.local (none when that file is missing).
+# Makes a release: bump the version, tag, wait for the Release workflow; a stable one is also deployed to every device (and deploys the sync server when code/server/src or wrangler.toml changed since the last stable tag and code/server/wrangler.local.toml exists). A beta deploys only to the devices in scripts/deploy-targets.beta.local (none when that file is missing) and skips the sync server unless --deploy-server is passed.
 #
-#   scripts/release.sh            a stable release (YYYY.MM.DD.NN)
-#   scripts/release.sh beta       a beta (YYYY.MM.DD.NN-betaMM), marked as a pre-release
+#   scripts/release.sh                       a stable release (YYYY.MM.DD.NN)
+#   scripts/release.sh beta                  a beta (YYYY.MM.DD.NN-betaMM), marked as a pre-release
+#   scripts/release.sh beta --deploy-server  a beta that also deploys the sync server
 #
 # It does not wait for Android Build first: the Release workflow builds while Android Build runs and
 # publishes only when Android Build has passed on the same code (scripts/wait-android-build.sh). If it
@@ -11,8 +12,19 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-kind=${1:-stable}
-[[ $kind == stable || $kind == beta ]] || { echo "usage: $0 [stable|beta]" >&2; exit 2; }
+kind=stable
+deploy_server=""
+for arg in "$@"; do
+    case "$arg" in
+        stable|beta) kind=$arg ;;
+        --deploy-server) deploy_server=yes ;;
+        *) echo "usage: $0 [stable|beta] [--deploy-server]" >&2; exit 2 ;;
+    esac
+done
+if [[ $deploy_server == yes && ! -f code/server/wrangler.local.toml ]]; then
+    echo "--deploy-server requires code/server/wrangler.local.toml." >&2
+    exit 1
+fi
 if ! { git diff --quiet && git diff --cached --quiet; }; then echo "Uncommitted changes: commit them first." >&2; exit 1; fi
 [[ $(git rev-parse HEAD) == "$(git rev-parse '@{u}')" ]] || { echo "HEAD is not pushed: push it first." >&2; exit 1; }
 grep -q '^## Unreleased$' RELEASE_NOTES.md || { echo "RELEASE_NOTES.md has no '## Unreleased' section." >&2; exit 1; }
@@ -34,6 +46,7 @@ wait_run() {
     [[ $line == "completed success" ]]
 }
 
+PREV_STABLE=$(git tag --list 'v*' --sort=-version:refname | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$' | head -1 || true)
 V=$(scripts/next-version.sh "$kind")
 C=$(sed -n 's/^fijerena.versionCode=//p' code/gradle.properties)
 sed -i "s/^fijerena.versionName=.*/fijerena.versionName=$V/; s/^fijerena.versionCode=.*/fijerena.versionCode=$((C + 1))/" code/gradle.properties
@@ -56,6 +69,18 @@ if [[ $kind == beta ]]; then
     echo "marked pre-release v$V"
 fi
 gh release view "v$V" --json assets --jq '.assets[].name'
+
+# True when sync server worker files changed since the previous stable release tag.
+server_changed() {
+    [[ -z $PREV_STABLE ]] || ! git diff --quiet "$PREV_STABLE".."$SHA" -- code/server/src code/server/wrangler.toml
+}
+
+if [[ -f code/server/wrangler.local.toml ]] && {
+    [[ $deploy_server == yes ]] || { [[ $kind == stable ]] && server_changed; }
+}; then
+    echo "deploying sync server..."
+    (cd code/server && npx wrangler deploy -c wrangler.local.toml)
+fi
 
 deploy_filter='✔|✘|skipp|not reachable|not connected|playing|ERROR|failed'
 if [[ $kind == stable ]]; then

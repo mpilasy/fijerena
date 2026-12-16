@@ -443,7 +443,9 @@ To make a release:
 and `scripts/release.sh beta` for a beta. It needs the code committed and pushed and the
 `## Unreleased` section in the notes. It bumps the version, tags, and waits for the Release workflow,
 and stops when that workflow failed. It marks a beta as a pre-release, and for a stable release it
-runs `scripts/deploy-all.sh`. A beta deploys only to the devices in
+deploys the sync server when `code/server/src` or `code/server/wrangler.toml` changed since the last
+stable tag and `code/server/wrangler.local.toml` exists, then runs `scripts/deploy-all.sh`. A beta
+skips the sync server unless you pass `--deploy-server`, and deploys only to the devices in
 `scripts/deploy-targets.beta.local`, which has the same format as the main targets file and is not
 in git. Without that file, a beta is not deployed. Measured on 2026-12-04, before the gate and the
 lint skip, the Release workflow took 10.6 min from the tag to the published APKs.
