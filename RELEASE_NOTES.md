@@ -1,6 +1,6 @@
 # Release Notes
 
-## Unreleased
+## Version: 2026.12.16.01
 
 - (TV, Phone) **Removed sync device:** a device removed from its sync group now turns Live Sync off by itself, stops calling the server, records it in Logs and shows a one-time notice.
 - (Sync server) **Revoked device response:** requests from a revoked device now answer 401 with `revoked: true`, distinct from an unknown token or empty database.
