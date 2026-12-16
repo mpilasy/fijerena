@@ -106,6 +106,8 @@ class SyncManager internal constructor(
         val reconnectAt: Long? = null,
         /** The group moved to this address, and this device is not in the move record; null otherwise. */
         val movedAway: String? = null,
+        /** True after the server confirmed this device was removed from the group and sync turned off. */
+        val removedFromGroup: Boolean = false,
     )
 
     private val _status = MutableStateFlow(Status())
@@ -134,6 +136,9 @@ class SyncManager internal constructor(
                 lastSyncAt = store.lastSyncAt,
                 lastError = store.lastError?.let(Redact::text),
                 movedAway = store.movedAway,
+                removedFromGroup = it.removedFromGroup && link == null,
+                connected = if (link != null) it.connected else false,
+                reconnectAt = if (link != null) it.reconnectAt else null,
                 progress = if (syncing) it.progress else null,
             )
         }
@@ -410,7 +415,11 @@ class SyncManager internal constructor(
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            if (e is SyncApiException && e.status == 401) store.lastError = e.message?.let(Redact::text)
+            if (e is SyncApiException && e.revoked) {
+                handleRevoked(link.deviceToken)
+            } else if (e is SyncApiException && e.status == 401) {
+                store.lastError = e.message?.let(Redact::text)
+            }
             Log.w(TAG, "Background ping failed: ${e.message}")
             false
         }
@@ -595,6 +604,7 @@ class SyncManager internal constructor(
                 delay(PROGRESS_AFTER_MS)
                 publishProgress()
             }
+        val token = store.link?.deviceToken
         try {
             readServerClock()
             val outcome = engine.syncNow(listener) ?: return
@@ -612,12 +622,12 @@ class SyncManager internal constructor(
             }
         } catch (e: SyncApiException) {
             Log.w(TAG, "Sync failed: ${e.message}")
-            CrashLog.note("live sync failed", "HTTP ${e.status}: ${e.message}")
-            if (e.status == 401) {
-                closeSocket()
-                return
+            if (e.revoked && token != null) {
+                handleRevoked(token)
+            } else {
+                CrashLog.note("live sync failed", "HTTP ${e.status}: ${e.message}")
+                if (e.status == 401) closeSocket() else retryLater()
             }
-            retryLater()
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -644,6 +654,7 @@ class SyncManager internal constructor(
             val devices = api.devices(link.serverUrl, link.deviceToken)
             ServerClock.update(devices, link.deviceId, askedAt, ServerClock.elapsed())
         } catch (e: SyncApiException) {
+            if (e.revoked) throw e
             // The pass goes on, and the next one asks again.
             Log.w(TAG, "Server clock not read: ${e.message}")
         }
@@ -724,6 +735,41 @@ class SyncManager internal constructor(
      * [socketRetryDelayMs] holds this lock, so two sockets can never be open at once.
      */
     private val socketLock = Any()
+
+    /** True while [leaveSyncGroup] is self-revoking and unlinking this device. */
+    private val leaving = AtomicBoolean(false)
+
+    /** Runs [block] while intentionally leaving, so revocation checks ignore self-revoke responses. */
+    internal suspend fun <T> whileLeaving(block: suspend () -> T): T {
+        leaving.set(true)
+        try {
+            return block()
+        } finally {
+            leaving.set(false)
+        }
+    }
+
+    /** Clears the one-time removed-from-group notice flag once shown. */
+    fun acknowledgeRemoved() {
+        _status.update { it.copy(removedFromGroup = false) }
+    }
+
+    /**
+     * The server confirmed [refusedToken] was revoked: unlink, clear live-sync state, and raise the
+     * one-time notice flag. Ignores self-revocations during leave or a server move and stale passes.
+     */
+    private fun handleRevoked(refusedToken: String) {
+        val link = store.link
+        if (!leaving.get() && store.moveFollow == null && link != null && link.deviceToken == refusedToken) {
+            store.unlink()
+            clearSyncSessionState()
+            Log.w(TAG, "This device was removed from the sync group; turning live sync off")
+            CrashLog.note("live sync removed", "This device was removed from the sync group; live sync turned off")
+            onLinkChanged()
+            refreshStatus()
+            _status.update { it.copy(removedFromGroup = true) }
+        }
+    }
 
     /**
      * Reconnect delay, apart from [retryDelayMs]: when the HTTP API works but the WebSocket does not
@@ -854,9 +900,11 @@ class SyncManager internal constructor(
                 socketJob = null
                 socketRetryDelayMs.also { socketRetryDelayMs = (it * 2).coerceAtMost(MAX_RETRY_MS) }
             }
-        // Revoked (4001) or refused (401): don't hammer the server.
+        // Revoked (4001) or refused (401): don't hammer the server. On a foreground 4001, run one
+        // normal sync pass so HTTP 401 {revoked: true} is the single revocation signal.
         if (!foreground || code == REVOKED || code == 401) {
             setConnection(connected = false, reconnectAt = null)
+            if (foreground && code == REVOKED && !leaving.get()) requestSync(0)
             return
         }
         setConnection(connected = false, reconnectAt = System.currentTimeMillis() + wait)

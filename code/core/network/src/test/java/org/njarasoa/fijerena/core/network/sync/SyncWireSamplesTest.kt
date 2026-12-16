@@ -27,18 +27,21 @@ class SyncWireSamplesTest {
         HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0).apply {
             createContext("/") { exchange ->
                 val path = exchange.requestURI.path
-                val name =
+                val auth = exchange.requestHeaders.getFirst("Authorization")
+                val (status, body) =
                     when {
-                        path == "/info" -> "var-info-sample.json"
-                        path == "/changes" && exchange.requestMethod == "POST" -> "var-push-response-sample.json"
-                        path == "/changes" -> "var-pull-response-sample.json"
-                        else -> "var-handoff-collected-sample.json"
+                        path == "/info" -> 200 to sample("var-info-sample.json")
+                        path == "/changes" && exchange.requestMethod == "POST" -> 200 to sample("var-push-response-sample.json")
+                        path == "/changes" && auth == "Bearer revoked-token" -> 401 to sample("var-revoked-error-sample.json")
+                        path == "/changes" && auth == "Bearer unknown-token" -> 401 to """{"error":"invalid or revoked device token"}"""
+                        path == "/changes" -> 200 to sample("var-pull-response-sample.json")
+                        else -> 200 to sample("var-handoff-collected-sample.json")
                     }
                 if (exchange.requestMethod == "POST") pushedBody = exchange.requestBody.readBytes().decodeToString()
-                val body = sample(name).toByteArray()
+                val bytes = body.toByteArray()
                 exchange.responseHeaders.add("Content-Type", "application/json")
-                exchange.sendResponseHeaders(200, body.size.toLong())
-                exchange.responseBody.use { it.write(body) }
+                exchange.sendResponseHeaders(status, bytes.size.toLong())
+                exchange.responseBody.use { it.write(bytes) }
             }
             start()
         }
@@ -118,5 +121,19 @@ class SyncWireSamplesTest {
         assertTrue(handoff.ready)
         assertEquals("sealed-pairing-code-and-account-key", handoff.sealed)
         assertEquals("sender-public-key", handoff.senderKey)
+    }
+
+    @Test
+    fun `a revoked 401 reads as revoked and a plain 401 does not`() {
+        val revokedError =
+            runCatching { runBlocking { api.pull(url, "revoked-token", since = 0) } }.exceptionOrNull() as SyncApiException
+        assertEquals(401, revokedError.status)
+        assertTrue(revokedError.revoked)
+
+        val unknownError =
+            runCatching { runBlocking { api.pull(url, "unknown-token", since = 0) } }.exceptionOrNull() as SyncApiException
+        assertEquals(401, unknownError.status)
+        assertFalse(unknownError.revoked)
+        assertFalse(SyncWire.isRevokedError("<html>401 Unauthorized</html>"))
     }
 }

@@ -134,8 +134,22 @@ class FakeSyncServer(
         rows[record.key] = record.copy(seq = ++head)
     }
 
-    private fun auth(token: String): Device =
-        devices.firstOrNull { it.token == token && !it.revoked } ?: throw SyncApiException(401, "token refused")
+    private fun auth(token: String): Device {
+        val device = devices.firstOrNull { it.token == token }
+        return when {
+            device == null -> {
+                throw SyncApiException(401, "token refused")
+            }
+
+            device.revoked -> {
+                throw SyncApiException(401, "device revoked", revoked = true)
+            }
+
+            else -> {
+                device
+            }
+        }
+    }
 
     companion object {
         /**

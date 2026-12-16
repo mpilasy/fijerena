@@ -50,6 +50,8 @@ type Device = {
   revoked: number;
 };
 
+type AuthResult = { status: "ok"; device: Device; accountId: string } | { status: "revoked" } | { status: "invalid" };
+
 /**
  * One account: its records (one row per item, not per edit), its devices and pairing codes, and
  * the WebSockets of its connected devices. See the live sync plan → Storage,
@@ -116,7 +118,8 @@ export class Account extends DurableObject<Env> {
     }
 
     const auth = await this.authenticate(request);
-    if (!auth) return error(401, "invalid or revoked device token");
+    if (auth.status === "revoked") return json({ error: "device revoked", revoked: true }, 401);
+    if (auth.status === "invalid") return error(401, "invalid or revoked device token");
     const { device, accountId } = auth;
 
     const route = `${request.method} ${url.pathname}`;
@@ -243,15 +246,23 @@ export class Account extends DurableObject<Env> {
     return { deviceId, token: `${accountId}.${secret}` };
   }
 
-  private async authenticate(request: Request): Promise<{ device: Device; accountId: string } | null> {
+  private async authenticate(request: Request): Promise<AuthResult> {
     const token = splitCredential(request.headers.get("authorization")?.replace(/^Bearer\s+/i, ""));
-    if (!token) return null;
-    const device = this.sql
-      .exec<Device>("SELECT id, name, created_at, last_seen, revoked FROM devices WHERE token_hash = ?", await sha256(token.secret))
-      .toArray()[0];
-    if (!device || device.revoked === 1) return null;
-    this.sql.exec("UPDATE devices SET last_seen = ? WHERE id = ?", Date.now(), device.id);
-    return { device, accountId: token.accountId };
+    let result: AuthResult = { status: "invalid" };
+    if (token) {
+      const device = this.sql
+        .exec<Device>("SELECT id, name, created_at, last_seen, revoked FROM devices WHERE token_hash = ?", await sha256(token.secret))
+        .toArray()[0];
+      if (device) {
+        if (device.revoked === 1) {
+          result = { status: "revoked" };
+        } else {
+          this.sql.exec("UPDATE devices SET last_seen = ? WHERE id = ?", Date.now(), device.id);
+          result = { status: "ok", device, accountId: token.accountId };
+        }
+      }
+    }
+    return result;
   }
 
   private async deviceName(request: Request): Promise<string> {

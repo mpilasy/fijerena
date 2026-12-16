@@ -91,6 +91,7 @@ import org.njarasoa.fijerena.core.ui.home.ProfileSections
 import org.njarasoa.fijerena.core.ui.sports.league
 import org.njarasoa.fijerena.core.ui.sports.team
 import org.njarasoa.fijerena.core.ui.sports.teamsSearch
+import org.njarasoa.fijerena.core.ui.sync.SyncRemovedNotice
 import org.njarasoa.fijerena.core.ui.theme.CinemaAnimation
 import org.njarasoa.fijerena.core.ui.theme.CinemaSpacing
 import org.njarasoa.fijerena.core.ui.theme.CinemaTheme
@@ -1487,6 +1488,10 @@ fun MobileNavHost(navController: NavHostController = rememberNavController()) {
             // when the page is already open.
             navController.navigate(Screen.Reminders) { launchSingleTop = true }
         }
+        // One-time notice when another device removed this one from its sync group.
+        SyncRemovedNotice(
+            canShow = currentEntry != null && !SafeMode.isActive && !ProvidersDbGuard.isBlocked && !showProfileMenu,
+        )
         if (showBar && currentTab != null) {
             MobileBottomBar(
                 tabs = tabs,

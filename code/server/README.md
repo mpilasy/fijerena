@@ -96,7 +96,7 @@ account (pairing) never needs it.
 | `POST /handoffs/:id` `{sealed, senderKey}` | device | fills it: a pairing code and the account key, sealed to the joining device's key |
 | `GET /handoffs/:id` | — | `{ready: false}`, or once only `{ready: true, sealed, senderKey}` |
 | `GET /devices` | device | the account's devices |
-| `DELETE /devices/:id` | device | revokes a device and closes its socket |
+| `DELETE /devices/:id` | device | revokes a device and closes its socket (`4001`); later requests from it get `401 {error, revoked: true}` |
 | `DELETE /account` | device | deletes the whole account (records, devices, pairing codes) and closes every socket → `{deleted: true}`; `409` while another device is not revoked |
 
 Devices authenticate with `Authorization: Bearer <deviceToken>`. A record is

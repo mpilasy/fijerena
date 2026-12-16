@@ -55,4 +55,13 @@ describe("sync server and the shared samples", () => {
 
     expect((await server.request("GET", `/handoffs/${handoffId}`)).body).toEqual(sample("var-handoff-collected-sample.json"));
   });
+
+  it("answers a revoked device as the sample", async () => {
+    const { deviceId, deviceToken } = await server.createAccount("tv");
+    await server.request("DELETE", `/devices/${deviceId}`, { token: deviceToken });
+
+    const refused = await server.request("GET", "/changes?since=0", { token: deviceToken });
+    expect(refused.status).toBe(401);
+    expect(refused.body).toEqual(sample("var-revoked-error-sample.json"));
+  });
 });

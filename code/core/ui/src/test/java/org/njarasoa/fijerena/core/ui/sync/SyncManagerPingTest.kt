@@ -191,6 +191,24 @@ class SyncManagerPingTest {
             coEvery { engine.pushPendingOnly() } throws SyncApiException(401, "Device token refused")
             assertFalse(manager.pingOnce())
             verify { store.lastError = any() }
+            verify(exactly = 0) { store.unlink() }
+        }
+
+    @Test
+    fun `a ping that gets a confirmed revoked 401 turns sync off`() =
+        runTest {
+            var currentLink: SyncAccountStore.Link? =
+                SyncAccountStore.Link("https://sync.test", "acc", "dev", "token", ByteArray(32))
+            every { store.link } answers { currentLink }
+            every { store.unlink() } answers { currentLink = null }
+            every { store.moveFollow } returns null
+            every { engine.isLinked } answers { currentLink != null }
+            coEvery { engine.pushPendingOnly() } throws SyncApiException(401, "device revoked", revoked = true)
+
+            assertFalse(manager.pingOnce())
+            verify(exactly = 1) { store.unlink() }
+            assertFalse(manager.status.value.linked)
+            assertTrue(manager.status.value.removedFromGroup)
         }
 
     @Test

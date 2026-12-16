@@ -10,17 +10,22 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import okhttp3.Response
 import okhttp3.WebSocket
 import okhttp3.WebSocketListener
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.njarasoa.fijerena.core.network.sync.SyncAccountStore
 import org.njarasoa.fijerena.core.network.sync.SyncApi
+import org.njarasoa.fijerena.core.network.sync.SyncApiException
 import org.njarasoa.fijerena.core.network.sync.SyncEngine
+import org.njarasoa.fijerena.core.network.sync.SyncServerMove
 import java.io.IOException
 
 /**
@@ -48,12 +53,16 @@ class SyncManagerSocketTest {
 
     /** Set, the network stays blocked (just after a wake) until it completes. */
     private var networkOpens: CompletableDeferred<Unit>? = null
+    private var link: SyncAccountStore.Link? = SyncAccountStore.Link("https://sync.test", "acc", "dev", "token", ByteArray(32))
+    private var moveFollow: SyncServerMove.Follow? = null
 
     @Before
     fun setup() {
-        every { store.link } returns SyncAccountStore.Link("https://sync.test", "acc", "dev", "token", ByteArray(32))
+        every { store.link } answers { link }
+        every { store.moveFollow } answers { moveFollow }
+        every { store.unlink() } answers { link = null }
         every { store.cursor } returns 0
-        every { engine.isLinked } returns true
+        every { engine.isLinked } answers { link != null }
         coEvery { engine.syncNow(any()) } returns SyncEngine.Outcome(0, 0, 0, false)
         coEvery { api.devices(any(), any()) } returns emptyList()
         every { api.openSocket(any(), any(), any()) } answers {
@@ -215,20 +224,146 @@ class SyncManagerSocketTest {
     }
 
     @Test
-    fun `no reconnect once revoked, or once in the background`() {
+    fun `closing with 4001 triggers a pass that turns sync off, raises the notice, and stops all future calls`() {
         manager.onForeground()
         scheduler.runCurrent()
-        listener.onClosed(sockets.last().first, 4001, "revoked")
+        coEvery { engine.syncNow(any()) } throws SyncApiException(401, "device revoked", revoked = true)
+        listener.onClosed(sockets.last().first, 4001, "device revoked")
+        scheduler.runCurrent()
         advance(10 * 60_000L)
+
+        verify(exactly = 1) { store.unlink() }
+        assertFalse(manager.status.value.linked)
+        assertTrue(manager.status.value.removedFromGroup)
         assertEquals(1, sockets.size)
 
+        // Later foreground/background transitions open no socket and run no sync pass.
         manager.onBackground()
+        manager.onForeground()
+        scheduler.runCurrent()
+        assertEquals(1, sockets.size)
+        coVerify(exactly = 2) { engine.syncNow(any()) }
+
+        // Acknowledging clears the one-time notice flag.
+        manager.acknowledgeRemoved()
+        assertFalse(manager.status.value.removedFromGroup)
+    }
+
+    @Test
+    fun `re-pairing clears an unshown removed notice`() {
+        manager.onForeground()
+        scheduler.runCurrent()
+        coEvery { engine.syncNow(any()) } throws SyncApiException(401, "device revoked", revoked = true)
+        manager.requestSync(0)
+        scheduler.runCurrent()
+        assertTrue(manager.status.value.removedFromGroup)
+
+        coEvery { engine.syncNow(any()) } returns SyncEngine.Outcome(0, 0, 0, false)
+        link = SyncAccountStore.Link("https://sync.test", "acc2", "dev2", "new-token", ByteArray(32))
+        manager.onLinkChanged()
+        scheduler.runCurrent()
+
+        assertTrue(manager.status.value.linked)
+        assertFalse(manager.status.value.removedFromGroup)
+    }
+
+    @Test
+    fun `a revoked pass during whileLeaving does not unlink or show a removed notice`() {
+        manager.onForeground()
+        scheduler.runCurrent()
+        val oldSocket = sockets.single().first
+        val leaveEntered = CompletableDeferred<Unit>()
+        val finishLeave = CompletableDeferred<Unit>()
+        coEvery { engine.syncNow(any()) } throws SyncApiException(401, "device revoked", revoked = true)
+
+        val leaveJob =
+            scope.launch {
+                manager.whileLeaving {
+                    leaveEntered.complete(Unit)
+                    finishLeave.await()
+                }
+            }
+        scheduler.runCurrent()
+        assertTrue(leaveEntered.isCompleted)
+
+        listener.onClosed(oldSocket, 4001, "device revoked")
+        manager.requestSync(0)
+        scheduler.runCurrent()
+        finishLeave.complete(Unit)
+        scheduler.runCurrent()
+        assertTrue(leaveJob.isCompleted)
+
+        verify(exactly = 0) { store.unlink() }
+        assertTrue(manager.status.value.linked)
+        assertFalse(manager.status.value.removedFromGroup)
+    }
+
+    @Test
+    fun `a revoked pass during a server move or with a stale token never wipes the link`() {
+        manager.onForeground()
+        scheduler.runCurrent()
+        val oldSocket = sockets.single().first
+
+        // Case 1: 4001 triggers a pass while follow() is still running (before switchServer commits).
+        moveFollow = SyncServerMove.Follow(serverUrl = "https://sync-new.test", code = "acc.move", moveSeq = 10L)
+        coEvery { engine.syncNow(any()) } throws SyncApiException(401, "device revoked", revoked = true)
+        listener.onClosed(oldSocket, 4001, "device revoked")
+        scheduler.runCurrent()
+        verify(exactly = 0) { store.unlink() }
+        assertTrue(manager.status.value.linked)
+        assertFalse(manager.status.value.removedFromGroup)
+
+        // Case 2: a pass started with the old token gets revoked 401 after the link switched to a new token.
+        moveFollow = null
+        coEvery { engine.syncNow(any()) } answers {
+            link = SyncAccountStore.Link("https://sync-new.test", "acc2", "dev2", "new-token", ByteArray(32))
+            throw SyncApiException(401, "device revoked", revoked = true)
+        }
+        manager.requestSync(0)
+        scheduler.runCurrent()
+        verify(exactly = 0) { store.unlink() }
+        assertEquals("new-token", link?.deviceToken)
+        assertFalse(manager.status.value.removedFromGroup)
+    }
+
+    @Test
+    fun `closing with 4001 account deleted stops reconnecting without showing a removed notice`() {
+        manager.onForeground()
+        scheduler.runCurrent()
+        coEvery { engine.syncNow(any()) } throws SyncApiException(401, "invalid or revoked device token", revoked = false)
+        listener.onClosed(sockets.last().first, 4001, "account deleted")
+        scheduler.runCurrent()
+        advance(10 * 60_000L)
+
+        verify(exactly = 0) { store.unlink() }
+        assertFalse(manager.status.value.removedFromGroup)
+        assertEquals(1, sockets.size)
+    }
+
+    @Test
+    fun `no reconnect once in the background`() {
         manager.onForeground()
         scheduler.runCurrent()
         manager.onBackground()
         failLatest()
         advance(10 * 60_000L)
-        assertEquals(2, sockets.size)
+        assertEquals(1, sockets.size)
+    }
+
+    @Test
+    fun `a sync pass with a confirmed revoked 401 turns sync off, while a plain 401 keeps the link`() {
+        coEvery { engine.syncNow(any()) } throws SyncApiException(401, "unknown token", revoked = false)
+        manager.onForeground()
+        scheduler.runCurrent()
+        verify(exactly = 0) { store.unlink() }
+        assertTrue(manager.status.value.linked)
+
+        coEvery { engine.syncNow(any()) } throws SyncApiException(401, "device revoked", revoked = true)
+        manager.requestSync(0)
+        scheduler.runCurrent()
+        verify(exactly = 1) { store.unlink() }
+        assertFalse(manager.status.value.linked)
+        assertTrue(manager.status.value.removedFromGroup)
     }
 
     @Test

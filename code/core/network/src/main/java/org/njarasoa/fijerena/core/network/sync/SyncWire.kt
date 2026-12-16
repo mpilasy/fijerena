@@ -11,6 +11,18 @@ object SyncWire {
     /** The `n` of a WebSocket `{"head": n}` message; null for anything else. */
     fun parseHead(text: String): Long? = runCatching { json.decodeFromString<Head>(text).head }.getOrNull()
 
+    /** True when [body] is the server's explicit revoked-device JSON answer. */
+    fun isRevokedError(body: String?): Boolean {
+        val parsed = body?.let { runCatching { json.decodeFromString<ErrorResponse>(it) }.getOrNull() }
+        return parsed?.revoked == true
+    }
+
+    @Serializable
+    data class ErrorResponse(
+        val error: String? = null,
+        val revoked: Boolean = false,
+    )
+
     @Serializable
     data class Info(
         val service: String,

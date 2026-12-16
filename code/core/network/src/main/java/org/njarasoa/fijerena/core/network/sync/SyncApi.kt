@@ -24,6 +24,8 @@ class SyncApiException(
     val status: Int,
     message: String,
     cause: Throwable? = null,
+    /** True when the server confirmed this device was revoked, distinct from an unknown token or proxy 401. */
+    val revoked: Boolean = false,
 ) : Exception(message, cause) {
     companion object {
         /** Not an HTTP status: the server answered, but isn't a compatible Fijerena sync server. */
@@ -209,7 +211,11 @@ class SyncApi(
             response.use {
                 val text = it.body.string()
                 if (!it.isSuccessful && !(acceptGone && it.code == 410)) {
-                    throw SyncApiException(it.code, "Sync server $server answered ${it.code}: $text")
+                    throw SyncApiException(
+                        status = it.code,
+                        message = "Sync server $server answered ${it.code}: $text",
+                        revoked = it.code == 401 && SyncWire.isRevokedError(text),
+                    )
                 }
                 // A captive portal or a proxy can answer 200 with an HTML page: the server was not
                 // reached, so retry, never crash the pass. See the rock solid stability resilience

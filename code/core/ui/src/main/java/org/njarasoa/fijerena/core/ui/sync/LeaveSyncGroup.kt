@@ -20,13 +20,18 @@ suspend fun leaveSyncGroup(
     NowPlayingPublisher.getInstance(app).stopBeforeLeaving()
     val manager = SyncManager.getInstance(app)
     manager.flush()
-    val removed = SyncAccountManager(app).leave(keepLinkOnFailure)
+    val removed = manager.whileLeaving { SyncAccountManager(app).leave(keepLinkOnFailure) }
     // Unlinked unless the link was kept: SyncAccountManager.leave decides it the same way.
     if (removed || !keepLinkOnFailure) {
-        NowPlayingStore.clear()
-        PinRequests.clear()
-        PlayRequests.clear()
+        clearSyncSessionState()
         manager.onLinkChanged()
     }
     return removed
+}
+
+/** Drops volatile in-memory state from the group this device just left or was removed from. */
+internal fun clearSyncSessionState() {
+    NowPlayingStore.clear()
+    PinRequests.clear()
+    PlayRequests.clear()
 }

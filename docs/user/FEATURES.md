@@ -792,7 +792,7 @@ The Live Sync page:
 
 - To start a group, enter the server address. If the server asks, also enter a setup secret.
 - To add a device, use **Add** (on TV, an icon in the header). A phone scans the invite QR code of a member. A TV shows a code for a phone of the group to scan. A code works once, for 10 minutes.
-- To manage the group: the last sync, Sync now, Full resync, the devices with Rename and Remove, and Leave the sync group. Full resync gets all data again and keeps the data that is newer here. When you leave, the local data stays.
+- To manage the group: the last sync, Sync now, Full resync, the devices with Rename and Remove, and Leave the sync group. Full resync gets all data again and keeps the data that is newer here. When you leave, the local data stays. When another device removes this device (with an updated sync server), it turns Live Sync off by itself right away while open or on its next sync, keeps its local data, records the removal in Logs and shows "This device was removed from the sync group." once on screen.
 - Device names: a device joins with its model name ("SHIELD Android TV"). **Rename** sets its name for the whole group and in "Playback stopped from <device>". An empty name goes back to the model name.
 - Device builds: each device row shows its build, for example "2026.12.13.01 · debug · Android 11". It shows **Older build** when the build is older than the newest. It shows "Build not reported yet" before the device reports. A device shows a new build only after someone opens it.
 

@@ -249,7 +249,21 @@ describe("sync server", () => {
     const closed = new Promise<number>((r) => ws.once("close", (code) => r(code)));
     expect((await server.request("DELETE", `/devices/${phone.deviceId}`, { token: tv.deviceToken })).status).toBe(200);
     expect(await closed).toBe(4001);
-    expect((await server.request("GET", "/changes?since=0", { token: phone.deviceToken })).status).toBe(401);
+    const refused = await server.request("GET", "/changes?since=0", { token: phone.deviceToken });
+    expect(refused.status).toBe(401);
+    expect(refused.body).toEqual({ error: "device revoked", revoked: true });
+  });
+
+  it("distinguishes a revoked device from an unknown token or deleted account", async () => {
+    const { accountId, deviceToken } = await server.createAccount("tv");
+    const wrong = await server.request("GET", "/changes?since=0", { token: `${accountId}.wrong` });
+    expect(wrong.status).toBe(401);
+    expect(wrong.body.revoked).toBeUndefined();
+
+    await server.request("DELETE", "/account", { token: deviceToken });
+    const afterDelete = await server.request("GET", "/changes?since=0", { token: deviceToken });
+    expect(afterDelete.status).toBe(401);
+    expect(afterDelete.body.revoked).toBeUndefined();
   });
 
   it("lets a device leave by revoking itself", async () => {

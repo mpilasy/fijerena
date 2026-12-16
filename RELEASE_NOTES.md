@@ -1,5 +1,10 @@
 # Release Notes
 
+## Unreleased
+
+- (TV, Phone) **Removed sync device:** a device removed from its sync group now turns Live Sync off by itself, stops calling the server, records it in Logs and shows a one-time notice.
+- (Sync server) **Revoked device response:** requests from a revoked device now answer 401 with `revoked: true`, distinct from an unknown token or empty database.
+
 ## Version: 2026.12.14.02
 
 - (TV, Phone) **Profile switch:** the Wanted list and New Episodes no longer show the previous profile's titles for a moment after a switch.
