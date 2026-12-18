@@ -10,8 +10,6 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.jsonObject
-import kotlinx.serialization.json.jsonPrimitive
 import org.njarasoa.fijerena.core.network.jellyfin.JellyfinMediaProvider
 import org.njarasoa.fijerena.core.network.local.LocalMediaProvider
 import org.njarasoa.fijerena.core.network.local.parseLocalSourceConfig
@@ -20,6 +18,7 @@ import org.njarasoa.fijerena.core.network.provider.ProviderSettings
 import org.njarasoa.fijerena.core.network.remote.RemoteM3uMediaProvider
 import org.njarasoa.fijerena.core.network.smb.SmbClient
 import org.njarasoa.fijerena.core.network.smb.SmbMediaProvider
+import org.njarasoa.fijerena.core.network.smb.parseSmbSourceConfig
 import org.njarasoa.fijerena.core.network.tmdb.TmdbApiService
 import org.njarasoa.fijerena.core.network.xmltv.EpgChannelMatcher
 import org.njarasoa.fijerena.core.player.diagnostics.AppScopes
@@ -102,6 +101,9 @@ object MediaProviderFactory {
      * SAF URI grants that cannot work on another device.
      */
     fun isDeviceOnly(type: String): Boolean = type == "LOCAL"
+
+    /** Returns the currently cached provider for [providerId], or null if none is loaded yet. */
+    fun getCached(providerId: Long): MediaProvider? = providerCache[providerId]
 
     fun clearCache(providerId: Long) {
         val removed = providerCache.remove(providerId)
@@ -297,16 +299,13 @@ object MediaProviderFactory {
         entity: ProviderEntity,
         password: String,
     ): MediaProvider {
-        val config = parseConfig(entity.config)
-        val host = config["host"] ?: ""
-        val share = config["share"] ?: ""
-        val domain = config["domain"] ?: "WORKGROUP"
+        val config = parseSmbSourceConfig(entity.config)
 
         val smbClient =
             SmbClient(
-                host = host,
-                shareName = share,
-                domain = domain,
+                host = config.host,
+                shareName = config.share,
+                domain = config.domain,
                 username = entity.username.ifEmpty { null },
                 password = password.ifEmpty { null },
             )
@@ -332,17 +331,6 @@ object MediaProviderFactory {
             m3uUrl = entity.url,
             context = context.applicationContext,
         )
-
-    private fun parseConfig(configStr: String): Map<String, String> {
-        if (configStr.isBlank()) return emptyMap()
-        return try {
-            val jsonObj = json.parseToJsonElement(configStr).jsonObject
-            jsonObj.mapValues { it.value.jsonPrimitive.content }
-        } catch (_: Exception) {
-            // cancellation-ok: non-suspend
-            emptyMap()
-        }
-    }
 
     private fun parseProviderSettings(settingsJson: String): ProviderSettings {
         if (settingsJson.isBlank() || settingsJson == "{}") return ProviderSettings.DEFAULT

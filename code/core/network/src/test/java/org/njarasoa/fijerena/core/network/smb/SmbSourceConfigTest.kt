@@ -18,5 +18,23 @@ class SmbSourceConfigTest {
     @Test
     fun `plain values give the expected JSON`() {
         assertEquals("""{"host":"nas","share":"media"}""", smbSourceConfig(host = "nas", share = "media"))
+        assertEquals("""{"host":"nas","share":"media"}""", smbSourceConfig(host = "nas", share = "media", domain = "WORKGROUP"))
+        assertEquals("""{"host":"nas","share":"media"}""", smbSourceConfig(host = "nas", share = "media", domain = "  "))
+    }
+
+    @Test
+    fun `custom domain round-trips through parseSmbSourceConfig`() {
+        val raw = smbSourceConfig(host = "nas", share = "media", domain = "HOMELAN")
+        assertEquals("""{"host":"nas","share":"media","domain":"HOMELAN"}""", raw)
+        assertEquals(SmbSourceConfig(host = "nas", share = "media", domain = "HOMELAN"), parseSmbSourceConfig(raw))
+    }
+
+    @Test
+    fun `parseSmbSourceConfig defaults missing domain and malformed input`() {
+        assertEquals(
+            SmbSourceConfig(host = "nas", share = "media", domain = DEFAULT_SMB_DOMAIN),
+            parseSmbSourceConfig("""{"host":"nas","share":"media"}"""),
+        )
+        assertEquals(SmbSourceConfig(), parseSmbSourceConfig("not-json"))
     }
 }

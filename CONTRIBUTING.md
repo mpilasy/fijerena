@@ -240,7 +240,7 @@ What each source type supports is in [FEATURES.md](docs/user/FEATURES.md) → "S
 - Every route, view model and `AppContainer.getMediaRepository(providerId)` call names a real source. Only a section's `CategoryList` uses 0, which means the merged list. A row carries its source (`MediaItem.providerId`) and opens, plays and acts there. A merged list fails only when no source loads.
 - A setting edited per source picks the source first when there are several (`SourceChoice`). Guide Sources is one page for every source, with no chooser.
 - Never read `providers.isActive`, which is unused.
-- Add Source offers Local on phones only and SMB only in debug builds (`addSourceTypes`). An existing SMB or Local source stays editable.
+- Add Source offers Local on phones only and SMB on both TV and phones (`addSourceTypes`). An existing source keeps its type when edited.
 
 ---
 

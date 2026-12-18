@@ -95,11 +95,18 @@ class StreamingMediaSourceFactory(
                 httpDataSourceFactory
             }
 
-        // OkHttpDataSource only reads http(s)://; as the root factory it threw "Expected HTTP
-        // scheme" for every file:// (LOCAL provider) or content:// URI. DefaultDataSource.Factory
-        // dispatches by scheme: http(s) to httpDataSourceFactory, file / content / asset to
-        // Media3's local data sources.
-        mediaSourceFactory.setDataSourceFactory(DefaultDataSource.Factory(context, upstreamFactory))
+        // OkHttpDataSource only reads http(s)://; DefaultDataSource dispatches http(s)://,
+        // file://, and content://, while SchemeDispatchDataSource routes custom schemes (smb://)
+        // to the handler installed by core:network for both video streams and sidecar subtitles.
+        val defaultFactory = DefaultDataSource.Factory(context, upstreamFactory)
+        val dispatchingFactory =
+            DataSource.Factory {
+                SchemeDispatchDataSource(
+                    defaultSource = defaultFactory.createDataSource(),
+                    defaultTransferListener = transferListener,
+                )
+            }
+        mediaSourceFactory.setDataSourceFactory(dispatchingFactory)
 
         val errorPolicy = AdaptiveLoadErrorPolicy(onRetry = onRetry)
 

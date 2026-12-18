@@ -10,11 +10,11 @@ Fijerena is a native Android media player for Xtream IPTV, Jellyfin, SMB shares,
 |--------|---------|--------|----------|--------|---------------|------|
 | Xtream | Yes | Yes | Yes | Local catalogue | No | Username/password |
 | Jellyfin | No | Yes | Yes | Local catalogue (the server, before the first sync) | Yes | Username/password or Quick Connect |
-| SMB (debug builds) | No | Yes | No | Filename | No | Optional |
+| SMB | No | Yes | No | Filename | No | Optional |
 | Local (phone only) | With an M3U file | Yes | No | Filename | No | No |
 | Remote M3U | Yes | Playlist entries that are video files | No | Title match | No | No |
 
-Add Source offers SMB for a new source only in debug builds, because SMB cannot play yet. Local sources are available on phones only and are not supported on Android TV. You pick video folders and an optional local M3U file in **Add Source**. Local sources stay on that device and do not sync through Live Sync or settings export. Matching sidecar `.srt`, `.ass`, `.ssa` and `.vtt` subtitle files in the same folder appear alongside embedded tracks in the player. You can still edit an existing SMB or Local source. You cannot change the type of a saved source.
+Add Source offers SMB on both Android TV and phones, with Host, Share name, optional Domain (defaults to `WORKGROUP`), and optional credentials. SMB sources sync across household devices via Live Sync and play with full random-access seeking. Local sources are available on phones only and are not supported on Android TV. You pick video folders and an optional local M3U file in **Add Source**. Local sources stay on that device and do not sync through Live Sync or settings export. Matching sidecar `.srt`, `.ass`, `.ssa` and `.vtt` subtitle files in the same folder appear alongside embedded tracks in the player for both SMB and Local sources. You cannot change the type of a saved source.
 
 SMB and Local sources work on filenames only. They do no title identification at all: folders show as categories and video files show by filename, with no TMDB lookup, no artwork or plot matching, and no show or episode grouping.
 

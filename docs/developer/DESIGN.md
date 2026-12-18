@@ -120,7 +120,7 @@ for an Xtream title. `JellyfinMediaProvider` translates at its edge (`JellyfinIt
 | `XtreamMediaProvider.kt`, `XtreamMapper.kt`, `XtreamRepository.kt`, `xtream/` | Xtream: API via `XtreamApiService` (core:player `api/`, Ktor), mapping, cached catalogue and sync |
 | `catalogue/LocalCatalogue.kt`, `CatalogueTmdb.kt`, `TmdbCatalogueFeatures.kt` | A source's catalogue on the device, shared by the sources that keep one (Xtream, and Jellyfin once its first catalogue sync is done): `LocalCatalogue` reads the catalogue tables of `xtream_v2.db` into models (categories, titles, search, other copies, counts, profile filter). `CatalogueTmdb` does the TMDB features that need only that catalogue and TMDB (More Like This, charts and actor pages, Cast tab, episode guests, logo, backdrop, trailer). `MediaRepository` asks `provider as? TmdbCatalogueFeatures`, not for a provider type. `MediaProviderFactory.hasLocalCatalogue` tells which source types keep one. |
 | `jellyfin/JellyfinMediaProvider.kt`, `JellyfinApiService.kt`, `JellyfinModels.kt` | Jellyfin REST (Ktor + OkHttp engine). Lists, search, other copies and the TMDB features read the `LocalCatalogue` once the catalogue sync (`JellyfinCatalogueSync`) has stored titles, and the server before that. Details, playback, favourites and watch state go to the server, with ids translated by `JellyfinItemIds` |
-| `smb/SmbMediaProvider.kt`, `SmbClient.kt` | SMB shares (smbj). Filenames only: no title identification, no TMDB lookup, and no show or episode grouping |
+| `smb/SmbMediaProvider.kt`, `SmbClient.kt`, `SmbDataSource.kt` | SMB2/3 shares (`smbj`) with random-access Media3 `SmbDataSource`, read-ahead buffering, sidecar subtitle pairing, and filename search. Filenames only: no title identification, no TMDB lookup, and no show or episode grouping |
 | `local/LocalMediaProvider.kt`, `LocalFileScanner.kt`, `M3uParser.kt` | Local files and M3U playlists (phone only; not supported on Android TV). Video folders use filenames only: no title identification, no TMDB lookup, and no show or episode grouping |
 | `remote/RemoteM3uMediaProvider.kt`, `BaseM3uMediaProvider.kt` | Remote M3U (fetched, parsed, cached) |
 | `tmdb/` | TMDB synopses, logos, backdrops, title matching |
@@ -215,7 +215,7 @@ Low memory: after `FijerenaApplication.onTrimMemory` (RUNNING_LOW or worse) call
 
 ### Formats and Codecs
 
-- HLS (`.m3u8`, the usual Xtream format), DASH (`.mpd`), MPEG-TS, MP4, MKV, WebM, and `content://` for local files. SMB hands the player an `smb://` URI, for which there is no data source yet.
+- HLS (`.m3u8`, the usual Xtream format), DASH (`.mpd`), MPEG-TS, MP4, MKV, WebM, `content://` for local files, and `smb://` via `CustomSchemeDataSources` / `SmbDataSource` (random-access reads with read-ahead buffering for both video streams and sidecar subtitles).
 - Jellyfin's pre-built FFmpeg decoder (`org.jellyfin.media3:media3-ffmpeg-decoder`) adds AC3, EAC3, DTS, TrueHD and MLP audio.
 - `DeviceDetector` orders preferred video codecs for the track selector (each only when the device decodes it):
 
@@ -245,7 +245,7 @@ Before each playback the app negotiates the stream with `POST /Items/{id}/Playba
 - Xtream uses FTS4 over the synced catalogue, with no network call. Each word becomes a prefix term (`the*`) matched against `xtream_streams_fts` / `xtream_series_fts`, up to 200 results per content type. A second FTS query per type counts the matches in categories that the content filters hide (the "N hidden" note). It uses `+s.categoryId`, so SQLite drives the lookup from the FTS matches and not from the `categoryId` index (see the CONTRIBUTING.md Performance & Bug Journal).
 - Jellyfin uses FTS4 over the synced catalogue, as for Xtream. It uses the server's search endpoint only before the first catalogue sync.
 - Local and Remote M3U use `BaseM3uMediaProvider.search`, a title match over the loaded playlist.
-- SMB has no provider search. `SearchViewModel` scans the items already loaded.
+- SMB uses `SmbMediaProvider.search`, matching filenames case-insensitively over the loaded share listing.
 - The guide uses a two-tier FTS4 MATCH on `epg_index.db` (raw query, then a sanitised AND-style retry), with a title-only `LIKE` scan while the index is stale. See [EPG_GUIDE.md](EPG_GUIDE.md).
 
 ---

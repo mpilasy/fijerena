@@ -56,6 +56,8 @@ import org.njarasoa.fijerena.core.network.MediaProviderFactory
 import org.njarasoa.fijerena.core.network.XtreamRepository
 import org.njarasoa.fijerena.core.network.provider.ProviderRepository
 import org.njarasoa.fijerena.core.network.provider.ProviderSettings
+import org.njarasoa.fijerena.core.network.smb.DEFAULT_SMB_DOMAIN
+import org.njarasoa.fijerena.core.network.smb.parseSmbSourceConfig
 import org.njarasoa.fijerena.core.network.smb.smbSourceConfig
 import org.njarasoa.fijerena.core.player.domain.ContentType
 import org.njarasoa.fijerena.core.player.domain.ProviderType
@@ -169,6 +171,7 @@ fun TvAddProviderScreen(
     var playlistType by remember { mutableStateOf("m3u_plus") }
     var host by remember { mutableStateOf("") }
     var shareName by remember { mutableStateOf("") }
+    var domain by remember { mutableStateOf("") }
     var selectedType by remember { mutableStateOf(ProviderType.XTREAM) }
     // The type of the source being edited: kept on the type list even when it's debug-build only (R-22).
     var editedType by remember { mutableStateOf<ProviderType?>(null) }
@@ -184,7 +187,7 @@ fun TvAddProviderScreen(
     // Behaviour settings save as they change, so they never count as unsaved (A-7).
     var loadedConnection by remember { mutableStateOf<List<String>?>(null) }
     val hasUnsavedConnectionEdits =
-        isEditMode && loadedConnection.let { it != null && it != listOf(name, url, username, password, host, shareName) }
+        isEditMode && loadedConnection.let { it != null && it != listOf(name, url, username, password, host, shareName, domain) }
     var showDiscardDialog by remember { mutableStateOf(false) }
     // Leaving for the guide sources with unsaved connection edits asks first, as Back does.
     var discardThen by remember { mutableStateOf<(() -> Unit)?>(null) }
@@ -266,17 +269,13 @@ fun TvAddProviderScreen(
                     }
                 editedType = selectedType
                 if (provider.type == "SMB" && provider.config.isNotBlank()) {
-                    try {
-                        val json = org.json.JSONObject(provider.config)
-                        host = json.optString("host", "")
-                        shareName = json.optString("share", "")
-                    } catch (e: Exception) {
-                        // cancellation-ok: no suspension point in the try
-                        android.util.Log.e("TvAddProviderScreen", "Failed to parse SMB provider config", e)
-                    }
+                    val smbConfig = parseSmbSourceConfig(provider.config)
+                    host = smbConfig.host
+                    shareName = smbConfig.share
+                    domain = smbConfig.domain.takeUnless { it.equals(DEFAULT_SMB_DOMAIN, ignoreCase = true) }.orEmpty()
                 }
             }
-            loadedConnection = listOf(name, url, username, password, host, shareName)
+            loadedConnection = listOf(name, url, username, password, host, shareName, domain)
         }
     }
 
@@ -288,7 +287,7 @@ fun TvAddProviderScreen(
             val login = withContext(Dispatchers.IO) { providerRepo.getLogin(provider) }
             username = login.username
             password = login.password
-            loadedConnection = loadedConnection?.let { listOf(it[0], it[1], login.username, login.password, it[4], it[5]) }
+            loadedConnection = loadedConnection?.let { listOf(it[0], it[1], login.username, login.password, it[4], it[5], it[6]) }
         }
     }
 
@@ -344,12 +343,17 @@ fun TvAddProviderScreen(
         if (validationError != null) {
             error = validationError
         } else {
-            val saveUrl = if (selectedType == ProviderType.SMB) "" else url.trim()
+            val saveUrl =
+                if (selectedType == ProviderType.SMB) {
+                    "smb://${host.trim()}/${shareName.trim()}"
+                } else {
+                    url.trim()
+                }
             val saveUsername = username.trim()
             val savePassword = password.trim()
             val saveConfig =
                 if (selectedType == ProviderType.SMB) {
-                    smbSourceConfig(host.trim(), shareName.trim())
+                    smbSourceConfig(host.trim(), shareName.trim(), domain.trim().ifEmpty { DEFAULT_SMB_DOMAIN })
                 } else {
                     ""
                 }
@@ -462,6 +466,8 @@ fun TvAddProviderScreen(
                         onHostChange = { host = it },
                         shareName = shareName,
                         onShareNameChange = { shareName = it },
+                        domain = domain,
+                        onDomainChange = { domain = it },
                         username = username,
                         onUsernameChange = { username = it },
                         password = password,
@@ -889,10 +895,15 @@ fun TvAddProviderScreen(
 
         val failedState = saveState as? SaveState.ValidationFailed
         if (failedState != null) {
-            val saveUrl = if (selectedType == ProviderType.SMB) "" else url.trim()
+            val saveUrl =
+                if (selectedType == ProviderType.SMB) {
+                    "smb://${host.trim()}/${shareName.trim()}"
+                } else {
+                    url.trim()
+                }
             val saveConfig =
                 if (selectedType == ProviderType.SMB) {
-                    smbSourceConfig(host.trim(), shareName.trim())
+                    smbSourceConfig(host.trim(), shareName.trim(), domain.trim().ifEmpty { DEFAULT_SMB_DOMAIN })
                 } else {
                     ""
                 }

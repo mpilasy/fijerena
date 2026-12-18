@@ -52,6 +52,8 @@ import org.njarasoa.fijerena.core.network.local.localSourceConfig
 import org.njarasoa.fijerena.core.network.local.parseLocalSourceConfig
 import org.njarasoa.fijerena.core.network.provider.ProviderRepository
 import org.njarasoa.fijerena.core.network.provider.ProviderSettings
+import org.njarasoa.fijerena.core.network.smb.DEFAULT_SMB_DOMAIN
+import org.njarasoa.fijerena.core.network.smb.parseSmbSourceConfig
 import org.njarasoa.fijerena.core.network.smb.smbSourceConfig
 import org.njarasoa.fijerena.core.player.domain.ContentType
 import org.njarasoa.fijerena.core.player.domain.ProviderType
@@ -127,14 +129,16 @@ fun MobileAddProviderScreen(
     var passwordFocusPending by remember { mutableStateOf(false) }
     var host by remember { mutableStateOf("") }
     var shareName by remember { mutableStateOf("") }
+    var domain by remember { mutableStateOf("") }
     var localFolders by remember { mutableStateOf<List<String>>(emptyList()) }
     var localM3uPath by remember { mutableStateOf("") }
     // The connection as loaded (edit mode): Back with anything different asks before dropping it.
     // Behaviour settings save as they change, so they never count as unsaved.
-    var loadedConnection by remember { mutableStateOf(listOf("", "", "", "", "", "", "", "")) }
+    var loadedConnection by remember { mutableStateOf(listOf("", "", "", "", "", "", "", "", "")) }
     val hasUnsavedConnectionEdits =
         isEditMode &&
-            listOf(name, url, username, password, host, shareName, localFolders.joinToString("\u0000"), localM3uPath) != loadedConnection
+            listOf(name, url, username, password, host, shareName, domain, localFolders.joinToString("\u0000"), localM3uPath) !=
+            loadedConnection
     var showDiscardDialog by remember { mutableStateOf(false) }
     // Leaving for the guide sources with unsaved connection edits asks first, as Back does.
     var discardThen by remember { mutableStateOf<(() -> Unit)?>(null) }
@@ -253,14 +257,10 @@ fun MobileAddProviderScreen(
                     }
                 editedType = selectedType
                 if (provider.type == "SMB" && provider.config.isNotBlank()) {
-                    try {
-                        val json = org.json.JSONObject(provider.config)
-                        host = json.optString("host", "")
-                        shareName = json.optString("share", "")
-                    } catch (e: Exception) {
-                        // cancellation-ok: no suspension point in the try
-                        android.util.Log.e("MobileAddProviderScreen", "Failed to parse SMB provider config", e)
-                    }
+                    val smbConfig = parseSmbSourceConfig(provider.config)
+                    host = smbConfig.host
+                    shareName = smbConfig.share
+                    domain = smbConfig.domain.takeUnless { it.equals(DEFAULT_SMB_DOMAIN, ignoreCase = true) }.orEmpty()
                 }
                 if (provider.type == "LOCAL" && provider.config.isNotBlank()) {
                     val localConfig = parseLocalSourceConfig(provider.config)
@@ -268,7 +268,7 @@ fun MobileAddProviderScreen(
                     localM3uPath = localConfig.m3uPath.orEmpty()
                 }
                 loadedConnection =
-                    listOf(name, url, username, password, host, shareName, localFolders.joinToString("\u0000"), localM3uPath)
+                    listOf(name, url, username, password, host, shareName, domain, localFolders.joinToString("\u0000"), localM3uPath)
             }
         }
     }
@@ -371,7 +371,7 @@ fun MobileAddProviderScreen(
                 }
             val saveConfig =
                 when (selectedType) {
-                    ProviderType.SMB -> smbSourceConfig(host.trim(), shareName.trim())
+                    ProviderType.SMB -> smbSourceConfig(host.trim(), shareName.trim(), domain.trim().ifEmpty { DEFAULT_SMB_DOMAIN })
                     ProviderType.LOCAL -> localSourceConfig(localFolders, localM3uPath.ifBlank { null })
                     else -> ""
                 }
@@ -493,6 +493,8 @@ fun MobileAddProviderScreen(
                 onHostChange = { host = it },
                 shareName = shareName,
                 onShareNameChange = { shareName = it },
+                domain = domain,
+                onDomainChange = { domain = it },
                 isEditMode = isEditMode,
                 isBusy = isBusy,
                 onErrorChange = { error = it },
@@ -656,7 +658,7 @@ fun MobileAddProviderScreen(
                     }
                 val saveConfig =
                     when (selectedType) {
-                        ProviderType.SMB -> smbSourceConfig(host.trim(), shareName.trim())
+                        ProviderType.SMB -> smbSourceConfig(host.trim(), shareName.trim(), domain.trim().ifEmpty { DEFAULT_SMB_DOMAIN })
                         ProviderType.LOCAL -> localSourceConfig(localFolders, localM3uPath.ifBlank { null })
                         else -> ""
                     }

@@ -1,6 +1,6 @@
 # SMB and Local File Playback
 
-**Status:** Stage 1 (Phases 1A–1C) done 2026-12-18 (checked on Xperia XZ2 Compact); Stage 2 (Phases 2A–2B) in progress. All decisions taken (SL-D1 to SL-D8).
+**Status:** Stage 1 (Phases 1A–1C) done 2026-12-18 (checked on Xperia XZ2 Compact); Stage 2 (Phases 2A–2B) built 2026-12-18, pending real-NAS check on TV and phone. All decisions taken (SL-D1 to SL-D8).
 
 ## Goal
 
@@ -123,5 +123,5 @@ About 3 to 4.5 days total:
 | 1A | Exclude `LOCAL` from Live Sync and export | Done 2026-12-18 |
 | 1B | Stable SAF IDs, JSON config, shared sidecar subtitle pipeline | Done 2026-12-18 |
 | 1C | Phone SAF folder + M3U picker, enable `LOCAL` on phone only, device check | Done 2026-12-18 |
-| 2A | SMB Media3 `DataSource`, random-access reads, seeking, `core:player` hook | In progress |
-| 2B | Fast SMB scan + sidecars, `search()`, reconnect, SMB domain field + unified form, enable `SMB` on both, NAS check | Not started |
+| 2A | SMB Media3 `DataSource`, random-access reads, seeking, `core:player` hook | Built 2026-12-18 |
+| 2B | Fast SMB scan + sidecars, `search()`, reconnect, SMB domain field + unified form, enable `SMB` on both, NAS check | Built 2026-12-18 (NAS check open) |

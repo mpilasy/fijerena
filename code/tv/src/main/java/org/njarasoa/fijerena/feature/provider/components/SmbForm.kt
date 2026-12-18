@@ -19,6 +19,8 @@ fun SmbForm(
     onHostChange: (String) -> Unit,
     shareName: String,
     onShareNameChange: (String) -> Unit,
+    domain: String,
+    onDomainChange: (String) -> Unit,
     username: String,
     onUsernameChange: (String) -> Unit,
     password: String,
@@ -51,6 +53,19 @@ fun SmbForm(
         label = stringResource(R.string.provider_share_label),
         keyboardOptions = FieldKeyboards.Url,
         placeholder = stringResource(R.string.provider_share_placeholder),
+    )
+
+    Spacer(modifier = Modifier.height(Spacing.md.scaled(scale)))
+
+    ReadOnlyFieldWithEdit(
+        value = domain,
+        onValueChange = {
+            onDomainChange(it)
+            onErrorChange(null)
+        },
+        label = stringResource(R.string.provider_domain_optional_label),
+        keyboardOptions = FieldKeyboards.Username,
+        placeholder = stringResource(R.string.provider_domain_placeholder),
     )
 
     Spacer(modifier = Modifier.height(Spacing.md.scaled(scale)))

@@ -6,6 +6,7 @@ import android.net.Uri
 import android.provider.DocumentsContract
 import android.util.Log
 import androidx.documentfile.provider.DocumentFile
+import org.njarasoa.fijerena.core.network.IgnoredMediaEntries
 import org.njarasoa.fijerena.core.player.domain.MediaCategory
 import org.njarasoa.fijerena.core.player.domain.MediaItem
 import org.njarasoa.fijerena.core.player.domain.MediaType
@@ -111,17 +112,20 @@ object LocalFileScanner {
         val entries = rootFile.listFiles()?.toList().orEmpty()
         val siblingSubtitles =
             entries
-                .filter { it.isFile && SidecarSubtitles.mimeTypeForFileName(it.name) != null }
-                .map { it.name to Uri.fromFile(it).toString() }
+                .filter {
+                    it.isFile &&
+                        !IgnoredMediaEntries.isIgnoredFile(it.name) &&
+                        SidecarSubtitles.mimeTypeForFileName(it.name) != null
+                }.map { it.name to Uri.fromFile(it).toString() }
 
         entries.forEach { file ->
-            if (file.isDirectory && !file.name.startsWith(".")) {
+            if (file.isDirectory && !IgnoredMediaEntries.isIgnoredFolder(file.name)) {
                 // Derived from the directory path, not scan order, so watch state and favorites
                 // (keyed on this id) survive the tree gaining or losing folders.
                 val catId = "local_dir_${file.path.hashCode()}"
                 categories.add(MediaCategory(id = catId, name = file.name))
                 scanFileSubdirectory(file, catId, items)
-            } else if (file.isFile && isVideoFile(file.name)) {
+            } else if (file.isFile && !IgnoredMediaEntries.isIgnoredFile(file.name) && isVideoFile(file.name)) {
                 if (!hasRootFiles) {
                     categories.add(0, MediaCategory(id = rootCategoryId, name = rootCategoryName))
                     hasRootFiles = true
@@ -140,12 +144,15 @@ object LocalFileScanner {
         val entries = directory.listFiles()?.toList().orEmpty()
         val siblingSubtitles =
             entries
-                .filter { it.isFile && SidecarSubtitles.mimeTypeForFileName(it.name) != null }
-                .map { it.name to Uri.fromFile(it).toString() }
+                .filter {
+                    it.isFile &&
+                        !IgnoredMediaEntries.isIgnoredFile(it.name) &&
+                        SidecarSubtitles.mimeTypeForFileName(it.name) != null
+                }.map { it.name to Uri.fromFile(it).toString() }
         entries.forEach { file ->
-            if (file.isFile && isVideoFile(file.name)) {
+            if (file.isFile && !IgnoredMediaEntries.isIgnoredFile(file.name) && isVideoFile(file.name)) {
                 items.add(createFileMediaItem(file, categoryId, siblingSubtitles))
-            } else if (file.isDirectory && !file.name.startsWith(".")) {
+            } else if (file.isDirectory && !IgnoredMediaEntries.isIgnoredFolder(file.name)) {
                 scanFileSubdirectory(file, categoryId, items)
             }
         }
@@ -192,7 +199,7 @@ object LocalFileScanner {
         val siblingSubtitles = contentSiblingSubtitles(rootUri, children)
 
         children.forEach { child ->
-            if (child.isDirectory && !child.name.startsWith(".")) {
+            if (child.isDirectory && !IgnoredMediaEntries.isIgnoredFolder(child.name)) {
                 // Derived from the SAF document id, not scan order, so watch state and favourites
                 // stay stable when folders are added or removed.
                 val catId = "local_dir_${child.documentId.hashCode()}"
@@ -221,7 +228,7 @@ object LocalFileScanner {
         children.forEach { child ->
             if (child.isVideo) {
                 items.add(createContentMediaItem(treeUri, child, categoryId, siblingSubtitles))
-            } else if (child.isDirectory && !child.name.startsWith(".")) {
+            } else if (child.isDirectory && !IgnoredMediaEntries.isIgnoredFolder(child.name)) {
                 scanContentSubdirectory(context, treeUri, child.documentId, categoryId, items)
             }
         }
@@ -232,8 +239,11 @@ object LocalFileScanner {
         children: List<ChildDoc>,
     ): List<Pair<String, String>> =
         children
-            .filter { !it.isDirectory && SidecarSubtitles.mimeTypeForFileName(it.name) != null }
-            .map { child -> child.name to DocumentsContract.buildDocumentUriUsingTree(treeUri, child.documentId).toString() }
+            .filter {
+                !it.isDirectory &&
+                    !IgnoredMediaEntries.isIgnoredFile(it.name) &&
+                    SidecarSubtitles.mimeTypeForFileName(it.name) != null
+            }.map { child -> child.name to DocumentsContract.buildDocumentUriUsingTree(treeUri, child.documentId).toString() }
 
     private fun queryChildren(
         context: Context,
@@ -267,7 +277,10 @@ object LocalFileScanner {
                     val mimeType = (if (mimeCol != -1) c.getString(mimeCol) else null).orEmpty()
 
                     val isDir = mimeType == DocumentsContract.Document.MIME_TYPE_DIR
-                    val isVideo = !isDir && (isVideoFile(name) || mimeType.startsWith("video/", ignoreCase = true))
+                    val isVideo =
+                        !isDir &&
+                            !IgnoredMediaEntries.isIgnoredFile(name) &&
+                            (isVideoFile(name) || mimeType.startsWith("video/", ignoreCase = true))
 
                     if (docId != null) {
                         result.add(ChildDoc(docId, name, isDir, isVideo))
@@ -317,9 +330,11 @@ object LocalFileScanner {
 
         entries.forEach { file ->
             val fileName = file.name
-            val isHidden = fileName?.startsWith(".") == true
-            val isVideo = file.isFile && (isVideoFile(fileName) || file.type?.startsWith("video/", ignoreCase = true) == true)
-            if (file.isDirectory && !isHidden) {
+            val isVideo =
+                file.isFile &&
+                    !IgnoredMediaEntries.isIgnoredFile(fileName) &&
+                    (isVideoFile(fileName) || file.type?.startsWith("video/", ignoreCase = true) == true)
+            if (file.isDirectory && !IgnoredMediaEntries.isIgnoredFolder(fileName)) {
                 // Derived from the SAF document URI, not scan order, so watch state and
                 // favorites (keyed on this id) survive the tree gaining or losing folders.
                 val catId = "local_dir_${file.uri.toString().hashCode()}"
@@ -353,12 +368,15 @@ object LocalFileScanner {
         val siblingSubtitles = documentSiblingSubtitles(entries)
         entries.forEach { file ->
             val fileName = file.name
-            val isVideo = file.isFile && (isVideoFile(fileName) || file.type?.startsWith("video/", ignoreCase = true) == true)
+            val isVideo =
+                file.isFile &&
+                    !IgnoredMediaEntries.isIgnoredFile(fileName) &&
+                    (isVideoFile(fileName) || file.type?.startsWith("video/", ignoreCase = true) == true)
             if (isVideo) {
                 items.add(documentFileToMediaItem(file, categoryId, siblingSubtitles))
             }
             // Flatten nested directories into the same category
-            if (file.isDirectory && fileName?.startsWith(".") != true) {
+            if (file.isDirectory && !IgnoredMediaEntries.isIgnoredFolder(fileName)) {
                 scanDocumentFileSubdirectory(context, file, categoryId, items)
             }
         }
@@ -366,7 +384,7 @@ object LocalFileScanner {
 
     private fun documentSiblingSubtitles(entries: List<DocumentFile>): List<Pair<String, String>> =
         entries
-            .filter { it.isFile && SidecarSubtitles.mimeTypeForFileName(it.name) != null }
+            .filter { it.isFile && !IgnoredMediaEntries.isIgnoredFile(it.name) && SidecarSubtitles.mimeTypeForFileName(it.name) != null }
             .mapNotNull { doc -> doc.name?.let { it to doc.uri.toString() } }
 
     private fun documentFileToMediaItem(

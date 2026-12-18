@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- (TV, Phone) **SMB share playback:** Android TV and phones can now add and play SMB2/SMB3 shares with random-access seeking, sidecar subtitles, filename search, and an optional Domain field.
 - (Phone) **Local video folders and M3U files:** phones can now add Local sources with folder and optional M3U file pickers, filename-only browsing, sidecar subtitles, and no Live Sync or export.
 
 ## Version: 2026.12.16.01

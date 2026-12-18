@@ -107,6 +107,9 @@ class FijerenaApplication :
         // Lets the player move a refused stream to another of its source's logins (shared logins).
         org.njarasoa.fijerena.core.network.xtream.XtreamLoginPicker
             .install(this)
+        // Lets Media3 open smb:// video and sidecar subtitle URIs without coupling core:player to core:network.
+        org.njarasoa.fijerena.core.network.smb.SmbDataSourceFactory
+            .install(this)
         // Next, before anything that could be what keeps crashing: counts this launch and decides
         // whether it starts in safe mode — see SafeMode.
         SafeMode.init(this)

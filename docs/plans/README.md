@@ -25,7 +25,7 @@ is active, partly done or deliberately deferred. When it is finished or dropped 
 
 Planned and decided, not scheduled. The user picks the next one.
 
-- **SMB and local file playback** (plan 20261218; decisions SL-D1 to SL-D8 taken 2026-12-18): Stage 1 (Local folders and M3U on phone only, excluded from sync, sidecar subtitles) done 2026-12-18; Stage 2 (SMB on both TV and phone) in progress.
+- **SMB and local file playback** (plan 20261218; decisions SL-D1 to SL-D8 taken 2026-12-18): Stage 1 (Local folders and M3U on phone only, excluded from sync, sidecar subtitles) done 2026-12-18; Stage 2 (SMB on both TV and phone) built 2026-12-18, pending real-NAS check.
 - **Liquid glass on newer phones** (plan 20261204; LG-D1 open): a pilot on the phone bottom bar, API 33
   and up, Haze below. Small expected value; after the mobile data fix.
 - **M3U in the merged lists** (about 2 days; decisions M3U-D1 to M3U-D7 taken 2026-12-02).

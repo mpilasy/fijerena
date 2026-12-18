@@ -22,6 +22,7 @@ import org.njarasoa.fijerena.core.network.provider.ProviderCopyManager
 import org.njarasoa.fijerena.core.network.provider.ProviderEntity
 import org.njarasoa.fijerena.core.network.provider.ProviderRepository
 import org.njarasoa.fijerena.core.network.provider.ProviderSettings
+import org.njarasoa.fijerena.core.network.smb.SmbMediaProvider
 import org.njarasoa.fijerena.core.network.xtream.ProviderSyncManager
 import org.njarasoa.fijerena.core.network.xtream.manager.AutoXmltvSources
 import org.njarasoa.fijerena.core.player.api.XtreamApiService
@@ -482,11 +483,17 @@ class ProviderViewModel(
                 // onComplete, so the next getMediaRepository() call rebuilds it instead of
                 // reusing one built from the old URL/username/password.
                 AppContainer.getInstance(context).onProvidersChanged(setOf(id))
+                if (type == "SMB") {
+                    startSmbBackgroundScan(id, name, url, username, password, config)
+                }
             } else {
                 val newId = providerRepository.addProvider(name, url, username, password, type, config, initialSettings)
                 // A new source loads its whole catalogue now, not at the next scheduled sync (up to
                 // 4 h away). Runs in ProviderSyncManager's own scope, so leaving the form doesn't stop it.
                 if (MediaProviderFactory.syncsCatalogue(type)) ProviderSyncManager.getInstance(context).startManualSync(newId)
+                if (type == "SMB") {
+                    startSmbBackgroundScan(newId, name, url, username, password, config)
+                }
             }
             loadProviders()
             _saveState.value = SaveState.Idle
@@ -497,6 +504,26 @@ class ProviderViewModel(
             _saveState.value = SaveState.Idle
             _uiState.value = ProviderUiState.Error(friendlyErrorMessage(e, context, appSettings.isNerdMode))
         }
+    }
+
+    private fun startSmbBackgroundScan(
+        providerId: Long,
+        name: String,
+        url: String,
+        username: String,
+        password: String,
+        config: String,
+    ) {
+        val entity =
+            ProviderEntity(
+                id = providerId,
+                name = name,
+                url = url,
+                username = username,
+                type = "SMB",
+                config = config,
+            )
+        (MediaProviderFactory.create(entity, context, password) as? SmbMediaProvider)?.startBackgroundScan()
     }
 
     private suspend fun testConnection(

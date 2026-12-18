@@ -51,6 +51,8 @@ fun ColumnScope.ProviderFormSection(
     onHostChange: (String) -> Unit,
     shareName: String,
     onShareNameChange: (String) -> Unit,
+    domain: String = "",
+    onDomainChange: (String) -> Unit = {},
     isEditMode: Boolean,
     isBusy: Boolean,
     onErrorChange: (String?) -> Unit,
@@ -265,6 +267,21 @@ fun ColumnScope.ProviderFormSection(
                 label = stringResource(R.string.provider_share_label),
                 keyboardOptions = FieldKeyboards.Url,
                 placeholder = stringResource(R.string.provider_share_placeholder),
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth(),
+            )
+
+            Spacer(modifier = Modifier.height(CinemaSpacing.sm))
+
+            CinemaTextField(
+                value = domain,
+                onValueChange = {
+                    onDomainChange(it)
+                    onErrorChange(null)
+                },
+                label = stringResource(R.string.provider_domain_optional_label),
+                keyboardOptions = FieldKeyboards.Username,
+                placeholder = stringResource(R.string.provider_domain_placeholder),
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth(),
             )

@@ -429,6 +429,8 @@
     <string name="provider_host_placeholder">192.168.1.100</string>
     <string name="provider_share_label">Nom du partage</string>
     <string name="provider_share_placeholder">media</string>
+    <string name="provider_domain_optional_label">Domaine (optionnel)</string>
+    <string name="provider_domain_placeholder">WORKGROUP</string>
     <string name="provider_username_optional_label">Nom d’utilisateur (optionnel)</string>
     <string name="provider_password_optional_label">Mot de passe (optionnel)</string>
     <string name="provider_m3u_url_label">URL de la playlist M3U</string>
