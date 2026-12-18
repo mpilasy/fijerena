@@ -120,8 +120,9 @@ for an Xtream title. `JellyfinMediaProvider` translates at its edge (`JellyfinIt
 | `XtreamMediaProvider.kt`, `XtreamMapper.kt`, `XtreamRepository.kt`, `xtream/` | Xtream: API via `XtreamApiService` (core:player `api/`, Ktor), mapping, cached catalogue and sync |
 | `catalogue/LocalCatalogue.kt`, `CatalogueTmdb.kt`, `TmdbCatalogueFeatures.kt` | A source's catalogue on the device, shared by the sources that keep one (Xtream, and Jellyfin once its first catalogue sync is done): `LocalCatalogue` reads the catalogue tables of `xtream_v2.db` into models (categories, titles, search, other copies, counts, profile filter). `CatalogueTmdb` does the TMDB features that need only that catalogue and TMDB (More Like This, charts and actor pages, Cast tab, episode guests, logo, backdrop, trailer). `MediaRepository` asks `provider as? TmdbCatalogueFeatures`, not for a provider type. `MediaProviderFactory.hasLocalCatalogue` tells which source types keep one. |
 | `jellyfin/JellyfinMediaProvider.kt`, `JellyfinApiService.kt`, `JellyfinModels.kt` | Jellyfin REST (Ktor + OkHttp engine). Lists, search, other copies and the TMDB features read the `LocalCatalogue` once the catalogue sync (`JellyfinCatalogueSync`) has stored titles, and the server before that. Details, playback, favourites and watch state go to the server, with ids translated by `JellyfinItemIds` |
-| `smb/SmbMediaProvider.kt`, `SmbClient.kt`, `SmbDataSource.kt` | SMB2/3 shares (`smbj`) with random-access Media3 `SmbDataSource`, read-ahead buffering, sidecar subtitle pairing, and filename search. Filenames only: no title identification, no TMDB lookup, and no show or episode grouping |
-| `local/LocalMediaProvider.kt`, `LocalFileScanner.kt`, `M3uParser.kt` | Local files and M3U playlists (phone only; not supported on Android TV). Video folders use filenames only: no title identification, no TMDB lookup, and no show or episode grouping |
+| `smb/SmbMediaProvider.kt`, `SmbClient.kt`, `SmbDataSource.kt`, `SmbSourceConfig.kt` | SMB2/3 shares (`smbj`) with optional subdirectory scoping (`share/subdir`), connect-only validation (plus `folderExists` check for subdirectories), lazy root/per-category scanning (depth-capped, loop-safe), random-access Media3 `SmbDataSource` with read-ahead buffering, sidecar subtitle pairing, and filename search. Filenames only: no title identification, no TMDB lookup, and no show or episode grouping |
+| `local/LocalMediaProvider.kt`, `LocalFileScanner.kt`, `LocalSourceConfig.kt`, `M3uParser.kt` | Local files and M3U playlists (phone only; not supported on Android TV; excluded from Live Sync, export/import, and Send to TV via `MediaProviderFactory.isDeviceOnly`). Fails cleanly (`LocalSourceUnavailableException`) when no configured folder or M3U can be read (SAF grants revoked). When only some can be read, it connects with those, `unavailableCount` counts the others, the list screen shows a notice, and `missingItems` marks nothing gone. Video folders use filenames only: no title identification, no TMDB lookup, and no show or episode grouping |
+| `IgnoredMediaEntries.kt`, `StableMediaIds.kt` | Shared SMB and Local scan helpers: skips folders whose name starts with a character other than a letter, a digit or `_` (this covers `.thumbnails`, `#recycle`, `@eaDir`, `$RECYCLE.BIN`), the named folders `System Volume Information`, `lost+found` and `__MACOSX`, and hidden dotfiles (`.*`); generates deterministic 64-bit SHA-256 category/item IDs (replacing legacy 32-bit `hashCode()` and `local_dir_root`) |
 | `remote/RemoteM3uMediaProvider.kt`, `BaseM3uMediaProvider.kt` | Remote M3U (fetched, parsed, cached) |
 | `tmdb/` | TMDB synopses, logos, backdrops, title matching |
 
@@ -174,10 +175,11 @@ network/
   ThroughputMeter              bits per second actually received over the last 10 s
   SlowConnectionDetector       when to show the "connection too slow" banner
 source/
-  StreamingMediaSourceFactory  HLS / DASH / progressive detection, timeouts, auth headers
+  StreamingMediaSourceFactory  HLS / DASH / progressive detection, timeouts, auth headers, sidecar subtitles
+  CustomSchemeDataSources      scheme hook + SchemeDispatchDataSource for custom protocols (smb://)
   AdaptiveLoadErrorPolicy      retries: Wi-Fi 5, cellular 8, exponential backoff 0.5–5 s
 device/DeviceCapabilities.kt   DeviceDetector: device type, hardware HEVC/AV1/4K decoders, preferred codecs
-model/                         PlaybackState, PlayerMetadata, track info, EpgModels, PositionSave, NowPlayingSnapshot
+model/                         PlaybackState, PlayerMetadata, SidecarSubtitle, track info, EpgModels, PositionSave, NowPlayingSnapshot
 api/XtreamApiService           Xtream API client (Ktor)
 diagnostics/                   CrashLog, ProcessExits, LaunchCounter, SafeMode, Redact
 ```
@@ -506,7 +508,7 @@ Player parts (`feature/player/components/`): `MobileControlsOverlay`, `MobileCha
 
 ## Settings Export / Import
 
-`SettingsExportManager` (`core:network`) serialises sources, guide sources, favourites, favourite categories, watch state and a few global settings to JSON through the Storage Access Framework. [FEATURES.md](../user/FEATURES.md#export--import) tells what is included and how conflicts resolve. On TV, the file-picker callbacks only store the URI, and the export / import runs in a `LaunchedEffect` keyed on it, so the work survives recomposition. Mobile runs it from the callback in the screen's coroutine scope. The import MIME filter includes `*/*` for older file managers.
+`SettingsExportManager` (`core:network`) serialises sources, guide sources, favourites, favourite categories, watch state and a few global settings to JSON through the Storage Access Framework. Device-only sources (`MediaProviderFactory.isDeviceOnly`, currently `LOCAL`) and their user data are excluded from both Live Sync and settings export/import. [FEATURES.md](../user/FEATURES.md#export--import) tells what is included and how conflicts resolve. On TV, the file-picker callbacks only store the URI, and the export / import runs in a `LaunchedEffect` keyed on it, so the work survives recomposition. Mobile runs it from the callback in the screen's coroutine scope. The import MIME filter includes `*/*` for older file managers.
 
 ---
 

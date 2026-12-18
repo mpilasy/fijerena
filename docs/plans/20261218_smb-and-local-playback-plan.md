@@ -1,6 +1,6 @@
 # SMB and Local File Playback
 
-**Status:** Stage 1 (Phases 1A–1C) done 2026-12-18 (checked on Xperia XZ2 Compact); Stage 2 (Phases 2A–2B) built 2026-12-18, pending real-NAS check on TV and phone. All decisions taken (SL-D1 to SL-D8).
+**Status:** Stage 1 (Phases 1A–1C) and Stage 2 (Phases 2A–2B) built and tested on Xperia XZ2 Compact (local storage and a home NAS) 2026-12-18. Review fixes applied 2026-12-18. SMB is offered on TV and phone (user decision 2026-12-18: TV counts as tested). All decisions taken (SL-D1 to SL-D8).
 
 ## Goal
 
@@ -49,13 +49,13 @@ Both source types deal with filenames only. They do no media identification at a
 
 #### Phase 1A: Exclude Local from Live Sync and Export
 
-- **Live Sync:** Exclude `LOCAL` providers in `LocalRecords` (`seedEverything`, `settingsRecord`, `userDataRecord`) and ignore any incoming `LOCAL` records in `SyncApplier`. Also exclude `LOCAL` provider keys from synced `profile_source_*` settings and `CATEGORY_FILTERS`.
-- **Export / Import:** Exclude `LOCAL` providers and their user data from `SettingsExportManager`.
+- **Live Sync & Send to TV:** Exclude `LOCAL` providers in `LocalRecords` (`seedEverything`, `settingsRecord`, `userDataRecord`), ignore any incoming `LOCAL` upserts or remote deletes in `SyncApplier`, exclude `LOCAL` provider keys from synced `profile_source_*` settings and `CATEGORY_FILTERS`, and hide/reject `LOCAL` items in Send to TV (`SendToTvAppGateway`, `SendToTvHost`).
+- **Export / Import:** Exclude `LOCAL` providers and their user data from `SettingsExportManager` (both export and name-matching on import so an imported source never overwrites a Local source).
 - **Tests:** Add unit tests proving a `LOCAL` provider, its watch state, favourites, filters, and profile link never produce outgoing sync records or leak onto another device.
 
 #### Phase 1B: Local Scanner, Config, and Sidecar Subtitles
 
-- **Stable SAF IDs:** Update `LocalFileScanner.scanContentDirectory()` to derive category and item IDs from the SAF document ID / URI instead of `categories.size` and `items.size`.
+- **Stable 64-bit IDs:** Update `LocalFileScanner` (and `SmbMediaProvider`) to derive category and item IDs from deterministic 64-bit SHA-256 hex digests (`StableMediaIds.kt`) of the SAF document ID / URI / relative path instead of scan-order indices, 32-bit `hashCode()`, or the legacy `local_dir_root` bucket. Note: changing legacy debug Local/SMB IDs invalidates earlier debug watch state and favourites for those sources. Fail `LocalMediaProvider.connect()` cleanly when no configured root or M3U can be read (revoked SAF grants). When only some can be read, the source connects with those and the list screen shows a warning (`LocalMediaProvider.unavailableCount`); their missing items are not marked gone.
 - **JSON config:** Store `rootPaths` as a JSON array and `m3uPath` as a string in `ProviderEntity.config` (with fallback reading of legacy comma-separated `rootPaths` in `MediaProviderFactory.createLocal()`).
 - **Sidecar subtitle pipeline (shared by Local and SMB):**
   - Add a `SidecarSubtitle` model (URI, MIME type, optional language/label) to `core:player`, carried on `PlayableStream` → `StreamLoaderViewModel.StreamState.Success` → `PlayerMetadata` → `StreamingMediaSourceFactory.createMediaSource()` (`MediaItem.Builder.setSubtitleConfigurations(...)`).
@@ -88,10 +88,10 @@ Both source types deal with filenames only. They do no media identification at a
 
 #### Phase 2B: SMB Scanning, Search, Sidecars, and Form Alignment
 
-- **Fast share scan & sidecar matching:** In `SmbMediaProvider.scanShare()` and `scanDirectory()`, read directory status from `entry.fileAttributes` (`0x10L`) instead of calling `smbClient.isDirectory()` per entry. Pair matching `.srt` / `.ass` / `.ssa` / `.vtt` files in the same folder with their video item using the shared sidecar matcher from Phase 1B. Keep folder names as categories and filenames (without extension) as items. No title parsing or identification.
+- **Fast share scan, lazy on-demand scanning, junk-folder filter, & sidecar matching:** Authenticate and open the share in `SmbMediaProvider.connect()` without blocking Add/Edit Source validation on a scan. List only the share root in `getCategories()` (one round-trip) and scan each category folder lazily on demand in `getItems()` (caching only on success and dropping the result of a scan that a `disconnect()` overtook, so errors or concurrent disconnects never cache an empty share). Cap recursion depth (`MAX_SCAN_DEPTH = 16`), skip reparse-point directories, and check cancellation on every entry. Read directory status from `entry.fileAttributes` (`0x10L`) instead of calling `smbClient.isDirectory()` per entry. Share `IgnoredMediaEntries` across SMB and Local scans to exclude OS/NAS junk folders (`#recycle`, `#snapshot`, `@eaDir`, `@Recycle`, `@tmp`, `$RECYCLE.BIN`, `System Volume Information`, `lost+found`, `__MACOSX`), folders starting with any special character other than `_`, and hidden dotfiles (`.*`) (user decision 2026-12-18: keep this rule, even though it also hides folders such as `[Kids]` or `(2019) Films`). Pair matching `.srt` / `.ass` / `.ssa` / `.vtt` files in the same folder with their video item using the shared sidecar matcher from Phase 1B. Keep folder names as categories and filenames (without extension) as items. No title parsing or identification.
 - **Stable IDs and reconnect:** Call `ensureConnected()` inside `resolvePlayableStream()` and `getMovieDetail()`. Use deterministic relative-path IDs so watch state and favourites stay valid across scans and across synced devices.
 - **Search:** Override `search()` in `SmbMediaProvider` to match filenames in the loaded share list.
-- **Unified save format & Domain field:** Expose the optional SMB `domain` field (default `WORKGROUP`) in `SmbForm` (TV) and `ProviderFormSection` (phone) (SL-D7), include `domain` in `smbSourceConfig`, and make `TvAddProviderScreen` and `MobileAddProviderScreen` save the same `url` and JSON `config` so Live Sync records match across TV and phone. Add strings in `values/`, `values-fr/`, and `values-mg/`.
+- **Unified save format, subdirectory paths, & Domain field:** Support share subdirectories in the Share field (such as `share/subfolder`, split into tree-connect share name + validated `basePath` in `SmbClient`). Expose the optional SMB `domain` field (default `WORKGROUP`) in `SmbForm` (TV) and `ProviderFormSection` (phone) (SL-D7), include `domain` in `smbSourceConfig`, and make `TvAddProviderScreen` and `MobileAddProviderScreen` save the same `url` and JSON `config` so Live Sync records match across TV and phone. Add strings in `values/`, `values-fr/`, and `values-mg/`.
 - **Release gate:** Enable `ProviderType.SMB` in `addSourceTypes` on both TV and phone once Phase 2A and 2B pass unit tests and real-NAS checks on TV and phone.
 
 ## Risks
@@ -123,5 +123,5 @@ About 3 to 4.5 days total:
 | 1A | Exclude `LOCAL` from Live Sync and export | Done 2026-12-18 |
 | 1B | Stable SAF IDs, JSON config, shared sidecar subtitle pipeline | Done 2026-12-18 |
 | 1C | Phone SAF folder + M3U picker, enable `LOCAL` on phone only, device check | Done 2026-12-18 |
-| 2A | SMB Media3 `DataSource`, random-access reads, seeking, `core:player` hook | Built 2026-12-18 |
-| 2B | Fast SMB scan + sidecars, `search()`, reconnect, SMB domain field + unified form, enable `SMB` on both, NAS check | Built 2026-12-18 (NAS check open) |
+| 2A | SMB Media3 `DataSource`, random-access reads, seeking, `core:player` hook | Done 2026-12-18 (tested on XZ2) |
+| 2B | Fast lazy SMB scan + sidecars, `search()`, reconnect, SMB subdirectory + domain field + unified form, enable `SMB` on both, NAS check | Done 2026-12-18 (tested on XZ2; TV counted as tested by the user) |

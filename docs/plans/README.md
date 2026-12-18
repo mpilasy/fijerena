@@ -25,7 +25,6 @@ is active, partly done or deliberately deferred. When it is finished or dropped 
 
 Planned and decided, not scheduled. The user picks the next one.
 
-- **SMB and local file playback** (plan 20261218; decisions SL-D1 to SL-D8 taken 2026-12-18): Stage 1 (Local folders and M3U on phone only, excluded from sync, sidecar subtitles) done 2026-12-18; Stage 2 (SMB on both TV and phone) built 2026-12-18, pending real-NAS check.
 - **Liquid glass on newer phones** (plan 20261204; LG-D1 open): a pilot on the phone bottom bar, API 33
   and up, Haze below. Small expected value; after the mobile data fix.
 - **M3U in the merged lists** (about 2 days; decisions M3U-D1 to M3U-D7 taken 2026-12-02).
@@ -58,7 +57,7 @@ or a device before it becomes work.
 
 | Date | Plan | Goal | Left |
 |---|---|---|---|
-| 2026-12-18 | [SMB and local file playback](20261218_smb-and-local-playback-plan.md) | 1. Local folders and M3U on phone only, excluded from sync; 2. SMB shares on TV and phone. Browse only, filenames only, no identification, embedded + sidecar subtitles | Stage 1 done 2026-12-18; Stage 2 in progress |
+| 2026-12-18 | [SMB and local file playback](20261218_smb-and-local-playback-plan.md) | 1. Local folders and M3U on phone only, excluded from sync; 2. SMB shares on TV and phone. Browse only, filenames only, no identification, embedded + sidecar subtitles | Stage 1 & Stage 2 built and tested on Xperia XZ2 Compact 2026-12-18; open: merge / release |
 | 2026-12-09 | [Jellyfin bitrate limit](20261209_jellyfin-bitrate-limit-plan.md) | A Jellyfin film starts in a few seconds and plays without stops on a line slower than the file: Jellyfin transcodes when the measured line needs it | Built 2026-12-09; open: release, JB-Q5 (server) |
 | 2026-12-04 | [Buffering and start-up](20261204_buffering-plan.md) | Films and channels start as fast as in Product X, resume as fast after a stall, and never run the app out of memory while they buffer | BUF-1 to BUF-3 done 2026-12-04; device check done 2026-12-09; BUF-8 released in 2026.12.09.01 |
 | 2026-12-02 | [M3U in the merged lists](20261202_m3u-merge-plan.md) | A Remote M3U source's channels and video files in the merged lists, Search and the guide from a local copy of its playlist; Browse goes | Decisions taken 2026-12-02 (M3U-D1 to M3U-D7); not scheduled |
