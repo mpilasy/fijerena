@@ -1,6 +1,6 @@
 # Release Notes
 
-## Unreleased
+## Version: 2026.12.18.02
 
 - (TV, Phone) **SMB playback and browsing:** SMB now reconnects only on real connection or session errors, so seeking or a bad folder no longer drops a healthy share.
 - (Phone) **Local M3U read errors:** a Local source whose M3U file fails while being read still shows its readable folders and warns that one file could not be read.
