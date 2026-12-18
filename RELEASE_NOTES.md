@@ -2,8 +2,14 @@
 
 ## Unreleased
 
-- (TV, Phone) **SMB shares:** you can add a home NAS share to browse its folders, search by file name and play its videos with seeking and subtitle files.
-- (Phone) **Local files:** you can add video folders and an M3U file that stay on the phone and never sync, export or go to Send to TV.
+- (TV, Phone) **SMB shares:** you can add a home NAS share to browse its folders, search by file name and play its videos with seeking and subtitle files, and the source syncs to your other devices.
+- (Phone) **Local files:** you can add video folders and an M3U file that stay on the phone and never sync, export, go to Send to TV or show in Share what's playing.
+- (Phone) **Unreadable Local folder:** a Local source whose folder or file the phone can no longer read still shows the folders that work and says that some are missing.
+- (TV, Phone) **Subtitle files:** an SMB or Local video shows the subtitle files next to it (`.srt`, `.ass`, `.ssa`, `.vtt`, with the same name or a language such as `.en.srt`) in its subtitle list.
+- (TV, Phone) **Skipped folders:** SMB and Local lists skip folders whose name starts with a symbol other than `_` (such as `@eaDir`, `#recycle` or `[Kids]`) and system folders such as `System Volume Information`.
+- (TV, Phone) **Accents in search:** search, result ranking and the phone category filter now ignore accents, so "ecole" finds "École" and the reverse.
+- (Developers) **Sync server in releases:** `scripts/release.sh` now deploys the sync server on a stable release when its code changed since the last stable tag.
+- (Docs) **SMB and Local files:** FEATURES.md, DESIGN.md, DATABASE_SCHEMA.md and the plan describe the new sources, the folder rule and the device-only rules.
 
 ## Version: 2026.12.16.01
 
