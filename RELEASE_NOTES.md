@@ -1,6 +1,6 @@
 # Release Notes
 
-## Unreleased
+## Version: 2026.12.18.01
 
 - (TV, Phone) **SMB shares:** you can add a home NAS share to browse its folders, search by file name and play its videos with seeking and subtitle files, and the source syncs to your other devices.
 - (Phone) **Local files:** you can add video folders and an M3U file that stay on the phone and never sync, export, go to Send to TV or show in Share what's playing.
