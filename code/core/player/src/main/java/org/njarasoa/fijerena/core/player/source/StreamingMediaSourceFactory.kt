@@ -2,6 +2,7 @@ package org.njarasoa.fijerena.core.player.source
 
 import android.content.Context
 import androidx.annotation.OptIn
+import androidx.core.net.toUri
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import androidx.media3.common.util.UnstableApi
@@ -41,12 +42,23 @@ class StreamingMediaSourceFactory(
         transferListener: androidx.media3.datasource.TransferListener? = null,
         metadata: PlayerMetadata? = null,
     ): MediaSource {
+        val subtitleConfigs =
+            metadata?.sidecarSubtitles.orEmpty().map { sub ->
+                MediaItem.SubtitleConfiguration
+                    .Builder(sub.uri.toUri())
+                    .setMimeType(sub.mimeType)
+                    .setLanguage(sub.language)
+                    .setLabel(sub.label)
+                    .build()
+            }
         val mediaItem =
             MediaItem
                 .Builder()
                 .setUri(streamUrl)
-                .apply { if (metadata != null) setMediaMetadata(metadata.toMediaMetadata()) }
-                .build()
+                .apply {
+                    if (metadata != null) setMediaMetadata(metadata.toMediaMetadata())
+                    if (subtitleConfigs.isNotEmpty()) setSubtitleConfigurations(subtitleConfigs)
+                }.build()
 
         val allHeaders =
             buildMap {

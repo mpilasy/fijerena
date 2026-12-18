@@ -1,6 +1,9 @@
 package org.njarasoa.fijerena.feature.provider
 
+import android.content.Intent
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -45,6 +48,8 @@ import org.njarasoa.fijerena.core.network.AccountManager
 import org.njarasoa.fijerena.core.network.MediaProviderFactory
 import org.njarasoa.fijerena.core.network.XtreamRepository
 import org.njarasoa.fijerena.core.network.jellyfin.JellyfinApiService
+import org.njarasoa.fijerena.core.network.local.localSourceConfig
+import org.njarasoa.fijerena.core.network.local.parseLocalSourceConfig
 import org.njarasoa.fijerena.core.network.provider.ProviderRepository
 import org.njarasoa.fijerena.core.network.provider.ProviderSettings
 import org.njarasoa.fijerena.core.network.smb.smbSourceConfig
@@ -122,10 +127,14 @@ fun MobileAddProviderScreen(
     var passwordFocusPending by remember { mutableStateOf(false) }
     var host by remember { mutableStateOf("") }
     var shareName by remember { mutableStateOf("") }
+    var localFolders by remember { mutableStateOf<List<String>>(emptyList()) }
+    var localM3uPath by remember { mutableStateOf("") }
     // The connection as loaded (edit mode): Back with anything different asks before dropping it.
     // Behaviour settings save as they change, so they never count as unsaved.
-    var loadedConnection by remember { mutableStateOf(listOf("", "", "", "", "", "")) }
-    val hasUnsavedConnectionEdits = isEditMode && listOf(name, url, username, password, host, shareName) != loadedConnection
+    var loadedConnection by remember { mutableStateOf(listOf("", "", "", "", "", "", "", "")) }
+    val hasUnsavedConnectionEdits =
+        isEditMode &&
+            listOf(name, url, username, password, host, shareName, localFolders.joinToString("\u0000"), localM3uPath) != loadedConnection
     var showDiscardDialog by remember { mutableStateOf(false) }
     // Leaving for the guide sources with unsaved connection edits asks first, as Back does.
     var discardThen by remember { mutableStateOf<(() -> Unit)?>(null) }
@@ -144,6 +153,37 @@ fun MobileAddProviderScreen(
 
     val providerRepo = remember { ProviderRepository(context.applicationContext) }
     val coroutineScope = rememberCoroutineScope()
+    val localFolderPicker =
+        rememberLauncherForActivityResult(
+            contract = ActivityResultContracts.OpenDocumentTree(),
+        ) { uri ->
+            if (uri != null) {
+                try {
+                    context.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                } catch (_: SecurityException) {
+                    // Some document providers do not grant persistable permissions; still keep the URI.
+                }
+                val uriText = uri.toString()
+                if (uriText !in localFolders) {
+                    localFolders = localFolders + uriText
+                }
+                error = null
+            }
+        }
+    val localM3uPicker =
+        rememberLauncherForActivityResult(
+            contract = ActivityResultContracts.OpenDocument(),
+        ) { uri ->
+            if (uri != null) {
+                try {
+                    context.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                } catch (_: SecurityException) {
+                    // Some document providers do not grant persistable permissions; still keep the URI.
+                }
+                localM3uPath = uri.toString()
+                error = null
+            }
+        }
     var cacheStats by remember { mutableStateOf<XtreamRepository.CacheStats?>(null) }
     var currentProvider by remember { mutableStateOf<org.njarasoa.fijerena.core.network.provider.ProviderEntity?>(null) }
 
@@ -222,7 +262,13 @@ fun MobileAddProviderScreen(
                         android.util.Log.e("MobileAddProviderScreen", "Failed to parse SMB provider config", e)
                     }
                 }
-                loadedConnection = listOf(name, url, username, password, host, shareName)
+                if (provider.type == "LOCAL" && provider.config.isNotBlank()) {
+                    val localConfig = parseLocalSourceConfig(provider.config)
+                    localFolders = localConfig.rootPaths
+                    localM3uPath = localConfig.m3uPath.orEmpty()
+                }
+                loadedConnection =
+                    listOf(name, url, username, password, host, shareName, localFolders.joinToString("\u0000"), localM3uPath)
             }
         }
     }
@@ -291,8 +337,17 @@ fun MobileAddProviderScreen(
 
                 ProviderType.LOCAL -> {
                     when {
-                        name.isBlank() -> resources.getString(R.string.provider_error_name_required)
-                        else -> null
+                        name.isBlank() -> {
+                            resources.getString(R.string.provider_error_name_required)
+                        }
+
+                        localFolders.isEmpty() && localM3uPath.isBlank() -> {
+                            resources.getString(R.string.provider_error_local_source_required)
+                        }
+
+                        else -> {
+                            null
+                        }
                     }
                 }
 
@@ -311,11 +366,13 @@ fun MobileAddProviderScreen(
             val saveUrl =
                 when (selectedType) {
                     ProviderType.SMB -> "smb://${host.trim()}/${shareName.trim()}"
+                    ProviderType.LOCAL -> ""
                     else -> url.trim()
                 }
             val saveConfig =
                 when (selectedType) {
                     ProviderType.SMB -> smbSourceConfig(host.trim(), shareName.trim())
+                    ProviderType.LOCAL -> localSourceConfig(localFolders, localM3uPath.ifBlank { null })
                     else -> ""
                 }
 
@@ -388,7 +445,7 @@ fun MobileAddProviderScreen(
                 if (typePickerOpen) {
                     SettingsPickerDialog(
                         title = stringResource(R.string.provider_type_label),
-                        options = addSourceTypes(BuildConfig.DEBUG, editedType).map { stringResource(it.nameRes) to it },
+                        options = addSourceTypes(BuildConfig.DEBUG, editedType, isTv = false).map { stringResource(it.nameRes) to it },
                         selected = selectedType,
                         onSelect = { type ->
                             selectedType = type
@@ -446,6 +503,20 @@ fun MobileAddProviderScreen(
                 onQcSecretChange = { qcSecret = it },
                 onQcErrorChange = { qcError = it },
                 passwordFocusRequester = passwordFocusRequester,
+                localFolders = localFolders,
+                onAddLocalFolderClick = { localFolderPicker.launch(null) },
+                onRemoveLocalFolder = { folder ->
+                    localFolders = localFolders.filterNot { it == folder }
+                    error = null
+                },
+                localM3uPath = localM3uPath,
+                onPickLocalM3uClick = {
+                    localM3uPicker.launch(arrayOf("audio/x-mpegurl", "application/vnd.apple.mpegurl", "text/plain", "*/*"))
+                },
+                onClearLocalM3uClick = {
+                    localM3uPath = ""
+                    error = null
+                },
             )
 
             if (isEditMode) {
@@ -580,11 +651,13 @@ fun MobileAddProviderScreen(
                 val saveUrl =
                     when (selectedType) {
                         ProviderType.SMB -> "smb://${host.trim()}/${shareName.trim()}"
+                        ProviderType.LOCAL -> ""
                         else -> url.trim()
                     }
                 val saveConfig =
                     when (selectedType) {
                         ProviderType.SMB -> smbSourceConfig(host.trim(), shareName.trim())
+                        ProviderType.LOCAL -> localSourceConfig(localFolders, localM3uPath.ifBlank { null })
                         else -> ""
                     }
 

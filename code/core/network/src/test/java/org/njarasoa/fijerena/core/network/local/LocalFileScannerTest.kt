@@ -54,7 +54,11 @@ class LocalFileScannerTest {
 
         val catDir2 = File(tempDir, "cat2").apply { mkdir() }
         File(catDir2, "video4.mkv").createNewFile()
+        File(catDir2, "video4.en.srt").createNewFile()
         File(catDir2, "notavideo.txt").createNewFile()
+
+        val hiddenDir = File(tempDir, ".thumbnails").apply { mkdir() }
+        File(hiddenDir, "thumb.mp4").createNewFile()
 
         val cursor = mockk<Cursor>()
         every { cursor.moveToFirst() } returns true
@@ -95,6 +99,13 @@ class LocalFileScannerTest {
 
         assertEquals(2, result?.first?.size)
         assertEquals(4, result?.second?.size)
+        val video4 = result?.second?.first { it.name == "video4" }
+        val sidecars =
+            org.njarasoa.fijerena.core.player.model.SidecarSubtitles.decode(
+                video4?.providerData?.get(org.njarasoa.fijerena.core.player.model.SidecarSubtitles.PROVIDER_DATA_KEY),
+            )
+        assertEquals(1, sidecars.size)
+        assertEquals("en", sidecars.single().language)
 
         println("Resolved File optimization took $time ms")
 

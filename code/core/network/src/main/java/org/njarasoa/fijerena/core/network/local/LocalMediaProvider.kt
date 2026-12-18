@@ -1,5 +1,6 @@
 package org.njarasoa.fijerena.core.network.local
 import android.content.Context
+import android.util.Log
 import androidx.core.net.toUri
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -58,11 +59,12 @@ class LocalMediaProvider(
                 for (rootPath in config.rootPaths) {
                     val rootUri = rootPath.toUri()
                     val (dirCategories, dirItems) = LocalFileScanner.scanDirectory(context, rootUri)
+                    Log.i("LocalMediaProvider", "Scanned $rootPath: ${dirCategories.size} categories, ${dirItems.size} videos")
                     cats.addAll(dirCategories)
                     its.addAll(dirItems)
                 }
 
-                publish(cats, its)
+                publish(cats.distinctBy { it.id }, its)
                 Result.success(Unit)
             } catch (e: Exception) {
                 // cancellation-ok: no suspension point in the try (blocking I/O)

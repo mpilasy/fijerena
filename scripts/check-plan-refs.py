@@ -11,7 +11,7 @@ import pathlib
 import re
 import sys
 
-BASELINE = 1680
+BASELINE = 1677
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 FILES = ["code/**/*.kt", "code/**/*.kts", "scripts/**/*.sh", "scripts/**/*.py", ".github/workflows/*.yml"]

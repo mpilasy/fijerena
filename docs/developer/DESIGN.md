@@ -120,8 +120,8 @@ for an Xtream title. `JellyfinMediaProvider` translates at its edge (`JellyfinIt
 | `XtreamMediaProvider.kt`, `XtreamMapper.kt`, `XtreamRepository.kt`, `xtream/` | Xtream: API via `XtreamApiService` (core:player `api/`, Ktor), mapping, cached catalogue and sync |
 | `catalogue/LocalCatalogue.kt`, `CatalogueTmdb.kt`, `TmdbCatalogueFeatures.kt` | A source's catalogue on the device, shared by the sources that keep one (Xtream, and Jellyfin once its first catalogue sync is done): `LocalCatalogue` reads the catalogue tables of `xtream_v2.db` into models (categories, titles, search, other copies, counts, profile filter). `CatalogueTmdb` does the TMDB features that need only that catalogue and TMDB (More Like This, charts and actor pages, Cast tab, episode guests, logo, backdrop, trailer). `MediaRepository` asks `provider as? TmdbCatalogueFeatures`, not for a provider type. `MediaProviderFactory.hasLocalCatalogue` tells which source types keep one. |
 | `jellyfin/JellyfinMediaProvider.kt`, `JellyfinApiService.kt`, `JellyfinModels.kt` | Jellyfin REST (Ktor + OkHttp engine). Lists, search, other copies and the TMDB features read the `LocalCatalogue` once the catalogue sync (`JellyfinCatalogueSync`) has stored titles, and the server before that. Details, playback, favourites and watch state go to the server, with ids translated by `JellyfinItemIds` |
-| `smb/SmbMediaProvider.kt`, `SmbClient.kt` | SMB shares (smbj) |
-| `local/LocalMediaProvider.kt`, `LocalFileScanner.kt`, `M3uParser.kt` | Local files and M3U playlists |
+| `smb/SmbMediaProvider.kt`, `SmbClient.kt` | SMB shares (smbj). Filenames only: no title identification, no TMDB lookup, and no show or episode grouping |
+| `local/LocalMediaProvider.kt`, `LocalFileScanner.kt`, `M3uParser.kt` | Local files and M3U playlists (phone only; not supported on Android TV). Video folders use filenames only: no title identification, no TMDB lookup, and no show or episode grouping |
 | `remote/RemoteM3uMediaProvider.kt`, `BaseM3uMediaProvider.kt` | Remote M3U (fetched, parsed, cached) |
 | `tmdb/` | TMDB synopses, logos, backdrops, title matching |
 

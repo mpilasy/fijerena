@@ -7,7 +7,7 @@ Everyone who takes part follows the [Code of Conduct](.github/CODE_OF_CONDUCT.md
 
 ## Project Overview
 
-Fijerena is a native Android media player for Xtream IPTV, Jellyfin and Remote M3U sources, written in Kotlin with Jetpack Compose. Debug builds also have SMB and Local files sources. There is one app for TV, used with a D-pad, and one app for phones, used by touch. The phone app is portrait-locked, except in the player and in the Live TV dock while a channel plays.
+Fijerena is a native Android media player for Xtream IPTV, Jellyfin, Remote M3U and phone Local files sources, written in Kotlin with Jetpack Compose. Debug builds also have SMB sources. There is one app for TV, used with a D-pad, and one app for phones, used by touch. The phone app is portrait-locked, except in the player and in the Live TV dock while a channel plays.
 
 - The apps run on NVIDIA Shield, Chromecast with Google TV, Sony Bravia, and Android phones and tablets. `minSdk` is 28, `targetSdk` 35 and `compileSdk` 37. A call to an API newer than 28 needs a version check (lint `NewApi`).
 - A new image or font adds its source and licence line to `README.md` → "Artwork and Fonts".
@@ -240,7 +240,7 @@ What each source type supports is in [FEATURES.md](docs/user/FEATURES.md) → "S
 - Every route, view model and `AppContainer.getMediaRepository(providerId)` call names a real source. Only a section's `CategoryList` uses 0, which means the merged list. A row carries its source (`MediaItem.providerId`) and opens, plays and acts there. A merged list fails only when no source loads.
 - A setting edited per source picks the source first when there are several (`SourceChoice`). Guide Sources is one page for every source, with no chooser.
 - Never read `providers.isActive`, which is unused.
-- Add Source offers SMB and Local only in debug builds (`addSourceTypes`). An existing SMB or Local source stays editable.
+- Add Source offers Local on phones only and SMB only in debug builds (`addSourceTypes`). An existing SMB or Local source stays editable.
 
 ---
 

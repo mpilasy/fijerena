@@ -454,7 +454,10 @@ class SettingsExportManager(
                     cellularVodMultiplier = appSettings.cellularVodMultiplier,
                 )
 
-            val allProviders = providerRepo.getAllProvidersList()
+            val allProviders =
+                providerRepo
+                    .getAllProvidersList()
+                    .filterNot { MediaProviderFactory.isDeviceOnly(it.type) }
             val profileSources = appSettings.profileSourceKeys(appSettings.activeProfileId)
 
             val providers =
@@ -527,8 +530,7 @@ class SettingsExportManager(
                     )
                 }
 
-            // Export watch state per provider (Phase 4, the watch state durable storage plan).
-            // Not Xtream-specific: watch_state also carries SMB/Local/Remote M3U rows.
+            // Export watch state per portable provider (excludes device-only Local sources).
             val watchStateDao = XtreamDatabase.getInstance(context).watchStateDao()
             val providerWatchState =
                 allProviders.mapNotNull { entity ->
@@ -622,7 +624,8 @@ class SettingsExportManager(
                 if (!file.canRead()) return@withContext kotlin.Result.failure(Exception("Permission denied: Cannot read $path"))
 
                 val jsonString = file.readText(Charsets.UTF_8)
-                val exported = json.decodeFromString<ExportedSettings>(jsonString)
+                val exportedRaw = json.decodeFromString<ExportedSettings>(jsonString)
+                val exported = exportedRaw.copy(providers = exportedRaw.providers.filterNot { MediaProviderFactory.isDeviceOnly(it.type) })
                 val providerRepo = ProviderRepository(context)
                 val existingNames = providerRepo.getAllProvidersList().map { it.name }.toSet()
 
@@ -653,7 +656,8 @@ class SettingsExportManager(
                         input.bufferedReader().readText()
                     } ?: return@withContext kotlin.Result.failure(Exception("Could not read file"))
 
-                val exported = json.decodeFromString<ExportedSettings>(jsonString)
+                val exportedRaw = json.decodeFromString<ExportedSettings>(jsonString)
+                val exported = exportedRaw.copy(providers = exportedRaw.providers.filterNot { MediaProviderFactory.isDeviceOnly(it.type) })
                 val providerRepo = ProviderRepository(context)
                 val existingNames = providerRepo.getAllProvidersList().map { it.name }.toSet()
 
@@ -740,7 +744,7 @@ class SettingsExportManager(
                 val profileSourceChanges = mutableMapOf<Long, Boolean>()
 
                 if (options.importProviders) {
-                    for (ep in exported.providers) {
+                    for (ep in exported.providers.filterNot { MediaProviderFactory.isDeviceOnly(it.type) }) {
                         val existing = existingByName[ep.name]
                         if (existing != null) {
                             when (conflictResolution) {

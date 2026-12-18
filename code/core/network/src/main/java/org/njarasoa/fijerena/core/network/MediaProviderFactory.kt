@@ -14,6 +14,7 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.njarasoa.fijerena.core.network.jellyfin.JellyfinMediaProvider
 import org.njarasoa.fijerena.core.network.local.LocalMediaProvider
+import org.njarasoa.fijerena.core.network.local.parseLocalSourceConfig
 import org.njarasoa.fijerena.core.network.provider.ProviderEntity
 import org.njarasoa.fijerena.core.network.provider.ProviderSettings
 import org.njarasoa.fijerena.core.network.remote.RemoteM3uMediaProvider
@@ -76,7 +77,7 @@ object MediaProviderFactory {
     fun hasLiveTv(entity: ProviderEntity): Boolean =
         when (entity.type) {
             "XTREAM", "REMOTE_M3U" -> true
-            "LOCAL" -> parseConfig(entity.config)["m3uPath"]?.isNotEmpty() == true
+            "LOCAL" -> parseLocalSourceConfig(entity.config).m3uPath != null
             "JELLYFIN", "SMB" -> false
             else -> true // unknown types fall back to Xtream in create()
         }
@@ -94,6 +95,13 @@ object MediaProviderFactory {
      * films and shows (the Jellyfin merge plan, Phase 2). From type alone, like [hasLiveTv].
      */
     fun hasLocalCatalogue(entity: ProviderEntity): Boolean = entity.type == "XTREAM" || entity.type == "JELLYFIN"
+
+    /**
+     * Whether a provider of [type] is bound to the device that created it and must stay out of
+     * Live Sync and portable settings exports: Local sources point to device-specific folders and
+     * SAF URI grants that cannot work on another device.
+     */
+    fun isDeviceOnly(type: String): Boolean = type == "LOCAL"
 
     fun clearCache(providerId: Long) {
         val removed = providerCache.remove(providerId)
@@ -308,21 +316,12 @@ object MediaProviderFactory {
     private fun createLocal(
         entity: ProviderEntity,
         context: Context,
-    ): MediaProvider {
-        val config = parseConfig(entity.config)
-        val rootPaths = config["rootPaths"]?.split(",")?.filter { it.isNotBlank() } ?: emptyList()
-        val m3uPath = config["m3uPath"]?.ifEmpty { null }
-
-        return LocalMediaProvider(
+    ): MediaProvider =
+        LocalMediaProvider(
             providerId = entity.id,
             context = context.applicationContext,
-            config =
-                LocalMediaProvider.LocalProviderConfig(
-                    rootPaths = rootPaths,
-                    m3uPath = m3uPath,
-                ),
+            config = parseLocalSourceConfig(entity.config),
         )
-    }
 
     private fun createRemoteM3u(
         entity: ProviderEntity,

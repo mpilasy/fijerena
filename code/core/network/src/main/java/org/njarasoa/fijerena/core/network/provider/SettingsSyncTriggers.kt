@@ -45,13 +45,14 @@ internal object SettingsSyncTriggers {
             db,
             "sync_providers_insert",
             "CREATE TRIGGER `sync_providers_insert` AFTER INSERT ON `providers` " +
-                "WHEN $NOT_APPLYING BEGIN $TICK $provider END",
+                "WHEN $NOT_APPLYING AND NEW.`type` != 'LOCAL' BEGIN $TICK $provider END",
         )
+        val providerCols = changed("name", "url", "username", "type", "config", "providerSettings")
         createTrigger(
             db,
             "sync_providers_update",
             "CREATE TRIGGER `sync_providers_update` AFTER UPDATE ON `providers` " +
-                "WHEN $NOT_APPLYING AND (${changed("name", "url", "username", "type", "config", "providerSettings")}) " +
+                "WHEN $NOT_APPLYING AND NEW.`type` != 'LOCAL' AND ($providerCols) " +
                 "BEGIN $TICK $provider END",
         )
 

@@ -3,6 +3,7 @@ package org.njarasoa.fijerena.core.network.sync
 import android.content.Context
 import androidx.room.withTransaction
 import org.njarasoa.fijerena.core.network.AppSettings
+import org.njarasoa.fijerena.core.network.MediaProviderFactory
 import org.njarasoa.fijerena.core.network.ServerTrackChoices
 import org.njarasoa.fijerena.core.network.jellyfin.JellyfinItemIds
 import org.njarasoa.fijerena.core.network.jellyfin.JellyfinLocalIds
@@ -123,14 +124,17 @@ class LocalRecords(
         val now = System.currentTimeMillis()
         val filters = CategoryFiltersStore(context)
         val profiles = settingsDb.profileDao().getAll().map { it.id }
-        for (provider in settingsDb.providerDao().getAllProvidersList()) {
+        val allProviders = settingsDb.providerDao().getAllProvidersList()
+        val syncedProviders = allProviders.filterNot { MediaProviderFactory.isDeviceOnly(it.type) }
+        val deviceOnlyKeys = allProviders.filter { MediaProviderFactory.isDeviceOnly(it.type) }.mapTo(HashSet()) { it.providerKey }
+        for (provider in syncedProviders) {
             for (profile in profiles) {
                 if (filters.has(provider.id, profile)) sync.seed(SyncKind.CATEGORY_FILTERS, profile, provider.providerKey, now)
             }
         }
         // Each Jellyfin track choice, at the time it was made (see ServerTrackChoices).
         val versions = xtreamDb.syncVersionDao()
-        for (provider in settingsDb.providerDao().getAllProvidersList().filter { it.type == "JELLYFIN" }) {
+        for (provider in allProviders.filter { it.type == "JELLYFIN" }) {
             for (profile in profiles) {
                 val prefs = context.getSharedPreferences(ServerTrackChoices.prefsName(provider.id, profile), Context.MODE_PRIVATE)
                 for ((key, value) in prefs.all) {
@@ -141,11 +145,13 @@ class LocalRecords(
             }
         }
         val settings = AppSettings(context)
-        // Each profile's sources, one record per source it has on or off (see PROFILE_SOURCE_SETTING_PREFIX).
-        val providerKeys = settingsDb.providerDao().getAllProvidersList().map { it.providerKey }
+        // Each profile's synced sources, one record per source it has on or off (see PROFILE_SOURCE_SETTING_PREFIX).
+        val providerKeys = syncedProviders.map { it.providerKey }
         for (profile in profiles) {
             val on = settings.profileSourceKeys(profile) ?: continue
-            (on + providerKeys).forEach { sync.seed(SyncKind.SETTING, profile, AppSettings.profileSourceSettingKey(it), now) }
+            (on + providerKeys)
+                .filterNot { it in deviceOnlyKeys }
+                .forEach { sync.seed(SyncKind.SETTING, profile, AppSettings.profileSourceSettingKey(it), now) }
         }
         // Each device name given here or received.
         settings.deviceNames().keys.forEach { sync.seed(SyncKind.SETTING, SyncKind.SHARED, AppSettings.deviceNameSettingKey(it), now) }
@@ -176,22 +182,30 @@ class LocalRecords(
             SyncKind.PROVIDER -> {
                 val key = SyncKey(SyncKind.SHARED, v.itemKey, SyncKind.PROVIDER)
                 val entity = sync.providerByKey(v.itemKey)
-                if (entity == null) {
-                    SyncRecord(key, v.hlc, deleted = true)
-                } else {
-                    SyncRecord(
-                        key,
-                        v.hlc,
-                        payload =
-                            SyncPayloads.encode(
-                                SyncPayloads.Provider.of(
-                                    entity,
-                                    providers.getPassword(entity.id),
-                                    providers.getExtraPasswords(entity),
-                                    providers.getJellyfinSessionToSync(entity),
+                when {
+                    entity == null -> {
+                        SyncRecord(key, v.hlc, deleted = true)
+                    }
+
+                    MediaProviderFactory.isDeviceOnly(entity.type) -> {
+                        null
+                    }
+
+                    else -> {
+                        SyncRecord(
+                            key,
+                            v.hlc,
+                            payload =
+                                SyncPayloads.encode(
+                                    SyncPayloads.Provider.of(
+                                        entity,
+                                        providers.getPassword(entity.id),
+                                        providers.getExtraPasswords(entity),
+                                        providers.getJellyfinSessionToSync(entity),
+                                    ),
                                 ),
-                            ),
-                    )
+                        )
+                    }
                 }
             }
 
@@ -236,22 +250,33 @@ class LocalRecords(
             }
 
             SyncKind.CATEGORY_FILTERS -> {
-                val entity = sync.providerByKey(v.itemKey) ?: return null
-                val filters = CategoryFiltersStore(context).get(entity.id, v.profileId)
-                SyncRecord(
-                    SyncKey(v.profileId, v.itemKey, SyncKind.CATEGORY_FILTERS),
-                    v.hlc,
-                    payload = SyncPayloads.json.encodeToString(CategoryFiltersSerializer, filters),
-                )
+                val entity = sync.providerByKey(v.itemKey)
+                if (entity == null || MediaProviderFactory.isDeviceOnly(entity.type)) {
+                    null
+                } else {
+                    val filters = CategoryFiltersStore(context).get(entity.id, v.profileId)
+                    SyncRecord(
+                        SyncKey(v.profileId, v.itemKey, SyncKind.CATEGORY_FILTERS),
+                        v.hlc,
+                        payload = SyncPayloads.json.encodeToString(CategoryFiltersSerializer, filters),
+                    )
+                }
             }
 
             SyncKind.SETTING -> {
-                val value = AppSettings(context).syncedSetting(v.itemKey, v.profileId) ?: return null
-                SyncRecord(
-                    SyncKey(v.profileId, "", SyncKind.SETTING, v.itemKey),
-                    v.hlc,
-                    payload = SyncPayloads.encode(SyncPayloads.Setting(value)),
-                )
+                val deviceOnlySource =
+                    v.itemKey.startsWith(AppSettings.PROFILE_SOURCE_SETTING_PREFIX) &&
+                        sync
+                            .providerByKey(v.itemKey.removePrefix(AppSettings.PROFILE_SOURCE_SETTING_PREFIX))
+                            ?.let { MediaProviderFactory.isDeviceOnly(it.type) } == true
+                val value = if (deviceOnlySource) null else AppSettings(context).syncedSetting(v.itemKey, v.profileId)
+                value?.let {
+                    SyncRecord(
+                        SyncKey(v.profileId, "", SyncKind.SETTING, v.itemKey),
+                        v.hlc,
+                        payload = SyncPayloads.encode(SyncPayloads.Setting(it)),
+                    )
+                }
             }
 
             else -> {
@@ -267,8 +292,8 @@ class LocalRecords(
         if (v.kind == SyncKind.FOLLOWED_SPORT) return followedSportRecord(v)
         provider ?: return null
         if (v.kind == SyncKind.TRACK_CHOICE) return trackChoiceRecord(v, provider)
-        // Jellyfin keeps favourites and history itself; they never go through sync.
-        if (provider.type == "JELLYFIN") return null
+        // Jellyfin keeps favourites and history itself; device-only sources never sync.
+        if (provider.type == "JELLYFIN" || MediaProviderFactory.isDeviceOnly(provider.type)) return null
         val key = SyncKey(v.profileId, provider.providerKey, v.kind, v.itemId, v.contentType)
         return when (v.kind) {
             SyncKind.WATCH -> {

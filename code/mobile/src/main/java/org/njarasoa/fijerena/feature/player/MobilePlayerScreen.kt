@@ -691,6 +691,7 @@ fun MobilePlayerContent(
                             preferredAudioLanguages = state.preferredAudioLanguages,
                             serverSubtitles = state.subtitleOptions,
                             serverSubtitleChosen = state.chosenSubtitle,
+                            sidecarSubtitles = state.sidecarSubtitles,
                         )
                     viewModel.playStream(metadata, state.resumePosition)
                     // The saved track choices, else the profile's track languages, once the tracks are known.

@@ -7,6 +7,7 @@ import androidx.media3.common.util.UnstableApi
 import androidx.room.withTransaction
 import kotlinx.coroutines.CancellationException
 import org.njarasoa.fijerena.core.network.AppSettings
+import org.njarasoa.fijerena.core.network.MediaProviderFactory
 import org.njarasoa.fijerena.core.network.ServerTrackChoices
 import org.njarasoa.fijerena.core.network.jellyfin.JellyfinItemIds
 import org.njarasoa.fijerena.core.network.profile.ProfileEntity
@@ -397,6 +398,7 @@ class SyncApplier(
     private suspend fun applyUserData(record: SyncRecord): Outcome {
         val key = record.key
         val provider = sync.providerByKey(key.providerKey)
+        if (provider != null && MediaProviderFactory.isDeviceOnly(provider.type)) return Outcome.Skipped
         val local =
             if (provider == null) {
                 SyncMerge.Local(provider = providerPresence(key.providerKey), profile = profilePresence(key.profileKey))
@@ -664,14 +666,18 @@ class SyncApplier(
         return when (val resolution = SyncMerge.resolve(record, local)) {
             Resolution.Upsert -> {
                 val remote = SyncPayloads.decode<SyncPayloads.Provider>(record.payload)
-                val id =
-                    inSettingsApply {
-                        adoptMatchingProvider(providerKey, remote)
-                        val id = providers.applyRemoteProvider(providerKey, remote)
-                        markSettingsVersion(SyncKind.PROVIDER, SyncKind.SHARED, providerKey, record.hlc)
-                        id
-                    }
-                Outcome.AppliedProvider(id)
+                if (MediaProviderFactory.isDeviceOnly(remote.type)) {
+                    Outcome.Skipped
+                } else {
+                    val id =
+                        inSettingsApply {
+                            adoptMatchingProvider(providerKey, remote)
+                            val id = providers.applyRemoteProvider(providerKey, remote)
+                            markSettingsVersion(SyncKind.PROVIDER, SyncKind.SHARED, providerKey, record.hlc)
+                            id
+                        }
+                    Outcome.AppliedProvider(id)
+                }
             }
 
             Resolution.Delete -> {
@@ -999,53 +1005,79 @@ class SyncApplier(
 
     private suspend fun applySetting(record: SyncRecord): Outcome {
         val key = record.key
+        val deviceOnlySource =
+            key.itemId.startsWith(AppSettings.PROFILE_SOURCE_SETTING_PREFIX) &&
+                sync
+                    .providerByKey(key.itemId.removePrefix(AppSettings.PROFILE_SOURCE_SETTING_PREFIX))
+                    ?.let { MediaProviderFactory.isDeviceOnly(it.type) } == true
         val local =
             SyncMerge.Local(
                 version = settingsVersion(SyncKind.SETTING, key.profileKey, key.itemId),
                 profile = profilePresence(key.profileKey),
             )
-        return when (val resolution = SyncMerge.resolve(record, local)) {
-            Resolution.Upsert -> {
-                val remote = SyncPayloads.decode<SyncPayloads.Setting>(record.payload)
-                AppSettings(context).applyRemoteSetting(key.itemId, key.profileKey, remote.value)
-                if (key.itemId == AppSettings.KEY_CHILD_PROFILE) providers.childProfileChanged(key.profileKey)
-                if (key.itemId in AppSettings.PARENTAL_KEYS) providers.parentalListsChanged()
-                inSettingsApply { markSettingsVersion(SyncKind.SETTING, key.profileKey, key.itemId, record.hlc) }
-                Outcome.Applied
+        return when {
+            deviceOnlySource -> {
+                Outcome.Skipped
             }
 
             else -> {
-                skippedOrDeferred(resolution)
+                when (val resolution = SyncMerge.resolve(record, local)) {
+                    Resolution.Upsert -> {
+                        val remote = SyncPayloads.decode<SyncPayloads.Setting>(record.payload)
+                        AppSettings(context).applyRemoteSetting(key.itemId, key.profileKey, remote.value)
+                        if (key.itemId == AppSettings.KEY_CHILD_PROFILE) providers.childProfileChanged(key.profileKey)
+                        if (key.itemId in AppSettings.PARENTAL_KEYS) providers.parentalListsChanged()
+                        inSettingsApply { markSettingsVersion(SyncKind.SETTING, key.profileKey, key.itemId, record.hlc) }
+                        Outcome.Applied
+                    }
+
+                    else -> {
+                        skippedOrDeferred(resolution)
+                    }
+                }
             }
         }
     }
 
     private suspend fun applyProviderScopedSetting(record: SyncRecord): Outcome {
         val key = record.key
+        val provider = sync.providerByKey(key.providerKey)
         val local =
             SyncMerge.Local(
                 version = settingsVersion(key.kind, key.profileKey, key.providerKey),
                 provider = providerPresence(key.providerKey),
                 profile = profilePresence(key.profileKey),
             )
-        return when (val resolution = SyncMerge.resolve(record, local)) {
-            Resolution.Upsert, Resolution.Delete -> {
-                val providerId = sync.providerByKey(key.providerKey)?.id ?: return Outcome.Deferred
-                inSettingsApply {
-                    val filters =
-                        if (record.deleted) {
-                            CategoryFilters()
-                        } else {
-                            SyncPayloads.json.decodeFromString(CategoryFiltersSerializer, requireNotNull(record.payload))
-                        }
-                    providers.applyRemoteCategoryFilters(providerId, key.profileKey, filters)
-                    markSettingsVersion(key.kind, key.profileKey, key.providerKey, record.hlc)
-                }
-                Outcome.AppliedProvider(providerId)
+        return when {
+            provider != null && MediaProviderFactory.isDeviceOnly(provider.type) -> {
+                Outcome.Skipped
             }
 
             else -> {
-                skippedOrDeferred(resolution)
+                when (val resolution = SyncMerge.resolve(record, local)) {
+                    Resolution.Upsert, Resolution.Delete -> {
+                        val providerId = provider?.id
+                        if (providerId == null) {
+                            Outcome.Deferred
+                        } else {
+                            inSettingsApply {
+                                val filters =
+                                    if (record.deleted) {
+                                        CategoryFilters()
+                                    } else {
+                                        SyncPayloads.json.decodeFromString(CategoryFiltersSerializer, requireNotNull(record.payload))
+                                    }
+                                providers.applyRemoteCategoryFilters(providerId, key.profileKey, filters)
+                                markSettingsVersion(key.kind, key.profileKey, key.providerKey, record.hlc)
+                            }
+                            Outcome.AppliedProvider(providerId)
+                        }
+                    }
+
+                    else -> {
+                        skippedOrDeferred(resolution)
+                    }
+                }
             }
         }
     }

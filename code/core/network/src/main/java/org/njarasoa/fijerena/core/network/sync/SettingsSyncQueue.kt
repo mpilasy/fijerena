@@ -5,6 +5,8 @@ import android.util.Log
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import org.njarasoa.fijerena.core.network.AppSettings
+import org.njarasoa.fijerena.core.network.MediaProviderFactory
 import org.njarasoa.fijerena.core.network.provider.SettingsDatabase
 import org.njarasoa.fijerena.core.player.diagnostics.AppScopes
 
@@ -34,14 +36,28 @@ object SettingsSyncQueue {
         context: Context,
         key: String,
         profileId: String = SyncKind.SHARED,
-    ) = launch(context) { it.queue(SyncKind.SETTING, profileId, key) }
+    ) = launch(context) { dao ->
+        val deviceOnlySource =
+            key.startsWith(AppSettings.PROFILE_SOURCE_SETTING_PREFIX) &&
+                dao
+                    .providerByKey(key.removePrefix(AppSettings.PROFILE_SOURCE_SETTING_PREFIX))
+                    ?.let { MediaProviderFactory.isDeviceOnly(it.type) } == true
+        if (!deviceOnlySource) {
+            dao.queue(SyncKind.SETTING, profileId, key)
+        }
+    }
 
     private fun byProvider(
         context: Context,
         kind: String,
         profileId: String,
         providerId: Long,
-    ) = launch(context) { dao -> dao.providerKey(providerId)?.let { dao.queue(kind, profileId, it) } }
+    ) = launch(context) { dao ->
+        val provider = dao.providerById(providerId)
+        if (provider != null && !MediaProviderFactory.isDeviceOnly(provider.type)) {
+            dao.queue(kind, profileId, provider.providerKey)
+        }
+    }
 
     private fun launch(
         context: Context,

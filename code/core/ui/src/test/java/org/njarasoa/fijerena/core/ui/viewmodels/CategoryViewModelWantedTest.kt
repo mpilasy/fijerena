@@ -130,6 +130,24 @@ class CategoryViewModelWantedTest {
         assertTrue(await { vm.rowStatus.first { it.size == 2 } }.isNotEmpty())
     }
 
+    @Test
+    fun `single-source Browse has no Wishlist or charts and opens on its first category`() {
+        wantedState.value = WantedTitles.State(titles = listOf(film("1", "Dune")))
+        coEvery { repo.getItems("c1", ContentType.MOVIES) } returns Result.success(emptyList())
+
+        val browse =
+            ViewModelProvider
+                .create(store, CategoryViewModelFactory(context, ContentType.MOVIES, providerId = A))[
+                "browse${created.size}",
+                CategoryViewModel::class,
+            ].also { created += it }
+
+        val state = browse.success { it.selectedCategoryId == "c1" && !it.streamsLoading }
+
+        assertFalse(state.categories.any { it.id == CategoryViewModel.WANTED_CATEGORY_ID })
+        assertFalse(state.categories.any { CategoryViewModel.isChartCategory(it.id) })
+    }
+
     private companion object {
         const val A = 1L
         const val TIMEOUT_MS = 5_000L

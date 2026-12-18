@@ -1,5 +1,9 @@
 # Release Notes
 
+## Unreleased
+
+- (Phone) **Local video folders and M3U files:** phones can now add Local sources with folder and optional M3U file pickers, filename-only browsing, sidecar subtitles, and no Live Sync or export.
+
 ## Version: 2026.12.16.01
 
 - (TV, Phone) **Removed sync device:** a device removed from its sync group now turns Live Sync off by itself, stops calling the server, records it in Logs and shows a one-time notice.

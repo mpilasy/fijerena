@@ -380,6 +380,7 @@
     <string name="provider_error_host_required">Host / IP is required</string>
     <string name="provider_error_share_required">Share name is required</string>
     <string name="provider_error_m3u_url_required">M3U Playlist URL is required</string>
+    <string name="provider_error_local_source_required">Choose at least one folder or an M3U file</string>
     <string name="provider_connecting">Connecting…</string>
     <string name="provider_saving">Saving…</string>
     <string name="provider_connection_failed">Connection Failed</string>
@@ -434,6 +435,14 @@
     <string name="provider_password_optional_label">Password (optional)</string>
     <string name="provider_m3u_url_label">M3U Playlist URL</string>
     <string name="provider_m3u_url_placeholder">https://example.com/playlist.m3u</string>
+    <string name="provider_local_notice">Files show by filename only and stay on this device.</string>
+    <string name="provider_local_folders_heading">Video Folders</string>
+    <string name="provider_local_add_folder">Add folder</string>
+    <string name="provider_local_remove_folder">Remove folder</string>
+    <string name="provider_local_m3u_heading">Local M3U Playlist (Optional)</string>
+    <string name="provider_local_pick_m3u">Choose M3U file</string>
+    <string name="provider_local_change_m3u">Change M3U file</string>
+    <string name="provider_local_clear_m3u">Remove M3U file</string>
     <string name="provider_edit_button">Edit</string>
     <string name="provider_clear_favorites_desc">Remove all favourites</string>
     <string name="provider_clear_favorites_button">Clear all favourites</string>

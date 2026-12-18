@@ -87,7 +87,7 @@ interface SettingsSyncDao {
 
     // --- Seeding: on linking, everything that already exists is queued once, at its own time. ---
 
-    @Query("INSERT OR IGNORE INTO sync_version SELECT 'provider', 'shared', providerKey, createdAt, 1 FROM providers")
+    @Query("INSERT OR IGNORE INTO sync_version SELECT 'provider', 'shared', providerKey, createdAt, 1 FROM providers WHERE type != 'LOCAL'")
     suspend fun seedProviders()
 
     @Query("INSERT OR IGNORE INTO sync_version SELECT 'profile', 'shared', id, createdAt, 1 FROM profiles")
@@ -143,10 +143,10 @@ interface SettingsSyncDao {
     @Query("SELECT * FROM providers")
     suspend fun allProviders(): List<ProviderEntity>
 
-    /** The keys of the media sources that read guide source [sourceId], the first link first. */
+    /** The keys of the synced media sources that read guide source [sourceId], the first link first. */
     @Query(
         "SELECT p.providerKey FROM epg_source_provider l JOIN providers p ON p.id = l.provider_id " +
-            "WHERE l.source_id = :sourceId ORDER BY l.linked_at_ms ASC, l.provider_id ASC",
+            "WHERE l.source_id = :sourceId AND p.type != 'LOCAL' ORDER BY l.linked_at_ms ASC, l.provider_id ASC",
     )
     suspend fun linkedProviderKeys(sourceId: Long): List<String>
 

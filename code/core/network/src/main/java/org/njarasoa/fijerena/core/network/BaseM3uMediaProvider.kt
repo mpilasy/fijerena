@@ -9,6 +9,7 @@ import org.njarasoa.fijerena.core.player.domain.MovieDetail
 import org.njarasoa.fijerena.core.player.domain.PlayableStream
 import org.njarasoa.fijerena.core.player.domain.SeriesDetail
 import org.njarasoa.fijerena.core.player.domain.SeriesId
+import org.njarasoa.fijerena.core.player.model.SidecarSubtitles
 
 abstract class BaseM3uMediaProvider : MediaProvider {
     // The lists and the category index as one immutable snapshot, null when not connected. A
@@ -143,6 +144,7 @@ abstract class BaseM3uMediaProvider : MediaProvider {
                 uri = uri,
                 isLive = item.mediaType == MediaType.LIVE_CHANNEL,
                 title = item.name,
+                sidecarSubtitles = SidecarSubtitles.decode(item.providerData[SidecarSubtitles.PROVIDER_DATA_KEY]),
             ),
         )
     }

@@ -68,6 +68,8 @@ data class PlayerMetadata(
     // when the stream itself holds no subtitle track.
     val serverSubtitles: List<ServerSubtitle> = emptyList(),
     val serverSubtitleChosen: Int = -1,
+    // External sidecar subtitle files matched beside Local or SMB video files.
+    val sidecarSubtitles: List<SidecarSubtitle> = emptyList(),
 )
 
 data class AudioTrackInfo(

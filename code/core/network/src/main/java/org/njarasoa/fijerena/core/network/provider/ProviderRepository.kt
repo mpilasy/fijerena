@@ -22,6 +22,7 @@ import org.njarasoa.fijerena.core.network.MediaRepository
 import org.njarasoa.fijerena.core.network.XtreamRepository
 import org.njarasoa.fijerena.core.network.profile.ProfileEntity
 import org.njarasoa.fijerena.core.network.sync.SettingsSyncQueue
+import org.njarasoa.fijerena.core.network.sync.SyncKind
 import org.njarasoa.fijerena.core.network.sync.SyncPayloads
 import org.njarasoa.fijerena.core.network.xmltv.epgindex.EpgIndexDatabase
 import org.njarasoa.fijerena.core.network.xtream.db.XtreamDatabase
@@ -436,9 +437,15 @@ class ProviderRepository(
             // Cleared at the end: a deletion interrupted below leaves orphaned catalogue rows for
             // the next start's sweep (sweepOrphanedCatalogData).
             AppSettings(context).orphanSweepPending = true
-            dao.deleteProviderRecordingTombstone(entity)
+            val deviceOnly = MediaProviderFactory.isDeviceOnly(entity.type)
+            if (deviceOnly) {
+                dao.deleteProvider(entity)
+                db.settingsSyncDao().deleteVersion(SyncKind.PROVIDER, SyncKind.SHARED, entity.providerKey)
+            } else {
+                dao.deleteProviderRecordingTombstone(entity)
+            }
             db.settingsSyncDao().deleteForProviderKey(entity.providerKey)
-            deleteProviderEpgSources(id, recordTombstones = !fromRemote)
+            deleteProviderEpgSources(id, recordTombstones = !fromRemote && !deviceOnly)
             clearProviderPassword(id)
             clearProviderCache(id)
             clearProviderWatchState(id)

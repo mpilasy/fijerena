@@ -401,7 +401,7 @@ fun TvAddProviderScreen(
         // Provider type dropdown (D-pad friendly). Read-only and skipped by focus when editing: the type of
         // a source cannot change, so the first D-pad stop is the Name field's edit button.
         ProviderTypeDropdown(
-            types = addSourceTypes(BuildConfig.DEBUG, editedType),
+            types = addSourceTypes(BuildConfig.DEBUG, editedType, isTv = true),
             selectedType = selectedType,
             onTypeSelected = { selectedType = it },
             enabled = !isEditMode,

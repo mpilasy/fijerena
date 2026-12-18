@@ -317,10 +317,10 @@ class CategoryViewModel(
             .flowOn(Dispatchers.Default)
             .stateIn(viewModelScope, SharingStarted.Eagerly, emptyMap())
 
-    // The section's Wanted list: films under Movies, shows under TV Shows, none elsewhere (and none
-    // on a child's profile, whose state is empty).
+    // The section's Wanted list and TMDB charts: merged sections (providerId == 0L) only.
+    // Single-source Browse (Local, SMB, Remote M3U) never shows Wishlist, Trending, Popular or Top Rated.
     private val wanted = WantedTitles.getInstance(context)
-    private val wantedKind = contentType.takeIf { it == ContentType.MOVIES || it == ContentType.TV_SHOWS }
+    private val wantedKind = contentType.takeIf { providerId == 0L && (it == ContentType.MOVIES || it == ContentType.TV_SHOWS) }
 
     // The section's chart rows (tmdb charts plan, CH-D2), Movies and TV Shows only: empty until
     // read, when charts are off ([ChartRows.enabled]) or when no chart has a title.
@@ -802,9 +802,12 @@ class CategoryViewModel(
             val requested =
                 currentCategoryId?.let { findCategory(it, currentCategorySource) }
                     ?: canonicalCategoryId(initialCategoryId)?.let { findCategory(it, repo.getProviderId()) }
-            // Every content type lands on Recent otherwise: the history, newest first — for Live TV
-            // the last played channels.
-            loadStreams(requested?.id ?: RECENT_CATEGORY_ID, requested?.providerId ?: 0L)
+            // Single-source Browse (Local, SMB, Remote M3U) opens directly on its first regular
+            // category so the user sees their files instead of an empty Recent tab. Merged sections
+            // (providerId == 0L) land on Recent as before.
+            val defaultCategory = if (providerId != 0L) categories.firstOrNull { !it.isVirtual } else null
+            val initial = requested ?: defaultCategory
+            loadStreams(initial?.id ?: RECENT_CATEGORY_ID, initial?.providerId ?: 0L)
         }
     }
 
@@ -1597,10 +1600,14 @@ class CategoryViewModel(
                 isVirtual = true,
             ),
         )
-        // With the count of favourites their source no longer lists, when there are some.
+        // With the count of favourites their source no longer lists, when there are some (merged sections only).
         val goneCount =
-            wanted.state.value.goneFavorites
-                .count { it.contentType == contentType }
+            if (providerId == 0L) {
+                wanted.state.value.goneFavorites
+                    .count { it.contentType == contentType }
+            } else {
+                0
+            }
         val favoritesName = context.getString(R.string.settings_import_favorites_label)
         virtualCats.add(
             MediaCategory(

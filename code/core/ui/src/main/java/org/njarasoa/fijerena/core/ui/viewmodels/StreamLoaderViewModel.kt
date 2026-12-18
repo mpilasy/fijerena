@@ -54,6 +54,7 @@ import org.njarasoa.fijerena.core.player.model.EngineStream
 import org.njarasoa.fijerena.core.player.model.EpgProgram
 import org.njarasoa.fijerena.core.player.model.PlaybackState
 import org.njarasoa.fijerena.core.player.model.ServerSubtitle
+import org.njarasoa.fijerena.core.player.model.SidecarSubtitle
 import org.njarasoa.fijerena.core.player.service.StreamingPlaybackService
 import org.njarasoa.fijerena.core.ui.R
 import org.njarasoa.fijerena.core.ui.utils.DateText
@@ -144,6 +145,8 @@ class StreamLoaderViewModel(
             // stream was asked for (-1: none); the Subtitles list shows them when the stream holds none.
             val subtitleOptions: List<ServerSubtitle> = emptyList(),
             val chosenSubtitle: Int = -1,
+            // External sidecar subtitle files matched beside a Local or SMB video file.
+            val sidecarSubtitles: List<SidecarSubtitle> = emptyList(),
         ) : StreamState() {
             /** The audio languages Media3 prefers when the stream starts; empty: English. */
             val preferredAudioLanguages: List<String>
@@ -409,6 +412,7 @@ class StreamLoaderViewModel(
                             sourceName = sourceName,
                             subtitleOptions = playable.subtitleOptions,
                             chosenSubtitle = playable.chosenSubtitle,
+                            sidecarSubtitles = playable.sidecarSubtitles,
                         )
 
                     // Notify provider that playback started (e.g. for Jellyfin session tracking)

@@ -378,6 +378,7 @@
     <string name="provider_error_host_required">Ilaina ny Host / IP</string>
     <string name="provider_error_share_required">Ilaina ny anaran\'ny lahatahiry iombonana</string>
     <string name="provider_error_m3u_url_required">Ilaina ny URL-n\'ny lisitra M3U</string>
+    <string name="provider_error_local_source_required">Misafidiana lahatahiry iray na rakitra M3U farafahakeliny</string>
     <string name="provider_connecting">Mifandray…</string>
     <string name="provider_saving">Mitahiry…</string>
     <string name="provider_connection_failed">Tsy nety ny fifandraisana</string>
@@ -432,6 +433,14 @@
     <string name="provider_password_optional_label">Tenimiafina (tsy voatery)</string>
     <string name="provider_m3u_url_label">URL-n\'ny lisitra M3U</string>
     <string name="provider_m3u_url_placeholder">https://example.com/playlist.m3u</string>
+    <string name="provider_local_notice">Aseho araka ny anaran\'ny rakitra ihany ny horonantsary ary mijanona ato amin\'ity fitaovana ity.</string>
+    <string name="provider_local_folders_heading">Lahatahiry horonantsary</string>
+    <string name="provider_local_add_folder">Manampy lahatahiry</string>
+    <string name="provider_local_remove_folder">Esory ny lahatahiry</string>
+    <string name="provider_local_m3u_heading">Lisitra M3U eto an-toerana (tsy voatery)</string>
+    <string name="provider_local_pick_m3u">Hisafidy rakitra M3U</string>
+    <string name="provider_local_change_m3u">Hanova rakitra M3U</string>
+    <string name="provider_local_clear_m3u">Esory ny rakitra M3U</string>
     <string name="provider_edit_button">Ovay</string>
     <string name="provider_clear_favorites_desc">Hofafana daholo ny ankafizina</string>
     <string name="provider_clear_favorites_button">Fafao daholo ny ankafizina</string>
