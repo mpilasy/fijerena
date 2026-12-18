@@ -1,5 +1,8 @@
 package org.njarasoa.fijerena.core.network
 
+import java.text.Normalizer
+import java.util.Locale
+
 data class ParsedQuery(
     val positiveWords: List<String>,
     val negativeWords: List<String>,
@@ -8,9 +11,19 @@ data class ParsedQuery(
 }
 
 object SearchUtils {
+    private val MARKS = Regex("\\p{Mn}+")
+
+    /** [value] in lower case and without accents, so "École" and "ecole" are the same word. */
+    fun fold(value: String): String {
+        val lower = value.lowercase(Locale.ROOT)
+        // Most names are plain ASCII: skip the Unicode work for them.
+        if (lower.all { it.code < 128 }) return lower
+        return MARKS.replace(Normalizer.normalize(lower, Normalizer.Form.NFD), "")
+    }
+
     // Parsed once, so the hot loop does no substring or prefix work.
     fun parseQuery(query: String): ParsedQuery {
-        val words = query.lowercase().split(" ").filter { it.isNotBlank() }
+        val words = fold(query).split(" ").filter { it.isNotBlank() }
         val positive = mutableListOf<String>()
         val negative = mutableListOf<String>()
         for (word in words) {
@@ -32,8 +45,7 @@ object SearchUtils {
     }
 
     /**
-     * Check if text matches all query words. Accepts pre-lowercased text for hot-loop callers
-     * to avoid repeated case-folding across thousands of items.
+     * Check if text matches all query words, ignoring case and accents.
      */
     fun matchesQuery(
         text: String,
@@ -41,18 +53,10 @@ object SearchUtils {
     ): Boolean {
         if (parsedQuery.isEmpty) return true
 
-        for (word in parsedQuery.positiveWords) {
-            if (!text.contains(word, ignoreCase = true)) return false
-        }
-
-        for (word in parsedQuery.negativeWords) {
-            if (text.contains(word, ignoreCase = true)) return false
-        }
-
-        return true
+        return matchesQueryLower(fold(text), parsedQuery)
     }
 
-    /** Fast path for callers that already have lowercased text (query words are already lowercase) */
+    /** [textLower] is already [fold]ed: lower case, no accents. The query words are too. */
     fun matchesQueryLower(
         textLower: String,
         parsedQuery: ParsedQuery,

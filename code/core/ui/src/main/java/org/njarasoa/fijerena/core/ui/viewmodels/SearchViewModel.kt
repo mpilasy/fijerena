@@ -693,11 +693,13 @@ class SearchViewModel(
         val queryMatches = ArrayList<SearchResult>()
         val others = ArrayList<SearchResult>()
 
+        val foldedQuery = SearchUtils.fold(normalizedQuery)
         for (result in results) {
             val name = result.streamName
-            if (name.equals(normalizedQuery, ignoreCase = true)) {
+            val folded = SearchUtils.fold(name)
+            if (folded == foldedQuery) {
                 exactMatches.add(result)
-            } else if (name.startsWith(normalizedQuery, ignoreCase = true)) {
+            } else if (folded.startsWith(foldedQuery)) {
                 startsWithMatches.add(result)
             } else if (!parsedQuery.isEmpty && SearchUtils.matchesQuery(name, parsedQuery)) {
                 queryMatches.add(result)

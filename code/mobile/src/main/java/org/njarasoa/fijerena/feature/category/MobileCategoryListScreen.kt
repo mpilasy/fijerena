@@ -120,6 +120,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
+import org.njarasoa.fijerena.core.network.SearchUtils
 import org.njarasoa.fijerena.core.network.wanted.GoneFavorite
 import org.njarasoa.fijerena.core.network.wanted.TmdbOnlyItem
 import org.njarasoa.fijerena.core.network.xmltv.epgindex.EpgIndexState
@@ -1785,7 +1786,7 @@ private fun AllCategoriesDialog(
     val shown =
         remember(categories, filter) {
             val words = filter.trim()
-            if (words.isEmpty()) categories else categories.filter { it.name.contains(words, ignoreCase = true) }
+            if (words.isEmpty()) categories else categories.filter { SearchUtils.fold(it.name).contains(SearchUtils.fold(words)) }
         }
     CinemaAlertDialog(
         onDismissRequest = onDismiss,
