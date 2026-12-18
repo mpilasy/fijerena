@@ -22,6 +22,7 @@ import org.njarasoa.fijerena.core.network.provider.SettingsDatabase
 import org.njarasoa.fijerena.core.network.provider.SettingsTombstoneEntity
 import org.njarasoa.fijerena.core.network.provider.SettingsVersionEntity
 import org.njarasoa.fijerena.core.network.provider.isAutomaticGuide
+import org.njarasoa.fijerena.core.network.provider.isDeviceOnlyKey
 import org.njarasoa.fijerena.core.network.sync.SyncMerge.Presence
 import org.njarasoa.fijerena.core.network.sync.SyncMerge.Resolution
 import org.njarasoa.fijerena.core.network.xmltv.EpgOffsetShift
@@ -682,12 +683,16 @@ class SyncApplier(
 
             Resolution.Delete -> {
                 val existing = sync.providerByKey(providerKey)
-                // Read before the deletion takes it out of the profile's sources.
-                val settings = AppSettings(context)
-                val inUse = settings.profileSourceKeys(settings.activeProfileId)?.contains(providerKey) == true
-                existing?.let { providers.deleteProvider(it.id, fromRemote = true) }
-                recordReceivedDeletion(SyncKind.PROVIDER, providerKey, record.hlc)
-                if (existing != null) Outcome.AppliedProvider(existing.id, deleted = inUse) else Outcome.Applied
+                if (existing != null && MediaProviderFactory.isDeviceOnly(existing.type)) {
+                    Outcome.Skipped
+                } else {
+                    // Read before the deletion takes it out of the profile's sources.
+                    val settings = AppSettings(context)
+                    val inUse = settings.profileSourceKeys(settings.activeProfileId)?.contains(providerKey) == true
+                    existing?.let { providers.deleteProvider(it.id, fromRemote = true) }
+                    recordReceivedDeletion(SyncKind.PROVIDER, providerKey, record.hlc)
+                    if (existing != null) Outcome.AppliedProvider(existing.id, deleted = inUse) else Outcome.Applied
+                }
             }
 
             else -> {
@@ -906,7 +911,8 @@ class SyncApplier(
     /**
      * Writes [remote] to [target] with media sources [providerIds]. [fullList]: the record names
      * every source of the guide, so they replace the links; a record from an older build names one
-     * source only, which is added. Returns the guide's id, and whether it must be sent again.
+     * source only, which is added. Links to device-only sources stay: a record never names them.
+     * Returns the guide's id, and whether it must be sent again.
      */
     private suspend fun upsertGuide(
         sourceKey: String,
@@ -917,7 +923,12 @@ class SyncApplier(
     ): Pair<Long, Boolean> {
         val dao = settingsDb.epgSourceDao()
         val addLinks: suspend (Long, List<Long>) -> Unit = { id, ids -> dao.setLinks(id, dao.getProviderIds(id) + ids) }
-        val setLinks: suspend (Long) -> Unit = { id -> if (fullList) dao.setLinks(id, providerIds) else addLinks(id, providerIds) }
+        val deviceOnlyLinks: suspend (Long) -> List<Long> = { id ->
+            sync.linkedProviders(id).filter { MediaProviderFactory.isDeviceOnly(it.type) }.map { it.id }
+        }
+        val setLinks: suspend (Long) -> Unit = { id ->
+            if (fullList) dao.setLinks(id, providerIds + deviceOnlyLinks(id)) else addLinks(id, providerIds)
+        }
         return when (target) {
             is GuideTarget.Own -> {
                 writeFields(target.guide, remote)
@@ -939,7 +950,7 @@ class SyncApplier(
                 sync.adoptSourceKey(target.guide.sourceKey, sourceKey)
                 writeFields(target.guide.copy(sourceKey = sourceKey), remote)
                 addLinks(id, providerIds)
-                id to (dao.getProviderIds(id).toSet() != providerIds.toSet())
+                id to ((dao.getProviderIds(id) - deviceOnlyLinks(id).toSet()).toSet() != providerIds.toSet())
             }
 
             is GuideTarget.NewAlias -> {
@@ -1007,9 +1018,7 @@ class SyncApplier(
         val key = record.key
         val deviceOnlySource =
             key.itemId.startsWith(AppSettings.PROFILE_SOURCE_SETTING_PREFIX) &&
-                sync
-                    .providerByKey(key.itemId.removePrefix(AppSettings.PROFILE_SOURCE_SETTING_PREFIX))
-                    ?.let { MediaProviderFactory.isDeviceOnly(it.type) } == true
+                sync.isDeviceOnlyKey(key.itemId.removePrefix(AppSettings.PROFILE_SOURCE_SETTING_PREFIX))
         val local =
             SyncMerge.Local(
                 version = settingsVersion(SyncKind.SETTING, key.profileKey, key.itemId),

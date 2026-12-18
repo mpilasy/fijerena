@@ -167,6 +167,23 @@ class LocalProviderSyncExclusionTest {
         }
 
     @Test
+    fun `LocalRecords drops a profile source setting whose provider row is gone`() =
+        runBlocking {
+            // A deleted Local source whose queue row was written again late: its row is gone, so its key
+            // cannot be told from a synced source's, and it must not reach the server.
+            val goneKey = AppSettings.profileSourceSettingKey("deleted-local-key")
+            coEvery { sync.providerByKey("deleted-local-key") } returns null
+            coEvery { sync.getPending(any()) } returns
+                listOf(SettingsVersionEntity(SyncKind.SETTING, ProfileEntity.DEFAULT_ID, goneKey, hlc = 1L, pending = true))
+            coEvery { syncVersionDao.getPending(any()) } returns emptyList()
+
+            val outgoing = LocalRecords(context).pending(limit = 20)
+
+            assertEquals(0, outgoing.size)
+            coVerify { sync.deleteVersion(SyncKind.SETTING, ProfileEntity.DEFAULT_ID, goneKey) }
+        }
+
+    @Test
     fun `LocalRecords seedEverything skips LOCAL profile source keys`() =
         runBlocking {
             AppSettings(context).setProfileSourceKeys(ProfileEntity.DEFAULT_ID, setOf(localProvider.providerKey, smbProvider.providerKey))
@@ -219,5 +236,26 @@ class LocalProviderSyncExclusionTest {
             assertTrue(result.userDataChangedProviderIds.isEmpty())
             coVerify(exactly = 0) { anyConstructed<ProviderRepository>().applyRemoteProvider(any(), any()) }
             coVerify(exactly = 0) { anyConstructed<ProviderRepository>().applyRemoteCategoryFilters(any(), any(), any()) }
+        }
+
+    @Test
+    fun `SyncApplier skips incoming remote delete for a LOCAL provider`() =
+        runBlocking {
+            val localDeleteRecord =
+                SyncRecord(
+                    SyncKey(SyncKind.SHARED, localProvider.providerKey, SyncKind.PROVIDER),
+                    hlc = 20L,
+                    payload = "",
+                    deleted = true,
+                )
+
+            val result =
+                SyncApplier(context, thisDeviceId = { "this-device" }, playingSessionId = { null })
+                    .apply(listOf(localDeleteRecord))
+
+            assertEquals(0, result.applied)
+            assertEquals(1, result.skipped)
+            assertTrue(result.providerChangedIds.isEmpty())
+            coVerify(exactly = 0) { anyConstructed<ProviderRepository>().deleteProvider(any(), any()) }
         }
 }

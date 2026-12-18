@@ -40,6 +40,7 @@ internal object SettingsSyncTriggers {
     fun install(db: SupportSQLiteDatabase) {
         db.execSQL("INSERT OR IGNORE INTO `sync_clock` (`id`, `hlc`, `applying`) VALUES (${SyncClockEntity.SINGLE_ROW}, 0, 0)")
 
+        // 'LOCAL' below is the device-only type: keep in step with MediaProviderFactory.isDeviceOnly.
         val provider = queue("'${SyncKind.PROVIDER}'", "NEW.`providerKey`")
         createTrigger(
             db,

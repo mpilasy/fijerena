@@ -13,6 +13,7 @@ import org.njarasoa.fijerena.core.network.provider.ProviderEntity
 import org.njarasoa.fijerena.core.network.provider.ProviderRepository
 import org.njarasoa.fijerena.core.network.provider.SettingsDatabase
 import org.njarasoa.fijerena.core.network.provider.SettingsVersionEntity
+import org.njarasoa.fijerena.core.network.provider.isDeviceOnlyKey
 import org.njarasoa.fijerena.core.network.xtream.db.FavoriteKind
 import org.njarasoa.fijerena.core.network.xtream.db.FollowedSportEntity
 import org.njarasoa.fijerena.core.network.xtream.db.SyncVersionEntity
@@ -264,12 +265,14 @@ class LocalRecords(
             }
 
             SyncKind.SETTING -> {
-                val deviceOnlySource =
+                // A source switch of a device-only source never leaves the device. One whose source row
+                // is gone is dropped too: it may be a deleted Local source that a late write queued again.
+                val unsyncedSource =
                     v.itemKey.startsWith(AppSettings.PROFILE_SOURCE_SETTING_PREFIX) &&
                         sync
                             .providerByKey(v.itemKey.removePrefix(AppSettings.PROFILE_SOURCE_SETTING_PREFIX))
-                            ?.let { MediaProviderFactory.isDeviceOnly(it.type) } == true
-                val value = if (deviceOnlySource) null else AppSettings(context).syncedSetting(v.itemKey, v.profileId)
+                            .let { it == null || MediaProviderFactory.isDeviceOnly(it.type) }
+                val value = if (unsyncedSource) null else AppSettings(context).syncedSetting(v.itemKey, v.profileId)
                 value?.let {
                     SyncRecord(
                         SyncKey(v.profileId, "", SyncKind.SETTING, v.itemKey),

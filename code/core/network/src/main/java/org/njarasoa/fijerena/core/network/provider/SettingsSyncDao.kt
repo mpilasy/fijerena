@@ -3,6 +3,7 @@ package org.njarasoa.fijerena.core.network.provider
 import androidx.room.Dao
 import androidx.room.Query
 import androidx.room.Transaction
+import org.njarasoa.fijerena.core.network.MediaProviderFactory
 import org.njarasoa.fijerena.core.network.xmltv.GuideUrls
 import org.njarasoa.fijerena.core.network.xtream.db.SyncClockEntity
 import org.njarasoa.fijerena.core.network.xtream.manager.AutoXmltvSources
@@ -16,6 +17,10 @@ internal fun isAutomaticGuide(
     source: EpgSourceEntity,
     linked: List<ProviderEntity>,
 ): Boolean = linked.singleOrNull()?.let { it.type == "XTREAM" && AutoXmltvSources.isAutoXmltvSource(source, it.url) } == true
+
+/** Whether [providerKey] names a device-only source (Local): its records never leave this device. */
+internal suspend fun SettingsSyncDao.isDeviceOnlyKey(providerKey: String): Boolean =
+    providerByKey(providerKey)?.let { MediaProviderFactory.isDeviceOnly(it.type) } == true
 
 /**
  * The sync versions of `providers.db` ([SettingsVersionEntity]): queueing for values that live
@@ -87,6 +92,7 @@ interface SettingsSyncDao {
 
     // --- Seeding: on linking, everything that already exists is queued once, at its own time. ---
 
+    // 'LOCAL' in these queries is the device-only type: keep in step with MediaProviderFactory.isDeviceOnly.
     @Query("INSERT OR IGNORE INTO sync_version SELECT 'provider', 'shared', providerKey, createdAt, 1 FROM providers WHERE type != 'LOCAL'")
     suspend fun seedProviders()
 
@@ -264,6 +270,10 @@ interface SettingsSyncDao {
     /** Entries keyed by a deleted provider (its logins, filters): its own tombstone covers them. */
     @Query("DELETE FROM sync_version WHERE itemKey = :providerKey AND kind != 'provider'")
     suspend fun deleteForProviderKey(providerKey: String)
+
+    /** The queued versions of one setting in every profile: a deleted device-only source's `profile_source:<key>`. */
+    @Query("DELETE FROM sync_version WHERE kind = 'setting' AND itemKey = :itemKey")
+    suspend fun deleteSettingVersions(itemKey: String)
 
     /** Entries of a deleted profile (its logins, filters, Admin): its own tombstone covers them. */
     @Query("DELETE FROM sync_version WHERE profileId = :profileId")

@@ -8,12 +8,11 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
-
-private val localConfigJson = Json { ignoreUnknownKeys = true }
 
 /**
  * Serialises a Local source's folder URIs and optional M3U URI into `ProviderEntity.config`.
@@ -39,25 +38,27 @@ fun parseLocalSourceConfig(configStr: String): LocalMediaProvider.LocalProviderC
         LocalMediaProvider.LocalProviderConfig()
     } else {
         try {
-            val obj = localConfigJson.parseToJsonElement(configStr).jsonObject
+            val obj = Json.parseToJsonElement(configStr).jsonObject
             val rootPaths =
                 when (val rawPaths = obj["rootPaths"]) {
                     is JsonArray -> {
-                        rawPaths.mapNotNull { elem -> (elem as? JsonPrimitive)?.content?.takeIf { it.isNotBlank() } }
+                        rawPaths.mapNotNull { elem -> (elem as? JsonPrimitive)?.contentOrNull?.takeIf { it.isNotBlank() } }
                     }
 
                     is JsonPrimitive -> {
-                        rawPaths.content
-                            .split(",")
-                            .map { it.trim() }
-                            .filter { it.isNotBlank() }
+                        // A JSON null has no content: it gives no paths, not the text "null".
+                        rawPaths.contentOrNull
+                            ?.split(",")
+                            ?.map { it.trim() }
+                            ?.filter { it.isNotBlank() }
+                            .orEmpty()
                     }
 
                     else -> {
                         emptyList()
                     }
                 }
-            val m3uPath = (obj["m3uPath"] as? JsonPrimitive)?.content?.takeIf { it.isNotBlank() }
+            val m3uPath = (obj["m3uPath"] as? JsonPrimitive)?.contentOrNull?.takeIf { it.isNotBlank() }
             LocalMediaProvider.LocalProviderConfig(rootPaths = rootPaths, m3uPath = m3uPath)
         } catch (_: Exception) {
             // cancellation-ok: non-suspend JSON parse

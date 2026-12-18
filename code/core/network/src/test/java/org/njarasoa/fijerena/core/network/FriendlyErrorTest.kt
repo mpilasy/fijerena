@@ -21,6 +21,7 @@ class FriendlyErrorTest {
             every { getString(R.string.error_not_found) } returns "not found"
             every { getString(R.string.error_server) } returns "server"
             every { getString(R.string.error_invalid_playlist) } returns "invalid playlist"
+            every { getString(R.string.error_source_unavailable) } returns "source unavailable"
             every { getString(R.string.settings_export_error_invalid_format) } returns "not a settings file"
             every { applicationContext } returns this
             every { getSharedPreferences(any(), any()) } returns healthPrefs
@@ -34,6 +35,15 @@ class FriendlyErrorTest {
         val e = IOException("executor rejected")
 
         assertEquals("generic", friendlyErrorMessage(e, context))
+    }
+
+    @Test
+    fun localSourceUnavailable_mapsToItsOwnMessage() {
+        val e =
+            org.njarasoa.fijerena.core.network.local
+                .LocalSourceUnavailableException("folder is gone")
+
+        assertEquals("source unavailable", friendlyErrorMessage(e, context))
     }
 
     @Test

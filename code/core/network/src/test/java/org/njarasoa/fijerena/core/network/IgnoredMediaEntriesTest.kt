@@ -6,7 +6,7 @@ import org.junit.Test
 
 class IgnoredMediaEntriesTest {
     @Test
-    fun `excludes folders starting with special characters other than underscore`() {
+    fun `excludes hidden folders and named junk folders`() {
         assertTrue(IgnoredMediaEntries.isIgnoredFolder(".thumbnails"))
         assertTrue(IgnoredMediaEntries.isIgnoredFolder(".Trash-1000"))
         assertTrue(IgnoredMediaEntries.isIgnoredFolder("#recycle"))
@@ -15,8 +15,6 @@ class IgnoredMediaEntriesTest {
         assertTrue(IgnoredMediaEntries.isIgnoredFolder("@Recycle"))
         assertTrue(IgnoredMediaEntries.isIgnoredFolder("@tmp"))
         assertTrue(IgnoredMediaEntries.isIgnoredFolder("\$RECYCLE.BIN"))
-        assertTrue(IgnoredMediaEntries.isIgnoredFolder("~temp"))
-        assertTrue(IgnoredMediaEntries.isIgnoredFolder("!cache"))
         assertTrue(IgnoredMediaEntries.isIgnoredFolder(""))
         assertTrue(IgnoredMediaEntries.isIgnoredFolder(null))
     }
@@ -28,6 +26,16 @@ class IgnoredMediaEntriesTest {
         assertTrue(IgnoredMediaEntries.isIgnoredFolder("lost+found"))
         assertTrue(IgnoredMediaEntries.isIgnoredFolder("__MACOSX"))
         assertTrue(IgnoredMediaEntries.isIgnoredFolder("__macosx"))
+    }
+
+    @Test
+    fun `excludes folders that start with a symbol other than an underscore`() {
+        assertTrue(IgnoredMediaEntries.isIgnoredFolder("[Kids]"))
+        assertTrue(IgnoredMediaEntries.isIgnoredFolder("(2019) Collection"))
+        assertTrue(IgnoredMediaEntries.isIgnoredFolder("!New"))
+        assertTrue(IgnoredMediaEntries.isIgnoredFolder("#1 Hits"))
+        assertTrue(IgnoredMediaEntries.isIgnoredFolder("\$Pictures"))
+        assertTrue(IgnoredMediaEntries.isIgnoredFolder("~Backup"))
     }
 
     @Test

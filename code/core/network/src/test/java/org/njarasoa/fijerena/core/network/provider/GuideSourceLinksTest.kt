@@ -128,4 +128,27 @@ class GuideSourceLinksTest {
             coVerify(exactly = 1) { index.deleteBySourceIds(listOf(own)) }
             coVerify(exactly = 0) { index.deleteBySourceIds(listOf(shared)) }
         }
+
+    @Test
+    fun `a Local source queues nothing and its guide link is not sent`() =
+        runBlocking {
+            val a = provider("a")
+            val local = db.providerDao().insertProvider(ProviderEntity(name = "phone", url = "", username = "", type = "LOCAL"))
+            val localKey = db.providerDao().getProviderById(local)!!.providerKey
+            val aKey = db.providerDao().getProviderById(a)!!.providerKey
+            val sync = db.settingsSyncDao()
+
+            fun providerKeysQueued() = runBlocking { sync.getPending(100) }.filter { it.kind == SyncKind.PROVIDER }.map { it.itemKey }
+            assertTrue(aKey in providerKeysQueued())
+            assertTrue(localKey !in providerKeysQueued())
+
+            allSent()
+            db.providerDao().updateProvider(db.providerDao().getProviderById(local)!!.copy(name = "renamed"))
+            assertTrue(providerKeysQueued().isEmpty())
+
+            val dao = db.epgSourceDao()
+            val id = dao.insertGuide(EpgSourceEntity(url = "http://epg.test/g.xml"), listOf(a, local))
+            assertEquals(listOf(aKey), sync.linkedProviderKeys(id))
+            assertEquals(listOf(a, local), dao.getProviderIds(id))
+        }
 }

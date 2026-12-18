@@ -30,4 +30,14 @@ class LocalSourceConfigTest {
         assertEquals(listOf("file:///a", "file:///b"), parsed.rootPaths)
         assertNull(parsed.m3uPath)
     }
+
+    @Test
+    fun `JSON null paths are not turned into the text null`() {
+        val parsed = parseLocalSourceConfig("""{"rootPaths":null,"m3uPath":null}""")
+        assertEquals(emptyList<String>(), parsed.rootPaths)
+        assertNull(parsed.m3uPath)
+
+        val inArray = parseLocalSourceConfig("""{"rootPaths":[null,"file:///a"]}""")
+        assertEquals(listOf("file:///a"), inArray.rootPaths)
+    }
 }

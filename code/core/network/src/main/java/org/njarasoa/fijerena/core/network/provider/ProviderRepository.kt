@@ -16,6 +16,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonPrimitive
 import org.njarasoa.fijerena.core.network.AppSettings
 import org.njarasoa.fijerena.core.network.MediaProviderFactory
 import org.njarasoa.fijerena.core.network.MediaRepository
@@ -423,8 +424,10 @@ class ProviderRepository(
     }
 
     /**
-     * Deletes a provider with its encrypted prefs and cache. The deletion is recorded for live
-     * sync; its favourite and history tombstones go with it, the provider's own covers them.
+     * Deletes a provider with its encrypted prefs and cache. The deletion of a synced source is
+     * recorded for live sync; its favourite and history tombstones go with it, the provider's own
+     * covers them. A device-only (Local) source is never recorded: its key is also taken out of
+     * every profile's sources here, without queueing, so it cannot be seeded later.
      * [fromRemote]: another device deleted it. Its key may stay in profiles' sources settings, which
      * skip a source this device doesn't have.
      */
@@ -441,6 +444,13 @@ class ProviderRepository(
             if (deviceOnly) {
                 dao.deleteProvider(entity)
                 db.settingsSyncDao().deleteVersion(SyncKind.PROVIDER, SyncKind.SHARED, entity.providerKey)
+                // applyRemoteSetting writes the value only; the setters would queue it for sync.
+                val settings = AppSettings(context)
+                val off = JsonPrimitive(false)
+                db.profileDao().getAll().forEach {
+                    settings.applyRemoteSetting(AppSettings.profileSourceSettingKey(entity.providerKey), it.id, off)
+                }
+                db.settingsSyncDao().deleteSettingVersions(AppSettings.profileSourceSettingKey(entity.providerKey))
             } else {
                 dao.deleteProviderRecordingTombstone(entity)
             }

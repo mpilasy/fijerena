@@ -7,6 +7,7 @@ import android.system.OsConstants
 import io.ktor.client.plugins.HttpRequestTimeoutException
 import io.ktor.client.plugins.ResponseException
 import org.njarasoa.fijerena.core.network.jellyfin.JellyfinLoginRejectedException
+import org.njarasoa.fijerena.core.network.local.LocalSourceUnavailableException
 import org.njarasoa.fijerena.core.player.diagnostics.Redact
 import java.io.IOException
 import java.net.SocketTimeoutException
@@ -56,6 +57,10 @@ fun errorKind(
 
         e is InvalidSettingsFileException -> {
             ErrorKind.INVALID_SETTINGS_FILE
+        }
+
+        e is LocalSourceUnavailableException -> {
+            ErrorKind.SOURCE_UNAVAILABLE
         }
 
         e is HttpStatusException -> {

@@ -14,6 +14,7 @@ enum class ErrorKind(
     GENERIC(R.string.error_generic),
     INVALID_PLAYLIST(R.string.error_invalid_playlist),
     INVALID_SETTINGS_FILE(R.string.settings_export_error_invalid_format),
+    SOURCE_UNAVAILABLE(R.string.error_source_unavailable),
     UNAUTHORIZED(R.string.error_unauthorized),
     SAVED_LOGIN_LOST(R.string.error_saved_login_lost),
     NOT_FOUND(R.string.error_not_found),

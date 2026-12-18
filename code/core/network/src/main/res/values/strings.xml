@@ -22,6 +22,7 @@
     <string name="error_not_found">Nothing was found at this address. Check the URL.</string>
     <string name="error_server">The server ran into a problem. Please try again later.</string>
     <string name="error_invalid_playlist">This address doesn\'t lead to an M3U playlist. Check the URL.</string>
+    <string name="error_source_unavailable">This folder or file is no longer available. Edit the source and choose it again.</string>
     <string name="error_catalog_sync_failed">Catalogue sync failed. %1$s</string>
     <string name="sync_error_download_failed">Download failed</string>
 

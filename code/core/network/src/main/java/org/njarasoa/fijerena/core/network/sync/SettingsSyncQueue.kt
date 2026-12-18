@@ -5,7 +5,6 @@ import android.util.Log
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
-import org.njarasoa.fijerena.core.network.AppSettings
 import org.njarasoa.fijerena.core.network.MediaProviderFactory
 import org.njarasoa.fijerena.core.network.provider.SettingsDatabase
 import org.njarasoa.fijerena.core.player.diagnostics.AppScopes
@@ -16,6 +15,9 @@ import org.njarasoa.fijerena.core.player.diagnostics.AppScopes
  * (SharedPreferences has none), so a crash in between loses the entry; the next change to the same
  * value queues it again. Fire-and-forget on its own IO scope: callers include plain property
  * setters on the main thread. See the live sync plan → Flow.
+ *
+ * A setting of a device-only source (`profile_source:<key>` of a Local source) is queued like any
+ * other: `LocalRecords` drops it when the batch is built, so no extra provider lookup is done here.
  */
 object SettingsSyncQueue {
     private val scope = AppScopes.create("SettingsSyncQueue", Dispatchers.IO)
@@ -36,16 +38,7 @@ object SettingsSyncQueue {
         context: Context,
         key: String,
         profileId: String = SyncKind.SHARED,
-    ) = launch(context) { dao ->
-        val deviceOnlySource =
-            key.startsWith(AppSettings.PROFILE_SOURCE_SETTING_PREFIX) &&
-                dao
-                    .providerByKey(key.removePrefix(AppSettings.PROFILE_SOURCE_SETTING_PREFIX))
-                    ?.let { MediaProviderFactory.isDeviceOnly(it.type) } == true
-        if (!deviceOnlySource) {
-            dao.queue(SyncKind.SETTING, profileId, key)
-        }
-    }
+    ) = launch(context) { dao -> dao.queue(SyncKind.SETTING, profileId, key) }
 
     private fun byProvider(
         context: Context,

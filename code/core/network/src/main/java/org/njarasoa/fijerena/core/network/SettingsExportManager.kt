@@ -454,10 +454,7 @@ class SettingsExportManager(
                     cellularVodMultiplier = appSettings.cellularVodMultiplier,
                 )
 
-            val allProviders =
-                providerRepo
-                    .getAllProvidersList()
-                    .filterNot { MediaProviderFactory.isDeviceOnly(it.type) }
+            val allProviders = syncedProviders(providerRepo)
             val profileSources = appSettings.profileSourceKeys(appSettings.activeProfileId)
 
             val providers =
@@ -616,6 +613,22 @@ class SettingsExportManager(
             }
         }
 
+    /**
+     * The import preview of [jsonString]. Device-only (Local) sources are left out of the file's
+     * list and of the names it is checked against, as [importFromJson] does, so a conflict shown
+     * here is one the import acts on.
+     */
+    private suspend fun previewImport(jsonString: String): ParsedImport {
+        val exportedRaw = json.decodeFromString<ExportedSettings>(jsonString)
+        val exported = exportedRaw.copy(providers = exportedRaw.providers.filterNot { MediaProviderFactory.isDeviceOnly(it.type) })
+        val existingNames = syncedProviders(ProviderRepository(context)).map { it.name }.toSet()
+        val conflicts = exported.providers.map { it.name }.filter { it in existingNames }
+        return ParsedImport(exported, jsonString, conflicts)
+    }
+
+    private suspend fun syncedProviders(providerRepo: ProviderRepository) =
+        providerRepo.getAllProvidersList().filterNot { MediaProviderFactory.isDeviceOnly(it.type) }
+
     suspend fun parseImportPath(path: String): kotlin.Result<ParsedImport> =
         withContext(Dispatchers.IO) {
             try {
@@ -623,18 +636,7 @@ class SettingsExportManager(
                 if (!file.exists()) return@withContext kotlin.Result.failure(Exception("File does not exist: $path"))
                 if (!file.canRead()) return@withContext kotlin.Result.failure(Exception("Permission denied: Cannot read $path"))
 
-                val jsonString = file.readText(Charsets.UTF_8)
-                val exportedRaw = json.decodeFromString<ExportedSettings>(jsonString)
-                val exported = exportedRaw.copy(providers = exportedRaw.providers.filterNot { MediaProviderFactory.isDeviceOnly(it.type) })
-                val providerRepo = ProviderRepository(context)
-                val existingNames = providerRepo.getAllProvidersList().map { it.name }.toSet()
-
-                val conflicts =
-                    exported.providers
-                        .filter { ep -> ep.name in existingNames }
-                        .map { it.name }
-
-                kotlin.Result.success(ParsedImport(exported, jsonString, conflicts))
+                kotlin.Result.success(previewImport(file.readText(Charsets.UTF_8)))
             } catch (e: kotlinx.serialization.SerializationException) {
                 kotlin.Result.failure(InvalidSettingsFileException())
             } catch (e: CancellationException) {
@@ -656,17 +658,7 @@ class SettingsExportManager(
                         input.bufferedReader().readText()
                     } ?: return@withContext kotlin.Result.failure(Exception("Could not read file"))
 
-                val exportedRaw = json.decodeFromString<ExportedSettings>(jsonString)
-                val exported = exportedRaw.copy(providers = exportedRaw.providers.filterNot { MediaProviderFactory.isDeviceOnly(it.type) })
-                val providerRepo = ProviderRepository(context)
-                val existingNames = providerRepo.getAllProvidersList().map { it.name }.toSet()
-
-                val conflicts =
-                    exported.providers
-                        .filter { ep -> ep.name in existingNames }
-                        .map { it.name }
-
-                kotlin.Result.success(ParsedImport(exported, jsonString, conflicts))
+                kotlin.Result.success(previewImport(jsonString))
             } catch (e: kotlinx.serialization.SerializationException) {
                 kotlin.Result.failure(InvalidSettingsFileException())
             } catch (e: CancellationException) {
@@ -735,7 +727,7 @@ class SettingsExportManager(
                 ProfileRepository(context).ensureAnAdmin()
 
                 val providerRepo = ProviderRepository(context)
-                val existingProviders = providerRepo.getAllProvidersList()
+                val existingProviders = syncedProviders(providerRepo)
                 val existingByName = existingProviders.associateBy { it.name }
                 var providersAdded = 0
                 var providersUpdated = 0
@@ -797,7 +789,7 @@ class SettingsExportManager(
                 // favorites) - the import may have added new providers with new ids.
                 val allProvidersForFavorites =
                     if (providersAdded > 0 || providersUpdated > 0) {
-                        providerRepo.getAllProvidersList()
+                        syncedProviders(providerRepo)
                     } else {
                         existingProviders
                     }

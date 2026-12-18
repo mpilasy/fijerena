@@ -115,7 +115,7 @@ pruned after 90 days at startup. Favourite and history deletions have their own 
 | `url` | TEXT | Server URL or connection string |
 | `username` | TEXT | Username for authentication |
 | `type` | TEXT | Provider type: `XTREAM`, `JELLYFIN`, `SMB`, `LOCAL`, `REMOTE_M3U` |
-| `config` | TEXT | JSON blob for type-specific config (e.g., SMB share) |
+| `config` | TEXT | JSON blob for type-specific config (e.g., SMB share). `LOCAL`: `{"rootPaths": ["content://…"], "m3uPath": "content://…"}`, with the folder URIs from the system folder picker (`rootPaths` is a JSON array, so a URI can hold a comma) and an optional M3U file URI. A `LOCAL` source is device-only: it never leaves the device (no sync, export or Send to TV) |
 | `providerSettings` | TEXT | JSON blob for per-provider preferences. Category filters are no longer kept here but per profile in `category_filters` (section 6). On upgrade they were copied to every profile and stripped from this JSON. Xtream: `extraLogins` lists the usernames of the source's extra logins (shared logins plan), written only by `ProviderRepository.saveSourceLogins`. A settings save keeps the stored list |
 | `createdAt` | INTEGER | Timestamp when created |
 | `lastUsedAt` | INTEGER | Timestamp of last access |
@@ -239,7 +239,7 @@ bookkeeping are never queued.
 
 | Trigger | Fires on | Queues |
 |---|---|---|
-| `sync_providers_insert` / `_update` | insert; update changing `name`, `url`, `username`, `type`, `config` or `providerSettings` | `provider` |
+| `sync_providers_insert` / `_update` | insert; update changing `name`, `url`, `username`, `type`, `config` or `providerSettings`. Both skip a row with `type = 'LOCAL'` (device-only, see `MediaProviderFactory.isDeviceOnly`) | `provider` |
 | `sync_profiles_insert` / `_update` | insert; update changing `name` or `colorIndex` | `profile` |
 | `sync_epg_source_insert` / `_update` | insert; update changing `url`, `label`, `timezone_offset_hours` or `refresh_interval_hours` (`enabled` until 2026-11-13: each device keeps its own on/off state; `provider_id` until v20) | `epg_source` |
 | `sync_epg_source_provider_insert` / `_delete` (v20) | a link added or removed, while its guide source exists | the guide source's `epg_source` key |
@@ -251,6 +251,7 @@ Values kept in SharedPreferences are queued by `SettingsSyncQueue` instead, just
 written, with no shared transaction:
 
 - provider passwords (`provider`), a Jellyfin source's login too
+- A `LOCAL` source's own records are never sent. A `profile_source:<providerKey>` setting of one may be queued, but `LocalRecords` drops it when the batch is built. Deleting the source takes its key out of every profile's sources and out of the queue (`ProviderRepository.deleteProvider`), so it cannot be seeded later.
 - category filters (`category_filters`)
 - the synced settings (`setting`):
   - `theme_id` and `ui_style_id`, per profile. A device-wide `theme_id` record from an older build,
@@ -886,7 +887,7 @@ provider or profile are covered by that one's tombstone.
 ### Catalogue Lifecycle, Orphan Pruning and Compaction
 Catalogue entries (`xtream_streams`, `xtream_series`, `xtream_episodes`, `xtream_categories`, `favorite_state`, `xtream_epg_cache`, and `watch_state`) are in `xtream_v2.db`, and the provider entities that own them are in `providers.db`. SQLite cannot enforce foreign key cascades across databases, so deleting a provider in `providers.db` does not purge its rows in `xtream_v2.db` by itself.
 
-1. Provider deletion cascades: `ProviderRepository.deleteProvider(id)` goes through all catalogue tables in `xtream_v2.db`, and through the provider's `sync_tombstone` / `sync_version` rows. It clears its SharedPreferences (`provider_creds_{id}`, `media_cache_{id}`, `xtream_cache_{id}`) and deletes every profile's `provider_creds_{id}_profile_*` / `media_cache_{id}_profile_*`. It removes its EPG sources with their `epg_index.db` rows. Catalogue rows go 1,000 per commit (`deleteInBatches`), and no `VACUUM` follows (see 6).
+1. Provider deletion cascades: `ProviderRepository.deleteProvider(id)` (the deletion of a `LOCAL` source is not recorded for live sync) goes through all catalogue tables in `xtream_v2.db`, and through the provider's `sync_tombstone` / `sync_version` rows. It clears its SharedPreferences (`provider_creds_{id}`, `media_cache_{id}`, `xtream_cache_{id}`) and deletes every profile's `provider_creds_{id}_profile_*` / `media_cache_{id}_profile_*`. It removes its EPG sources with their `epg_index.db` rows. Catalogue rows go 1,000 per commit (`deleteInBatches`), and no `VACUUM` follows (see 6).
 2. Orphan pruning (`pruneOrphanedCatalogData`) sweeps only the downloaded catalogue (`xtream_streams`, `xtream_series`, `xtream_episodes`, `new_episode`, `xtream_categories`, `xtream_epg_cache`, `catalogue_image_prefix`) for `providerId NOT IN (valid ids)`, in the same 1,000-row commits. It also sweeps orphaned cache SharedPreferences (`media_cache_*`, `xtream_cache_*`). **It never sweeps `favorite_state` or `watch_state`.** "Orphaned" is inferred from `providers.db`, and whenever the two files disagree, the inference is wrong. This happens with a reset or restored `providers.db`, or with a provider synced between the read and the delete. It used to delete every favourite and history row. Those rows go only with `deleteProvider`. Only the user's "Shrink Database" removes orphaned credential files (`provider_creds_*`) and EPG sources (without sync tombstones). The provider list is read again before each step. See the next level rock solid resilience plan.
 3. Safety circuit breaker: if `validProviderIds.isEmpty()`, `pruneOrphanedCatalogData()` stops at once and returns `(0, 0)`. This prevents accidental deletion if provider loading ever returned empty.
 4. Automatic background maintenance: `sweepOrphanedCatalogData` runs during scheduled `EpgSyncWorker` runs. At app start it runs only when `orphan_sweep_pending` is set, which means that a provider deletion was interrupted. It never throws: a full disk or locked database is recorded in the crash log and skipped. It used to run unguarded from the composition of the nav hosts on every start. That was a full scan of the catalogue tables, competing with Home's first queries, and an exception there crashed every launch.

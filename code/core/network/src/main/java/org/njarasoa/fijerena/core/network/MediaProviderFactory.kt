@@ -98,7 +98,8 @@ object MediaProviderFactory {
     /**
      * Whether a provider of [type] is bound to the device that created it and must stay out of
      * Live Sync and portable settings exports: Local sources point to device-specific folders and
-     * SAF URI grants that cannot work on another device.
+     * SAF URI grants that cannot work on another device. The SQL in `SettingsSyncTriggers` and
+     * `SettingsSyncDao` repeats the `'LOCAL'` literal: change it there too.
      */
     fun isDeviceOnly(type: String): Boolean = type == "LOCAL"
 
@@ -304,10 +305,11 @@ object MediaProviderFactory {
         val smbClient =
             SmbClient(
                 host = config.host,
-                shareName = config.share,
+                shareName = config.smbShareName,
                 domain = config.domain,
                 username = entity.username.ifEmpty { null },
                 password = password.ifEmpty { null },
+                basePath = config.smbBasePath,
             )
         return SmbMediaProvider(entity.id, smbClient)
     }
