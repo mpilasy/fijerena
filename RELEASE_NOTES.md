@@ -1,5 +1,10 @@
 # Release Notes
 
+## Unreleased
+
+- (TV, Phone) **SMB playback and browsing:** SMB now reconnects only on real connection or session errors, so seeking or a bad folder no longer drops a healthy share.
+- (Phone) **Local M3U read errors:** a Local source whose M3U file fails while being read still shows its readable folders and warns that one file could not be read.
+
 ## Version: 2026.12.18.01
 
 - (TV, Phone) **SMB shares:** you can add a home NAS share to browse its folders, search by file name and play its videos with seeking and subtitle files, and the source syncs to your other devices.
