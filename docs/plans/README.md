@@ -57,6 +57,7 @@ or a device before it becomes work.
 
 | Date | Plan | Goal | Left |
 |---|---|---|---|
+| 2026-12-18 | [TV playback memory reduction](20261218_tv-playback-memory-plan.md) | Cut TV GPU `GL mtrack` and Native Heap during playback on 2 GB TV boxes by removing redundant 1080p GPU blur, deferring foreground EPG sync while playing, and shrinking bundled SQLite memory | Phases 1–2 built and unit-tested 2026-12-18; Phase 3 (Onn 4K Plus check) open |
 | 2026-12-18 | [SMB and local file playback](20261218_smb-and-local-playback-plan.md) | 1. Local folders and M3U on phone only, excluded from sync; 2. SMB shares on TV and phone. Browse only, filenames only, no identification, embedded + sidecar subtitles | Stage 1 & Stage 2 built and tested on Xperia XZ2 Compact 2026-12-18; open: merge / release |
 | 2026-12-09 | [Jellyfin bitrate limit](20261209_jellyfin-bitrate-limit-plan.md) | A Jellyfin film starts in a few seconds and plays without stops on a line slower than the file: Jellyfin transcodes when the measured line needs it | Built 2026-12-09; open: release, JB-Q5 (server) |
 | 2026-12-04 | [Buffering and start-up](20261204_buffering-plan.md) | Films and channels start as fast as in Product X, resume as fast after a stall, and never run the app out of memory while they buffer | BUF-1 to BUF-3 done 2026-12-04; device check done 2026-12-09; BUF-8 released in 2026.12.09.01 |
