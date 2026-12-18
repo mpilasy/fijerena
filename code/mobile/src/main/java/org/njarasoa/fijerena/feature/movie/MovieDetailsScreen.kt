@@ -238,19 +238,24 @@ fun MobileMovieDetailsScreen(
                                 ->
                                 onPlayMovie(id, name, extension, fromStart, viewModel.currentCategoryId)
                             },
-                            onSendToTv = { name, extension ->
-                                sendToTv?.send(
-                                    SendItem(
-                                        providerId = providerId,
-                                        streamId = movieId,
-                                        streamName = name,
-                                        categoryId = viewModel.currentCategoryId,
-                                        contentType = ContentType.MOVIES,
-                                        episodeExtension = extension,
-                                        title = name,
-                                    ),
-                                )
-                            },
+                            onSendToTv =
+                                if (sendToTv?.canSend(providerId) == true) {
+                                    { name, extension ->
+                                        sendToTv.send(
+                                            SendItem(
+                                                providerId = providerId,
+                                                streamId = movieId,
+                                                streamName = name,
+                                                categoryId = viewModel.currentCategoryId,
+                                                contentType = ContentType.MOVIES,
+                                                episodeExtension = extension,
+                                                title = name,
+                                            ),
+                                        )
+                                    }
+                                } else {
+                                    null
+                                },
                             onCategorySelected = { onCategorySelected(shown.categoryId) },
                             onRelatedTitleSelected = onRelatedTitleSelected,
                             // A copy on another source opens on that source, as a related title does.

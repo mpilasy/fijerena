@@ -1,5 +1,7 @@
 package org.njarasoa.fijerena.core.ui.viewmodels
 import android.content.Context
+import android.content.Intent
+import android.net.Uri
 import androidx.core.net.toUri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -18,11 +20,11 @@ import org.njarasoa.fijerena.core.network.InvalidPlaylistException
 import org.njarasoa.fijerena.core.network.MediaProviderFactory
 import org.njarasoa.fijerena.core.network.XtreamMediaProvider
 import org.njarasoa.fijerena.core.network.friendlyErrorMessage
+import org.njarasoa.fijerena.core.network.local.parseLocalSourceConfig
 import org.njarasoa.fijerena.core.network.provider.ProviderCopyManager
 import org.njarasoa.fijerena.core.network.provider.ProviderEntity
 import org.njarasoa.fijerena.core.network.provider.ProviderRepository
 import org.njarasoa.fijerena.core.network.provider.ProviderSettings
-import org.njarasoa.fijerena.core.network.smb.SmbMediaProvider
 import org.njarasoa.fijerena.core.network.xtream.ProviderSyncManager
 import org.njarasoa.fijerena.core.network.xtream.manager.AutoXmltvSources
 import org.njarasoa.fijerena.core.player.api.XtreamApiService
@@ -174,6 +176,8 @@ class ProviderViewModel(
     /** The one collector of the providers table; each [loadProviders] call replaces it. Before init too. */
     private var providersJob: Job? = null
 
+    /** Folder and M3U URIs that this screen picked or dropped, and that may need their grant released. */
+
     init {
         viewModelScope.launch {
             migrateIfNeeded()
@@ -253,7 +257,9 @@ class ProviderViewModel(
     fun deleteProvider(id: Long) {
         viewModelScope.launch {
             try {
+                val deleted = providerRepository.getProviderById(id)
                 providerRepository.deleteProvider(id)
+                if (deleted?.type == "LOCAL") releaseUnusedLocalGrants()
                 loadProviders()
             } catch (e: CancellationException) {
                 throw e
@@ -322,6 +328,54 @@ class ProviderViewModel(
     }
 
     fun getPassword(providerId: Long): String? = providerRepository.getPassword(providerId)
+
+    /**
+     * Keeps access to a folder or file the user picked for a Local source. Returns false when the
+     * system refuses to keep it: the caller must then not use the URI.
+     */
+    fun takeLocalGrant(uri: Uri): Boolean =
+        try {
+            context.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            true
+        } catch (_: SecurityException) {
+            // cancellation-ok: no suspension point in the try
+            false
+        } catch (_: IllegalArgumentException) {
+            // cancellation-ok: no suspension point in the try
+            false
+        }
+
+    private fun localGrantUris(config: String): List<String> {
+        val parsed = parseLocalSourceConfig(config)
+        return parsed.rootPaths + listOfNotNull(parsed.m3uPath)
+    }
+
+    /**
+     * Releases every persisted grant that no saved Local source uses. This app takes persisted grants
+     * only for Local sources, so what is left over came from a folder or file that was removed, a
+     * source that was deleted, or a form that was cancelled. It keeps no state, so it also covers a
+     * process that died while the picker was open.
+     */
+    private suspend fun releaseUnusedLocalGrants() {
+        withContext(Dispatchers.IO) {
+            val inUse =
+                providerRepository
+                    .getAllProvidersList()
+                    .filter { it.type == "LOCAL" }
+                    .flatMap { localGrantUris(it.config) }
+                    .toSet()
+            context.contentResolver.persistedUriPermissions
+                .map { it.uri }
+                .filter { it.toString() !in inUse }
+                .forEach { uri ->
+                    try {
+                        context.contentResolver.releasePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                    } catch (_: SecurityException) {
+                        // cancellation-ok: no suspension point in the try; the grant is already gone
+                    }
+                }
+        }
+    }
 
     /**
      * The viewer flips "Provides a guide" (Edit Source, Xtream): stored as their choice, then the
@@ -479,21 +533,17 @@ class ProviderViewModel(
         try {
             if (id != null) {
                 providerRepository.updateProvider(id, name, url, username, password, type, config)
+                if (type == "LOCAL") releaseUnusedLocalGrants()
                 // Credentials may have changed — evict the cached MediaRepository now, before
                 // onComplete, so the next getMediaRepository() call rebuilds it instead of
                 // reusing one built from the old URL/username/password.
                 AppContainer.getInstance(context).onProvidersChanged(setOf(id))
-                if (type == "SMB") {
-                    startSmbBackgroundScan(id, name, url, username, password, config)
-                }
             } else {
                 val newId = providerRepository.addProvider(name, url, username, password, type, config, initialSettings)
                 // A new source loads its whole catalogue now, not at the next scheduled sync (up to
                 // 4 h away). Runs in ProviderSyncManager's own scope, so leaving the form doesn't stop it.
                 if (MediaProviderFactory.syncsCatalogue(type)) ProviderSyncManager.getInstance(context).startManualSync(newId)
-                if (type == "SMB") {
-                    startSmbBackgroundScan(newId, name, url, username, password, config)
-                }
+                if (type == "LOCAL") releaseUnusedLocalGrants()
             }
             loadProviders()
             _saveState.value = SaveState.Idle
@@ -504,26 +554,6 @@ class ProviderViewModel(
             _saveState.value = SaveState.Idle
             _uiState.value = ProviderUiState.Error(friendlyErrorMessage(e, context, appSettings.isNerdMode))
         }
-    }
-
-    private fun startSmbBackgroundScan(
-        providerId: Long,
-        name: String,
-        url: String,
-        username: String,
-        password: String,
-        config: String,
-    ) {
-        val entity =
-            ProviderEntity(
-                id = providerId,
-                name = name,
-                url = url,
-                username = username,
-                type = "SMB",
-                config = config,
-            )
-        (MediaProviderFactory.create(entity, context, password) as? SmbMediaProvider)?.startBackgroundScan()
     }
 
     private suspend fun testConnection(

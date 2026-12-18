@@ -10,6 +10,9 @@ import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.produceState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
@@ -19,9 +22,12 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import org.njarasoa.fijerena.core.network.local.localUriDisplayName
 import org.njarasoa.fijerena.core.player.domain.ProviderType
 import org.njarasoa.fijerena.core.ui.R
+import org.njarasoa.fijerena.core.ui.components.CinemaIcon
 import org.njarasoa.fijerena.core.ui.components.CinemaText
 import org.njarasoa.fijerena.core.ui.components.CinemaTextField
 import org.njarasoa.fijerena.core.ui.components.FieldKeyboards
@@ -51,8 +57,8 @@ fun ColumnScope.ProviderFormSection(
     onHostChange: (String) -> Unit,
     shareName: String,
     onShareNameChange: (String) -> Unit,
-    domain: String = "",
-    onDomainChange: (String) -> Unit = {},
+    domain: String,
+    onDomainChange: (String) -> Unit,
     isEditMode: Boolean,
     isBusy: Boolean,
     onErrorChange: (String?) -> Unit,
@@ -62,15 +68,14 @@ fun ColumnScope.ProviderFormSection(
     onQcCodeChange: (String) -> Unit,
     onQcSecretChange: (String) -> Unit,
     onQcErrorChange: (String?) -> Unit,
-    passwordFocusRequester: FocusRequester? = null,
-    localFolders: List<String> = emptyList(),
-    onAddLocalFolderClick: () -> Unit = {},
-    onRemoveLocalFolder: (String) -> Unit = {},
-    localM3uPath: String = "",
-    onPickLocalM3uClick: () -> Unit = {},
-    onClearLocalM3uClick: () -> Unit = {},
+    passwordFocusRequester: FocusRequester?,
+    localFolders: List<String>,
+    onAddLocalFolderClick: () -> Unit,
+    onRemoveLocalFolder: (String) -> Unit,
+    localM3uPath: String,
+    onPickLocalM3uClick: () -> Unit,
+    onClearLocalM3uClick: () -> Unit,
 ) {
-    val context = LocalContext.current
     val resources = androidx.compose.ui.platform.LocalResources.current
     when (selectedType) {
         ProviderType.XTREAM -> {
@@ -344,39 +349,38 @@ fun ColumnScope.ProviderFormSection(
             Spacer(modifier = Modifier.height(CinemaSpacing.xs))
 
             localFolders.forEach { folderUri ->
-                CinemaRow(
-                    onClick = null,
-                    contentPadding = CinemaRowDefaults.inPanel(),
-                ) {
-                    CinemaText(
-                        text = localUriDisplayName(context, folderUri, isTree = true),
-                        role = TextRole.Body,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f),
-                    )
-                    IconAction(
-                        onClick = { onRemoveLocalFolder(folderUri) },
-                        icon = CinemaIcons.Delete,
-                        label = stringResource(R.string.provider_local_remove_folder),
-                        enabled = !isBusy,
-                        tone = TextTone.Danger,
-                    )
+                key(folderUri) {
+                    CinemaRow(
+                        onClick = null,
+                        contentPadding = CinemaRowDefaults.inPanel(),
+                    ) {
+                        LocalUriName(folderUri, isTree = true, modifier = Modifier.weight(1f))
+                        IconAction(
+                            onClick = { onRemoveLocalFolder(folderUri) },
+                            icon = CinemaIcons.Delete,
+                            label = stringResource(R.string.provider_local_remove_folder),
+                            enabled = !isBusy,
+                            tone = TextTone.Danger,
+                        )
+                    }
                 }
             }
 
-            Spacer(modifier = Modifier.height(CinemaSpacing.xs))
-
-            CinemaOutlinedButton(
+            // The Add action closes the folder list.
+            CinemaRow(
                 onClick = onAddLocalFolderClick,
                 enabled = !isBusy,
-                modifier = Modifier.fillMaxWidth(),
+                onClickLabel = stringResource(R.string.provider_local_add_folder),
+                contentPadding = CinemaRowDefaults.inPanel(),
             ) {
                 CinemaText(
                     text = stringResource(R.string.provider_local_add_folder),
-                    role = TextRole.Label,
-                    tone = TextTone.Inherit,
+                    role = TextRole.Body,
+                    tone = TextTone.Secondary,
+                    modifier = Modifier.weight(1f),
                 )
+                // The row itself is the tap target; the icon is only its picture.
+                CinemaIcon(CinemaIcons.Add, contentDescription = null, tone = TextTone.Secondary)
             }
 
             Spacer(modifier = Modifier.height(CinemaSpacing.md))
@@ -385,18 +389,25 @@ fun ColumnScope.ProviderFormSection(
 
             Spacer(modifier = Modifier.height(CinemaSpacing.xs))
 
-            if (localM3uPath.isNotBlank()) {
-                CinemaRow(
-                    onClick = null,
-                    contentPadding = CinemaRowDefaults.inPanel(),
-                ) {
+            val hasM3u = localM3uPath.isNotBlank()
+            CinemaRow(
+                onClick = onPickLocalM3uClick,
+                enabled = !isBusy,
+                onClickLabel = stringResource(if (hasM3u) R.string.provider_local_change_m3u else R.string.provider_local_pick_m3u),
+                contentPadding = CinemaRowDefaults.inPanel(),
+            ) {
+                if (hasM3u) {
+                    LocalUriName(localM3uPath, isTree = false, modifier = Modifier.weight(1f))
+                } else {
                     CinemaText(
-                        text = localUriDisplayName(context, localM3uPath, isTree = false),
+                        text = stringResource(R.string.provider_local_pick_m3u),
                         role = TextRole.Body,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
+                        tone = TextTone.Secondary,
                         modifier = Modifier.weight(1f),
                     )
+                }
+                CinemaIcon(CinemaIcons.List, contentDescription = null, tone = TextTone.Secondary)
+                if (hasM3u) {
                     IconAction(
                         onClick = onClearLocalM3uClick,
                         icon = CinemaIcons.Delete,
@@ -405,22 +416,6 @@ fun ColumnScope.ProviderFormSection(
                         tone = TextTone.Danger,
                     )
                 }
-                Spacer(modifier = Modifier.height(CinemaSpacing.xs))
-            }
-
-            CinemaOutlinedButton(
-                onClick = onPickLocalM3uClick,
-                enabled = !isBusy,
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                CinemaText(
-                    text =
-                        stringResource(
-                            if (localM3uPath.isNotBlank()) R.string.provider_local_change_m3u else R.string.provider_local_pick_m3u,
-                        ),
-                    role = TextRole.Label,
-                    tone = TextTone.Inherit,
-                )
             }
         }
 
@@ -441,4 +436,24 @@ fun ColumnScope.ProviderFormSection(
             )
         }
     }
+}
+
+/** The name of a picked folder or file. The content resolver query runs off the main thread, once for each URI. */
+@Composable
+private fun LocalUriName(
+    uri: String,
+    isTree: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    val context = LocalContext.current
+    val name by produceState(initialValue = "", uri, isTree) {
+        value = withContext(Dispatchers.IO) { localUriDisplayName(context, uri, isTree) }
+    }
+    CinemaText(
+        text = name,
+        role = TextRole.Body,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+        modifier = modifier,
+    )
 }

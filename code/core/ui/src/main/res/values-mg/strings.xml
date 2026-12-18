@@ -428,8 +428,8 @@
     <string name="provider_host_label">Host / IP</string>
     <string name="provider_host_placeholder">192.168.1.100</string>
     <string name="provider_share_label">Lahatahiry iombonana</string>
-    <string name="provider_share_placeholder">media</string>
-    <string name="provider_domain_optional_label">Domaine (tsy voatery)</string>
+    <string name="provider_share_placeholder">media/sarimihetsika</string>
+    <string name="provider_domain_optional_label">Domain (tsy voatery)</string>
     <string name="provider_domain_placeholder">WORKGROUP</string>
     <string name="provider_username_optional_label">Anaran\'ny mpampiasa (tsy voatery)</string>
     <string name="provider_password_optional_label">Tenimiafina (tsy voatery)</string>
@@ -443,6 +443,8 @@
     <string name="provider_local_pick_m3u">Hisafidy rakitra M3U</string>
     <string name="provider_local_change_m3u">Hanova rakitra M3U</string>
     <string name="provider_local_clear_m3u">Esory ny rakitra M3U</string>
+    <string name="provider_local_error_keep_folder_access">Tsy nety ny fitazonana ny fidirana amin\'ity lahatahiry ity. Safidio indray.</string>
+    <string name="provider_local_error_keep_file_access">Tsy nety ny fitazonana ny fidirana amin\'ity rakitra ity. Safidio indray.</string>
     <string name="provider_edit_button">Ovay</string>
     <string name="provider_clear_favorites_desc">Hofafana daholo ny ankafizina</string>
     <string name="provider_clear_favorites_button">Fafao daholo ny ankafizina</string>
@@ -864,6 +866,7 @@
 
     <!-- ViewModel error-fallback audit fixes -->
     <string name="category_error_connection_failed_format">Tsy nety ny fifandraisana: %1$s</string>
+    <string name="local_source_partly_unavailable">Tsy nety ny fidirana amin\'ny lahatahiry na rakitra sasany intsony. Ovay ny loharano ary misafidiana azy ireo indray.</string>
     <string name="category_favorite_categories_label">Sokajy ankafizina</string>
     <string name="category_recent_categories_label">Sokajy vao haingana</string>
     <string name="category_recent_label">Vao haingana</string>

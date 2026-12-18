@@ -43,9 +43,13 @@ import org.njarasoa.fijerena.core.ui.viewmodels.TvStatus
 class SendToTvController internal constructor(
     private val viewModel: SendToTvViewModel,
     private val availableState: State<Boolean>,
+    private val deviceOnlyIdsState: State<Set<Long>>,
 ) {
     /** Linked to a sync group with a TV that has the feature: the action shows only then. */
     val available: Boolean get() = availableState.value
+
+    /** Whether [providerId] can be sent to another device (excludes device-only sources such as Local). */
+    fun canSend(providerId: Long): Boolean = available && providerId !in deviceOnlyIdsState.value
 
     /** Opens the picker or sends at once; see [SendToTvViewModel.send]. */
     fun send(
@@ -75,14 +79,15 @@ fun rememberSendToTv(): SendToTvController {
                 },
         )
     val available = viewModel.available.collectAsStateWithLifecycle()
-    return remember(viewModel, available) { SendToTvController(viewModel, available) }
+    val deviceOnlyIds = viewModel.deviceOnlyProviderIds.collectAsStateWithLifecycle()
+    return remember(viewModel, available, deviceOnlyIds) { SendToTvController(viewModel, available, deviceOnlyIds) }
 }
 
 /** The Send to TV menu action for [item]; null when the phone cannot send or [item] is not one film, episode or channel. */
 @Composable
 fun sendToTvMenuAction(item: SendItem?): MenuAction? {
     val controller = LocalSendToTv.current
-    return if (controller?.available == true && item != null) {
+    return if (item != null && controller?.canSend(item.providerId) == true) {
         MenuAction(CinemaIcons.Tv, stringResource(R.string.send_to_tv_action), onClick = { controller.send(item) })
     } else {
         null

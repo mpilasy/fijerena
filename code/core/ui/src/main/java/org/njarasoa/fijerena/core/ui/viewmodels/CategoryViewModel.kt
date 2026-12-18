@@ -32,6 +32,7 @@ import org.njarasoa.fijerena.core.network.FavoriteTags
 import org.njarasoa.fijerena.core.network.MediaRepository
 import org.njarasoa.fijerena.core.network.RecentRemoval
 import org.njarasoa.fijerena.core.network.friendlyErrorMessage
+import org.njarasoa.fijerena.core.network.local.LocalMediaProvider
 import org.njarasoa.fijerena.core.network.resumeProgress
 import org.njarasoa.fijerena.core.network.suspendRunCatching
 import org.njarasoa.fijerena.core.network.tmdb.TmdbChart
@@ -82,6 +83,9 @@ class CategoryViewModel(
         const val RECENT_CATEGORY_ID = "recent"
         const val FAVORITES_CATEGORY_ID = "favorites"
         const val FAVORITE_CATEGORIES_ID = "favorite_categories"
+
+        /** Whether a provider of [type] is a folder of files (SMB, Local): its list is browse-only. */
+        internal fun isFileBrowseType(type: String): Boolean = type == "SMB" || type == "LOCAL"
 
         /** Id prefix of the Favorite Categories list's rows — each one stands for a category, not a stream. */
         private const val FAVORITE_CATEGORY_ROW_PREFIX = "fav_cat_"
@@ -277,6 +281,11 @@ class CategoryViewModel(
     private val _nowPlaying = MutableStateFlow<Map<String, EpgProgram>>(emptyMap())
     val nowPlaying: StateFlow<Map<String, EpgProgram>> = _nowPlaying.asStateFlow()
 
+    // True while a Local source of the list shows only part of its folders or files: some are no
+    // longer readable (LocalMediaProvider.unavailableCount). The screen shows one notice.
+    private val _hasUnavailableFiles = MutableStateFlow(false)
+    val hasUnavailableFiles: StateFlow<Boolean> = _hasUnavailableFiles.asStateFlow()
+
     private val _supportsNativeEpg = MutableStateFlow(false)
     val supportsNativeEpg: StateFlow<Boolean> = _supportsNativeEpg.asStateFlow()
 
@@ -317,10 +326,15 @@ class CategoryViewModel(
             .flowOn(Dispatchers.Default)
             .stateIn(viewModelScope, SharingStarted.Eagerly, emptyMap())
 
-    // The section's Wanted list and TMDB charts: merged sections (providerId == 0L) only.
-    // Single-source Browse (Local, SMB, Remote M3U) never shows Wishlist, Trending, Popular or Top Rated.
+    // True only when browsing one file source (Local, SMB); merged sections (providerId == 0L) and
+    // other sources opened by id (Xtream, Jellyfin, Remote M3U) keep Wishlist, Charts, and Recent.
+    @Volatile
+    private var isBrowseOnlySource: Boolean = false
+
+    // The section's Wanted list and TMDB charts: every section except a file source (Local, SMB).
     private val wanted = WantedTitles.getInstance(context)
-    private val wantedKind = contentType.takeIf { providerId == 0L && (it == ContentType.MOVIES || it == ContentType.TV_SHOWS) }
+    private val wantedKind: String?
+        get() = contentType.takeIf { !isBrowseOnlySource && (it == ContentType.MOVIES || it == ContentType.TV_SHOWS) }
 
     // The section's chart rows (tmdb charts plan, CH-D2), Movies and TV Shows only: empty until
     // read, when charts are off ([ChartRows.enabled]) or when no chart has a title.
@@ -599,6 +613,8 @@ class CategoryViewModel(
                 _uiState.value = UiState.Error(context.getString(R.string.home_no_sources))
                 return@launchGuarded
             }
+            val sourceEntity = if (providerId != 0L) container.providerRepository.getProviderById(providerId) else null
+            isBrowseOnlySource = sourceEntity != null && isFileBrowseType(sourceEntity.type)
             // A section waits for no source's session: each connects when its categories are read,
             // so an offline first source doesn't hold the others up.
             val repo = if (providerId == 0L) container.getStoredDataRepository(ownId) else container.getMediaRepository(ownId)
@@ -612,7 +628,7 @@ class CategoryViewModel(
             launch { merged.recentItems(contentType).collect { _recentItems.value = it?.onSources(ownSource) } }
             launch { _recentItems.filterNotNull().collectLatest { goneRecent.value = goneRecentOf(merged, it) } }
             loadCategoriesInternal()
-            if (wantedKind != null) loadCharts(wantedKind)
+            wantedKind?.let { loadCharts(it) }
             // The Live TV preview panel shows Recent even when the list opens on a real category (EPG,
             // search, a saved selection); without this warm-up it spins forever.
             merged.loadRecentItems(contentType)
@@ -732,6 +748,8 @@ class CategoryViewModel(
                     }.awaitAll()
                     .ifEmpty { listOf(SourceRead(repo.getProviderId(), "", suspendRunCatching { sourceCategories(repo) })) }
             }
+        _hasUnavailableFiles.value =
+            awaitMerged().inProfileOrder.any { ((it.repo.getProvider() as? LocalMediaProvider)?.unavailableCount ?: 0) > 0 }
         return withContext(Dispatchers.Default) { loadedCategories(reads) }
     }
 
@@ -802,10 +820,9 @@ class CategoryViewModel(
             val requested =
                 currentCategoryId?.let { findCategory(it, currentCategorySource) }
                     ?: canonicalCategoryId(initialCategoryId)?.let { findCategory(it, repo.getProviderId()) }
-            // Single-source Browse (Local, SMB, Remote M3U) opens directly on its first regular
-            // category so the user sees their files instead of an empty Recent tab. Merged sections
-            // (providerId == 0L) land on Recent as before.
-            val defaultCategory = if (providerId != 0L) categories.firstOrNull { !it.isVirtual } else null
+            // File sources (Local, SMB) open directly on their first regular category so the user
+            // sees their files instead of an empty Recent tab. Every other list lands on Recent as before.
+            val defaultCategory = if (isBrowseOnlySource) categories.firstOrNull { !it.isVirtual } else null
             val initial = requested ?: defaultCategory
             loadStreams(initial?.id ?: RECENT_CATEGORY_ID, initial?.providerId ?: 0L)
         }
@@ -1600,9 +1617,9 @@ class CategoryViewModel(
                 isVirtual = true,
             ),
         )
-        // With the count of favourites their source no longer lists, when there are some (merged sections only).
+        // With the count of favourites their source no longer lists, when there are some (sections that are not a file source).
         val goneCount =
-            if (providerId == 0L) {
+            if (!isBrowseOnlySource) {
                 wanted.state.value.goneFavorites
                     .count { it.contentType == contentType }
             } else {

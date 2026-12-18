@@ -428,7 +428,7 @@
     <string name="provider_host_label">Hôte / IP</string>
     <string name="provider_host_placeholder">192.168.1.100</string>
     <string name="provider_share_label">Nom du partage</string>
-    <string name="provider_share_placeholder">media</string>
+    <string name="provider_share_placeholder">media/films</string>
     <string name="provider_domain_optional_label">Domaine (optionnel)</string>
     <string name="provider_domain_placeholder">WORKGROUP</string>
     <string name="provider_username_optional_label">Nom d’utilisateur (optionnel)</string>
@@ -443,6 +443,8 @@
     <string name="provider_local_pick_m3u">Choisir un fichier M3U</string>
     <string name="provider_local_change_m3u">Changer le fichier M3U</string>
     <string name="provider_local_clear_m3u">Retirer le fichier M3U</string>
+    <string name="provider_local_error_keep_folder_access">Impossible de conserver l’accès à ce dossier. Choisissez-le à nouveau.</string>
+    <string name="provider_local_error_keep_file_access">Impossible de conserver l’accès à ce fichier. Choisissez-le à nouveau.</string>
     <string name="provider_edit_button">Modifier</string>
     <string name="provider_clear_favorites_desc">Supprimer tous les favoris</string>
     <string name="provider_clear_favorites_button">Effacer tous les favoris</string>
@@ -999,6 +1001,7 @@
 
     <!-- ViewModel error-fallback audit fixes -->
     <string name="category_error_connection_failed_format">Échec de la connexion : %1$s</string>
+    <string name="local_source_partly_unavailable">Certains dossiers ou fichiers ne sont plus disponibles. Modifiez la source et choisissez-les à nouveau.</string>
     <string name="category_favorite_categories_label">Catégories favorites</string>
     <string name="category_recent_categories_label">Catégories récentes</string>
     <string name="category_recent_label">Récents</string>

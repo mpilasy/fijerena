@@ -430,7 +430,7 @@
     <string name="provider_host_label">Host / IP</string>
     <string name="provider_host_placeholder">192.168.1.100</string>
     <string name="provider_share_label">Share name</string>
-    <string name="provider_share_placeholder">media</string>
+    <string name="provider_share_placeholder">media/movies</string>
     <string name="provider_domain_optional_label">Domain (optional)</string>
     <string name="provider_domain_placeholder">WORKGROUP</string>
     <string name="provider_username_optional_label">Username (optional)</string>
@@ -445,6 +445,8 @@
     <string name="provider_local_pick_m3u">Choose M3U file</string>
     <string name="provider_local_change_m3u">Change M3U file</string>
     <string name="provider_local_clear_m3u">Remove M3U file</string>
+    <string name="provider_local_error_keep_folder_access">Could not keep access to this folder. Choose it again.</string>
+    <string name="provider_local_error_keep_file_access">Could not keep access to this file. Choose it again.</string>
     <string name="provider_edit_button">Edit</string>
     <string name="provider_clear_favorites_desc">Remove all favourites</string>
     <string name="provider_clear_favorites_button">Clear all favourites</string>
@@ -1039,6 +1041,7 @@
 
     <!-- ViewModel error-fallback audit fixes -->
     <string name="category_error_connection_failed_format">Connection failed: %1$s</string>
+    <string name="local_source_partly_unavailable">Some folders or files are no longer available. Edit the source and choose them again.</string>
     <string name="category_favorite_categories_label">Favourite Categories</string>
     <string name="category_recent_categories_label">Recent Categories</string>
     <string name="category_recent_label">Recent</string>

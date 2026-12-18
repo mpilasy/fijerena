@@ -323,6 +323,7 @@ fun MobileCategoryListScreen(
     val sourceNames by viewModel.sourceNames.collectAsStateWithLifecycle()
     val categoryNames by viewModel.categoryNames.collectAsStateWithLifecycle()
     val rowStatus by viewModel.rowStatus.collectAsStateWithLifecycle()
+    val hasUnavailableFiles by viewModel.hasUnavailableFiles.collectAsStateWithLifecycle()
     val openWanted = LocalOpenWanted.current
     val resources = LocalResources.current
     // A favourite its source no longer lists, opened (wanted titles plan → Favourites gone from
@@ -929,6 +930,15 @@ fun MobileCategoryListScreen(
                                 // while a preview is docked, so the video stays under the top bar.
                                 if (!(isLiveTv && target != null)) {
                                     SourceExpiryBanner()
+                                }
+
+                                if (hasUnavailableFiles) {
+                                    CinemaText(
+                                        text = stringResource(R.string.local_source_partly_unavailable),
+                                        role = TextRole.BodySmall,
+                                        tone = TextTone.Warning,
+                                        modifier = Modifier.padding(horizontal = CinemaSpacing.md, vertical = CinemaSpacing.xs),
+                                    )
                                 }
 
                                 if (contentType == ContentType.LIVE_TV) {

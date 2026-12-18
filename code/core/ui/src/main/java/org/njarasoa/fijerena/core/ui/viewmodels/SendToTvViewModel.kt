@@ -15,6 +15,7 @@ import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.onSubscription
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
@@ -92,6 +93,9 @@ interface SendToTvGateway {
     /** Linked to a sync group that has a TV with the feature. */
     val available: Flow<Boolean>
 
+    /** Local/device-only source IDs that must never be offered for or sent to another device. */
+    val deviceOnlyProviderIds: Flow<Set<Long>> get() = flowOf(emptySet())
+
     /** Each answer to a request this device waits for. */
     val answers: SharedFlow<PlayAnswer>
 
@@ -133,6 +137,9 @@ class SendToTvViewModel(
     private val refreshMs: Long = REFRESH_MS,
 ) : ViewModel() {
     val available: StateFlow<Boolean> = gateway.available.stateIn(viewModelScope, SharingStarted.Eagerly, false)
+
+    val deviceOnlyProviderIds: StateFlow<Set<Long>> =
+        gateway.deviceOnlyProviderIds.stateIn(viewModelScope, SharingStarted.Eagerly, emptySet())
 
     private val _sheet = MutableStateFlow<SendToTvSheet?>(null)
 

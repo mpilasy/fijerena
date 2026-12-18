@@ -51,7 +51,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import org.njarasoa.fijerena.BuildConfig
 import org.njarasoa.fijerena.core.network.MediaProviderFactory
 import org.njarasoa.fijerena.core.network.XtreamRepository
 import org.njarasoa.fijerena.core.network.provider.ProviderRepository
@@ -59,6 +58,8 @@ import org.njarasoa.fijerena.core.network.provider.ProviderSettings
 import org.njarasoa.fijerena.core.network.smb.DEFAULT_SMB_DOMAIN
 import org.njarasoa.fijerena.core.network.smb.parseSmbSourceConfig
 import org.njarasoa.fijerena.core.network.smb.smbSourceConfig
+import org.njarasoa.fijerena.core.network.smb.smbSourceUrl
+import org.njarasoa.fijerena.core.network.smb.splitSmbSharePath
 import org.njarasoa.fijerena.core.player.domain.ContentType
 import org.njarasoa.fijerena.core.player.domain.ProviderType
 import org.njarasoa.fijerena.core.ui.R
@@ -173,7 +174,7 @@ fun TvAddProviderScreen(
     var shareName by remember { mutableStateOf("") }
     var domain by remember { mutableStateOf("") }
     var selectedType by remember { mutableStateOf(ProviderType.XTREAM) }
-    // The type of the source being edited: kept on the type list even when it's debug-build only (R-22).
+    // The type of the source being edited: always kept on the type list, whatever the build.
     var editedType by remember { mutableStateOf<ProviderType?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
     val saveState by viewModel.saveState.collectAsStateWithLifecycle()
@@ -319,7 +320,7 @@ fun TvAddProviderScreen(
                     when {
                         name.isBlank() -> resources.getString(R.string.provider_error_name_required)
                         host.isBlank() -> resources.getString(R.string.provider_error_host_required)
-                        shareName.isBlank() -> resources.getString(R.string.provider_error_share_required)
+                        splitSmbSharePath(shareName).first.isBlank() -> resources.getString(R.string.provider_error_share_required)
                         else -> null
                     }
                 }
@@ -345,7 +346,7 @@ fun TvAddProviderScreen(
         } else {
             val saveUrl =
                 if (selectedType == ProviderType.SMB) {
-                    "smb://${host.trim()}/${shareName.trim()}"
+                    smbSourceUrl(host, shareName)
                 } else {
                     url.trim()
                 }
@@ -353,7 +354,7 @@ fun TvAddProviderScreen(
             val savePassword = password.trim()
             val saveConfig =
                 if (selectedType == ProviderType.SMB) {
-                    smbSourceConfig(host.trim(), shareName.trim(), domain.trim().ifEmpty { DEFAULT_SMB_DOMAIN })
+                    smbSourceConfig(host, shareName, domain)
                 } else {
                     ""
                 }
@@ -405,7 +406,7 @@ fun TvAddProviderScreen(
         // Provider type dropdown (D-pad friendly). Read-only and skipped by focus when editing: the type of
         // a source cannot change, so the first D-pad stop is the Name field's edit button.
         ProviderTypeDropdown(
-            types = addSourceTypes(BuildConfig.DEBUG, editedType, isTv = true),
+            types = addSourceTypes(isTv = true, editedType = editedType),
             selectedType = selectedType,
             onTypeSelected = { selectedType = it },
             enabled = !isEditMode,
@@ -477,7 +478,7 @@ fun TvAddProviderScreen(
                 }
 
                 ProviderType.LOCAL -> {
-                    // LOCAL needs only a name; a folder/file picker is still to come.
+                    // LOCAL is phone-only: Add Source never offers it on TV, so there is nothing to show.
                 }
 
                 ProviderType.REMOTE_M3U -> {
@@ -897,13 +898,13 @@ fun TvAddProviderScreen(
         if (failedState != null) {
             val saveUrl =
                 if (selectedType == ProviderType.SMB) {
-                    "smb://${host.trim()}/${shareName.trim()}"
+                    smbSourceUrl(host, shareName)
                 } else {
                     url.trim()
                 }
             val saveConfig =
                 if (selectedType == ProviderType.SMB) {
-                    smbSourceConfig(host.trim(), shareName.trim(), domain.trim().ifEmpty { DEFAULT_SMB_DOMAIN })
+                    smbSourceConfig(host, shareName, domain)
                 } else {
                     ""
                 }

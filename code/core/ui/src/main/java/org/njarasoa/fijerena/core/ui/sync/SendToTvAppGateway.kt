@@ -6,7 +6,9 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import org.njarasoa.fijerena.core.network.AppSettings
+import org.njarasoa.fijerena.core.network.MediaProviderFactory
 import org.njarasoa.fijerena.core.network.provider.SettingsDatabase
 import org.njarasoa.fijerena.core.network.sync.DeviceBuild
 import org.njarasoa.fijerena.core.network.sync.PlayRequests
@@ -38,6 +40,15 @@ class SendToTvAppGateway(
             store.link != null && builds.values.any { it.app == "tv" && it.takesPlayRequests }
         }
 
+    override val deviceOnlyProviderIds: Flow<Set<Long>> =
+        SettingsDatabase
+            .getInstance(app)
+            .providerDao()
+            .getAllProviders()
+            .map { providers ->
+                providers.filter { MediaProviderFactory.isDeviceOnly(it.type) }.mapTo(HashSet()) { it.id }
+            }
+
     override val answers: SharedFlow<PlayAnswer> = PlayRequests.answers
 
     override suspend fun rows(): List<TvRow> {
@@ -53,6 +64,8 @@ class SendToTvAppGateway(
         position: Long?,
     ): SyncPayloads.PlayRequest? {
         val db = SettingsDatabase.getInstance(app)
+        val provider = db.providerDao().getProviderById(item.providerId)
+        if (provider == null || MediaProviderFactory.isDeviceOnly(provider.type)) return null
         val providerKey = db.settingsSyncDao().providerKey(item.providerId) ?: return null
         val me = store.link?.deviceId ?: return null
         val repository = AppContainer.getInstance(app).getMediaRepository(item.providerId)
