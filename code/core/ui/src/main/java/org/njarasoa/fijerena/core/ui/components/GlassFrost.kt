@@ -323,9 +323,10 @@ fun Modifier.glassFill(
 }
 
 /**
- * The still image as the backdrop's own blurred wash, where the backdrop has no GPU blur (phone and
- * TV before Android 12), at [alpha] and under [scrim]: the glass panels then show the image that is
- * behind them. Draws nothing until the image is ready, or without the still image.
+ * The still image as the backdrop's own blurred wash, where the backdrop has no GPU blur (phone
+ * before Android 12 and TV on every version), at [alpha] and under [scrim]: the glass panels then
+ * show the image that is behind them. Draws nothing until the image is ready, or without the still
+ * image.
  */
 @Composable
 fun GlassStillWash(
