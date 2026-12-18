@@ -6,16 +6,16 @@ import com.hierynomus.msfscc.fileinformation.FileIdBothDirectoryInformation
 import com.hierynomus.mssmb2.SMBApiException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.launch
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import org.njarasoa.fijerena.core.network.IgnoredMediaEntries
 import org.njarasoa.fijerena.core.network.SearchUtils
-import org.njarasoa.fijerena.core.player.diagnostics.AppScopes
+import org.njarasoa.fijerena.core.network.stableMediaId
 import org.njarasoa.fijerena.core.player.domain.ContentType
 import org.njarasoa.fijerena.core.player.domain.MediaCategory
 import org.njarasoa.fijerena.core.player.domain.MediaItem
@@ -32,7 +32,6 @@ import java.util.concurrent.ConcurrentHashMap
 class SmbMediaProvider(
     override val providerId: Long,
     private val smbClient: SmbClient,
-    private val scanScope: CoroutineScope = defaultBackgroundScope,
     private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
 ) : MediaProvider {
     private val TAG = "SmbMediaProvider"
@@ -63,74 +62,56 @@ class SmbMediaProvider(
             "ogv",
         )
 
-    @Volatile private var categories = emptyList<MediaCategory>()
+    /** Result of the share-root listing: top-level categories and their folder paths. */
+    private class RootScan(
+        val categories: List<MediaCategory>,
+        val paths: Map<String, String>,
+        val rootItems: List<MediaItem>,
+    )
 
-    @Volatile private var categoryPaths = emptyMap<String, String>()
+    // Thrown when disconnect() ran during a scan, so the scan result is stale and is not cached.
+    private class ScanSupersededException : IllegalStateException("SMB connection closed during the scan")
+
+    // Null until a root scan succeeds. One write publishes both fields, so a reader never sees a
+    // half-built state. A failed or cancelled scan leaves it null and is never cached as empty.
+    @Volatile private var rootScan: RootScan? = null
 
     private val itemsByCategory = ConcurrentHashMap<String, List<MediaItem>>()
-    private val categoryMutexes = ConcurrentHashMap<String, Mutex>()
 
-    // Serializes connect attempts so concurrent callers share one handshake instead of superseding
-    // each other.
-    private val connectMutex = Mutex()
-    private val rootScanMutex = Mutex()
-    private val reconnectLock = Any()
+    // Serialises the folder scans.
+    private val scanMutex = Mutex()
 
-    @Volatile private var rootScanned = false
+    // Bumped by disconnect(). A scan that started under an older value is stale and caches nothing.
+    // Written and checked under [stateLock] together with the cache writes.
+    @Volatile private var epoch = 0
+    private val stateLock = Any()
 
-    @Volatile private var backgroundScanJob: Job? = null
+    // Serialises connect attempts from the coroutine path and the blocking Media3 loader threads,
+    // so two callers share one handshake and do not supersede each other.
+    private val connectLock = Any()
 
     /**
      * Authenticates and opens the SMB share without walking directories, so Add/Edit Source
-     * validation finishes immediately. Directory scanning runs on demand or via [startBackgroundScan].
+     * validation finishes immediately. Folders scan lazily on demand. Does nothing when already
+     * connected; validation uses a fresh instance, so it still connects.
      */
-    override suspend fun connect(): Result<Unit> = connectMutex.withLock { smbClient.connect() }
+    override suspend fun connect(): Result<Unit> = withContext(ioDispatcher) { connectSerialised() }
 
-    /** Connects only when not connected yet, also after a parallel connect that waited for the lock. */
-    private suspend fun ensureConnected(): Result<Unit> =
-        if (smbClient.isConnected()) {
-            Result.success(Unit)
-        } else {
-            connectMutex.withLock { if (smbClient.isConnected()) Result.success(Unit) else smbClient.connect() }
+    private fun connectSerialised(): Result<Unit> =
+        synchronized(connectLock) {
+            if (smbClient.isConnected()) Result.success(Unit) else smbClient.connectBlocking()
         }
-
-    /**
-     * Starts a non-blocking background scan of the share's folders on [backgroundScope], skipping
-     * folders already scanned on demand. Safe to call repeatedly; a running scan is reused.
-     */
-    fun startBackgroundScan() {
-        val existing = backgroundScanJob
-        if (existing == null || !existing.isActive) {
-            backgroundScanJob =
-                scanScope.launch {
-                    try {
-                        val rootResult = ensureRootScanned()
-                        if (rootResult.isSuccess) {
-                            for (category in categories) {
-                                ensureCategoryScanned(category.id)
-                            }
-                        }
-                    } catch (e: CancellationException) {
-                        throw e
-                    } catch (e: Exception) {
-                        Log.w(TAG, "Background SMB scan failed for provider $providerId", e)
-                    }
-                }
-        }
-    }
 
     override suspend fun disconnect() =
         withContext(ioDispatcher) {
             // SmbClient.disconnect() does not wait for a slow connect()'s lock, but it still makes
             // socket-close syscalls, which suspend alone does not move off the caller's dispatcher.
-            backgroundScanJob?.cancel()
-            backgroundScanJob = null
-            rootScanned = false
+            synchronized(stateLock) {
+                epoch++
+                rootScan = null
+                itemsByCategory.clear()
+            }
             smbClient.disconnect()
-            categories = emptyList()
-            categoryPaths = emptyMap()
-            itemsByCategory.clear()
-            categoryMutexes.clear()
         }
 
     override fun isConnected(): Boolean = smbClient.isConnected()
@@ -140,14 +121,14 @@ class SmbMediaProvider(
      * if the underlying SMB session dropped due to idle timeout or a network glitch.
      */
     fun openRandomAccess(relativePath: String): SmbRandomAccessFile {
-        ensureClientConnectedBlocking()
+        connectSerialised().getOrThrow()
         val genBefore = smbClient.connectionGeneration()
         val handle =
             try {
                 smbClient.openRandomAccess(relativePath)
             } catch (e: Exception) {
                 // cancellation-ok: blocking I/O on Media3 loader thread
-                if (isTerminalFileError(e)) {
+                if (!needsReconnect(e)) {
                     throw e
                 }
                 Log.w(TAG, "SMB open failed for $relativePath, reconnecting once", e)
@@ -157,57 +138,30 @@ class SmbMediaProvider(
         return handle
     }
 
-    private fun ensureClientConnectedBlocking() {
-        synchronized(reconnectLock) {
-            if (!smbClient.isConnected()) {
-                smbClient.connectBlocking().getOrThrow()
-            }
-        }
-    }
-
+    // connectBlocking() closes the previous connection when it publishes the new one.
     private fun reconnectIfUnchanged(expectedGeneration: Long) {
-        synchronized(reconnectLock) {
+        synchronized(connectLock) {
             if (smbClient.connectionGeneration() == expectedGeneration) {
-                smbClient.disconnect()
                 smbClient.connectBlocking().getOrThrow()
             }
         }
     }
 
-    private fun isTerminalFileError(error: Exception): Boolean {
-        val status = (error as? SMBApiException)?.status
-        return status == NtStatus.STATUS_OBJECT_NAME_NOT_FOUND ||
-            status == NtStatus.STATUS_OBJECT_PATH_NOT_FOUND ||
-            status == NtStatus.STATUS_ACCESS_DENIED ||
-            status == NtStatus.STATUS_FILE_IS_A_DIRECTORY
-    }
+    // A server status on a file (not found, access denied, ...) leaves the session healthy, and a
+    // reconnect would kill the other open handles. Reconnect on transport errors and dead sessions.
+    private fun needsReconnect(error: Exception): Boolean =
+        error !is SMBApiException ||
+            error.status == NtStatus.STATUS_NETWORK_SESSION_EXPIRED ||
+            error.status == NtStatus.STATUS_USER_SESSION_DELETED ||
+            error.status == NtStatus.STATUS_NETWORK_NAME_DELETED ||
+            error.status == NtStatus.STATUS_CONNECTION_DISCONNECTED
 
-    override suspend fun getCategories(contentType: String): Result<List<MediaCategory>> {
-        val rootResult = ensureRootScanned()
-        val result =
-            if (rootResult.isFailure) {
-                Result.failure(rootResult.exceptionOrNull()!!)
-            } else {
-                startBackgroundScan()
-                Result.success(categories)
-            }
-        return result
-    }
+    override suspend fun getCategories(contentType: String): Result<List<MediaCategory>> = withRoot { Result.success(it.categories) }
 
     override suspend fun getItems(
         categoryId: String,
         contentType: String,
-    ): Result<List<MediaItem>> {
-        val rootResult = ensureRootScanned()
-        val result =
-            if (rootResult.isFailure) {
-                Result.failure(rootResult.exceptionOrNull()!!)
-            } else {
-                ensureCategoryScanned(categoryId)
-                Result.success(itemsByCategory[categoryId].orEmpty())
-            }
-        return result
-    }
+    ): Result<List<MediaItem>> = withRoot { root -> ensureCategoryScanned(root, categoryId).map { itemsByCategory[categoryId].orEmpty() } }
 
     override suspend fun getSeriesDetail(seriesId: SeriesId): Result<SeriesDetail> =
         Result.failure(UnsupportedOperationException("SMB does not support series"))
@@ -271,23 +225,18 @@ class SmbMediaProvider(
         query: String,
         contentType: String,
         includeExcluded: Boolean,
-    ): Result<List<MediaItem>> {
-        val rootResult = ensureRootScanned()
-        val result =
-            if (rootResult.isFailure) {
-                Result.failure(rootResult.exceptionOrNull()!!)
-            } else {
-                for (category in categories) {
-                    ensureCategoryScanned(category.id)
-                }
-                val matched =
-                    categories.flatMap { category ->
-                        itemsByCategory[category.id].orEmpty().filter { SearchUtils.matchesQuery(it.name, query) }
-                    }
-                Result.success(matched)
+    ): Result<List<MediaItem>> =
+        withRoot { root ->
+            var failure: Throwable? = null
+            val matched = mutableListOf<MediaItem>()
+            for (category in root.categories) {
+                ensureCategoryScanned(root, category.id).onFailure { failure = failure ?: it }
+                matched += itemsByCategory[category.id].orEmpty().filter { SearchUtils.matchesQuery(it.name, query) }
             }
-        return result
-    }
+            // One unreadable folder must not hide the matches from the others.
+            val error = failure
+            if (error != null && matched.isEmpty()) Result.failure(error) else Result.success(matched)
+        }
 
     /**
      * Checks already-cached folders first, then scans any remaining folders one by one until
@@ -295,30 +244,25 @@ class SmbMediaProvider(
      */
     private suspend fun findItemEnsuringScanned(itemId: String): Result<MediaItem?> {
         val cached = findLoadedItem(itemId)
-        val result =
-            if (cached != null) {
-                Result.success(cached)
-            } else {
-                val rootResult = ensureRootScanned()
-                if (rootResult.isFailure) {
-                    Result.failure(rootResult.exceptionOrNull()!!)
-                } else {
-                    var found = findLoadedItem(itemId)
-                    val categoryList = categories
-                    var idx = 0
-                    while (idx < categoryList.size && found == null) {
-                        val catId = categoryList[idx].id
-                        if (!itemsByCategory.containsKey(catId)) {
-                            ensureCategoryScanned(catId)
-                            found = itemsByCategory[catId]?.find { it.id == itemId }
-                        }
-                        idx++
-                    }
-                    Result.success(found)
+        return if (cached != null) Result.success(cached) else findItemInFolders(itemId)
+    }
+
+    private suspend fun findItemInFolders(itemId: String): Result<MediaItem?> =
+        withRoot { root ->
+            var found = findLoadedItem(itemId)
+            var failure: Throwable? = null
+            val pending = root.categories.iterator()
+            while (found == null && pending.hasNext()) {
+                val catId = pending.next().id
+                if (!itemsByCategory.containsKey(catId)) {
+                    ensureCategoryScanned(root, catId)
+                        .onSuccess { found = itemsByCategory[catId]?.find { it.id == itemId } }
+                        .onFailure { failure = failure ?: it }
                 }
             }
-        return result
-    }
+            val error = failure
+            if (found == null && error != null) Result.failure(error) else Result.success(found)
+        }
 
     private fun findLoadedItem(itemId: String): MediaItem? {
         var found: MediaItem? = null
@@ -329,108 +273,168 @@ class SmbMediaProvider(
         return found
     }
 
+    private suspend fun <T> withRoot(block: suspend (RootScan) -> Result<T>): Result<T> =
+        ensureRootScanned().fold(onSuccess = { block(it) }, onFailure = { Result.failure(it) })
+
     /** Lists only the share root (one round-trip) to discover top-level categories and root videos. */
-    private suspend fun ensureRootScanned(): Result<Unit> {
-        val connectResult = ensureConnected()
-        val result =
-            if (connectResult.isFailure) {
-                connectResult
-            } else if (rootScanned) {
-                Result.success(Unit)
-            } else {
-                rootScanMutex.withLock {
-                    if (!rootScanned) {
-                        scanRoot()
-                        rootScanned = true
-                    }
-                }
-                Result.success(Unit)
-            }
-        return result
-    }
+    private suspend fun ensureRootScanned(): Result<RootScan> =
+        rootScan?.let { Result.success(it) }
+            ?: scanGuarded(
+                what = "share root",
+                cached = { rootScan },
+                block = { scanRoot() },
+                commit = { scan ->
+                    // Items first: a reader that sees the root scan finds its items.
+                    if (scan.rootItems.isNotEmpty()) itemsByCategory[ROOT_CATEGORY_ID] = scan.rootItems
+                    rootScan = scan
+                },
+            )
 
-    private suspend fun scanRoot() =
-        withContext(ioDispatcher) {
-            val dirCats = mutableListOf<MediaCategory>()
-            val pathMap = mutableMapOf<String, String>()
-            val rootItems = mutableListOf<MediaItem>()
-
-            try {
-                val rootEntries = smbClient.listDirectory("")
-                val rootSubtitles = collectSubtitleCandidates(rootEntries, parentPath = "")
-                for (entry in rootEntries) {
-                    val fileName = entry.fileName
-                    if (SmbClient.isDirectoryEntry(entry)) {
-                        if (!IgnoredMediaEntries.isIgnoredFolder(fileName)) {
-                            // Derived from the directory name, not list position, so watch state and
-                            // favorites (keyed on this id) survive the share gaining or losing entries.
-                            val catId = "smb_dir_${fileName.hashCode()}"
-                            dirCats.add(MediaCategory(id = catId, name = fileName))
-                            pathMap[catId] = fileName
-                        }
-                    } else if (!IgnoredMediaEntries.isIgnoredFile(fileName) && isVideoFile(fileName)) {
-                        rootItems.add(
-                            buildVideoItem(
-                                fileName = fileName,
-                                fullPath = fileName,
-                                categoryId = ROOT_CATEGORY_ID,
-                                siblingSubtitles = rootSubtitles,
-                            ),
-                        )
-                    }
-                }
-            } catch (e: Exception) {
-                // cancellation-ok: blocking I/O in withContext(Dispatchers.IO)
-                Log.e(TAG, "Error during root share scan", e)
-            }
-
-            dirCats.sortBy { it.name.lowercase() }
-            val finalCats =
-                if (rootItems.isNotEmpty()) {
-                    itemsByCategory[ROOT_CATEGORY_ID] = rootItems
-                    listOf(MediaCategory(id = ROOT_CATEGORY_ID, name = "Root")) + dirCats
+    /**
+     * Runs one scan on the I/O dispatcher under [scanMutex] and caches its result through [commit].
+     * [cached] is checked again under the lock, so queued callers share one scan. The scan connects
+     * first when needed. A failure comes back as a result and caches nothing; the result of a scan
+     * that [disconnect] overtook is dropped. After a failure that means a dead transport or session,
+     * the client is disconnected, so the next call connects again instead of reusing the dead share.
+     */
+    private suspend fun <T : Any> scanGuarded(
+        what: String,
+        cached: () -> T?,
+        block: suspend () -> T,
+        commit: (T) -> Unit,
+    ): Result<T> {
+        // The connection this scan ran on. A failure drops only that one, never a newer connection.
+        var scanGeneration = -1L
+        return try {
+            scanMutex.withLock {
+                val hit = cached()
+                if (hit != null) {
+                    Result.success(hit)
                 } else {
-                    dirCats
-                }
-            categoryPaths = pathMap
-            categories = finalCats
-        }
-
-    private suspend fun ensureCategoryScanned(categoryId: String) {
-        if (!itemsByCategory.containsKey(categoryId)) {
-            val dirPath = categoryPaths[categoryId]
-            if (dirPath != null) {
-                val mutex = categoryMutexes.computeIfAbsent(categoryId) { Mutex() }
-                mutex.withLock {
-                    if (!itemsByCategory.containsKey(categoryId)) {
-                        val scannedItems =
-                            withContext(ioDispatcher) {
-                                val itemList = mutableListOf<MediaItem>()
-                                scanDirectory(dirPath, categoryId, itemList)
-                                itemList.sortBy { it.name.lowercase() }
-                                itemList.toList()
-                            }
-                        itemsByCategory[categoryId] = scannedItems
+                    withContext(ioDispatcher) {
+                        val startEpoch = epoch
+                        connectSerialised().getOrThrow()
+                        scanGeneration = smbClient.connectionGeneration()
+                        val result = block()
+                        synchronized(stateLock) {
+                            if (epoch != startEpoch) throw ScanSupersededException()
+                            commit(result)
+                        }
+                        Result.success(result)
                     }
                 }
             }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.e(TAG, "Error scanning $what", e)
+            if (e !is ScanSupersededException && scanGeneration >= 0 && needsReconnect(e)) {
+                // The TCP link can stay up after the server ended the SMB session; drop the share
+                // so connectSerialised() does not trust it on the next call.
+                withContext(NonCancellable + ioDispatcher) { smbClient.disconnect(onlyIfGeneration = scanGeneration) }
+            }
+            Result.failure(e)
         }
     }
 
-    private fun scanDirectory(
+    private suspend fun scanRoot(): RootScan {
+        val dirCats = mutableListOf<MediaCategory>()
+        val pathMap = mutableMapOf<String, String>()
+        val rootItems = mutableListOf<MediaItem>()
+
+        val rootEntries = smbClient.listDirectory("")
+        val rootSubtitles = collectSubtitleCandidates(rootEntries, parentPath = "")
+        for (entry in rootEntries) {
+            currentCoroutineContext().ensureActive()
+            val fileName = entry.fileName
+            if (SmbClient.isDirectoryEntry(entry)) {
+                if (!IgnoredMediaEntries.isIgnoredFolder(fileName) && !SmbClient.isReparsePoint(entry)) {
+                    // Derived from the directory name, not list position, so watch state and
+                    // favorites (keyed on this id) survive the share gaining or losing entries.
+                    val catId = stableMediaId("smb_dir", fileName)
+                    dirCats.add(MediaCategory(id = catId, name = fileName))
+                    pathMap[catId] = fileName
+                }
+            } else if (!IgnoredMediaEntries.isIgnoredFile(fileName) && isVideoFile(fileName)) {
+                rootItems.add(
+                    buildVideoItem(
+                        fileName = fileName,
+                        fullPath = fileName,
+                        categoryId = ROOT_CATEGORY_ID,
+                        siblingSubtitles = rootSubtitles,
+                    ),
+                )
+            }
+        }
+
+        dirCats.sortBy { it.name.lowercase() }
+        val finalCats =
+            if (rootItems.isNotEmpty()) {
+                listOf(MediaCategory(id = ROOT_CATEGORY_ID, name = "Root")) + dirCats
+            } else {
+                dirCats
+            }
+        return RootScan(categories = finalCats, paths = pathMap, rootItems = rootItems.toList())
+    }
+
+    private suspend fun ensureCategoryScanned(
+        root: RootScan,
+        categoryId: String,
+    ): Result<Unit> {
+        val dirPath = root.paths[categoryId]
+        return if (itemsByCategory.containsKey(categoryId) || dirPath == null) {
+            Result.success(Unit)
+        } else {
+            scanGuarded(
+                what = "folder $dirPath",
+                cached = { itemsByCategory[categoryId] },
+                block = {
+                    val itemList = mutableListOf<MediaItem>()
+                    scanDirectory(dirPath, categoryId, itemList, depth = 0, seenFolders = HashSet())
+                    itemList.sortBy { it.name.lowercase() }
+                    itemList.toList()
+                },
+                commit = { itemsByCategory[categoryId] = it },
+            ).map { }
+        }
+    }
+
+    private suspend fun scanDirectory(
         path: String,
         categoryId: String,
         itemList: MutableList<MediaItem>,
+        depth: Int,
+        seenFolders: MutableSet<Long>,
     ) {
-        try {
-            val entries = smbClient.listDirectory(path)
+        currentCoroutineContext().ensureActive()
+        val entries =
+            try {
+                smbClient.listDirectory(path)
+            } catch (e: SMBApiException) {
+                // A dead session still fails the scan. A server status on one subfolder (access
+                // denied, ...) skips only that subfolder; the category keeps its other items.
+                if (depth == 0 || needsReconnect(e)) {
+                    throw e
+                }
+                Log.w(TAG, "Skipping unreadable folder $path (${e.status})")
+                null
+            }
+        if (entries != null) {
             val siblingSubtitles = collectSubtitleCandidates(entries, parentPath = path)
             for (entry in entries) {
+                currentCoroutineContext().ensureActive()
                 val fileName = entry.fileName
                 val fullPath = "$path/$fileName"
                 if (SmbClient.isDirectoryEntry(entry)) {
-                    if (!IgnoredMediaEntries.isIgnoredFolder(fileName)) {
-                        scanDirectory(fullPath, categoryId, itemList)
+                    // File id 0 means the server gives no ids; then only the depth cap guards loops.
+                    val isNewFolder = entry.fileId == 0L || seenFolders.add(entry.fileId)
+                    if (
+                        depth < MAX_SCAN_DEPTH &&
+                        !IgnoredMediaEntries.isIgnoredFolder(fileName) &&
+                        !SmbClient.isReparsePoint(entry) &&
+                        isNewFolder
+                    ) {
+                        scanDirectory(fullPath, categoryId, itemList, depth + 1, seenFolders)
                     }
                 } else if (!IgnoredMediaEntries.isIgnoredFile(fileName) && isVideoFile(fileName)) {
                     itemList.add(
@@ -443,9 +447,6 @@ class SmbMediaProvider(
                     )
                 }
             }
-        } catch (e: Exception) {
-            // cancellation-ok: non-suspend directory scan
-            Log.e(TAG, "Error scanning directory: $path", e)
         }
     }
 
@@ -482,7 +483,7 @@ class SmbMediaProvider(
                 }
             }
         return MediaItem(
-            id = "smb_file_${fullPath.hashCode()}",
+            id = stableMediaId("smb_file", fullPath),
             name = fileName.substringBeforeLast('.'),
             mediaType = MediaType.VIDEO_FILE,
             categoryId = categoryId,
@@ -510,6 +511,6 @@ class SmbMediaProvider(
 
     companion object {
         private const val ROOT_CATEGORY_ID = "smb_root"
-        private val defaultBackgroundScope = AppScopes.create("SmbMediaProvider.scan", Dispatchers.IO)
+        const val MAX_SCAN_DEPTH = 16
     }
 }

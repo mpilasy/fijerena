@@ -10,19 +10,24 @@ import androidx.media3.datasource.BaseDataSource
 import androidx.media3.datasource.DataSource
 import androidx.media3.datasource.DataSourceException
 import androidx.media3.datasource.DataSpec
+import com.hierynomus.mserref.NtStatus
+import com.hierynomus.mssmb2.SMBApiException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import org.njarasoa.fijerena.core.network.MediaProviderFactory
 import org.njarasoa.fijerena.core.network.provider.ProviderRepository
 import org.njarasoa.fijerena.core.player.source.CustomSchemeDataSources
-import java.io.ByteArrayOutputStream
+import java.io.EOFException
+import java.io.FileNotFoundException
 import java.io.IOException
+import java.net.URLDecoder
+import java.net.URLEncoder
 
 /** Builds and parses internal `smb://<providerId>/<encodedPath>` playback URIs. */
 object SmbUri {
     const val SCHEME = "smb"
     private const val PREFIX = "$SCHEME://"
-    private const val HEX_DIGITS = "0123456789ABCDEF"
+    private const val UTF_8 = "UTF-8"
 
     data class Target(
         val providerId: Long,
@@ -58,10 +63,14 @@ object SmbUri {
                         null
                     } else {
                         val decodedSegments =
-                            rawPath
-                                .split('/')
-                                .filter { it.isNotEmpty() }
-                                .map { decodeSegment(it) }
+                            try {
+                                rawPath
+                                    .split('/')
+                                    .filter { it.isNotEmpty() }
+                                    .map { decodeSegment(it) }
+                            } catch (_: IllegalArgumentException) {
+                                emptyList() // malformed percent escape
+                            }
                         if (decodedSegments.isEmpty()) {
                             null
                         } else {
@@ -73,52 +82,11 @@ object SmbUri {
         return parsed
     }
 
-    private fun encodeSegment(segment: String): String {
-        val bytes = segment.toByteArray(Charsets.UTF_8)
-        val out = StringBuilder(bytes.size)
-        for (rawByte in bytes) {
-            val code = rawByte.toInt() and 0xFF
-            val isUnreserved =
-                code in 'A'.code..'Z'.code ||
-                    code in 'a'.code..'z'.code ||
-                    code in '0'.code..'9'.code ||
-                    code == '-'.code ||
-                    code == '.'.code ||
-                    code == '_'.code ||
-                    code == '~'.code
-            if (isUnreserved) {
-                out.append(code.toChar())
-            } else {
-                out.append('%')
-                out.append(HEX_DIGITS[code ushr 4])
-                out.append(HEX_DIGITS[code and 0x0F])
-            }
-        }
-        return out.toString()
-    }
+    // URLEncoder writes a space as "+" and a literal "+" as "%2B", so only the space needs a fix.
+    private fun encodeSegment(segment: String): String = URLEncoder.encode(segment, UTF_8).replace("+", "%20")
 
-    private fun decodeSegment(segment: String): String {
-        val out = ByteArrayOutputStream(segment.length)
-        var i = 0
-        while (i < segment.length) {
-            val ch = segment[i]
-            if (ch == '%' && i + 2 < segment.length) {
-                val hi = Character.digit(segment[i + 1], 16)
-                val lo = Character.digit(segment[i + 2], 16)
-                if (hi >= 0 && lo >= 0) {
-                    out.write((hi shl 4) or lo)
-                    i += 3
-                } else {
-                    out.write(ch.code)
-                    i++
-                }
-            } else {
-                out.write(ch.toString().toByteArray(Charsets.UTF_8))
-                i++
-            }
-        }
-        return out.toString(Charsets.UTF_8.name())
-    }
+    // URLDecoder turns a literal "+" into a space. Our encoder writes "%2B", so keep a bare "+" as "+".
+    private fun decodeSegment(segment: String): String = URLDecoder.decode(segment.replace("+", "%2B"), UTF_8)
 }
 
 /**
@@ -155,6 +123,11 @@ class SmbDataSource(
                 openFile(target.providerId, target.relativePath)
             } catch (e: IOException) {
                 throw e
+            } catch (e: SMBApiException) {
+                if (e.status == NtStatus.STATUS_OBJECT_NAME_NOT_FOUND || e.status == NtStatus.STATUS_OBJECT_PATH_NOT_FOUND) {
+                    throw FileNotFoundException("SMB file not found: ${target.relativePath}").apply { initCause(e) }
+                }
+                throw IOException("Failed to open SMB file: ${target.relativePath}", e)
             } catch (e: Exception) {
                 // cancellation-ok: blocking Media3 DataSource.open on loader thread
                 throw IOException("Failed to open SMB file: ${target.relativePath}", e)
@@ -190,58 +163,46 @@ class SmbDataSource(
         buffer: ByteArray,
         offset: Int,
         length: Int,
-    ): Int {
-        val bytesRead =
-            when {
-                length == 0 -> {
-                    0
-                }
-
-                bytesRemaining == 0L -> {
-                    C.RESULT_END_OF_INPUT
-                }
-
-                else -> {
-                    val activeFile = file ?: throw IOException("SMB file is not open")
-                    val cache = readBuffer ?: throw IOException("SMB read buffer unavailable")
-                    val hasData =
-                        if (bufferOffset < bufferLimit) {
-                            true
-                        } else {
-                            val toFetch = minOf(cache.size.toLong(), bytesRemaining).toInt()
-                            val fetched =
-                                try {
-                                    activeFile.read(cache, 0, toFetch, nextNetworkOffset)
-                                } catch (e: IOException) {
-                                    throw e
-                                } catch (e: Exception) {
-                                    // cancellation-ok: blocking Media3 DataSource.read on loader thread
-                                    throw IOException("Failed to read SMB file at offset $nextNetworkOffset", e)
-                                }
-                            if (fetched <= 0) {
-                                false
-                            } else {
-                                bufferOffset = 0
-                                bufferLimit = fetched
-                                nextNetworkOffset += fetched
-                                true
-                            }
-                        }
-                    if (!hasData) {
-                        C.RESULT_END_OF_INPUT
-                    } else {
-                        val bufferedAvailable = bufferLimit - bufferOffset
-                        val maxCopy = minOf(length.toLong(), bufferedAvailable.toLong(), bytesRemaining).toInt()
-                        System.arraycopy(cache, bufferOffset, buffer, offset, maxCopy)
-                        bufferOffset += maxCopy
-                        bytesRemaining -= maxCopy
-                        bytesTransferred(maxCopy)
-                        maxCopy
-                    }
-                }
+    ): Int =
+        when {
+            length == 0 -> {
+                0
             }
-        return bytesRead
-    }
+
+            bytesRemaining == 0L -> {
+                C.RESULT_END_OF_INPUT
+            }
+
+            else -> {
+                val activeFile = file ?: throw IOException("SMB file is not open")
+                val cache = readBuffer ?: throw IOException("SMB read buffer unavailable")
+                if (bufferOffset >= bufferLimit) {
+                    val toFetch = minOf(cache.size.toLong(), bytesRemaining).toInt()
+                    val fetched =
+                        try {
+                            activeFile.read(cache, 0, toFetch, nextNetworkOffset)
+                        } catch (e: IOException) {
+                            throw e
+                        } catch (e: Exception) {
+                            // cancellation-ok: blocking Media3 DataSource.read on loader thread
+                            throw IOException("Failed to read SMB file at offset $nextNetworkOffset", e)
+                        }
+                    // The length came from the server at open(), so an empty read means the file shrank.
+                    if (fetched <= 0) {
+                        throw EOFException("SMB file ended at offset $nextNetworkOffset, $bytesRemaining bytes missing")
+                    }
+                    bufferOffset = 0
+                    bufferLimit = fetched
+                    nextNetworkOffset += fetched
+                }
+                val maxCopy = minOf(length.toLong(), (bufferLimit - bufferOffset).toLong(), bytesRemaining).toInt()
+                System.arraycopy(cache, bufferOffset, buffer, offset, maxCopy)
+                bufferOffset += maxCopy
+                bytesRemaining -= maxCopy
+                bytesTransferred(maxCopy)
+                maxCopy
+            }
+        }
 
     override fun getUri(): Uri? = openedUri
 
@@ -253,21 +214,21 @@ class SmbDataSource(
         bytesRemaining = 0L
         val activeFile = file
         file = null
-        try {
-            activeFile?.close()
-        } finally {
-            if (opened) {
-                opened = false
-                transferEnded()
-            }
+        if (activeFile != null) {
+            closeQuietly(activeFile)
+        }
+        if (opened) {
+            opened = false
+            transferEnded()
         }
     }
 
+    // A failed close must not fail the player: Media3 retries only on IOException from close.
     private fun closeQuietly(handle: SmbRandomAccessFile) {
         try {
             handle.close()
         } catch (_: Exception) {
-            // cancellation-ok: cleanup on open error
+            // cancellation-ok: non-suspend cleanup
         }
     }
 
