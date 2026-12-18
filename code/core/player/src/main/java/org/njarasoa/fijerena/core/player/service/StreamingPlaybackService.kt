@@ -611,12 +611,20 @@ class StreamingPlaybackService : MediaSessionService() {
 
         // Cellular buffers always use the profile's own sizes (1.0×). The multiplier setting is
         // gone (UX overhaul A-W5); a value saved by an older build must not apply.
+        val activityManager = getSystemService(ACTIVITY_SERVICE) as android.app.ActivityManager
+        val memoryInfo = android.app.ActivityManager.MemoryInfo()
+        activityManager.getMemoryInfo(memoryInfo)
         val loadControl =
             AdaptiveLoadControl(
                 contentType = contentType,
                 vodTargetBufferBytes =
                     org.njarasoa.fijerena.core.player.config.NetworkBufferProfile.vodTargetBufferBytes(
-                        (getSystemService(ACTIVITY_SERVICE) as android.app.ActivityManager).largeMemoryClass,
+                        activityManager.largeMemoryClass,
+                        memoryInfo.totalMem,
+                    ),
+                liveTargetBufferBytes =
+                    org.njarasoa.fijerena.core.player.config.NetworkBufferProfile.liveTargetBufferBytes(
+                        memoryInfo.totalMem,
                     ),
             )
         adaptiveLoadControl = loadControl

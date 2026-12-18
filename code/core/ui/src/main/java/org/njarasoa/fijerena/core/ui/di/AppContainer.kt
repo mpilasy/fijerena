@@ -293,7 +293,11 @@ class AppContainer(
     fun dropGuideAndSportsCaches() {
         EpgChannelMatcher.clearCache()
         SportsChannels.drop()
-        scope.launch { mutex.withLock { mediaRepositories.values.forEach { it.dropGuideChannelMaps() } } }
+        scope.launch {
+            mutex.withLock { mediaRepositories.values.forEach { it.dropGuideChannelMaps() } }
+            org.njarasoa.fijerena.core.network.BundledSqlite
+                .releaseMemory()
+        }
     }
 
     companion object {

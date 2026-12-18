@@ -26,8 +26,9 @@ class AdaptiveLoadControl(
     private var contentType: PlayerConfigFactory.ContentType,
     private val cellularLiveMultiplier: Float = 1.0f,
     private val cellularVodMultiplier: Float = 1.0f,
-    // From NetworkBufferProfile.vodTargetBufferBytes(largeMemoryClass) — the device-scaled cap.
+    // From NetworkBufferProfile.vodTargetBufferBytes(largeMemoryClass, totalRamBytes) — the device-scaled cap.
     private val vodTargetBufferBytes: Int = NetworkBufferProfile.VOD_TARGET_BUFFER_BYTES,
+    private val liveTargetBufferBytes: Int = NetworkBufferProfile.LIVE_TARGET_BUFFER_BYTES,
     private val nowMs: () -> Long = SystemClock::elapsedRealtime,
 ) : LoadControl {
     private val sharedAllocator = DefaultAllocator(true, C.DEFAULT_BUFFER_SEGMENT_SIZE)
@@ -186,7 +187,7 @@ class AdaptiveLoadControl(
 
         val targetBufferBytes =
             when (contentType) {
-                PlayerConfigFactory.ContentType.LIVE_TV -> NetworkBufferProfile.LIVE_TARGET_BUFFER_BYTES
+                PlayerConfigFactory.ContentType.LIVE_TV -> liveTargetBufferBytes
                 PlayerConfigFactory.ContentType.VOD -> vodTargetBufferBytes
             }
 

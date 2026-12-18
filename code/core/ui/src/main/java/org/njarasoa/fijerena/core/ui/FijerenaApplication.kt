@@ -17,6 +17,7 @@ import coil3.disk.DiskCache
 import coil3.disk.directory
 import coil3.memory.MemoryCache
 import coil3.network.okhttp.OkHttpNetworkFetcherFactory
+import coil3.request.allowRgb565
 import coil3.svg.SvgDecoder
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -153,8 +154,9 @@ class FijerenaApplication :
     private fun startBackgroundWork() {
         EpgFileManager.getInstance(this).initialize()
         // While the app is open, a guide that runs out soon is refreshed: the periodic work can
-        // wait for an idle device. The first check comes 30 s after the app opens.
-        EpgForegroundRefresh.install(this)
+        // wait for an idle device. The first check comes 30 s after the app opens, and defers while
+        // playback is active so bulk ingestion does not spike CPU or native RAM mid-stream.
+        EpgForegroundRefresh.install(this, isPlaybackActive = ::isPlaybackActive)
         ProviderSyncManager.getInstance(this).initialize()
         // Live sync between devices, while the app is in use — a no-op until this device is linked.
         SyncManager.getInstance(this).start()
@@ -307,8 +309,10 @@ class FijerenaApplication :
         return state is PlaybackState.Playing || state is PlaybackState.Buffering
     }
 
-    override fun newImageLoader(context: PlatformContext): ImageLoader =
-        ImageLoader
+    override fun newImageLoader(context: PlatformContext): ImageLoader {
+        val lowRam = ImageCache.isLowRamDevice(this)
+        val memoryLimitBytes = ImageCache.maxMemoryBytes(Runtime.getRuntime().maxMemory(), lowRam)
+        return ImageLoader
             .Builder(context)
             .components {
                 // Reuse the shared OkHttpClient for image loading to prevent memory leaks and OOM
@@ -318,11 +322,13 @@ class FijerenaApplication :
                 // TV: nothing decoded past 1080p — a 4K TV box laid images out at 3840 px.
                 if (packageManager.hasSystemFeature(PackageManager.FEATURE_LEANBACK)) add(MaxImageSizeInterceptor())
             }.coroutineContext(Dispatchers.IO)
+            // Opaque poster art needs no alpha channel; RGB_565 halves bitmap RAM while transparent
+            // PNG logos and SVGs still decode as ARGB_8888 automatically.
+            .allowRgb565(true)
             // Posters rarely change and a large catalogue has thousands, so a large disk cache saves
-            // refetching them on scroll back or a reopened detail screen. The memory cache stays small
-            // (largeHeap is on, so 25% of the heap on a TV box was 60-100 MB+ of bitmaps); onTrimMemory()
-            // sweeps it under pressure.
-            .memoryCache { MemoryCache.Builder().maxSizePercent(context, 0.15).build() }
+            // refetching them on scroll back or a reopened detail screen. The memory cache stays
+            // tightly capped even with largeHeap enabled; onTrimMemory() sweeps it under pressure.
+            .memoryCache { MemoryCache.Builder().maxSizeBytes(memoryLimitBytes).build() }
             // The disk cache's limit follows the storage's size (ImageCache.maxBytes): a fixed 512 MB
             // took a large part of a small TV's free space. Coil builds it at its first use.
             .diskCache {
@@ -333,4 +339,5 @@ class FijerenaApplication :
                     .cleanupCoroutineContext(Dispatchers.IO)
                     .build()
             }.build()
+    }
 }

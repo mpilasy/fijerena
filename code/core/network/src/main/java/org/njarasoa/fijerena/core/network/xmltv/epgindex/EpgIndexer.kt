@@ -1007,7 +1007,8 @@ class EpgIndexer private constructor(
                         }
                     }
                     sdb.execSQL("PRAGMA synchronous = NORMAL")
-                    sdb.execSQL("PRAGMA cache_size = -32000") // 32 MB during bulk
+                    val bulkCacheKb = EpgIndexDatabase.bulkCacheSizeKb(EpgIndexDatabase.totalDeviceRamBytes(context))
+                    sdb.execSQL("PRAGMA cache_size = $bulkCacheKb")
                 }
                 Log.i(TAG, "beginBulkIngestion: setup complete in ${System.currentTimeMillis() - startMs}ms")
             } catch (e: CancellationException) {
@@ -1044,9 +1045,13 @@ class EpgIndexer private constructor(
                         }
                     }
                     sdb.execSQL("PRAGMA synchronous = NORMAL")
-                    sdb.execSQL("PRAGMA cache_size = -8000") // restore 8 MB
+                    val steadyCacheKb = EpgIndexDatabase.steadyCacheSizeKb(EpgIndexDatabase.totalDeviceRamBytes(context))
+                    sdb.execSQL("PRAGMA cache_size = $steadyCacheKb")
                     FTS_TRIGGER_DDL.forEach { ddl -> sdb.execSQL(ddl) }
+                    sdb.execPragma("PRAGMA shrink_memory")
                 }
+                org.njarasoa.fijerena.core.network.BundledSqlite
+                    .releaseMemory()
                 Log.i(TAG, "endBulkIngestion: restore complete in ${System.currentTimeMillis() - startMs}ms")
             } catch (e: CancellationException) {
                 throw e

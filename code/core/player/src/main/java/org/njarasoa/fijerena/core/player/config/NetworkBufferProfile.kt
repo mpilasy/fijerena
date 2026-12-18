@@ -81,20 +81,42 @@ object NetworkBufferProfile {
     private const val VOD_BUFFER_HEAP_DIVISOR = 4
     private const val BYTES_PER_MB = 1024L * 1024L
 
+    /** Total device RAM at or below which player buffers stay on the tighter TV-class ceiling. */
+    const val LOW_RAM_DEVICE_BYTES = 2_684_354_560L // 2.5 GiB
+
     /**
      * The VOD byte cap for a device whose large-heap memory class is [largeMemoryClassMb]
      * (`ActivityManager.largeMemoryClass`; the apps set `largeHeap`): a quarter of it, between
-     * [VOD_TARGET_BUFFER_BYTES] and [VOD_TARGET_BUFFER_BYTES_MAX]. 512 MB → 128 MB.
+     * [VOD_TARGET_BUFFER_BYTES] and [VOD_TARGET_BUFFER_BYTES_MAX]. On devices with at most
+     * [LOW_RAM_DEVICE_BYTES] of physical RAM (such as 2 GB TV boxes that still report a 512 MB
+     * large heap), the cap stays at [VOD_TARGET_BUFFER_BYTES].
      */
-    fun vodTargetBufferBytes(largeMemoryClassMb: Int): Int =
-        (largeMemoryClassMb * BYTES_PER_MB / VOD_BUFFER_HEAP_DIVISOR)
-            .coerceIn(VOD_TARGET_BUFFER_BYTES.toLong(), VOD_TARGET_BUFFER_BYTES_MAX.toLong())
-            .toInt()
+    fun vodTargetBufferBytes(
+        largeMemoryClassMb: Int,
+        totalRamBytes: Long = 0L,
+    ): Int {
+        val scaled =
+            (largeMemoryClassMb * BYTES_PER_MB / VOD_BUFFER_HEAP_DIVISOR)
+                .coerceIn(VOD_TARGET_BUFFER_BYTES.toLong(), VOD_TARGET_BUFFER_BYTES_MAX.toLong())
+                .toInt()
+        val capped =
+            if (totalRamBytes in 1L..LOW_RAM_DEVICE_BYTES) {
+                minOf(scaled, VOD_TARGET_BUFFER_BYTES)
+            } else {
+                scaled
+            }
+        return capped
+    }
 
     // 16 MB let high-bitrate 4K live (25-40 Mbps) hit the cap in ~3-5 s, far short of the 15-50 s
     // time targets above (see AdaptiveLoadControl.buildDelegate()'s prioritizeTimeOverSize, time
     // first for LIVE_TV). This cap still bounds native memory, with headroom for 4K/60 fps.
     const val LIVE_TARGET_BUFFER_BYTES = 32 * 1024 * 1024
+    const val LIVE_TARGET_BUFFER_BYTES_LOW_RAM = 24 * 1024 * 1024
+
+    /** Live TV target buffer bytes: [LIVE_TARGET_BUFFER_BYTES_LOW_RAM] on ≤ 2.5 GiB devices, else [LIVE_TARGET_BUFFER_BYTES]. */
+    fun liveTargetBufferBytes(totalRamBytes: Long = 0L): Int =
+        if (totalRamBytes in 1L..LOW_RAM_DEVICE_BYTES) LIVE_TARGET_BUFFER_BYTES_LOW_RAM else LIVE_TARGET_BUFFER_BYTES
 
     // ── Cellular buffer multiplier functions (WiFi always uses 1.0x) ──
 

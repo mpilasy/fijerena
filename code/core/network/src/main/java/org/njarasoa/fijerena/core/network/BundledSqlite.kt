@@ -16,16 +16,17 @@ import java.io.File
  * object gives the framework SQLite (Robolectric has one). On a device (ART, whose VM name is
  * "Dalvik"), it always gives the bundled SQLite.
  */
-internal object BundledSqlite {
+object BundledSqlite {
     private const val TAG = "BundledSqlite"
 
     private val onJvm: Boolean = System.getProperty("java.vm.name") != "Dalvik"
 
     /** The factory that Room and the channel index open their databases with. */
-    fun factory(): SupportSQLiteOpenHelper.Factory = if (onJvm) FrameworkSQLiteOpenHelperFactory() else RequerySQLiteOpenHelperFactory()
+    internal fun factory(): SupportSQLiteOpenHelper.Factory =
+        if (onJvm) FrameworkSQLiteOpenHelperFactory() else RequerySQLiteOpenHelperFactory()
 
     /** The `user_version` of the database file at [path], opened read-only. Throws when it cannot read it. */
-    fun version(path: String): Int =
+    internal fun version(path: String): Int =
         if (onJvm) {
             android.database.sqlite.SQLiteDatabase
                 .openDatabase(path, null, android.database.sqlite.SQLiteDatabase.OPEN_READONLY)
@@ -46,7 +47,7 @@ internal object BundledSqlite {
      * docs/developer/DATABASE_SCHEMA.md). The framework SQLite writes only this empty header here; requery does
      * all reads and writes after it. A file that exists is not changed.
      */
-    fun createFile(file: File) {
+    internal fun createFile(file: File) {
         if (file.exists()) return
         try {
             file.parentFile?.mkdirs()
@@ -62,5 +63,26 @@ internal object BundledSqlite {
             // cancellation-ok: non-suspend
             Log.w(TAG, "Could not create ${file.name} with 4 KB pages; it gets the SQLite default", e)
         }
+    }
+
+    /**
+     * Asks the bundled SQLite library to free cached pages across every open connection.
+     * Returns the bytes freed, or 0 on JVM tests where the native library is not loaded.
+     */
+    fun releaseMemory(): Int {
+        val freed =
+            if (onJvm) {
+                0
+            } else {
+                try {
+                    io.requery.android.database.sqlite.SQLiteDatabase
+                        .releaseMemory()
+                } catch (e: Exception) {
+                    // cancellation-ok: non-suspend native memory trim
+                    Log.w(TAG, "Failed to release bundled SQLite memory", e)
+                    0
+                }
+            }
+        return freed
     }
 }

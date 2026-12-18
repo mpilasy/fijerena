@@ -27,4 +27,17 @@ class VodBufferBytesTest {
         assertEquals(0, NetworkBufferProfile.WIFI_VOD_BACK_BUFFER_MS)
         assertEquals(0, NetworkBufferProfile.CELLULAR_VOD_BACK_BUFFER_MS)
     }
+
+    @Test
+    fun `2 GB TV box stays on tighter VOD and live buffer caps even with 512 MB largeHeap`() {
+        val twoGb = 2L * 1024 * 1024 * 1024
+        val fourGb = 4L * 1024 * 1024 * 1024
+
+        assertEquals(NetworkBufferProfile.VOD_TARGET_BUFFER_BYTES, NetworkBufferProfile.vodTargetBufferBytes(512, twoGb))
+        assertEquals(128 * mb, NetworkBufferProfile.vodTargetBufferBytes(512, fourGb))
+
+        assertEquals(NetworkBufferProfile.LIVE_TARGET_BUFFER_BYTES_LOW_RAM, NetworkBufferProfile.liveTargetBufferBytes(twoGb))
+        assertEquals(NetworkBufferProfile.LIVE_TARGET_BUFFER_BYTES, NetworkBufferProfile.liveTargetBufferBytes(fourGb))
+        assertEquals(NetworkBufferProfile.LIVE_TARGET_BUFFER_BYTES, NetworkBufferProfile.liveTargetBufferBytes(0L))
+    }
 }

@@ -159,9 +159,10 @@ abstract class EpgIndexDatabase : RoomDatabase() {
                                 // has created the schema. See [CreationPragmaFactory].
                                 db.execSQL("PRAGMA synchronous = NORMAL")
                                 // Baseline of each pooled connection for its lifetime (not a temporary
-                                // bump like EpgIndexer's): 64 MB × several connections reserved
-                                // 200 MB+ of native RAM on 1-2 GB Android TV devices.
-                                db.execSQL("PRAGMA cache_size = -8000") // 8MB cache
+                                // bump like EpgIndexer's): scaled down on 2 GB TV boxes so pooled
+                                // connections stay well below the Low Memory Killer threshold.
+                                val steadyCacheKb = steadyCacheSizeKb(totalDeviceRamBytes(context))
+                                db.execSQL("PRAGMA cache_size = $steadyCacheKb")
 
                                 // journal_size_limit echoes its new value — Requery rejects execSQL
                                 // for any statement that produces rows, so it goes through
@@ -174,6 +175,28 @@ abstract class EpgIndexDatabase : RoomDatabase() {
                         }
                     },
                 ).build()
+
+        /** Total device RAM in bytes at or below which EPG SQLite uses tighter native page caches. */
+        internal const val LOW_RAM_THRESHOLD_BYTES = 2_684_354_560L // 2.5 GiB
+
+        /** Steady-state SQLite `PRAGMA cache_size` (negative KiB) for [totalRamBytes]. */
+        internal fun steadyCacheSizeKb(totalRamBytes: Long): Int = if (totalRamBytes in 1L..LOW_RAM_THRESHOLD_BYTES) -4_000 else -8_000
+
+        /** Bulk-ingestion SQLite `PRAGMA cache_size` (negative KiB) for [totalRamBytes]. */
+        internal fun bulkCacheSizeKb(totalRamBytes: Long): Int = if (totalRamBytes in 1L..LOW_RAM_THRESHOLD_BYTES) -12_000 else -32_000
+
+        internal fun totalDeviceRamBytes(context: Context): Long {
+            val am = context.getSystemService(Context.ACTIVITY_SERVICE) as? android.app.ActivityManager
+            val total =
+                if (am != null) {
+                    val info = android.app.ActivityManager.MemoryInfo()
+                    am.getMemoryInfo(info)
+                    info.totalMem
+                } else {
+                    0L
+                }
+            return total
+        }
 
         /**
          * Closes the database and deletes the file, before a new index.

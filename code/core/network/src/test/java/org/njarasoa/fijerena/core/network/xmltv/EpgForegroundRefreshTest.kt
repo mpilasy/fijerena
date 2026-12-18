@@ -147,6 +147,36 @@ class EpgForegroundRefreshTest {
         }
 
     @Test
+    fun `active playback defers foreground refresh without consuming the rate-limit window`() =
+        runBlocking {
+            val enqueues = Enqueues()
+            var playing = true
+            var queried = false
+            val refresh =
+                EpgForegroundRefresh(
+                    dueSources = {
+                        queried = true
+                        listOf(source(ingestedHoursAgo = 8))
+                    },
+                    enqueue = { anyNetwork ->
+                        enqueues.count++
+                        enqueues.anyNetwork = anyNetwork
+                    },
+                    isPlaybackActive = { playing },
+                    nowMs = { now },
+                )
+
+            assertFalse(refresh.check())
+            assertFalse(queried)
+            assertEquals(0, enqueues.count)
+
+            playing = false
+            assertTrue(refresh.check())
+            assertTrue(queried)
+            assertEquals(1, enqueues.count)
+        }
+
+    @Test
     fun `the refresh is one unique work, kept while it waits`() {
         val context = ApplicationProvider.getApplicationContext<Context>()
         // Workers never run here: only the queue is tested. The database work goes on a thread

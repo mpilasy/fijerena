@@ -44,38 +44,58 @@ import androidx.work.NetworkType as WorkNetworkType
 class EpgForegroundRefresh internal constructor(
     private val dueSources: suspend () -> List<EpgSourceEntity>,
     private val enqueue: (anyNetwork: Boolean) -> Unit,
+    private val isPlaybackActive: () -> Boolean = { false },
     private val nowMs: () -> Long = System::currentTimeMillis,
 ) {
     private val mutex = Mutex()
     private var lastEnqueuedAtMs: Long? = null
 
-    /** Enqueues the refresh when a guide source is due and the last one is [MIN_GAP_MS] or more ago; true when it did. */
+    /**
+     * Enqueues the refresh when no playback is active, a guide source is due, and the last one is
+     * [MIN_GAP_MS] or more ago; true when it did.
+     */
     internal suspend fun check(): Boolean =
         mutex.withLock {
             val now = nowMs()
             val last = lastEnqueuedAtMs
-            if (last != null && now - last < MIN_GAP_MS) return false
-            val sources = dueSources()
-            if (sources.isEmpty()) return false
-            Log.i(TAG, "${sources.size} guide source(s) run out soon or are due: refresh enqueued")
-            enqueue(sources.any { it.lastIngestedAtMs == 0L })
-            lastEnqueuedAtMs = now
-            true
+            val enqueued =
+                if (isPlaybackActive()) {
+                    Log.i(TAG, "Playback active: deferring foreground guide refresh")
+                    false
+                } else if (last != null && now - last < MIN_GAP_MS) {
+                    false
+                } else {
+                    val sources = dueSources()
+                    if (sources.isEmpty()) {
+                        false
+                    } else {
+                        Log.i(TAG, "${sources.size} guide source(s) run out soon or are due: refresh enqueued")
+                        enqueue(sources.any { it.lastIngestedAtMs == 0L })
+                        lastEnqueuedAtMs = now
+                        true
+                    }
+                }
+            enqueued
         }
 
     /** The checks while the app is in the foreground: the first one after a delay, so not during start-up. */
     private suspend fun checkWhileOpen() {
         delay(FIRST_CHECK_DELAY_MS)
         while (true) {
+            val deferredForPlayback = isPlaybackActive()
             try {
-                check()
+                if (deferredForPlayback) {
+                    Log.i(TAG, "Playback active: deferring foreground guide refresh")
+                } else {
+                    check()
+                }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
                 Log.w(TAG, "Guide check failed", e)
                 CrashLog.record("guide check (app open) failed", e)
             }
-            delay(CHECK_EVERY_MS)
+            delay(if (deferredForPlayback) DEFER_WHILE_PLAYING_MS else CHECK_EVERY_MS)
         }
     }
 
@@ -94,12 +114,19 @@ class EpgForegroundRefresh internal constructor(
         /** The time between two checks while the app stays in the foreground. */
         internal const val CHECK_EVERY_MS = 60 * 60_000L
 
+        /** Retry delay when a foreground guide refresh was deferred because playback is active. */
+        internal const val DEFER_WHILE_PLAYING_MS = 5 * 60_000L
+
         /** Starts the checks each time the app comes to the foreground and stops them when it leaves. */
-        fun install(app: Application) {
+        fun install(
+            app: Application,
+            isPlaybackActive: () -> Boolean = { false },
+        ) {
             val refresh =
                 EpgForegroundRefresh(
                     dueSources = { dueSources(app) },
                     enqueue = { anyNetwork -> enqueue(WorkManager.getInstance(app), anyNetwork) },
+                    isPlaybackActive = isPlaybackActive,
                 )
             val scope = AppScopes.create("EpgForegroundRefresh", Dispatchers.IO)
             app.registerActivityLifecycleCallbacks(
