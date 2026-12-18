@@ -127,22 +127,24 @@ class SmbClient(
      * replaced since that generation, so a late caller cannot close a newer, healthy connection.
      */
     fun disconnect(onlyIfGeneration: Long? = null) {
-        var oldShare: DiskShare?
-        var oldSession: Session?
-        var oldConnection: Connection?
-        var oldClient: SMBClient?
+        var oldShare: DiskShare? = null
+        var oldSession: Session? = null
+        var oldConnection: Connection? = null
+        var oldClient: SMBClient? = null
         synchronized(lock) {
-            if (onlyIfGeneration != null && generation != onlyIfGeneration) return
-            generation++
-            oldShare = share
-            oldSession = session
-            oldConnection = connection
-            oldClient = client
-            share = null
-            session = null
-            connection = null
-            client = null
+            if (onlyIfGeneration == null || generation == onlyIfGeneration) {
+                generation++
+                oldShare = share
+                oldSession = session
+                oldConnection = connection
+                oldClient = client
+                share = null
+                session = null
+                connection = null
+                client = null
+            }
         }
+        // Nothing was taken when the generation did not match: the four are null and this does nothing.
         closeQuietly(oldShare, oldSession, oldConnection, oldClient)
     }
 

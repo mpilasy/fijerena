@@ -176,8 +176,6 @@ class ProviderViewModel(
     /** The one collector of the providers table; each [loadProviders] call replaces it. Before init too. */
     private var providersJob: Job? = null
 
-    /** Folder and M3U URIs that this screen picked or dropped, and that may need their grant released. */
-
     init {
         viewModelScope.launch {
             migrateIfNeeded()

@@ -19,6 +19,8 @@ import org.njarasoa.fijerena.core.player.domain.ContentType
 import org.njarasoa.fijerena.core.player.domain.MediaCategory
 import org.njarasoa.fijerena.core.player.domain.MediaItem
 import org.njarasoa.fijerena.core.player.model.SidecarSubtitles
+import java.io.IOException
+import java.io.InputStream
 
 class LocalFileScannerTest {
     @Before
@@ -278,6 +280,38 @@ class LocalFileScannerTest {
                         LocalMediaProvider.LocalProviderConfig(
                             rootPaths = listOf(goodUri.toString()),
                             m3uPath = "content://x/document/list.m3u",
+                        ),
+                )
+
+            provider.connect().getOrThrow()
+            assertEquals(1, provider.unavailableCount)
+            val categories = provider.getCategories(ContentType.MOVIES).getOrThrow()
+            assertEquals(3, categories.flatMap { provider.getItems(it.id, ContentType.MOVIES).getOrThrow() }.size)
+        }
+
+    @Test
+    fun `LocalMediaProvider connect shows a readable root when reading the M3U stream fails`() =
+        runTest {
+            val context = mockk<Context>(relaxed = true)
+            val goodUri = safRoot("primary%3AMovies")
+            fakeSafTree(context, goodUri, rootDocId = "m/cat1") { Listing(catRows) }
+            val m3uUri = mockk<Uri>(relaxed = true)
+            every { Uri.parse("content://x/document/broken.m3u") } returns m3uUri
+            val brokenStream =
+                object : InputStream() {
+                    override fun read(): Int = throw IOException("I/O error while reading")
+                }
+            val resolver = context.contentResolver
+            every { resolver.openInputStream(m3uUri) } returns brokenStream
+
+            val provider =
+                LocalMediaProvider(
+                    providerId = 10L,
+                    context = context,
+                    config =
+                        LocalMediaProvider.LocalProviderConfig(
+                            rootPaths = listOf(goodUri.toString()),
+                            m3uPath = "content://x/document/broken.m3u",
                         ),
                 )
 

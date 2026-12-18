@@ -5,6 +5,7 @@ import com.hierynomus.mserref.NtStatus
 import com.hierynomus.msfscc.fileinformation.FileIdBothDirectoryInformation
 import com.hierynomus.mssmb2.SMB2MessageCommandCode
 import com.hierynomus.mssmb2.SMBApiException
+import com.hierynomus.smbj.common.SMBRuntimeException
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
@@ -471,5 +472,52 @@ class SmbMediaProviderTest {
 
         assertThrows(SMBApiException::class.java) { provider.openRandomAccess("b.mkv") }
         verify(exactly = 1) { client.connectBlocking() }
+    }
+
+    @Test
+    fun `non-transport scan error does not drop the active SMB connection`() =
+        runTest {
+            val client = mockk<SmbClient>(relaxed = true)
+            every { client.isConnected() } returns true
+            every { client.connectionGeneration() } returns 3L
+            every { client.listDirectory("") } throws IllegalArgumentException("Bad path")
+
+            val provider = SmbMediaProvider(providerId = 9L, smbClient = client, ioDispatcher = StandardTestDispatcher(testScheduler))
+
+            assertTrue(provider.getCategories(ContentType.MOVIES).isFailure)
+            verify(exactly = 0) { client.disconnect(any()) }
+        }
+
+    @Test
+    fun `a closed share drops the connection the scan ran on, once`() =
+        runTest {
+            val client = mockk<SmbClient>(relaxed = true)
+            every { client.isConnected() } returns true
+            every { client.connectionGeneration() } returns 3L
+            // smbj reports a share that is already closed as a bare SMBRuntimeException.
+            every { client.listDirectory("") } throws SMBRuntimeException("DiskShare has already been closed")
+
+            val provider = SmbMediaProvider(providerId = 10L, smbClient = client, ioDispatcher = StandardTestDispatcher(testScheduler))
+
+            assertTrue(provider.getCategories(ContentType.MOVIES).isFailure)
+            verify(exactly = 1) { client.disconnect(onlyIfGeneration = 3L) }
+        }
+
+    @Test
+    fun `openRandomAccess does not reconnect when the loader thread was interrupted`() {
+        val client = mockk<SmbClient>(relaxed = true)
+        every { client.isConnected() } returns true
+        every { client.connectionGeneration() } returns 1L
+        every { client.openRandomAccess("Movies/film.mkv") } throws IOException("Interrupted")
+
+        val provider = SmbMediaProvider(providerId = 11L, smbClient = client)
+        Thread.currentThread().interrupt()
+        try {
+            assertThrows(IOException::class.java) { provider.openRandomAccess("Movies/film.mkv") }
+        } finally {
+            // Clear the flag so it does not leak into the next test.
+            Thread.interrupted()
+        }
+        verify(exactly = 0) { client.connectBlocking() }
     }
 }

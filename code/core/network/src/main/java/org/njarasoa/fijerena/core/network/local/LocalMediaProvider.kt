@@ -10,7 +10,6 @@ import org.njarasoa.fijerena.core.player.domain.ContentType
 import org.njarasoa.fijerena.core.player.domain.MediaCategory
 import org.njarasoa.fijerena.core.player.domain.MediaItem
 import org.njarasoa.fijerena.core.player.domain.ProviderCapabilities
-import java.io.IOException
 
 class LocalMediaProvider(
     override val providerId: Long,
@@ -103,16 +102,19 @@ class LocalMediaProvider(
     ): Set<String> = if (unavailableCount > 0) emptySet() else super.missingItems(itemIds, contentType)
 
     private fun readM3u(path: String): Pair<List<MediaCategory>, List<MediaItem>> {
-        val stream =
+        val parsed =
             try {
-                context.contentResolver.openInputStream(path.toUri())
-            } catch (e: IOException) {
+                val stream =
+                    context.contentResolver.openInputStream(path.toUri())
+                        ?: throw LocalSourceUnavailableException("M3U file: no stream")
+                stream.bufferedReader().use { M3uParser.processEntries(it) }
+            } catch (e: LocalSourceUnavailableException) {
+                throw e
+            } catch (e: Exception) {
                 // cancellation-ok: blocking I/O (non-suspend)
+                Log.w("LocalMediaProvider", "M3U read failed", e)
                 throw LocalSourceUnavailableException("M3U file: ${e.javaClass.simpleName}")
-            } catch (e: SecurityException) {
-                // cancellation-ok: blocking I/O (non-suspend)
-                throw LocalSourceUnavailableException("M3U file: ${e.javaClass.simpleName}")
-            } ?: throw LocalSourceUnavailableException("M3U file: no stream")
-        return stream.bufferedReader().use { M3uParser.processEntries(it) }
+            }
+        return parsed
     }
 }

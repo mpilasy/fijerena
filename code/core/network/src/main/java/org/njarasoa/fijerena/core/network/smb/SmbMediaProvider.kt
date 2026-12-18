@@ -4,6 +4,7 @@ import android.util.Log
 import com.hierynomus.mserref.NtStatus
 import com.hierynomus.msfscc.fileinformation.FileIdBothDirectoryInformation
 import com.hierynomus.mssmb2.SMBApiException
+import com.hierynomus.smbj.common.SMBRuntimeException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
@@ -27,6 +28,7 @@ import org.njarasoa.fijerena.core.player.domain.ProviderCapabilities
 import org.njarasoa.fijerena.core.player.domain.SeriesDetail
 import org.njarasoa.fijerena.core.player.domain.SeriesId
 import org.njarasoa.fijerena.core.player.model.SidecarSubtitles
+import java.io.IOException
 import java.util.concurrent.ConcurrentHashMap
 
 class SmbMediaProvider(
@@ -128,7 +130,9 @@ class SmbMediaProvider(
                 smbClient.openRandomAccess(relativePath)
             } catch (e: Exception) {
                 // cancellation-ok: blocking I/O on Media3 loader thread
-                if (!needsReconnect(e)) {
+                // Media3 interrupts the loader when a seek cancels it; smbj then reports a transport
+                // error, but the link is fine, so do not reconnect.
+                if (Thread.currentThread().isInterrupted || !needsReconnect(e)) {
                     throw e
                 }
                 Log.w(TAG, "SMB open failed for $relativePath, reconnecting once", e)
@@ -147,14 +151,28 @@ class SmbMediaProvider(
         }
     }
 
-    // A server status on a file (not found, access denied, ...) leaves the session healthy, and a
-    // reconnect would kill the other open handles. Reconnect on transport errors and dead sessions.
-    private fun needsReconnect(error: Exception): Boolean =
-        error !is SMBApiException ||
-            error.status == NtStatus.STATUS_NETWORK_SESSION_EXPIRED ||
-            error.status == NtStatus.STATUS_USER_SESSION_DELETED ||
-            error.status == NtStatus.STATUS_NETWORK_NAME_DELETED ||
-            error.status == NtStatus.STATUS_CONNECTION_DISCONNECTED
+    // Reconnect only on dead SMB sessions or real transport/connection errors, never on file-level
+    // server errors (not found, access denied) or unrelated runtime failures.
+    private fun needsReconnect(error: Throwable): Boolean =
+        when (error) {
+            is SMBApiException -> {
+                error.status == NtStatus.STATUS_NETWORK_SESSION_EXPIRED ||
+                    error.status == NtStatus.STATUS_USER_SESSION_DELETED ||
+                    error.status == NtStatus.STATUS_NETWORK_NAME_DELETED ||
+                    error.status == NtStatus.STATUS_CONNECTION_DISCONNECTED
+            }
+
+            // smbj reports a closed share, a dead link and a timeout as SMBRuntimeException or IOException.
+            is SMBRuntimeException,
+            is IOException,
+            -> {
+                true
+            }
+
+            else -> {
+                false
+            }
+        }
 
     override suspend fun getCategories(contentType: String): Result<List<MediaCategory>> = withRoot { Result.success(it.categories) }
 
