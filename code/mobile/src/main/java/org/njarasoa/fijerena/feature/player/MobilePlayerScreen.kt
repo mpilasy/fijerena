@@ -256,7 +256,7 @@ fun MobilePlayerScreen(
         continueOnEnd = continueCatchup,
         onWatchLive = catchup?.let { { leaveCatchup(onWatchLive) } },
         onSendToTv =
-            sendToTv?.takeIf { catchup == null && it.available }?.let { controller ->
+            sendToTv?.takeIf { catchup == null && it.canSend(providerId) }?.let { controller ->
                 {
                     val success = loaderViewModel.state.value as? StreamLoaderViewModel.StreamState.Success
                     val sendId = success?.streamId ?: streamId
@@ -692,6 +692,7 @@ fun MobilePlayerContent(
                             serverSubtitles = state.subtitleOptions,
                             serverSubtitleChosen = state.chosenSubtitle,
                             sidecarSubtitles = state.sidecarSubtitles,
+                            deviceOnly = state.deviceOnly,
                         )
                     viewModel.playStream(metadata, state.resumePosition)
                     // The saved track choices, else the profile's track languages, once the tracks are known.

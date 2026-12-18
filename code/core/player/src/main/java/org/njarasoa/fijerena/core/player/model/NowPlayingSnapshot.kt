@@ -39,7 +39,8 @@ data class NowPlayingSnapshot(
 
     companion object {
         /**
-         * The snapshot for [metadata] in [state]: null when nothing plays (idle, ended, failed).
+         * The snapshot for [metadata] in [state]: null when nothing plays (idle, ended, failed) or
+         * when the source is device-only (Local), which never leaves this device.
          * Buffering keeps [previous]'s playing or paused state when it is the same item — a
          * rebuffer isn't a change — and counts as playing at the start of a new one.
          */
@@ -64,7 +65,7 @@ data class NowPlayingSnapshot(
                     is PlaybackState.Paused -> Triple(state.position, state.duration, nowMs)
                     else -> Triple(same?.positionMs, same?.durationMs, same?.positionAtMs)
                 }
-            return if (paused == null || metadata.streamUrl.isEmpty()) {
+            return if (paused == null || metadata.streamUrl.isEmpty() || metadata.deviceOnly) {
                 null
             } else {
                 NowPlayingSnapshot(

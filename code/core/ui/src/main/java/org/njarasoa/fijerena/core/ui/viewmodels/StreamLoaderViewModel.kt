@@ -30,6 +30,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import org.njarasoa.fijerena.core.network.AppSettings
+import org.njarasoa.fijerena.core.network.MediaProviderFactory
 import org.njarasoa.fijerena.core.network.MediaRepository
 import org.njarasoa.fijerena.core.network.friendlyErrorMessage
 import org.njarasoa.fijerena.core.player.api.XtreamStreamUrl
@@ -141,6 +142,8 @@ class StreamLoaderViewModel(
             val archiveDays: Int = 0,
             // The source this stream plays from, for live sync's "now playing".
             val sourceName: String? = null,
+            // The source stays on this device (Local): live sync's "now playing" must not publish it.
+            val deviceOnly: Boolean = false,
             // The item's subtitle tracks as its server lists them (Jellyfin), and the place of the one the
             // stream was asked for (-1: none); the Subtitles list shows them when the stream holds none.
             val subtitleOptions: List<ServerSubtitle> = emptyList(),
@@ -173,6 +176,7 @@ class StreamLoaderViewModel(
     private val repository = MutableStateFlow<MediaRepository?>(null)
     private val mediaRepository: MediaRepository? get() = repository.value
     private var sourceName: String? = null
+    private var deviceOnly = false
     private val appSettings = AppSettings(context)
 
     // Live TV channel list and the position in it, as one snapshot: written from IO coroutines,
@@ -249,7 +253,9 @@ class StreamLoaderViewModel(
                     org.njarasoa.fijerena.core.ui.di.AppContainer
                         .getInstance(context)
                 val repo = container.getMediaRepository(providerId)
-                sourceName = container.providerRepository.getProviderById(repo.getProviderId())?.name
+                val provider = container.providerRepository.getProviderById(repo.getProviderId())
+                sourceName = provider?.name
+                deviceOnly = provider != null && MediaProviderFactory.isDeviceOnly(provider.type)
                 repository.value = repo
 
                 if (isLiveTv) {
@@ -410,6 +416,7 @@ class StreamLoaderViewModel(
                             logoUrl = if (isLiveTv) channelLogo(streamId, activeStreams) else null,
                             catchupLabel = window?.let { catchupLabel(context, streamName, it.startEpochSec + it.programOffsetSec) },
                             sourceName = sourceName,
+                            deviceOnly = deviceOnly,
                             subtitleOptions = playable.subtitleOptions,
                             chosenSubtitle = playable.chosenSubtitle,
                             sidecarSubtitles = playable.sidecarSubtitles,

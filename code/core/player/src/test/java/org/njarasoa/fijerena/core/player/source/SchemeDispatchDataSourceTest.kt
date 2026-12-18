@@ -8,7 +8,10 @@ import androidx.media3.datasource.TransferListener
 import io.mockk.every
 import io.mockk.mockk
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Assert.fail
 import org.junit.Test
+import java.io.IOException
 
 class SchemeDispatchDataSourceTest {
     private class RecordingDataSource(
@@ -108,5 +111,43 @@ class SchemeDispatchDataSourceTest {
         dispatcher.close()
 
         assertEquals(listOf("default:open", "default:close"), events)
+    }
+
+    @Test
+    fun `file and content URIs fall through to the default data source`() {
+        for (scheme in listOf("file", "content")) {
+            val events = mutableListOf<String>()
+            val dispatcher =
+                SchemeDispatchDataSource(
+                    defaultSource = RecordingDataSource("default", events),
+                    customProvider = { null },
+                )
+            val uri = mockk<Uri>(relaxed = true)
+            every { uri.scheme } returns scheme
+            assertEquals(3L, dispatcher.open(DataSpec(uri)))
+            dispatcher.close()
+
+            assertEquals(listOf("default:open", "default:close"), events)
+        }
+    }
+
+    @Test
+    fun `smb URI without an installed handler fails with a not supported error`() {
+        val events = mutableListOf<String>()
+        val dispatcher =
+            SchemeDispatchDataSource(
+                defaultSource = RecordingDataSource("default", events),
+                customProvider = { null },
+            )
+        val uri = mockk<Uri>(relaxed = true)
+        every { uri.scheme } returns "smb"
+
+        try {
+            dispatcher.open(DataSpec(uri))
+            fail("Expected an IOException")
+        } catch (e: IOException) {
+            assertTrue(e.message.orEmpty().contains("not supported"))
+        }
+        assertTrue(events.isEmpty())
     }
 }

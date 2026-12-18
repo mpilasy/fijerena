@@ -70,6 +70,8 @@ data class PlayerMetadata(
     val serverSubtitleChosen: Int = -1,
     // External sidecar subtitle files matched beside Local or SMB video files.
     val sidecarSubtitles: List<SidecarSubtitle> = emptyList(),
+    // The source never leaves this device (Local): live sync's "now playing" does not publish it.
+    val deviceOnly: Boolean = false,
 )
 
 data class AudioTrackInfo(

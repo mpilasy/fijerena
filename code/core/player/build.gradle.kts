@@ -40,6 +40,8 @@ android {
             // StreamingPlaybackServiceRecoveryTest builds the service on the JVM: its Handler,
             // Log and SystemClock calls must return defaults instead of throwing "not mocked".
             isReturnDefaultValues = true
+            // StreamingMediaSourceFactoryTest runs on Robolectric.
+            isIncludeAndroidResources = true
         }
     }
 }
@@ -69,6 +71,8 @@ dependencies {
     testImplementation(libs.junit)
     testImplementation(libs.mockk)
     testImplementation(libs.kotlinx.coroutines.test)
+    testImplementation(libs.robolectric)
+    testImplementation(libs.androidx.test.core)
     androidTestImplementation(libs.androidx.junit)
     androidTestImplementation(libs.androidx.espresso.core)
 }

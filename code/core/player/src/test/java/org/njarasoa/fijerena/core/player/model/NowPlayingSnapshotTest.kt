@@ -2,6 +2,7 @@ package org.njarasoa.fijerena.core.player.model
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -30,6 +31,15 @@ class NowPlayingSnapshotTest {
         assertNull(NowPlayingSnapshot.of(movie, PlaybackState.Ended(9_000), null))
         assertNull(NowPlayingSnapshot.of(movie, PlaybackState.Error("x"), null))
         assertNull(NowPlayingSnapshot.of(PlayerMetadata(), PlaybackState.Playing(0, 0), null))
+    }
+
+    @Test
+    fun `a device-only source is never published, a normal one is`() {
+        val local = movie.copy(deviceOnly = true)
+
+        assertNull(NowPlayingSnapshot.of(local, PlaybackState.Playing(1_000, 9_000), null))
+        assertNull(NowPlayingSnapshot.of(local, PlaybackState.Paused(1_000, 9_000), null))
+        assertNotNull(NowPlayingSnapshot.of(movie, PlaybackState.Playing(1_000, 9_000), null))
     }
 
     @Test

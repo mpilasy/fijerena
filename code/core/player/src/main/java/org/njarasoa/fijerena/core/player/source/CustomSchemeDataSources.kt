@@ -7,6 +7,7 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.DataSource
 import androidx.media3.datasource.DataSpec
 import androidx.media3.datasource.TransferListener
+import java.io.IOException
 
 /**
  * Registry for custom URI schemes (such as `smb://`) that Media3's [DefaultDataSource] does not
@@ -27,6 +28,8 @@ interface CustomSchemeDataSources {
 /**
  * Dispatches each [open] call by URI scheme to [CustomSchemeDataSources.installed] first, falling
  * back to [defaultSource] for `http(s)://`, `file://`, `content://`, and other built-in schemes.
+ * A scheme that nothing handles (for example `smb://` when no handler is installed) fails with an
+ * [IOException] that names it, not with an HTTP error from [defaultSource].
  * Covers both main media streams and sidecar subtitle URIs loaded through the same factory.
  */
 @OptIn(UnstableApi::class)
@@ -35,6 +38,8 @@ internal class SchemeDispatchDataSource(
     private val defaultTransferListener: TransferListener? = null,
     private val customProvider: () -> CustomSchemeDataSources? = { CustomSchemeDataSources.installed },
 ) : DataSource {
+    // Schemes that only a custom handler can open. Anything else goes to the default source as before.
+    private val customOnlySchemes = setOf("smb")
     private val transferListeners = mutableListOf<TransferListener>()
     private var activeSource: DataSource? = null
 
@@ -56,6 +61,9 @@ internal class SchemeDispatchDataSource(
                 }
                 custom
             } else {
+                if (scheme != null && scheme in customOnlySchemes) {
+                    throw IOException("The $scheme:// scheme is not supported")
+                }
                 defaultSource
             }
         activeSource = chosen
