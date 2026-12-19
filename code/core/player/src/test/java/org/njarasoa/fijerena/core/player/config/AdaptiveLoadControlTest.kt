@@ -106,7 +106,7 @@ class AdaptiveLoadControlTest {
         val control = prepared(AdaptiveLoadControl(PlayerConfigFactory.ContentType.VOD, vodTargetBufferBytes = cap))
         val allocator = control.getAllocator(playerId)
         assertTrue(control.shouldContinueLoading(params(1_000)))
-        assertTrue(control.shouldContinueLoading(params(40_000)))
+        assertTrue(control.shouldContinueLoading(params(35_000)))
 
         val allocations = mutableListOf<Allocation>()
         while (allocations.size * allocator.individualAllocationLength < cap) {

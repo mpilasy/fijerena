@@ -20,7 +20,10 @@ object NetworkBufferProfile {
 
     // ── WiFi VOD ────────────────────────────────────────────────────
     const val WIFI_VOD_MIN_BUFFER_MS = 30_000
-    const val WIFI_VOD_MAX_BUFFER_MS = 60_000
+
+    // 40 s, not 60 s: Media3 holds the buffer in Java byte arrays, and the last 20 s of a 5 Mbps
+    // film cost about 12 MB of heap on 2-3 GB TV boxes for little gain on Wi-Fi.
+    const val WIFI_VOD_MAX_BUFFER_MS = 40_000
     const val WIFI_VOD_PLAYBACK_MS = 1_000
 
     // After a stall, hold 1.5 s before playing on (half of the earlier 3 s; Product X's mpv waits 1 s).
