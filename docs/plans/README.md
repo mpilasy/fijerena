@@ -30,7 +30,7 @@ Planned and decided, not scheduled. The user picks the next one.
 - **M3U in the merged lists** (about 2 days; decisions M3U-D1 to M3U-D7 taken 2026-12-02).
 - **Skip intro, chapters and segments** (plan 20261218, planned 2026-12-18): a Skip control from
   Jellyfin media segments, a chapter list for SMB and Local files, and Skip from chapter names.
-  Nothing built; decisions SK-D1 to SK-D8 and the checks SK-Q1, SK-Q2 open.
+  Nothing built; decisions SK-D1 to SK-D8 and the check SK-Q2 open.
 - **TMDB matching for SMB and Local** (plan 20261218, shelved 2026-12-18): poster, plot and cast for
   an SMB or Local film from its file name, with the user's own TMDB key. Nothing built; decisions
   MT-D1 to MT-D7 open.
@@ -64,7 +64,7 @@ or a device before it becomes work.
 | Date | Plan | Goal | Left |
 |---|---|---|---|
 | 2026-12-18 | [SMB and local file playback](20261218_smb-and-local-playback-plan.md) | 1. Local folders and M3U on phone only, excluded from sync; 2. SMB shares on TV and phone. Browse only, filenames only, no identification, embedded + sidecar subtitles | Stage 1 & Stage 2 built and tested on Xperia XZ2 Compact 2026-12-18; open: merge / release |
-| 2026-12-18 | [Skip intro, chapters and segments](20261218_skip-intro-and-chapters-plan.md) | A Skip control from Jellyfin segments and from chapter names, and a chapter list for SMB and Local files | Planned; nothing built; SK-D1 to SK-D8, SK-Q1, SK-Q2 open |
+| 2026-12-18 | [Skip intro, chapters and segments](20261218_skip-intro-and-chapters-plan.md) | A Skip control from Jellyfin segments and from chapter names, and a chapter list for SMB and Local files | Planned; nothing built; SK-D1 to SK-D8 and SK-Q2 open |
 | 2026-12-18 | [TMDB matching for SMB and Local](20261218_smb-local-tmdb-matching-plan.md) | An SMB or Local film shows a TMDB poster, plot and cast, found from its file name | Shelved; nothing built; decisions MT-D1 to MT-D7 open |
 | 2026-12-09 | [Jellyfin bitrate limit](20261209_jellyfin-bitrate-limit-plan.md) | A Jellyfin film starts in a few seconds and plays without stops on a line slower than the file: Jellyfin transcodes when the measured line needs it | Built 2026-12-09; open: release, JB-Q5 (server) |
 | 2026-12-04 | [Buffering and start-up](20261204_buffering-plan.md) | Films and channels start as fast as in Product X, resume as fast after a stall, and never run the app out of memory while they buffer | BUF-1 to BUF-3 done 2026-12-04; device check done 2026-12-09; BUF-8 released in 2026.12.09.01 |

@@ -1,12 +1,12 @@
 # Skip Intro, Chapters and Segments
 
-**Status:** Planned 2026-12-18. Nothing is built. Phase A1 can start first. Decisions SK-D1 to SK-D8 and the two checks SK-Q1 and SK-Q2 are open. Not scheduled: the user picks the start.
+**Status:** Planned 2026-12-18. Nothing is built. Phase A1 can start first. Decisions SK-D1 to SK-D8 and the check SK-Q2 are open. SK-Q1 is answered (see below). Not scheduled: the user picks the start.
 
 ## Goal
 
 1. A Jellyfin episode shows a **Skip** control during its intro, recap, preview and credits, from the server's media segments.
 2. An SMB or Local file shows its own chapters in the player, as the TV Chapters button is meant to do.
-3. A chapter named like an intro, a recap or credits gives the same Skip control, for SMB and Local files, and for a Jellyfin item that has no segments.
+3. A chapter named like an intro, a recap or credits gives the same Skip control (in the sample files only credits are named, see SK-Q1), for SMB and Local files, and for a Jellyfin item that has no segments.
 
 ## What Exists (checked in the code, 2026-12-18)
 
@@ -36,7 +36,16 @@
 | SK-D8 | Reading cost on SMB: only the start of the file and the places the file's index points to, with a timeout, in the background. Playback never waits | Yes |
 
 Open checks:
-- **SK-Q1:** what chapters do the user's NAS files carry? Asked the Homelab session for two paths, to run `ffprobe`. If the names are all "Chapter 01", phase C is not worth building for SMB.
+- **SK-Q1, answered 2026-12-18:** four TV files on the NAS, read with `ffprobe`:
+
+  | File | Chapters |
+  |---|---|
+  | Breaking Bad S01E01 (mkv, 58 min) | 6, titled "01" to "06". No intro or recap name. The last one is 54 s |
+  | Pluribus S01E01 (mkv, 56 min) | 2: "Chapter 01" (0 to 3291 s) and "End Credits" (the last 97 s) |
+  | Shogun S01E01 (mkv, 70 min) | 1: "Credits" from 4062 s. **Nothing covers 0 to 4062 s**: a chapter list can start late |
+  | Severance S01E01 (mp4) | none |
+
+  No anime on the NAS. So in this sample, 2 of 4 files name their credits, and none names an intro or a recap. Chapter names give "Skip Credits" at best, and never "Skip Intro". Phase C therefore has little value for these files (see the order below). Phase B1 is still useful: the files do carry chapters. The reader must handle numeric titles ("01") and a first chapter that does not start at 0.
 - **SK-Q2:** the Jellyfin server's version, and whether `/MediaSegments/{id}` returns anything for a few episodes. If it is empty (no plugin), phase A2 and A3 have no value until the server has one.
 
 ## Phases
@@ -51,14 +60,14 @@ Open checks:
 2. **MP4 reader.** The Nero `chpl` box, and the QuickTime chapter text track. The `moov` box can be at the start or the end.
 3. **Wiring.** A background read when playback starts (SK-D8). The result goes into the same extras as A1. A cache keyed by source, path, size and modified time, kept on the device (Local never leaves the phone).
 
-**C. Skip from chapter names**
+**C. Skip from chapter names** (low value for the user's files: credits only, see SK-Q1; and on SMB and Local, skipping the credits ends the episode, because Up Next does not run for them. Build it only if the user's files change, or Up Next is allowed for SMB and Local)
 1. A name matcher with a test list of real chapter names (SK-D7), giving `SkipSegment` values.
 2. Use it for SMB and Local files, and for a Jellyfin item that has chapters but no segments (SK-D6).
 3. The Skip overlay from A3 shows them with no change.
 
 ## Order
 
-A1, then SK-Q2, then A2 and A3, since they need a server with segments. B and C wait for SK-Q1. B1 and B3 have a use by themselves, because they give SMB and Local files a chapter list.
+A1, then SK-Q2, then A2 and A3, since they need a server with segments. B1 and B3 come next: they give SMB and Local files a chapter list, which the sample files support (3 of 4 carry chapters). C comes last and is probably not built.
 
 No estimate. The data calls and the seek are small. The overlays on two apps, the TV focus and the file readers are most of the work, and I have not measured them.
 
@@ -82,7 +91,7 @@ No estimate. The data calls and the seek are small. The overlays on two apps, th
 | A1 | Jellyfin chapters to the player, phone Chapters list | Not started |
 | A2 | Jellyfin media segments call | Not started (needs SK-Q2) |
 | A3 | Skip control on TV and phone | Not started (needs SK-D1) |
-| B1 | MKV chapter reader | Not started (needs SK-Q1) |
+| B1 | MKV chapter reader | Not started (SK-Q1 answered: the sample files carry chapters) |
 | B2 | MP4 chapter reader | Not started |
 | B3 | Background read, cache, wiring | Not started |
-| C | Chapter-name matcher and use | Not started |
+| C | Chapter-name matcher and use | Probably dropped (SK-Q1: credits names only) |
