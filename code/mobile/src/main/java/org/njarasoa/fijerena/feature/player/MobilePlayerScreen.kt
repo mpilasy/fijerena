@@ -79,14 +79,17 @@ import org.njarasoa.fijerena.core.ui.components.ImmutableCatchupDays
 import org.njarasoa.fijerena.core.ui.components.ImmutableMediaList
 import org.njarasoa.fijerena.core.ui.components.PanelFill
 import org.njarasoa.fijerena.core.ui.components.PlayerWait
+import org.njarasoa.fijerena.core.ui.components.SkipChipKind
 import org.njarasoa.fijerena.core.ui.components.TextRole
 import org.njarasoa.fijerena.core.ui.components.TextTone
 import org.njarasoa.fijerena.core.ui.components.awaitStarted
+import org.njarasoa.fijerena.core.ui.components.creditsStartMs
 import org.njarasoa.fijerena.core.ui.components.panel
 import org.njarasoa.fijerena.core.ui.components.rememberSceneFrame
 import org.njarasoa.fijerena.core.ui.components.rememberSceneTint
 import org.njarasoa.fijerena.core.ui.components.rememberSlowConnectionText
 import org.njarasoa.fijerena.core.ui.components.showUpNext
+import org.njarasoa.fijerena.core.ui.components.skipChipFor
 import org.njarasoa.fijerena.core.ui.components.textStyleOf
 import org.njarasoa.fijerena.core.ui.components.upNextOnEnd
 import org.njarasoa.fijerena.core.ui.components.upNextSecondsLeft
@@ -110,10 +113,12 @@ import org.njarasoa.fijerena.core.ui.viewmodels.finalizeSessionAndAwait
 import org.njarasoa.fijerena.core.ui.viewmodels.rememberStableRecentOrder
 import org.njarasoa.fijerena.feature.player.components.AudioTrackSelectorDialog
 import org.njarasoa.fijerena.feature.player.components.ChannelToast
+import org.njarasoa.fijerena.feature.player.components.ChapterSelectorDialog
 import org.njarasoa.fijerena.feature.player.components.ErrorOverlay
 import org.njarasoa.fijerena.feature.player.components.LoadingScreen
 import org.njarasoa.fijerena.feature.player.components.MobileChannelListSheet
 import org.njarasoa.fijerena.feature.player.components.MobileControlsOverlay
+import org.njarasoa.fijerena.feature.player.components.MobileSkipChip
 import org.njarasoa.fijerena.feature.player.components.MobileStatsOverlay
 import org.njarasoa.fijerena.feature.player.components.MobileUpNextOverlay
 import org.njarasoa.fijerena.feature.player.components.QualitySelectorDialog
@@ -531,13 +536,25 @@ fun MobilePlayerContent(
         var upNextStartingFrom by remember { mutableStateOf<String?>(null) }
         var upNextUnanswered by remember { mutableIntStateOf(0) }
         val upNextDismissed = upNextDismissedFor != null && upNextDismissedFor == shownSuccess?.streamId
+        // The item's skip segments (intro, recap, credits, preview). With none, nothing below changes. The credits'
+        // start brings the "Up next" card forward to it (showUpNext).
+        val skipSegments = remember(currentMeta, currentPs::class) { viewModel.getSkipSegments() }
+        val outroStart = creditsStartMs(skipSegments, liveDuration)
         // Hidden in picture-in-picture (nothing there to tap); the episode still rolls on at its end.
         val upNext =
             shownSuccess?.nextEpisode?.takeIf {
                 !isInPipMode &&
                     upNextStartingFrom == null &&
                     (currentPs is PlaybackState.Playing || currentPs is PlaybackState.Paused) &&
-                    showUpNext(autoplayNext, shownSuccess.supportsAutoplayNext, it, livePosition, liveDuration, upNextDismissed)
+                    showUpNext(
+                        autoplayNext,
+                        shownSuccess.supportsAutoplayNext,
+                        it,
+                        livePosition,
+                        liveDuration,
+                        upNextDismissed,
+                        outroStart,
+                    )
             }
         val playUpNext: (EpisodeItem) -> Unit = { next ->
             upNextDismissedFor = shownSuccess?.streamId
@@ -605,6 +622,7 @@ fun MobilePlayerContent(
         var showAudioTrackSelector by remember { mutableStateOf(false) }
         var showSubtitleSelector by remember { mutableStateOf(false) }
         var showQualitySelector by remember { mutableStateOf(false) }
+        var showChapterSelector by remember { mutableStateOf(false) }
 
         // When video first plays, the centre spinner goes.
         LaunchedEffect(currentPs) {
@@ -1018,6 +1036,7 @@ fun MobilePlayerContent(
                             onAudioTrack = { showAudioTrackSelector = true },
                             onSubtitle = { showSubtitleSelector = true },
                             onQuality = { showQualitySelector = true },
+                            onChapters = { showChapterSelector = true },
                             // Not on catch-up: the favourite would be the channel, under the programme's name.
                             onToggleFavorite =
                                 if (isCatchup) {
@@ -1052,6 +1071,35 @@ fun MobilePlayerContent(
                             belowClock = showControls,
                             onPlayNow = { playUpNext(next) },
                             onCancel = cancelUpNext,
+                        )
+                    }
+
+                    // The Skip chip, bottom right above the controls' panel: only while the position is inside a
+                    // segment, never with the "Up next" card up (it has Play now), never on live. In the credits with
+                    // a next episode it plays that episode as the card's Play now does (playUpNext: the same path as
+                    // the controls' Next button).
+                    val skipChip =
+                        if (isLiveContent || isInPipMode || showStats || upNextStartingFrom != null ||
+                            !(currentPs is PlaybackState.Playing || currentPs is PlaybackState.Paused)
+                        ) {
+                            null
+                        } else {
+                            skipChipFor(skipSegments, shownPosition, liveDuration, state.nextEpisode != null, upNext != null)
+                        }
+                    skipChip?.let { chip ->
+                        MobileSkipChip(
+                            kind = chip.kind,
+                            liftPx = if (controlsVisible && controlsPanelHeightPx > 0) controlsPanelHeightPx else 0,
+                            onClick = {
+                                // Pressing the chip is an answer, as a touch is (see upNextOnEnd).
+                                upNextUnanswered = 0
+                                if (chip.kind == SkipChipKind.NEXT_EPISODE) {
+                                    state.nextEpisode?.let(playUpNext)
+                                } else {
+                                    // The same seek as a chapter pick, so that the progress is saved as for any seek.
+                                    viewModel.seekTo(chip.targetMs)
+                                }
+                            },
                         )
                     }
 
@@ -1214,6 +1262,14 @@ fun MobilePlayerContent(
                     QualitySelectorDialog(
                         viewModel = viewModel,
                         onDismiss = { showQualitySelector = false },
+                    )
+                }
+
+                if (showChapterSelector) {
+                    ChapterSelectorDialog(
+                        viewModel = viewModel,
+                        positionMs = shownPosition,
+                        onDismiss = { showChapterSelector = false },
                     )
                 }
             }

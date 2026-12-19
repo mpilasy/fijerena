@@ -21,11 +21,13 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.njarasoa.fijerena.core.player.domain.subtitleDetail
+import org.njarasoa.fijerena.core.player.model.formatTime
 import org.njarasoa.fijerena.core.ui.R
 import org.njarasoa.fijerena.core.ui.components.CinemaText
 import org.njarasoa.fijerena.core.ui.components.DialogAction
 import org.njarasoa.fijerena.core.ui.components.TextRole
 import org.njarasoa.fijerena.core.ui.components.TextTone
+import org.njarasoa.fijerena.core.ui.components.currentChapterIndex
 import org.njarasoa.fijerena.core.ui.components.nightAudioDescription
 import org.njarasoa.fijerena.core.ui.components.rememberNightAudioOn
 import org.njarasoa.fijerena.core.ui.components.rememberNightAudioSetter
@@ -228,6 +230,51 @@ fun QualitySelectorDialog(
                                 quality.height,
                                 quality.frameRate.toInt(),
                             ),
+                    )
+                }
+            }
+        },
+        cancel = DialogAction(stringResource(R.string.common_cancel), onClick = onDismiss),
+    )
+}
+
+/**
+ * The chapters list, as on TV: each chapter's title and start time, the one playing at [positionMs]
+ * marked, a tap seeks to its start. The list is read once, when the dialog opens.
+ */
+@Composable
+fun ChapterSelectorDialog(
+    viewModel: PlaybackViewModel,
+    positionMs: Long,
+    onDismiss: () -> Unit,
+) {
+    val chapters = remember { viewModel.getChapters() }
+    // Marked once, at the position when the dialog opened: the mark does not jump under a finger.
+    val currentIndex = remember { currentChapterIndex(chapters, positionMs) }
+
+    CinemaAlertDialog(
+        onDismissRequest = onDismiss,
+        title = stringResource(R.string.player_chapters),
+        text = {
+            Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
+                if (chapters.isEmpty()) {
+                    CinemaText(
+                        stringResource(R.string.player_no_chapters),
+                        role = TextRole.Body,
+                        tone = TextTone.Inherit,
+                    )
+                }
+                chapters.forEachIndexed { index, chapter ->
+                    CinemaRadioRow(
+                        selected = index == currentIndex,
+                        onClick = {
+                            viewModel.seekTo(chapter.startTimeMs)
+                            onDismiss()
+                        },
+                        label = chapter.title,
+                        modifier = inViewWhen(index == currentIndex),
+                        supportingText = formatTime(chapter.startTimeMs),
+                        labelMaxLines = 2,
                     )
                 }
             }

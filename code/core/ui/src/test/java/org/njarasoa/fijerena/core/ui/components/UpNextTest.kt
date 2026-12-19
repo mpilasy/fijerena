@@ -23,7 +23,8 @@ class UpNextTest {
         xtream: Boolean = true,
         nextEpisode: EpisodeItem? = next,
         dismissed: Boolean = false,
-    ) = showUpNext(autoplay, xtream, nextEpisode, positionMs, durationMs, dismissed)
+        outroStartMs: Long? = null,
+    ) = showUpNext(autoplay, xtream, nextEpisode, positionMs, durationMs, dismissed, outroStartMs)
 
     @Test
     fun `lead is 12 percent, at least 90 s and at most 4 min, none for an unknown length`() {
@@ -32,6 +33,59 @@ class UpNextTest {
         assertEquals(90_000L, upNextLeadMs(shortEpisode))
         assertEquals(0L, upNextLeadMs(0L))
         assertEquals(0L, upNextLeadMs(-1L))
+    }
+
+    @Test
+    fun `no credits start - the lead and the card are the same as without the argument`() {
+        for (duration in listOf(longEpisode, midEpisode, shortEpisode, 0L, -1L)) {
+            assertEquals(upNextLeadMs(duration), upNextLeadMs(duration, null))
+            for (left in listOf(0L, 1L, 89_999L, 90_000L, 158_400L, 158_401L, 240_000L, 240_001L, 600_000L)) {
+                val position = duration - left
+                assertEquals(
+                    showUpNext(true, true, next, position, duration, false),
+                    showUpNext(true, true, next, position, duration, false, null),
+                )
+            }
+        }
+    }
+
+    @Test
+    fun `credits start - the lead is what is left from there, at most 4 min, never negative`() {
+        assertEquals(60_000L, upNextLeadMs(longEpisode, longEpisode - 60_000L))
+        assertEquals(240_000L, upNextLeadMs(longEpisode, longEpisode - 240_000L))
+        assertEquals(240_000L, upNextLeadMs(longEpisode, longEpisode - 900_000L))
+        assertEquals(0L, upNextLeadMs(longEpisode, longEpisode))
+        assertEquals(0L, upNextLeadMs(longEpisode, longEpisode + 5_000L))
+        assertEquals(0L, upNextLeadMs(0L, 1_000L))
+    }
+
+    @Test
+    fun `credits start - the card appears at the start of the credits, not before`() {
+        val credits = longEpisode - 100_000L
+        assertFalse(shows(credits - 1L, outroStartMs = credits))
+        assertTrue(shows(credits, outroStartMs = credits))
+        assertTrue(shows(longEpisode - 5_000L, outroStartMs = credits))
+        // The time rule alone would have shown it 140 s earlier.
+        assertTrue(shows(longEpisode - 240_000L))
+        assertFalse(shows(longEpisode - 240_000L, outroStartMs = credits))
+    }
+
+    @Test
+    fun `credits start - long credits still show the card at most 4 min before the end`() {
+        val credits = longEpisode - 900_000L
+        assertFalse(shows(longEpisode - 240_001L, outroStartMs = credits))
+        assertTrue(shows(longEpisode - 240_000L, outroStartMs = credits))
+    }
+
+    @Test
+    fun `credits start - the other rules still apply`() {
+        val credits = longEpisode - 100_000L
+        val inCredits = longEpisode - 50_000L
+        assertFalse(shows(inCredits, autoplay = false, outroStartMs = credits))
+        assertFalse(shows(inCredits, nextEpisode = null, outroStartMs = credits))
+        assertFalse(shows(inCredits, xtream = false, outroStartMs = credits))
+        assertFalse(shows(inCredits, dismissed = true, outroStartMs = credits))
+        assertFalse(shows(positionMs = 0L, durationMs = 0L, outroStartMs = 0L))
     }
 
     @Test
