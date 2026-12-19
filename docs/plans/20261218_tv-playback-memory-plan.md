@@ -65,7 +65,7 @@ Results:
 - Clearing the image memory cache in the player cut Graphics by 30 MB. This is the one confirmed gain.
 - Private Other (the decoder's video buffers) grew by 16 MB and cancelled most of that gain. A reading at 2 minutes (54 MB) was too early: it reached 101 MB at 5 minutes. Use 5 minutes for memory readings.
 - The 40 s buffer works: the player holds about 30 s of film ahead, where it held 58 s before. Java Heap did not change (74 MB), so the buffer does not explain the Java gap to OwnTV.
-- Janky frames read 62.6% for the released build, against 11 to 14% before. The count includes the navigation before playback, so it may not show playback. Not investigated.
+- Janky frames: the 62.6% in the 5-minute run came from start-up and menu frames, not from playback. A 60 s run of the released build with the counters reset at playback start drew 0 UI frames and 0 janky frames (the video is on its own surface, and the UI redraws only when something changes). Controls showing and seeking were not tested.
 - OwnTV's device CPU (140%) is unexplained. Its own process used 18%.
 
 Open: Java Heap (74 against 48 MB) and Private Other (106 against 47 MB) are still above OwnTV's. The cause of each is not found. A heap dump and a count of decoder and surface buffers during playback are the next steps. The low-RAM caps are not measured (they need a box with 2.5 GiB of RAM or less).
