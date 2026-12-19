@@ -3,6 +3,7 @@
 ## Unreleased
 
 - (TV, Phone) **Chapter names for Skip:** a video with no skip data from the server now gets a Skip control when a chapter is named like an intro, credits, recap or preview.
+- (TV, Phone) **Skip chip and chapters on the phone:** films and episodes show a "Skip Intro", "Skip Recap", "Skip Preview" or "Skip Credits" chip (or "Next Episode" in the credits) while the source marks such a part, the Up Next card can start at the credits, and the phone player gets a Chapters list.
 - (Developers) **One notes section for each day:** a release merges its notes into the section of its day, so the last release of a day holds all of that day's notes and its GitHub release shows them all.
 - (Docs) **SMB shares and Local media:** the README, User Guide, Pitch, Privacy page and comparison list them as sources that you can add.
 

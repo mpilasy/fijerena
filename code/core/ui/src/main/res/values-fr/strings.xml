@@ -1386,6 +1386,12 @@
     <!-- LT4 -->
     <string name="player_osd_channels">Chaînes</string>
     <string name="player_osd_next_episode">Épisode suivant</string>
+    <!-- Skip chip -->
+    <string name="player_skip_intro">Passer l’intro</string>
+    <string name="player_skip_recap">Passer le récapitulatif</string>
+    <string name="player_skip_preview">Passer l’aperçu</string>
+    <string name="player_skip_credits">Passer le générique</string>
+    <string name="player_skip_next_episode">Épisode suivant</string>
     <string name="player_osd_next_format">Ensuite : %1$s (%2$s)</string>
     <!-- LT5 -->
     <string name="live_tuning_format">Syntonisation · %1$s</string>

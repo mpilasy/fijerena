@@ -125,6 +125,8 @@ fun MobileControlsOverlay(
     onAudioTrack: () -> Unit,
     onSubtitle: () -> Unit,
     onQuality: () -> Unit,
+    // Opens the chapters list. The button shows only when the playing item has chapters.
+    onChapters: () -> Unit = {},
     // Null leaves the favourite button out (catch-up: it would be the channel's).
     onToggleFavorite: (() -> Unit)?,
     onFastForward: (() -> Unit)? = null,
@@ -613,6 +615,17 @@ fun MobileControlsOverlay(
                                     CinemaIcon(CinemaIcons.Tv, stringResource(R.string.send_to_tv_action), tone = TextTone.Primary)
                                 },
                             )
+                        }
+
+                        val chapters = remember(metadata, tracksVersion) { viewModel.getChapters() }
+                        if (chapters.isNotEmpty()) {
+                            val chaptersLabel = stringResource(R.string.player_chapters)
+                            CinemaTooltip(label = chaptersLabel) {
+                                CinemaIconButton(
+                                    onClick = onChapters,
+                                    icon = { CinemaIcon(CinemaIcons.List, chaptersLabel, tone = TextTone.Primary) },
+                                )
+                            }
                         }
 
                         CinemaIconButton(

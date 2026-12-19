@@ -25,15 +25,29 @@ const val UP_NEXT_MAX_UNANSWERED = 4
  * How much playback is left when the card appears: where the episode becomes watched
  * ([watchedTailMs]), at most [UP_NEXT_MAX_LEAD_MS] — 4 min for a 47-minute episode, 2 min 38 s for a
  * 22-minute one, 90 s for a 5-minute one. 0 for an unknown duration: no card before the end.
+ *
+ * With [outroStartMs] (the start of the item's credits, see [creditsStartMs]) the lead is what is left
+ * from there, at most [UP_NEXT_MAX_LEAD_MS], so the card appears when the credits start. Null (an
+ * item with no credits segment) keeps the rule above.
  */
-fun upNextLeadMs(durationMs: Long): Long = minOf(watchedTailMs(durationMs), UP_NEXT_MAX_LEAD_MS)
+fun upNextLeadMs(
+    durationMs: Long,
+    outroStartMs: Long? = null,
+): Long =
+    if (outroStartMs == null) {
+        minOf(watchedTailMs(durationMs), UP_NEXT_MAX_LEAD_MS)
+    } else {
+        // The credits start the card: what is left from there, at most the longest lead. 0 for an
+        // unknown duration, as above, and never negative for a start past the end.
+        if (durationMs <= 0L) 0L else minOf((durationMs - outroStartMs).coerceAtLeast(0L), UP_NEXT_MAX_LEAD_MS)
+    }
 
 /**
  * Whether the "Up next" card shows: the setting is on, the provider allows it
  * ([providerSupportsAutoplay] — Xtream and Jellyfin), the player knows a next episode (the one
  * its Next button plays — movies and Live TV never have one), the viewer hasn't cancelled it for
  * this episode ([dismissed]), the duration is known, and at most [upNextLeadMs] of playback is
- * left.
+ * left. [outroStartMs] is passed on to [upNextLeadMs].
  */
 fun showUpNext(
     autoplayEnabled: Boolean,
@@ -42,13 +56,14 @@ fun showUpNext(
     positionMs: Long,
     durationMs: Long,
     dismissed: Boolean,
+    outroStartMs: Long? = null,
 ): Boolean =
     autoplayEnabled &&
         providerSupportsAutoplay &&
         nextEpisode != null &&
         !dismissed &&
         durationMs > 0L &&
-        durationMs - positionMs <= upNextLeadMs(durationMs)
+        durationMs - positionMs <= upNextLeadMs(durationMs, outroStartMs)
 
 /** Whole seconds of playback left, rounded up — the card's countdown ([upNextCountdown]). */
 fun upNextSecondsLeft(

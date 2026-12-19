@@ -1429,6 +1429,12 @@
     <!-- LT4 -->
     <string name="player_osd_channels">Channels</string>
     <string name="player_osd_next_episode">Next episode</string>
+    <!-- Skip chip -->
+    <string name="player_skip_intro">Skip Intro</string>
+    <string name="player_skip_recap">Skip Recap</string>
+    <string name="player_skip_preview">Skip Preview</string>
+    <string name="player_skip_credits">Skip Credits</string>
+    <string name="player_skip_next_episode">Next Episode</string>
     <string name="player_osd_next_format">Next: %1$s (%2$s)</string>
     <!-- LT5 -->
     <string name="live_tuning_format">Tuning · %1$s</string>

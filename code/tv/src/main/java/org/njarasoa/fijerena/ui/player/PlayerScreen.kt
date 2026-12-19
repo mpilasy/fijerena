@@ -54,12 +54,15 @@ import org.njarasoa.fijerena.core.player.model.PlayerMetadata
 import org.njarasoa.fijerena.core.player.service.StreamingPlaybackService
 import org.njarasoa.fijerena.core.ui.components.EmbeddedPlayerSurface
 import org.njarasoa.fijerena.core.ui.components.PanelFill
+import org.njarasoa.fijerena.core.ui.components.SkipChipKind
 import org.njarasoa.fijerena.core.ui.components.awaitStarted
+import org.njarasoa.fijerena.core.ui.components.creditsStartMs
 import org.njarasoa.fijerena.core.ui.components.panel
 import org.njarasoa.fijerena.core.ui.components.rememberSceneFrame
 import org.njarasoa.fijerena.core.ui.components.rememberSceneTint
 import org.njarasoa.fijerena.core.ui.components.rememberSlowConnectionText
 import org.njarasoa.fijerena.core.ui.components.showUpNext
+import org.njarasoa.fijerena.core.ui.components.skipChipFor
 import org.njarasoa.fijerena.core.ui.components.upNextOnEnd
 import org.njarasoa.fijerena.core.ui.components.upNextSecondsLeft
 import org.njarasoa.fijerena.core.ui.theme.CinemaBackground
@@ -68,6 +71,7 @@ import org.njarasoa.fijerena.ui.components.HideTvClock
 import org.njarasoa.fijerena.ui.components.TOP_OF_HOUR_CLOCK_SCALE
 import org.njarasoa.fijerena.ui.components.TvClockPlate
 import org.njarasoa.fijerena.ui.components.TvGlassPanel
+import org.njarasoa.fijerena.ui.components.input.requestFocusWithRetry
 import org.njarasoa.fijerena.ui.player.components.BufferingContent
 import org.njarasoa.fijerena.ui.player.components.EndedContent
 import org.njarasoa.fijerena.ui.player.components.ErrorContent
@@ -76,6 +80,7 @@ import org.njarasoa.fijerena.ui.player.components.dialogs.ChapterSelectorDialog
 import org.njarasoa.fijerena.ui.player.components.dialogs.QualitySelectorDialog
 import org.njarasoa.fijerena.ui.player.components.dialogs.SubtitleSelectorDialog
 import org.njarasoa.fijerena.ui.player.components.overlays.TvPlayerControlsOverlay
+import org.njarasoa.fijerena.ui.player.components.overlays.TvSkipChip
 import org.njarasoa.fijerena.ui.player.components.overlays.TvSlowConnectionBanner
 import org.njarasoa.fijerena.ui.player.components.overlays.TvStatsOverlay
 import org.njarasoa.fijerena.ui.player.components.overlays.TvTuningOverlay
@@ -165,12 +170,24 @@ fun PlayerScreen(
         val logKeys = remember { AppSettings(context.applicationContext).isNerdMode }
         val lifecycle = LocalLifecycleOwner.current.lifecycle
         val upNextDismissed = upNextState.dismissedFor != null && upNextState.dismissedFor == currentStreamId
+        // The item's skip segments (intro, recap, credits, preview). With none, nothing below changes. The credits'
+        // start brings the "Up next" card forward to it (showUpNext).
+        val skipSegments = remember(currentMeta, currentPs::class) { viewModel.getSkipSegments() }
+        val outroStart = creditsStartMs(skipSegments, state.liveDuration)
         val upNext =
             nextEpisode?.takeIf {
                 onPlayNextEpisode != null &&
                     upNextState.startingFrom == null &&
                     (currentPs is PlaybackState.Playing || currentPs is PlaybackState.Paused) &&
-                    showUpNext(autoplayNext, autoplayNextSupported, it, state.livePosition, state.liveDuration, upNextDismissed)
+                    showUpNext(
+                        autoplayNext,
+                        autoplayNextSupported,
+                        it,
+                        state.livePosition,
+                        state.liveDuration,
+                        upNextDismissed,
+                        outroStart,
+                    )
             }
         val upNextVisible = upNext != null
         val upNextFocus = remember { FocusRequester() }
@@ -180,6 +197,35 @@ fun PlayerScreen(
             upNextState.dismissedFor = currentStreamId
             upNextState.startingFrom = currentStreamId
             onPlayNextEpisode?.invoke(next)
+        }
+        // The Skip chip: only while the position is inside a segment, never with the "Up next" card up (it has Play
+        // now), never on live. In the credits with a next episode it plays that episode as the card's Play now does
+        // (playUpNext: the same path as the OSD's Next button). Not while the full controls or the stats show: they
+        // hold the D-pad.
+        val nextEpisodePlayable = nextEpisode != null && onPlayNextEpisode != null
+        val skipChip =
+            if (currentMeta.isLive || upNextState.startingFrom != null || state.showControls || state.showStats ||
+                !(currentPs is PlaybackState.Playing || currentPs is PlaybackState.Paused)
+            ) {
+                null
+            } else {
+                skipChipFor(skipSegments, state.livePosition, state.liveDuration, nextEpisodePlayable, upNextVisible)
+            }
+        val skipChipVisible = skipChip != null
+        val skipChipFocus = remember { FocusRequester() }
+        var skipChipFocused by remember { mutableStateOf(false) }
+        val pressSkipChip: () -> Unit = {
+            // Pressing the chip is an answer, as a key press is (see upNextOnEnd).
+            upNextState.unansweredInARow = 0
+            skipChip?.let { chip ->
+                if (chip.kind == SkipChipKind.NEXT_EPISODE) {
+                    nextEpisode?.let(playUpNext)
+                } else {
+                    // The same seek as a chapter pick or a scrub commit, so that the progress is saved as for any seek.
+                    viewModel.seekTo(chip.targetMs)
+                    state.livePosition = chip.targetMs
+                }
+            }
         }
         // Cancel hides the card for this episode; it plays on and ends as it always has. Focus leaves
         // with the card, so the OSD closes too and focus returns to the player.
@@ -243,12 +289,17 @@ fun PlayerScreen(
         // Focus the player when no overlay shows, or the "Up next" card while it is up. Keyed on
         // isModalOpen too: a track picker keeps focus while the OSD hides behind it, so focus comes back
         // when it closes. Closing the channel panel lands here too.
-        LaunchedEffect(state.showControls, state.showChannelPanel, upNextVisible, state.isModalOpen) {
+        // The Skip chip takes focus the same way while it shows (OK skips), and gives it back to the player when it leaves.
+        LaunchedEffect(state.showControls, state.showChannelPanel, upNextVisible, state.isModalOpen, skipChipVisible) {
             if (!upNextVisible) upNextFocused = false
+            if (!skipChipVisible) skipChipFocused = false
             val noOverlays = !state.showControls && !state.showChannelPanel
             if (noOverlays && upNextVisible) {
                 withFrameMillis {}
                 upNextFocus.requestFocus()
+            } else if (noOverlays && skipChipVisible && !state.isModalOpen) {
+                withFrameMillis {}
+                skipChipFocus.requestFocusWithRetry(fallback = state.focusRequester)
             } else if (noOverlays) {
                 android.util.Log.d("PlayerScreen", "Requesting focus for main Box")
                 state.focusRequester.requestFocus()
@@ -316,6 +367,13 @@ fun PlayerScreen(
 
                             // Focus is on the card: its buttons get the D-pad and OK.
                             upNextVisible && upNextFocused && keyEvent.key in UP_NEXT_CARD_KEYS -> {
+                                false
+                            }
+
+                            // Focus is on the Skip chip: OK presses it. The D-pad and Back keep their player jobs (scrub, open the
+                            // OSD, leave), so the chip never traps them. Not while a scrub cursor shows: OK commits it.
+                            skipChipFocused && state.scrubPositionMs == null &&
+                                (keyEvent.key == Key.DirectionCenter || keyEvent.key == Key.Enter) -> {
                                 false
                             }
 
@@ -582,6 +640,17 @@ fun PlayerScreen(
                     nextEpisode = nextEpisode,
                     onPlayNextEpisode = onPlayNextEpisode,
                     onPanelHeightChanged = { osdPanelHeightPx = it },
+                )
+            }
+
+            // The Skip chip, bottom right; above the title and timeline banner while that shows.
+            skipChip?.let { chip ->
+                TvSkipChip(
+                    kind = chip.kind,
+                    liftPx = if (osdShown && osdPanelHeightPx > 0) osdPanelHeightPx else 0,
+                    focus = skipChipFocus,
+                    onFocusChanged = { skipChipFocused = it },
+                    onClick = pressSkipChip,
                 )
             }
 
