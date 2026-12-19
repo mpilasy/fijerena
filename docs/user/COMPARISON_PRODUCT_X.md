@@ -16,7 +16,7 @@ Product X is a name for this document only.
 | Multiview | Up to 4 live channels in a grid | No |
 | Downloads | Films and episodes to device storage | No: streaming only |
 | Recording (PVR) | Live channels to device storage | No: catch-up from the source's archive only |
-| Sources | Xtream, M3U/M3U8 (URL or file), Stalker/Ministra portals | Xtream, Jellyfin, Remote M3U |
+| Sources | Xtream, M3U/M3U8 (URL or file), Stalker/Ministra portals | Xtream, Jellyfin, Remote M3U, SMB shares, Local media (phone) |
 | Jellyfin | No | Yes: films, shows, Quick Connect, local catalogue search, watch progress |
 | Sports | Scores, calendar, league tables, channel finder | Team schedules, live scores, reminders, calendar export, channel matching across sources |
 | League tables | Yes, by sport (points, OTL, PCT, GB) | No: fixtures and results only |

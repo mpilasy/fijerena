@@ -51,6 +51,10 @@ subscriptions, and it does not recommend any. You need one of these:
 - A Jellyfin server, for films and TV shows.
 - An IPTV service that you have the right to use, with an Xtream Codes login or an M3U playlist
   link. An Xtream Codes login gives Live TV, films, TV shows and the guide.
+- A network share (SMB), such as a home NAS, that holds your own video files. You need its host
+  and share name, and a login if the share asks for one.
+- On a phone: video folders, and an optional M3U file, on the phone itself (**Local media**). They
+  stay on that phone.
 
 You alone are responsible for the sources you add. See [Terms of Use](#terms-of-use).
 
@@ -95,8 +99,9 @@ person.
 ## Getting Started
 
 1. Open Fijerena. The first time, it opens **Add Source**.
-2. Choose the type: **Xtream IPTV**, **Jellyfin** or **Remote M3U**. Then enter the address and the
-   login from your provider. The app checks the login before it saves the source.
+2. Choose the type: **Xtream IPTV**, **Jellyfin**, **Remote M3U**, **Network share (SMB)** or, on a
+   phone, **Local media**. Then enter the address and the login from your provider, or the host of
+   your share, or pick the folders on the phone. The app checks the login before it saves the source.
 3. Wait a moment while the app loads your channels, films and shows. A large guide can take a few
    minutes the first time.
 4. Watch. On TV, use the arrow keys and OK. On the phone, tap.

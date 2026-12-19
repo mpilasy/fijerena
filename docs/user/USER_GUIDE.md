@@ -25,6 +25,8 @@ Fijerena has no content of its own. It plays the sources that you add:
 | Xtream IPTV | Live TV, films, TV shows and the guide | The server address, user name and password from your provider |
 | Jellyfin | Films and TV shows. The server keeps your progress. | Your server's address and a login or Quick Connect |
 | Remote M3U | Live TV, and the video files in the playlist | The playlist's link |
+| Network share (SMB) | The video files of a share, such as a home NAS, by folder and file name. It has no artwork or plot. | The host and the share name, and a login if the share needs one |
+| Local media (phone only) | The video files in folders on the phone, and an optional M3U file. They stay on that phone. | Choose the folders, and the M3U file if you have one |
 
 1. Open the app. The first time, it opens **Add Source**.
 2. Choose the source type and fill in the fields.

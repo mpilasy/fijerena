@@ -3,6 +3,7 @@
 ## Unreleased
 
 - (Developers) **One notes section for each day:** a release merges its notes into the section of its day, so the last release of a day holds all of that day's notes and its GitHub release shows them all.
+- (Docs) **SMB shares and Local media:** the README, User Guide, Pitch, Privacy page and comparison list them as sources that you can add.
 
 ## Version: 2026.12.19.01
 

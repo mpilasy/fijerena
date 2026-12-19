@@ -1,7 +1,7 @@
 # Privacy
 
 Fijerena is a media player for Android TV and Android phones. It does not provide or host any
-content. It plays the sources that you add: Xtream, Jellyfin, M3U playlists and guide feeds. This
+content. It plays the sources that you add: Xtream, Jellyfin, M3U playlists, SMB shares, video files on the phone and guide feeds. This
 page says what the app stores, what it sends and to whom.
 
 ## In Short
@@ -31,7 +31,7 @@ The rest of this page gives the details.
 
 - The app's private storage holds your sources and settings: server addresses, user names, guide
   sources, favourites, watch history, profiles and preferences.
-- Source passwords, Jellyfin sessions, a TMDB key and the live sync account key are in Android's
+- Source passwords (the login of an SMB share too), Jellyfin sessions, a TMDB key and the live sync account key are in Android's
   encrypted shared preferences. The key of those preferences is in the Android Keystore. A guide
   source that an Xtream source adds by itself is stored without the login. The app adds the login
   only when it downloads the guide.
@@ -46,7 +46,9 @@ The rest of this page gives the details.
 ## What the App Sends, and Where
 
 - The app connects to the servers of your sources, to sign in, load catalogues, play streams and
-  download guides. Images such as posters and channel logos come from the addresses that your
+  download guides. For an SMB share it connects to the host that you entered, usually on your own
+  network. Video folders and an M3U file on the phone (Local media) are read on the phone and are
+  never sent, synced or exported. Images such as posters and channel logos come from the addresses that your
   sources give. Jellyfin servers receive a device name and a device id, as every Jellyfin client
   sends. The device id is Android's `ANDROID_ID` for this app.
 - The app contacts TMDB only with your own key. No TMDB key is built into the app. Without a key,

@@ -1,7 +1,7 @@
 # Fijerena in Two Minutes
 
 Fijerena is a free, open-source app for Android TV and Android phones. It plays the sources that
-you already have: IPTV services with an Xtream login, Jellyfin servers and playlists. It puts all
+you already have: IPTV services with an Xtream login, Jellyfin servers, playlists, SMB shares and video files on your phone. It puts all
 your sources into one catalogue of channels, films and shows, with a guide, Continue Watching,
 posters and details. The app has no ads and no tracking, and you need no account.
 
@@ -57,7 +57,7 @@ Obtainium.
 ## Questions People Ask
 
 **Does it come with channels?** No. You bring your own source: an Xtream login from your provider,
-a Jellyfin server or a playlist. Fijerena is the player, and you are responsible for the sources
+a Jellyfin server, a playlist, an SMB share with your own video files or, on a phone, video files on the phone. Fijerena is the player, and you are responsible for the sources
 that you add.
 
 **Is it free?** Yes. There is no price, no subscription and no account, and the app has no ads.
