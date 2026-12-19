@@ -623,7 +623,12 @@ class JellyfinMediaProvider(
             val subtitleOptions = subtitleStreams.mapIndexed { place, stream -> stream.toServerSubtitle(place) }
             val chosenSubtitle = subtitleStreams.indexOfFirst { it.index == sentSubtitleIndex }
             val chapters = if (kind != null) item?.chapters.orEmpty().toChapterMarks() else emptyList()
-            val skipSegments = segmentsDeferred?.await().orEmpty()
+            // The call runs beside the other two: once they are done, it gets only a short grace time, so a slow
+            // answer never holds the stream start.
+            val skipSegments =
+                segmentsDeferred
+                    ?.let { call -> withTimeoutOrNull(SEGMENTS_GRACE_MS) { call.await() } ?: call.cancel().let { null } }
+                    .orEmpty()
 
             if (playbackInfo.isSuccess) {
                 val info = playbackInfo.getOrThrow()
@@ -1254,6 +1259,9 @@ class JellyfinMediaProvider(
 
         // The longest wait for the skip segments; the stream starts with none after it.
         private const val SEGMENTS_TIMEOUT_MS = 2_000L
+
+        /** How long the stream start waits for the segments after PlaybackInfo and the item have answered. */
+        private const val SEGMENTS_GRACE_MS = 300L
     }
 }
 
