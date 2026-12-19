@@ -433,6 +433,8 @@ private fun StreamLoaderViewModel.StreamState.Success.playerMetadata(): PlayerMe
         serverSubtitleChosen = chosenSubtitle,
         sidecarSubtitles = sidecarSubtitles,
         deviceOnly = deviceOnly,
+        chapters = chapters,
+        skipSegments = skipSegments,
     )
 
 /** Before the stream is known: the wait picture for the route's kind of content, nothing named yet. */

@@ -23,6 +23,8 @@ import kotlinx.coroutines.launch
 import org.njarasoa.fijerena.core.player.R
 import org.njarasoa.fijerena.core.player.api.XtreamStreamUrl
 import org.njarasoa.fijerena.core.player.diagnostics.CrashLog
+import org.njarasoa.fijerena.core.player.domain.PlaybackExtras
+import org.njarasoa.fijerena.core.player.domain.SkipSegment
 import org.njarasoa.fijerena.core.player.model.AudioTrackInfo
 import org.njarasoa.fijerena.core.player.model.ChapterInfo
 import org.njarasoa.fijerena.core.player.model.PlaybackState
@@ -550,28 +552,21 @@ class PlaybackViewModel(
      * mediaMetadata.extras as parallel arrays.
      */
     fun getChapters(): List<ChapterInfo> {
-        val controller = _controller.value
-        val extras = controller?.mediaMetadata?.extras
-        val titles = extras?.getStringArrayList("chapterTitles")
-        val startTimesMs = extras?.getLongArray("chapterStartTimesMs")
-
-        val chapters =
-            if (controller == null || titles == null || startTimesMs == null || titles.size != startTimesMs.size) {
-                emptyList()
-            } else {
-                val duration = controller.duration.coerceAtLeast(0L)
-                titles.mapIndexed { index, title ->
-                    val startMs = startTimesMs[index]
-                    val endMs = if (index + 1 < startTimesMs.size) startTimesMs[index + 1] else duration
-                    ChapterInfo(
-                        title = title.ifEmpty { context.getString(R.string.player_chapter_fallback_format, index + 1) },
-                        startTimeMs = startMs,
-                        endTimeMs = endMs,
-                    )
-                }
-            }
-        return chapters
+        val controller = _controller.value ?: return emptyList()
+        val marks = PlaybackExtras.chapters(controller.mediaMetadata.extras)
+        if (marks.isEmpty()) return emptyList()
+        val duration = controller.duration.coerceAtLeast(0L)
+        return marks.mapIndexed { index, mark ->
+            ChapterInfo(
+                title = mark.title.ifEmpty { context.getString(R.string.player_chapter_fallback_format, index + 1) },
+                startTimeMs = mark.startMs,
+                endTimeMs = if (index + 1 < marks.size) marks[index + 1].startMs else duration,
+            )
+        }
     }
+
+    /** The parts of the playing item that a Skip control jumps over (media segments), in play order. */
+    fun getSkipSegments(): List<SkipSegment> = PlaybackExtras.segments(_controller.value?.mediaMetadata?.extras).sortedBy { it.startMs }
 
     fun selectVideoQuality(
         groupIndex: Int,

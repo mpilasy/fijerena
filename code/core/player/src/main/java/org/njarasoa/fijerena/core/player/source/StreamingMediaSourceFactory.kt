@@ -12,6 +12,7 @@ import androidx.media3.datasource.okhttp.OkHttpDataSource
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.exoplayer.source.MediaSource
 import org.njarasoa.fijerena.core.player.config.NetworkType
+import org.njarasoa.fijerena.core.player.domain.PlaybackExtras
 import org.njarasoa.fijerena.core.player.model.PlayerMetadata
 import org.njarasoa.fijerena.core.player.network.CustomUserAgent
 import org.njarasoa.fijerena.core.player.network.NetworkModule
@@ -126,5 +127,6 @@ class StreamingMediaSourceFactory(
             .setSubtitle(episodeLabel)
             .setStation(channelName.ifEmpty { null })
             .setDescription(description)
+            .setExtras(PlaybackExtras.toBundle(chapters, skipSegments))
             .build()
 }

@@ -36,12 +36,14 @@ import org.njarasoa.fijerena.core.network.friendlyErrorMessage
 import org.njarasoa.fijerena.core.player.api.XtreamStreamUrl
 import org.njarasoa.fijerena.core.player.diagnostics.CrashLog
 import org.njarasoa.fijerena.core.player.domain.CatchupWindow
+import org.njarasoa.fijerena.core.player.domain.ChapterMark
 import org.njarasoa.fijerena.core.player.domain.ContentType
 import org.njarasoa.fijerena.core.player.domain.EpisodeId
 import org.njarasoa.fijerena.core.player.domain.EpisodeItem
 import org.njarasoa.fijerena.core.player.domain.ItemLanguages
 import org.njarasoa.fijerena.core.player.domain.MediaItem
 import org.njarasoa.fijerena.core.player.domain.SeriesId
+import org.njarasoa.fijerena.core.player.domain.SkipSegment
 import org.njarasoa.fijerena.core.player.domain.StartTracks
 import org.njarasoa.fijerena.core.player.domain.TrackLanguagePreference
 import org.njarasoa.fijerena.core.player.domain.flattenedEpisodes
@@ -150,6 +152,9 @@ class StreamLoaderViewModel(
             val chosenSubtitle: Int = -1,
             // External sidecar subtitle files matched beside a Local or SMB video file.
             val sidecarSubtitles: List<SidecarSubtitle> = emptyList(),
+            // The item's chapter markers and the parts a Skip control jumps over.
+            val chapters: List<ChapterMark> = emptyList(),
+            val skipSegments: List<SkipSegment> = emptyList(),
         ) : StreamState() {
             /** The audio languages Media3 prefers when the stream starts; empty: English. */
             val preferredAudioLanguages: List<String>
@@ -420,6 +425,8 @@ class StreamLoaderViewModel(
                             subtitleOptions = playable.subtitleOptions,
                             chosenSubtitle = playable.chosenSubtitle,
                             sidecarSubtitles = playable.sidecarSubtitles,
+                            chapters = playable.chapters,
+                            skipSegments = playable.skipSegments,
                         )
 
                     // Notify provider that playback started (e.g. for Jellyfin session tracking)

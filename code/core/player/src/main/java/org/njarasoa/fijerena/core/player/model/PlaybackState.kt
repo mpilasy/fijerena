@@ -2,6 +2,8 @@ package org.njarasoa.fijerena.core.player.model
 
 import androidx.compose.runtime.Immutable
 import kotlinx.serialization.Serializable
+import org.njarasoa.fijerena.core.player.domain.ChapterMark
+import org.njarasoa.fijerena.core.player.domain.SkipSegment
 
 sealed class PlaybackState {
     data object Idle : PlaybackState()
@@ -72,6 +74,10 @@ data class PlayerMetadata(
     val sidecarSubtitles: List<SidecarSubtitle> = emptyList(),
     // The source never leaves this device (Local): live sync's "now playing" does not publish it.
     val deviceOnly: Boolean = false,
+    // The item's chapter markers and the parts a Skip control jumps over. They travel to the screens in
+    // the media metadata's extras (PlaybackExtras).
+    val chapters: List<ChapterMark> = emptyList(),
+    val skipSegments: List<SkipSegment> = emptyList(),
 )
 
 data class AudioTrackInfo(
