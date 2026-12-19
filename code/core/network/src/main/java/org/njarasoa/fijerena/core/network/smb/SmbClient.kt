@@ -19,6 +19,9 @@ import com.hierynomus.smbj.share.File as SmbFile
 interface SmbRandomAccessFile : Closeable {
     val length: Long
 
+    /** The file's last-write time in milliseconds, or 0 when the server does not tell. One extra round trip, so read it only when needed. */
+    val lastModifiedMs: Long get() = 0L
+
     /**
      * Reads up to [length] bytes from [fileOffset] into [buffer] starting at [bufferOffset].
      * Returns the number of bytes read, or `-1` at end of file.
@@ -249,6 +252,16 @@ private class SmbjRandomAccessFile(
     private val file: SmbFile,
     override val length: Long,
 ) : SmbRandomAccessFile {
+    override val lastModifiedMs: Long by lazy {
+        try {
+            file.fileInformation.basicInformation.lastWriteTime
+                .toEpochMillis()
+        } catch (e: Exception) {
+            // cancellation-ok: blocking I/O (non-suspend); an unknown time only weakens the cache key
+            0L
+        }
+    }
+
     override fun read(
         buffer: ByteArray,
         bufferOffset: Int,

@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- (TV, Phone) **Chapters from SMB and Local files:** the player reads the chapters of `.mkv`, `.webm`, `.mp4`, `.m4v` and `.mov` files from an SMB share (TV and phone) or a Local folder (phone), with a short time limit so playback never waits.
 - (Developers) **One notes section for each day:** a release merges its notes into the section of its day, so the last release of a day holds all of that day's notes and its GitHub release shows them all.
 - (Docs) **SMB shares and Local media:** the README, User Guide, Pitch, Privacy page and comparison list them as sources that you can add.
 
