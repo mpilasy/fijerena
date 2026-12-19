@@ -354,7 +354,7 @@ Releases page when a tag `v<version>` is pushed. Both apps share one version,
 tag that does not match `versionName`. It builds the TV and the phone app in two parallel jobs, each
 `assembleRelease` signed with the release key. Both apps use one key. Then a third job waits for
 Android Build and publishes `fijerena-tv-<version>.apk`, `fijerena-phone-<version>.apk` and
-`SHA256SUMS`, with the first section of `RELEASE_NOTES.md` as the notes. R8 shrinks the release
+`SHA256SUMS`, with the first section of `RELEASE_NOTES.md` (the day's notes, up to this release) as the notes. R8 shrinks the release
 build (see Release Builds above). Android Build builds only the debug variants, so an R8 error would
 show first in the Release workflow, after the tag. Run `./gradlew assembleRelease` once before a
 release whose change touches `proguard-rules.pro`, a library, or code that a library finds by name
@@ -426,7 +426,7 @@ To make a release:
    pre-release and not latest (`gh release edit v<version> --prerelease --latest=false`). With
    semver rules the beta sorts before its stable release, but a plain text sort puts it after. Set
    `git config versionsort.suffix -beta` for a version-aware `git tag --sort=version:refname`.
-3. Retitle `RELEASE_NOTES.md`'s `## Unreleased` heading to `## Version: <version>`.
+3. Retitle `RELEASE_NOTES.md`'s `## Unreleased` heading to `## Version: <version>` with `scripts/merge-release-notes.py <version>`. The notes are one section for each day. When the section below is of the same day, the script merges the two, new notes first, so the last release of a day has all of that day's notes and is the only one in the file. The Release workflow publishes that section.
 4. Commit with the message `chore(release): <version>` and push `main`. Wait for that commit's
    Static checks to pass, which takes under a minute. Then tag and push the tag: `git tag
    v<version> && git push origin v<version>`. Do not wait for Android Build first. The Release

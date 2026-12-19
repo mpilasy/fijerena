@@ -8,7 +8,9 @@
 # It does not wait for Android Build first: the Release workflow builds while Android Build runs and
 # publishes only when Android Build has passed on the same code (scripts/wait-android-build.sh). If it
 # failed, the workflow publishes nothing and deletes the tag. Run it when the code is committed and
-# pushed and RELEASE_NOTES.md has its `## Unreleased` section.
+# pushed and RELEASE_NOTES.md has its `## Unreleased` section. The notes are one section for each day:
+# the Unreleased notes merge into the section of the same day (scripts/merge-release-notes.py), so the
+# notes of a release hold everything of that day up to it.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -50,7 +52,7 @@ PREV_STABLE=$(git tag --list 'v*' --sort=-version:refname | grep -E '^v[0-9]+\.[
 V=$(scripts/next-version.sh "$kind")
 C=$(sed -n 's/^fijerena.versionCode=//p' code/gradle.properties)
 sed -i "s/^fijerena.versionName=.*/fijerena.versionName=$V/; s/^fijerena.versionCode=.*/fijerena.versionCode=$((C + 1))/" code/gradle.properties
-sed -i "0,/^## Unreleased$/s//## Version: $V/" RELEASE_NOTES.md
+python3 -I scripts/merge-release-notes.py "$V"
 git add code/gradle.properties RELEASE_NOTES.md
 git commit -q -m "chore(release): $V"
 git push -q origin main
