@@ -1,5 +1,9 @@
 # Release Notes
 
+## Unreleased
+
+- (Developers) **One notes section for each day:** a release merges its notes into the section of its day, so the last release of a day holds all of that day's notes and its GitHub release shows them all.
+
 ## Version: 2026.12.19.01
 
 - (TV) **Backdrop without GPU blur:** the Home and browse backdrop no longer uses a full-screen GPU blur on any Android version.
@@ -13,9 +17,6 @@
 
 - (TV, Phone) **SMB playback and browsing:** SMB now reconnects only on real connection or session errors, so seeking or a bad folder no longer drops a healthy share.
 - (Phone) **Local M3U read errors:** a Local source whose M3U file fails while being read still shows its readable folders and warns that one file could not be read.
-
-## Version: 2026.12.18.01
-
 - (TV, Phone) **SMB shares:** you can add a home NAS share to browse its folders, search by file name and play its videos with seeking and subtitle files, and the source syncs to your other devices.
 - (Phone) **Local files:** you can add video folders and an M3U file that stay on the phone and never sync, export, go to Send to TV or show in Share what's playing.
 - (Phone) **Unreadable Local folder:** a Local source whose folder or file the phone can no longer read still shows the folders that work and says that some are missing.
@@ -33,9 +34,6 @@
 ## Version: 2026.12.14.02
 
 - (TV, Phone) **Profile switch:** the Wanted list and New Episodes no longer show the previous profile's titles for a moment after a switch.
-
-## Version: 2026.12.14.01
-
 - (TV, Phone) **Profile switch:** switching to a child profile from Settings, or pressing Back during a switch, no longer leaves the previous profile's history, Continue Watching and favourites on screen.
 - (TV, Phone) **Malagasy:** the Watch Now button says "Jereo izao" and the Recent Channels row says "Vao nojerena farany".
 
@@ -46,13 +44,7 @@
 ## Version: 2026.12.12.03
 
 - (TV, Phone) **Jellyfin films in a collection:** a Jellyfin source showed a collection (for example "Kung Fu Panda Collection") in place of the films in it, so those films were missing. Each film now shows on its own; the next sync of the source adds them.
-
-## Version: 2026.12.12.02
-
 - (TV, Phone) **TMDB id for a Nerd:** the page of a film or show that is not in your sources now shows its TMDB id in Details for a Nerd, as the film and show pages already do.
-
-## Version: 2026.12.12.01
-
 - (TV) **Top-of-hour clock:** the player's clock is now twice as large and shows from 15 seconds before the hour until 15 seconds after it (was 30 seconds before until 90 seconds after).
 
 ## Version: 2026.12.10.01
@@ -63,104 +55,47 @@
 
 - (TV, Phone) **Jellyfin films on a slow connection:** before a Jellyfin film starts, the app now measures the connection to the server (about a second, then kept for 10 minutes) and asks Jellyfin for a stream that fits in 70% of it. On a slow line Jellyfin sends a lighter version, so a heavy 4K film starts and plays without stops; on a fast line, such as a wired TV, nothing changes. Stats for Nerds shows the limit on the Method line, for example "Transcode, limit 16 Mbps".
 - (Phone) **Stats for Nerds:** a long value no longer touches its label.
-
-## Version: 2026.12.09.01
-
 - (TV, Phone) **Fewer stops on a slow connection:** when a film stops to buffer again and again, the app now waits longer each time before it plays on: 1.5 seconds after the first stop, then 3 seconds, then 6 seconds at most (on mobile data 2.5 seconds, then 5, then 6). The next film, or a stop more than 2 minutes after the last one, starts with the short wait again. On a connection that is fast enough nothing changes.
 
 ## Version: 2026.12.08.02
 
 - (Phone, TV) **Title logo plate:** a dark title logo on a light plate (for example The Super Mario Bros. Movie) now gets a plate only as wide as the logo, not a bar across the whole screen.
-
-## Version: 2026.12.08.01
-
 - (TV) **Clock plate at start-up:** a clock set to None, Medium or Glass no longer shows the Light plate for one frame when the app starts.
 
 ## Version: 2026.12.07.13
 
 - (TV) **Clock Background setting:** choose the plate behind the TV clock and the player's top-of-hour clock in Settings → This Device → Clock Background: None (halo only), Light (default, 30% tint), Medium (50% tint) or Glass.
-
-## Version: 2026.12.07.12
-
 - (TV) **Translucent clock plate:** the top-right clock and date now sit on a 30% translucent plate with a soft halo instead of an opaque glass plate, so artwork shows through while the text stays readable. The player's top-of-hour clock at the top left uses the same plate (time only).
-
-## Version: 2026.12.07.11
-
 - (TV, Phone) **Malagasy wording:** "version" is "Laharana" (About, Device Info, newer-data messages), and "language" is "Teny" in "Tenin'ny feo" and "Tenin'ny dikan-teny". The Live TV label is "Mivantana", Play film is "Alefaso", More Like This is "Ohatra an'ity", Look is "Endrika", and "format" is "Karazana". Watched is "Efa hita" and unwatched is "Mbola tsy hita" everywhere (marks, the badge, messages), and a season is "Andiany faha-3". Many sentences no longer carry a needless "izy" ("it"), and "fafao ianao" is now "fafao".
-
-## Version: 2026.12.07.10
-
 - (TV, Phone) **Times left follow the language:** "2h 15m left" and "37m remaining" take their unit letters and word order from the language. In Malagasy they read "2o15m sisa" and "37m sisa". Film and episode lengths follow too.
 - (Phone) **Chart places under the genre:** the places a film or show has in the charts are small text under the genre, side by side while they fit. They no longer sit beside the title logo, so the logo keeps its full size and the art its whole picture. TV is as before.
 - (TV, Phone) **More Malagasy wording:** TV shows are "Tantara mitohy" everywhere. A place in a chart reads "#20: ...", and the chart names are "Sarimihetsika miakatra / kalaza / tian'ny olona" and "Tantara mitohy miakatra / kalaza / tian'ny olona".
-
-## Version: 2026.12.07.09
-
 - (TV) **The profile picker greets everyone:** the "Who's Watching?" title now changes language every second, going through English, French and Malagasy.
 - (TV, Phone) **Malagasy wording:** "menu" is now "safidy" and "messages" are "filazana" in the Malagasy texts, and "language" is "teny" (not "fiteny").
 - (TV, Phone) **A language for each profile:** a profile's page has a Language row (Same as This Device, English, Malagasy or Français). It is synced with the profile, so it follows you to your other devices. The Language under This Device stays on the device, is not synced, and is used by every profile that has not chosen its own. Switching to a profile with another language restarts the screen in that language.
 - (TV, Phone) **One line for each chart:** when a film or show is in more than one chart, each place now has its own line, right-aligned, instead of all on one line.
 - (TV) **Clock centred in its plate:** the time and the date are now centred in the clock plate at the top right.
-
-## Version: 2026.12.07.08
-
 - (TV, Phone) **Every subtitle detail in Stats for Nerds:** a new Subtitle section at the bottom of the panel shows the selected subtitle's label, language, format (its name and MIME type) and flags (Default, Forced, Auto-select, SDH, Captions and so on). A subtitle that a Jellyfin server burns in shows its label, language and codec.
 - (TV, Phone) **All the charts a title is in:** on a film or show page, the line above the title now lists every chart the title is in, best place first, for example "#2 in Top Rated Films · #14 in Popular Films", where before it showed only the best one.
-
-## Version: 2026.12.07.07
-
 - (TV, Phone) **Subtitle format in Stats for Nerds:** the Subtitles line now names the format after the subtitle, for example "English · SRT" or "en · PGS", so you can tell text subtitles from picture subtitles.
 - (TV) **Clock centred in its plate:** the time and date now sit in the middle of the clock plate at the top right.
-
-## Version: 2026.12.07.06
-
 - (TV) **Held OK no longer acts in the options menu:** when you hold OK on a row to open its options (Add to Favourites, Remove from Recent, and so on), the rest of the press no longer runs the first option.
 - (TV) **Lists keep up with a held D-pad key:** when you hold Up or Down in a list, the list now scrolls fast enough to keep the focused row in view.
-
-## Version: 2026.12.07.05
-
 - (TV, Phone) **Subtitle in Stats for Nerds:** the panel has a **Subtitles** line with the selected subtitle, Off, or N/A when the stream lists none.
 - (TV, Phone) **Version in the About row:** the About Fijerena row in Settings now shows the version number.
 - (TV, Phone) **You choose the subtitle on Jellyfin:** the app now tells Jellyfin which subtitle to use, and it is Off until you pick one, so the server no longer burns in a subtitle by itself. The Subtitles list shows all of a film's subtitle tracks, also when the server transcodes it. A pick there loads the film again at the same place.
-
-## Version: 2026.12.07.04
-
 - (TV, Phone) **Image subtitles no longer force a transcode:** a film with Blu-ray (PGS), DVD (VobSub) or DVB subtitles inside the file now direct-plays with the subtitle on, where before Jellyfin burned the subtitle into a transcoded picture (flat colours on HDR films). A separate VobSub file next to the film (.idx and .sub) still makes Jellyfin transcode.
-
-## Version: 2026.12.07.03
-
 - (TV, Phone) **Jellyfin sends what your device can decode:** the app now tells Jellyfin which video codecs and Dolby Vision profiles the device decodes. A file in AV1, or in Dolby Vision profile 5 or 7, that the device cannot decode is now transcoded by the server, where before it showed "Video codec not supported". The picture can look pale on a server with tone mapping off.
-
-## Version: 2026.12.07.02
-
 - (TV, Phone) **Stats for Nerds shows the range and the method:** the Video section has a **Range** line (Dolby Vision profile, HDR10, HLG or SDR) and, for Jellyfin films, a **Method** line (Direct play, Direct stream or Transcode, with the reasons Jellyfin gives).
-
-## Version: 2026.12.07.01
-
 - (TV, Phone) **Sync a source from the list:** the ⋮ menu of an Xtream or Jellyfin source in Sources now has **Sync data now**, as the edit screen already had.
 
 ## Version: 2026.12.06.06
 
 - (TV, Phone) **Chart tabs show 100 titles:** each chart tab in Films and TV Shows now lists the first 100 titles of the chart, and shows the titles your sources do not have, marked Not available. The 100 are read when you open the tab, not before. Home's chart rows stay at 20 titles, and Home's Trending switch works as before.
-
-## Version: 2026.12.06.05
-
 - (TV, Phone) **Chart places for more titles:** the app now reads the first 100 titles of each TMDB chart in the background, also those your sources do not have. A film or show page shows its place ("#42 in Popular Films") for any title in the top 100 of Trending, Top Rated or Popular; before, only Trending and Top Rated, and only for what Home had read.
-
-## Version: 2026.12.06.04
-
 - (TV, Phone) **Charts are tabs:** Films and TV Shows now have a tab for each chart (Trending, Popular, Top Rated) instead of one Charts list with headings. A title that is in two charts shows in both.
-
-## Version: 2026.12.06.03
-
 - (TV, Phone) **Clearer times in the devices list:** each other device shows **Active now** (used in the last 5 minutes) or **Last active** (when someone last used the app on it) and, only when the device reached the server later than that, **Last seen** (its last contact of any kind). A device with no use on record shows only Last seen.
-
-## Version: 2026.12.06.02
-
 - (TV, Phone) **A closed device now tells the sync group that it is there:** when its catalogue or guide updates in the background, it sends what is pending, its app version included, at most every 3 hours. It receives nothing. The devices list shows **Last seen** (when someone last used the app) and **Last synced** (when the device last reached the server) for each other device.
-
-## Version: 2026.12.06.01
-
 - (TV, Phone) **The sections of Device Info open and close:** they start closed; tap a title (OK on TV) to open one.
 - (Phone) **The sections of the Settings page open and close:** Your Profile, Admin and About start closed. A Settings search result opens its section first.
 - (TV, Phone) **Live Sync lists the devices in its status card, in a list that opens and closes:** between the status lines and the buttons, this device first, then the others by name. It starts open.
@@ -175,14 +110,8 @@
 ## Version: 2026.12.04.05
 
 - (TV, Phone) **A film or show page shows its place in a chart:** a line above the title, such as "#7 in Trending Films" or "#2 in Top Rated Shows". It shows the better of the two places, and nothing for a title in neither chart.
-
-## Version: 2026.12.04.04
-
 - (TV) **Down from the Home header returns to the cards:** after you scrolled the first row to the right and moved Up to the header, Down did nothing. It now goes back to the card you left.
 - (Developers) **The Release workflow builds the TV and phone apps in parallel jobs:** a publish job then waits for Android Build and publishes both APKs.
-
-## Version: 2026.12.04.03
-
 - (TV, Phone) **Large films from some panels no longer stop with a connection reset on Wi-Fi and Ethernet:** the film request (the FFmpeg request) is now used on mobile data over plain HTTP only. Wi-Fi, Ethernet and HTTPS streams (such as Jellyfin) use the standard request. Mobile data sends the same request as before.
 - (TV) **The clock sits on a glass plate and is 25% larger:** it no longer blends into a background of a matching colour.
 - (TV, Phone) **Accent Colour is part of the UI theme:** a packaged UI theme uses its own accent, and the Accent Colour row unlocks only when the UI Theme is Custom, like Theme and Look and Feel. A profile's chosen accent is kept and applies again under Custom.
@@ -190,27 +119,10 @@
 - (Developers) **A pre-push gate runs the affected modules' tests:** `scripts/preflight.sh` runs ktlint and the unit tests of the changed modules and of the modules that depend on them, then the repository checks.
 - (Developers) **A beta deploys to the devices in `scripts/deploy-targets.beta.local`;** a stable release still deploys to every device.
 - (Developers) **Code comments name no specific device, provider or film.**
-
-## Version: 2026.12.04.03-beta01
-
-- (TV, Phone) **The film request is for plain HTTP on mobile data only:** Wi-Fi, Ethernet and HTTPS streams (such as Jellyfin) use the standard request again. Mobile data over plain HTTP sends the same request as before.
-- (TV) **The clock sits on a glass plate and is 25% larger:** it no longer blends into a background of a matching colour.
-- (TV, Phone) **Accent Colour is part of the UI theme:** a packaged UI theme uses its own accent, and the Accent Colour row unlocks only when the UI Theme is Custom, like Theme and Look and Feel. A profile's chosen accent is kept and applies again under Custom.
-
-## Version: 2026.12.04.03-beta00
-
-- (TV, Phone) **Large films from some panels no longer stop with a connection reset on Wi-Fi and Ethernet:** the film request no longer asks the server to close the connection there. Mobile data sends the same request as before.
-- (Developers) **Code comments name no specific device, provider or film.**
-
-## Version: 2026.12.04.02
-
 - (TV, Phone) **Live MPEG-TS channels play at full speed on mobile data:** a channel set to MPEG-TS (.ts) now sends the same request as a film does (the FFmpeg request, with one extra blank line at the end). On the test phone, the stream test downloaded a live channel at 12.1 Mbps this way, against 1.6 Mbps with a plain request. HLS (.m3u8) channels and catch-up are not changed.
 - (TV, Phone) **Auto means MPEG-TS for live channels:** a source set to Auto stream format now plays live channels as MPEG-TS on mobile data too (it chose HLS there before). HLS is still a choice in the source's settings.
 - (TV, Phone) **Stream test in Device Info:** for an Admin with Nerd on, after the internet speed test finishes, a Test Last Stream button appears next to Close. If you tap it, the app downloads the last stream four ways, 8 seconds each: the player's own request, a plain OkHttp request, Android's HTTP client, and a bare socket. It shows each speed, the time to the first byte and the amount downloaded, but not the address or the login. The dialog shows "Testing, way 2 of 4…" and its button reads Stop until all four ways have reported. Play the stream first, then run the test. Nothing runs until you tap the button.
 - (Developers) **Static checks accepts git's revert messages:** `Revert "…"` and `Reapply "…"` commits pass the commit message check.
-
-## Version: 2026.12.04.01
-
 - (TV, Phone) **Films and channels start sooner, and resume sooner after a stop:** a film now starts after 1 second of video is ready (was 2.5 seconds), and so does a channel on mobile data (was 2.5 seconds). After the picture stops to buffer, a film or a channel waits half as long before it plays on: 1.5 seconds for a film on Wi-Fi (was 3), 2.5 seconds on mobile data (was 5), and for a channel 0.5 seconds on Wi-Fi (was 1) and 2.5 seconds on mobile data (was 5). On a slow line, a film can stop again soon after it starts.
 
 ## Version: 0.10.20261204022110
