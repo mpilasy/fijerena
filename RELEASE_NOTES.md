@@ -1,11 +1,8 @@
 # Release Notes
 
-## Unreleased
+## Version: 2026.12.19.03
 
 - (Phone) **Skip chip hides with the controls:** the Skip chip no longer shows over the clock and the play controls while the controls are open.
-
-## Version: 2026.12.19.02
-
 - (TV, Phone) **Chapter names for Skip:** a video with no skip data from the server now gets a Skip control when a chapter is named like an intro, credits, recap or preview.
 - (TV, Phone) **Skip chip and chapters on the phone:** films and episodes show a "Skip Intro", "Skip Recap", "Skip Preview" or "Skip Credits" chip (or "Next Episode" in the credits, with the next episode's code, title and synopsis) while the source marks such a part, the Up Next card can start at the credits, and the phone player gets a Chapters list.
 - (TV, Phone) **Chapters from SMB and Local files:** the player reads the chapters of `.mkv`, `.webm`, `.mp4`, `.m4v` and `.mov` files from an SMB share (TV and phone) or a Local folder (phone), with a short time limit so playback never waits.
