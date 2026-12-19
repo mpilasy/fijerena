@@ -34,6 +34,9 @@ Planned and decided, not scheduled. The user picks the next one.
 - **TMDB matching for SMB and Local** (plan 20261218, shelved 2026-12-18): poster, plot and cast for
   an SMB or Local film from its file name, with the user's own TMDB key. Nothing built; decisions
   MT-D1 to MT-D7 open.
+- **Emby support** (about 2 to 4 days, noted 2026-12-19; no plan yet): Emby as a flavour of the
+  Jellyfin source, not a new provider type. It needs an `/emby` base path, no Quick Connect, and Skip
+  from Emby's chapter markers. Needs an Emby test server (the Docker image). Nothing built.
 - **Jellyfin full Phase 3:** a local copy of the server's watch state, kept current both ways, and
   use with no network. Phase 3 lite covers most of what the user sees.
 - **Home row order** (open questions HO-Q1 to HO-Q3), **Tablet layout** (shelved), **Secret store
