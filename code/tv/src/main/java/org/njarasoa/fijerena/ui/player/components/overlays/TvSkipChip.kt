@@ -9,7 +9,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import org.njarasoa.fijerena.core.ui.components.GlassPanel
 import org.njarasoa.fijerena.core.ui.components.SkipChipKind
@@ -19,15 +18,14 @@ import org.njarasoa.fijerena.ui.theme.Spacing
 
 /**
  * The Skip chip over the playing video: "Skip Intro", "Skip Credits", "Next Episode" and so on
- * ([kind]), at the bottom right inside the TV-safe margins. [liftPx] raises it above the
- * controls' title and timeline banner while that shows. The player owns its focus ([focus], moved
+ * ([kind]), at the top right inside the TV-safe margins: the corner of the "Up next" card, in the
+ * same panel and button (the two never show together). The player owns its focus ([focus], moved
  * here as the chip appears and taken back when it leaves) and its keys (see PlayerScreen):
  * [onFocusChanged] reports whether focus is on the chip.
  */
 @Composable
 fun TvSkipChip(
     kind: SkipChipKind,
-    liftPx: Int,
     focus: FocusRequester,
     onFocusChanged: (Boolean) -> Unit,
     onClick: () -> Unit,
@@ -36,13 +34,8 @@ fun TvSkipChip(
         modifier =
             Modifier
                 .fillMaxSize()
-                .padding(
-                    start = Spacing.tvSafeMarginHorizontal,
-                    end = Spacing.tvSafeMarginHorizontal,
-                    top = Spacing.tvSafeMarginVertical,
-                    bottom = Spacing.tvSafeMarginVertical + with(LocalDensity.current) { liftPx.toDp() },
-                ),
-        contentAlignment = Alignment.BottomEnd,
+                .padding(horizontal = Spacing.tvSafeMarginHorizontal, vertical = Spacing.tvSafeMarginVertical),
+        contentAlignment = Alignment.TopEnd,
     ) {
         GlassPanel(
             overVideo = true,

@@ -3,12 +3,11 @@ package org.njarasoa.fijerena.feature.player.components
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.displayCutoutPadding
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import org.njarasoa.fijerena.core.ui.components.CinemaText
 import org.njarasoa.fijerena.core.ui.components.GlassPanel
@@ -21,24 +20,24 @@ import org.njarasoa.fijerena.ui.theme.Spacing
 
 /**
  * The Skip chip over the playing video: "Skip Intro", "Skip Credits", "Next Episode" and so on
- * ([kind]), at the bottom right. [liftPx] raises it above the controls' bottom panel while that
- * shows, so that it never sits under the seek bar.
+ * ([kind]), at the top right: the corner of the "Up next" card, in the same panel (the two never
+ * show together). [belowClock] pushes it under the controls' top bar while they are up.
  */
 @Composable
 fun MobileSkipChip(
     kind: SkipChipKind,
-    liftPx: Int,
+    belowClock: Boolean,
     onClick: () -> Unit,
 ) {
     Box(
         modifier =
             Modifier
                 .fillMaxSize()
-                .navigationBarsPadding()
+                .statusBarsPadding()
                 .displayCutoutPadding()
                 .padding(Spacing.md)
-                .padding(bottom = with(LocalDensity.current) { liftPx.toDp() }),
-        contentAlignment = Alignment.BottomEnd,
+                .padding(top = if (belowClock) Spacing.xl else Spacing.none),
+        contentAlignment = Alignment.TopEnd,
     ) {
         GlassPanel(overVideo = true, backgroundAlpha = CinemaAlpha.scrim) {
             CinemaTextButton(onClick = onClick) {

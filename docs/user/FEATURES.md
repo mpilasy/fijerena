@@ -510,20 +510,20 @@ The player plays HLS, DASH, MPEG-TS, MP4, MKV, WebM and more, with AC3, EAC3, DT
 - In Live TV, with no controls, Left and Right open the channel panel over the video. In the panel, Left and Right change the tab (Recent ↔ Favourites), OK tunes and Back closes.
 - In films and episodes, with no controls or on the progress bar, a press of Left or Right jumps 10 s. Hold the key to move a scrub cursor faster and faster, up to about 10 minutes each second. Then release the key or press OK to seek. Back cancels. Rewind and Fast-forward move the same cursor, 10 s for each press.
 - Play/Pause pauses and resumes. Back hides the stats and the controls, else leaves the player. In full-screen Live TV, Back goes to the preview.
-- The Skip chip shows at the bottom right while a skip segment plays (see [Skip chip](#skip-chip)). It takes focus when it appears, and OK presses it. Left, Right, Up, Down and Back keep their jobs.
+- The Skip chip shows at the top right, where the Up Next card shows, while a skip segment plays (see [Skip chip](#skip-chip)). It takes focus when it appears, and OK presses it. Left, Right, Up, Down and Back keep their jobs.
 - The live banner shows LIVE · channel, Now with progress, and Next. It shows for 3 s after a channel change, and with the controls. Only a Nerd sees the resolution and the codec.
 
 ### Mobile Controls
 
 - A tap shows or hides the controls for 5 s. The controls show the title and the resolution and codec. For films and episodes they have −1 min, play-pause, +5 min and a seek slider. They also have Chapters (only when the item has chapters), Audio, Subtitles, Quality, Favourite, Stats, Info and Next episode. Chapters opens a list with each chapter's title and start time. The chapter that plays now is marked, and a tap seeks to the chapter.
-- The Skip chip shows at the bottom right, above the controls' bottom panel while they show (see [Skip chip](#skip-chip)).
+- The Skip chip shows at the top right, in the corner of the Up Next card and under the top bar while the controls show (see [Skip chip](#skip-chip)).
 - Double-tap the left or right 40 % of the screen to seek 10 s back or forward. Each more tap on that side within 0.7 s adds 10 s, also during buffering. A pill shows the seconds and the target time ("12:40 / 47:00"). The seek bar moves there at once.
 - In Live TV, swipe up or down to change the channel. A message shows for 3 s. Swipe right from the left edge to open the channels of the category. Swipe left from the right edge to open the Recent channels. A pick tunes the channel and closes the list. The player ignores swipes from the outer 10 % of the screen, which are system gestures.
 - The player turns the phone to landscape. The rest of the app is portrait. Picture-in-picture starts when you leave the app during playback.
 
 ### Shared
 
-<a id="skip-chip"></a>Skip chip (films and episodes): a text chip at the bottom right, shown only while the position is inside a part that the source marks, and hidden the rest of the time. There is no automatic skip: you press it. It seeks to the end of the part, and the progress is saved as for any seek. The labels are **Skip Intro**, **Skip Recap**, **Skip Preview** and **Skip Credits**. A source with no such data (Xtream, and an item that has none) never shows the chip.
+<a id="skip-chip"></a>Skip chip (films and episodes): a text chip at the top right, where the Up Next card shows, shown only while the position is inside a part that the source marks, and hidden the rest of the time. There is no automatic skip: you press it. It seeks to the end of the part, and the progress is saved as for any seek. The labels are **Skip Intro**, **Skip Recap**, **Skip Preview** and **Skip Credits**. A source with no such data (Xtream, and an item that has none) never shows the chip.
 - In the credits, or in a preview in the last third of the item, when a next episode can play, the chip reads **Next Episode** and plays it, as the Next episode button does. With no next episode (a film, the last episode), it reads **Skip Credits**.
 - While the "Up next" card shows, the chip does not (the card has Watch now).
 - Pressing the chip counts as an answer for the "4 episodes in a row" rule above.

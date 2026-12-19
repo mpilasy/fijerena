@@ -1074,7 +1074,7 @@ fun MobilePlayerContent(
                         )
                     }
 
-                    // The Skip chip, bottom right above the controls' panel: only while the position is inside a
+                    // The Skip chip, top right where the "Up next" card sits: only while the position is inside a
                     // segment, never with the "Up next" card up (it has Play now), never on live. In the credits with
                     // a next episode it plays that episode as the card's Play now does (playUpNext: the same path as
                     // the controls' Next button).
@@ -1089,7 +1089,7 @@ fun MobilePlayerContent(
                     skipChip?.let { chip ->
                         MobileSkipChip(
                             kind = chip.kind,
-                            liftPx = if (controlsVisible && controlsPanelHeightPx > 0) controlsPanelHeightPx else 0,
+                            belowClock = showControls,
                             onClick = {
                                 // Pressing the chip is an answer, as a touch is (see upNextOnEnd).
                                 upNextUnanswered = 0

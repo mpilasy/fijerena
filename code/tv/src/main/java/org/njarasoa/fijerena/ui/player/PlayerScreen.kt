@@ -643,11 +643,10 @@ fun PlayerScreen(
                 )
             }
 
-            // The Skip chip, bottom right; above the title and timeline banner while that shows.
+            // The Skip chip, top right, where the "Up next" card sits.
             skipChip?.let { chip ->
                 TvSkipChip(
                     kind = chip.kind,
-                    liftPx = if (osdShown && osdPanelHeightPx > 0) osdPanelHeightPx else 0,
                     focus = skipChipFocus,
                     onFocusChanged = { skipChipFocused = it },
                     onClick = pressSkipChip,
