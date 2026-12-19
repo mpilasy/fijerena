@@ -1,5 +1,9 @@
 # Release Notes
 
+## Unreleased
+
+- (Phone) **Skip chip hides with the controls:** the Skip chip no longer shows over the clock and the play controls while the controls are open.
+
 ## Version: 2026.12.19.02
 
 - (TV, Phone) **Chapter names for Skip:** a video with no skip data from the server now gets a Skip control when a chapter is named like an intro, credits, recap or preview.
