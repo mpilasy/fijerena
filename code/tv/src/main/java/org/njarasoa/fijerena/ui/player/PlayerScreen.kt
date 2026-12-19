@@ -647,6 +647,7 @@ fun PlayerScreen(
             skipChip?.let { chip ->
                 TvSkipChip(
                     kind = chip.kind,
+                    nextEpisode = nextEpisode.takeIf { chip.kind == SkipChipKind.NEXT_EPISODE },
                     focus = skipChipFocus,
                     onFocusChanged = { skipChipFocused = it },
                     onClick = pressSkipChip,

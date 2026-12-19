@@ -124,35 +124,48 @@ fun TvUpNextOverlay(
                 enter = fadeIn(),
                 exit = fadeOut(),
             ) {
-                GlassPanel(
-                    overVideo = true,
-                    modifier = Modifier.width(with(LocalDensity.current) { stripWidthPx.toDp() }),
-                    backgroundAlpha = CinemaAlpha.scrim,
-                ) {
-                    Column(
-                        modifier = Modifier.padding(horizontal = Spacing.md, vertical = Spacing.sm),
-                        verticalArrangement = Arrangement.spacedBy(Spacing.xs),
-                    ) {
-                        title?.let {
-                            CinemaText(
-                                text = it,
-                                role = TextRole.Heading,
-                                tone = TextTone.Primary,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                        }
-                        plot?.let {
-                            CinemaText(
-                                text = it,
-                                role = TextRole.BodySmall,
-                                tone = TextTone.Secondary,
-                                maxLines = 3,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                        }
-                    }
-                }
+                TvUpNextDetails(title = title, plot = plot, widthPx = stripWidthPx)
+            }
+        }
+    }
+}
+
+/**
+ * The panel under the "Up next" card and under the Next Episode Skip chip: the next episode's
+ * [title] and [plot] (each may be null), as wide as the strip above it ([widthPx]).
+ */
+@Composable
+fun TvUpNextDetails(
+    title: String?,
+    plot: String?,
+    widthPx: Int,
+) {
+    GlassPanel(
+        overVideo = true,
+        modifier = Modifier.width(with(LocalDensity.current) { widthPx.toDp() }),
+        backgroundAlpha = CinemaAlpha.scrim,
+    ) {
+        Column(
+            modifier = Modifier.padding(horizontal = Spacing.md, vertical = Spacing.sm),
+            verticalArrangement = Arrangement.spacedBy(Spacing.xs),
+        ) {
+            title?.let {
+                CinemaText(
+                    text = it,
+                    role = TextRole.Heading,
+                    tone = TextTone.Primary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            plot?.let {
+                CinemaText(
+                    text = it,
+                    role = TextRole.BodySmall,
+                    tone = TextTone.Secondary,
+                    maxLines = 3,
+                    overflow = TextOverflow.Ellipsis,
+                )
             }
         }
     }

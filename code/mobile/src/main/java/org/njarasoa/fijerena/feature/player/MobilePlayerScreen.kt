@@ -1089,6 +1089,7 @@ fun MobilePlayerContent(
                     skipChip?.let { chip ->
                         MobileSkipChip(
                             kind = chip.kind,
+                            nextEpisode = state.nextEpisode.takeIf { chip.kind == SkipChipKind.NEXT_EPISODE },
                             belowClock = showControls,
                             onClick = {
                                 // Pressing the chip is an answer, as a touch is (see upNextOnEnd).

@@ -523,7 +523,7 @@ The player plays HLS, DASH, MPEG-TS, MP4, MKV, WebM and more, with AC3, EAC3, DT
 
 ### Shared
 
-<a id="skip-chip"></a>Skip chip (films and episodes): a text chip at the top right, where the Up Next card shows, shown only while the position is inside a part that the source marks, and hidden the rest of the time. There is no automatic skip: you press it. It seeks to the end of the part, and the progress is saved as for any seek. The labels are **Skip Intro**, **Skip Recap**, **Skip Preview** and **Skip Credits**. A source with no such data (Xtream, and an item that has none) never shows the chip.
+<a id="skip-chip"></a>Skip chip (films and episodes): a text chip at the top right, where the Up Next card shows, shown only while the position is inside a part that the source marks, and hidden the rest of the time. There is no automatic skip: you press it. It seeks to the end of the part, and the progress is saved as for any seek. The labels are **Skip Intro**, **Skip Recap**, **Skip Preview** and **Skip Credits**. In the credits with a next episode, the chip reads **Next Episode**, shows the episode code beside it, and shows the episode's title and synopsis in a panel under it, as the Up Next card does (on TV, while the chip has focus). A source with no such data (Xtream, and an item that has none) never shows the chip.
 - In the credits, or in a preview in the last third of the item, when a next episode can play, the chip reads **Next Episode** and plays it, as the Next episode button does. With no next episode (a film, the last episode), it reads **Skip Credits**.
 - While the "Up next" card shows, the chip does not (the card has Watch now).
 - Pressing the chip counts as an answer for the "4 episodes in a row" rule above.

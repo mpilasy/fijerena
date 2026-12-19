@@ -109,36 +109,49 @@ fun MobileUpNextOverlay(
                 }
             }
             if (title != null || plot != null) {
-                GlassPanel(
-                    overVideo = true,
-                    modifier = Modifier.width(with(LocalDensity.current) { stripWidthPx.toDp() }),
-                    backgroundAlpha = CinemaAlpha.scrim,
-                ) {
-                    Column(
-                        modifier = Modifier.padding(horizontal = Spacing.md, vertical = Spacing.sm),
-                        verticalArrangement = Arrangement.spacedBy(Spacing.xxs),
-                    ) {
-                        title?.let {
-                            CinemaText(
-                                text = it,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                                role = TextRole.Label,
-                                keepCase = true,
-                                tone = TextTone.Primary,
-                            )
-                        }
-                        plot?.let {
-                            CinemaText(
-                                text = it,
-                                maxLines = 2,
-                                overflow = TextOverflow.Ellipsis,
-                                role = TextRole.BodySmall,
-                                tone = TextTone.Secondary,
-                            )
-                        }
-                    }
-                }
+                MobileUpNextDetails(title = title, plot = plot, widthPx = stripWidthPx)
+            }
+        }
+    }
+}
+
+/**
+ * The panel under the "Up next" card and under the Next Episode Skip chip: the next episode's
+ * [title] and [plot] (each may be null), as wide as the strip above it ([widthPx]).
+ */
+@Composable
+fun MobileUpNextDetails(
+    title: String?,
+    plot: String?,
+    widthPx: Int,
+) {
+    GlassPanel(
+        overVideo = true,
+        modifier = Modifier.width(with(LocalDensity.current) { widthPx.toDp() }),
+        backgroundAlpha = CinemaAlpha.scrim,
+    ) {
+        Column(
+            modifier = Modifier.padding(horizontal = Spacing.md, vertical = Spacing.sm),
+            verticalArrangement = Arrangement.spacedBy(Spacing.xxs),
+        ) {
+            title?.let {
+                CinemaText(
+                    text = it,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    role = TextRole.Label,
+                    keepCase = true,
+                    tone = TextTone.Primary,
+                )
+            }
+            plot?.let {
+                CinemaText(
+                    text = it,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                    role = TextRole.BodySmall,
+                    tone = TextTone.Secondary,
+                )
             }
         }
     }
