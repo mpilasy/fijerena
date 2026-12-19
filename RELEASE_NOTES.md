@@ -1,6 +1,6 @@
 # Release Notes
 
-## Unreleased
+## Version: 2026.12.19.01
 
 - (TV) **Less memory in playback:** the Home and browse backdrop no longer uses a full-screen GPU blur on any Android version, so video uses about 50 MB less graphics memory.
 - (TV, Phone) **Images freed in the player:** the full-screen player empties the decoded poster images from memory when it opens, and screens load them again from the disk cache when you go back.
