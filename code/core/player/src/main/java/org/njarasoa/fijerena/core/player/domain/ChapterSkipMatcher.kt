@@ -65,7 +65,7 @@ internal fun normalizeChapterTitle(title: String): String {
 /**
  * The kind of part that a chapter [title] names, or null.
  *
- * The matching is strict (plan decision SK-D7: a wrong skip loses content). The whole normalised
+ * The matching is strict: a wrong skip loses content, so a doubtful chapter gives no Skip control. The whole normalised
  * title (see [normalizeChapterTitle]) must equal one of the known names, word for word. The only
  * extra words allowed are a leading "the" and one trailing number, so "Intro 2" and "The Opening"
  * match, but "Opening Night Party", "Credits Scene Discussion" and "Introducing the Cast" do not.
