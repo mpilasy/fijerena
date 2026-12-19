@@ -91,6 +91,8 @@ SeriesDetail / MovieDetail  seasons with episodes / extended movie metadata
 PlayableStream              uri, headers, isLive, title, mimeType
 BrowseTarget                what a row opens: Series, Episode, Movie, Channel, CategoryRef
 ProviderCapabilities        feature flags per provider
+SkipSegment                 type (Intro, Outro, Recap, Preview), startMs, endMs; PlayableStream carries them and the chapters
+ChapterSkipMatcher          chapter names to SkipSegment values (strict: English and French names, length and position guards)
 ProviderType (enum)         XTREAM, JELLYFIN, SMB, LOCAL, REMOTE_M3U
 MediaType (enum)            LIVE_CHANNEL, MOVIE, SERIES, EPISODE, VIDEO_FILE
 TitleLanguage.kt            parseDisplayTitle, episodeOwnTitle, playerEpisodeName
@@ -119,9 +121,10 @@ for an Xtream title. `JellyfinMediaProvider` translates at its edge (`JellyfinIt
 |------|------|
 | `XtreamMediaProvider.kt`, `XtreamMapper.kt`, `XtreamRepository.kt`, `xtream/` | Xtream: API via `XtreamApiService` (core:player `api/`, Ktor), mapping, cached catalogue and sync |
 | `catalogue/LocalCatalogue.kt`, `CatalogueTmdb.kt`, `TmdbCatalogueFeatures.kt` | A source's catalogue on the device, shared by the sources that keep one (Xtream, and Jellyfin once its first catalogue sync is done): `LocalCatalogue` reads the catalogue tables of `xtream_v2.db` into models (categories, titles, search, other copies, counts, profile filter). `CatalogueTmdb` does the TMDB features that need only that catalogue and TMDB (More Like This, charts and actor pages, Cast tab, episode guests, logo, backdrop, trailer). `MediaRepository` asks `provider as? TmdbCatalogueFeatures`, not for a provider type. `MediaProviderFactory.hasLocalCatalogue` tells which source types keep one. |
-| `jellyfin/JellyfinMediaProvider.kt`, `JellyfinApiService.kt`, `JellyfinModels.kt` | Jellyfin REST (Ktor + OkHttp engine). Lists, search, other copies and the TMDB features read the `LocalCatalogue` once the catalogue sync (`JellyfinCatalogueSync`) has stored titles, and the server before that. Details, playback, favourites and watch state go to the server, with ids translated by `JellyfinItemIds` |
+| `jellyfin/JellyfinMediaProvider.kt`, `JellyfinApiService.kt`, `JellyfinModels.kt` | Jellyfin REST (Ktor + OkHttp engine). Lists, search, other copies and the TMDB features read the `LocalCatalogue` once the catalogue sync (`JellyfinCatalogueSync`) has stored titles, and the server before that. Details, playback, favourites and watch state go to the server, with ids translated by `JellyfinItemIds`. At stream start the item's `Chapters` and `GET /MediaSegments/{id}` come with the playback call; the segments get only `SEGMENTS_GRACE_MS` (300 ms) after the other calls finish, so a slow or old server never delays playback |
 | `smb/SmbMediaProvider.kt`, `SmbClient.kt`, `SmbDataSource.kt`, `SmbSourceConfig.kt` | SMB2/3 shares (`smbj`) with optional subdirectory scoping (`share/subdir`), connect-only validation (plus `folderExists` check for subdirectories), lazy root/per-category scanning (depth-capped, loop-safe), random-access Media3 `SmbDataSource` with read-ahead buffering, sidecar subtitle pairing, and filename search. Filenames only: no title identification, no TMDB lookup, and no show or episode grouping |
 | `local/LocalMediaProvider.kt`, `LocalFileScanner.kt`, `LocalSourceConfig.kt`, `M3uParser.kt` | Local files and M3U playlists (phone only; not supported on Android TV; excluded from Live Sync, export/import, and Send to TV via `MediaProviderFactory.isDeviceOnly`). Fails cleanly (`LocalSourceUnavailableException`) when no configured folder or M3U can be read (SAF grants revoked). When only some can be read, it connects with those, `unavailableCount` counts the others, the list screen shows a notice, and `missingItems` marks nothing gone. Video folders use filenames only: no title identification, no TMDB lookup, and no show or episode grouping |
+| `chapters/ChapterService.kt`, `ChapterFileReader.kt`, `MatroskaChapterReader.kt`, `Mp4ChapterReader.kt`, `ChapterCache.kt`, `ChapterByteSources.kt`, `RandomAccessBytes.kt` | Chapters of SMB and Local files, read in the background when playback starts: the EBML Chapters element of an MKV file, the Nero `chpl` box or the QuickTime chapter track of an MP4 file, reading only the start of the file and the places its index points to, with a timeout. The result is cached in `cacheDir/chapters_<providerId>.json`, keyed by path, size and modified time. Playback never waits for it |
 | `IgnoredMediaEntries.kt`, `StableMediaIds.kt` | Shared SMB and Local scan helpers: skips folders whose name starts with a character other than a letter, a digit or `_` (this covers `.thumbnails`, `#recycle`, `@eaDir`, `$RECYCLE.BIN`), the named folders `System Volume Information`, `lost+found` and `__MACOSX`, and hidden dotfiles (`.*`); generates deterministic 64-bit SHA-256 category/item IDs (replacing legacy 32-bit `hashCode()` and `local_dir_root`) |
 | `remote/RemoteM3uMediaProvider.kt`, `BaseM3uMediaProvider.kt` | Remote M3U (fetched, parsed, cached) |
 | `tmdb/` | TMDB synopses, logos, backdrops, title matching |
@@ -468,7 +471,7 @@ Profile rules and PIN: `ProfilesViewModel` enforces the profile rules through `P
 
 Live TV and category parts (`feature/category/components/`): `TwoColumnLayout`, `CategoryList`, `StreamList`, `LiveTvSplitLayout` (preview and full screen), `LiveTvChannelPanel`, `ChannelContext`, `FavoriteMenuDialog` (row actions), `CategoryStates`, `CategoryGridUtils`.
 
-Player parts (`ui/player/`): `PlayerScreenState`, `PlayerKeyHandler` and `PlayerEffects`. In `components/overlays/`: `TvPlayerControlsOverlay` (OSD), `TvStatsOverlay`, `TvTuningOverlay`, `TvUpNextOverlay`, `TvSlowConnectionBanner`. In `components/dialogs/`: audio, subtitle, quality and chapter pickers.
+Player parts (`ui/player/`): `PlayerScreenState`, `PlayerKeyHandler` and `PlayerEffects`. In `components/overlays/`: `TvPlayerControlsOverlay` (OSD), `TvStatsOverlay`, `TvTuningOverlay`, `TvUpNextOverlay`, `TvSkipChip` (the Skip chip, shown by `skipChipFor` in `core:ui`), `TvSlowConnectionBanner`. In `components/dialogs/`: audio, subtitle, quality and chapter pickers.
 
 ### Mobile (`code/mobile/`)
 
@@ -502,7 +505,7 @@ Player parts (`ui/player/`): `PlayerScreenState`, `PlayerKeyHandler` and `Player
 | Parental Controls | `feature/settings/ParentalControlsScreen.kt` | The Parental Controls lists and Check a source |
 | About | `feature/settings/MobileAboutScreen.kt`, `MobileLicensesScreen.kt` | About Fijerena, open-source licences |
 
-Player parts (`feature/player/components/`): `MobileControlsOverlay`, `MobileChannelListSheet`, `MobileChannelToast`, `MobileStatsOverlay`, `MobileUpNextOverlay`, `MobilePlayerDialogs`, `MobilePlayerStates`.
+Player parts (`feature/player/components/`): `MobileControlsOverlay`, `MobileChannelListSheet`, `MobileChannelToast`, `MobileStatsOverlay`, `MobileUpNextOverlay`, `MobileSkipChip`, `MobilePlayerDialogs` (with the Chapters list), `MobilePlayerStates`.
 
 ---
 

@@ -1,7 +1,7 @@
 # Jellyfin Bitrate Limit
 
-**Status:** Built 2026-12-09 (JB-1 to JB-4), checked on the XZ2 Compact and darcy. Open: release;
-JB-Q5 (the server's slow transcode start).
+**Status:** Built 2026-12-09 (JB-1 to JB-4), checked on the XZ2 Compact and darcy, and released in
+2026.12.09.02. Open: JB-Q5 (the server's slow transcode start).
 
 ## Goal
 

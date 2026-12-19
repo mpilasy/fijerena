@@ -17,8 +17,8 @@ is active, partly done or deliberately deferred. When it is finished or dropped 
 
 ## Next Up
 
-1. **Jellyfin bitrate limit** (plan 20261209): JB-1 to JB-4 built and checked on the XZ2 Compact
-   and darcy 2026-12-09. Open: release; the server's slow transcode start (JB-Q5).
+1. **Jellyfin bitrate limit** (plan 20261209): JB-1 to JB-4 built, checked on the XZ2 Compact and
+   darcy, and released in 2026.12.09.02. Open: the server's slow transcode start (JB-Q5).
 2. **Buffering and start-up** (BUF-8 released in 2026.12.09.01): open items in the plan.
 
 ## Backlog
@@ -28,9 +28,6 @@ Planned and decided, not scheduled. The user picks the next one.
 - **Liquid glass on newer phones** (plan 20261204; LG-D1 open): a pilot on the phone bottom bar, API 33
   and up, Haze below. Small expected value; after the mobile data fix.
 - **M3U in the merged lists** (about 2 days; decisions M3U-D1 to M3U-D7 taken 2026-12-02).
-- **Skip intro, chapters and segments** (plan 20261218, planned 2026-12-18): a Skip control from
-  Jellyfin media segments, a chapter list for SMB and Local files, and Skip from chapter names.
-  Nothing built; decisions SK-D1 to SK-D8 and the check SK-Q2 open.
 - **TMDB matching for SMB and Local** (plan 20261218, shelved 2026-12-18): poster, plot and cast for
   an SMB or Local film from its file name, with the user's own TMDB key. Nothing built; decisions
   MT-D1 to MT-D7 open.
@@ -66,10 +63,8 @@ or a device before it becomes work.
 
 | Date | Plan | Goal | Left |
 |---|---|---|---|
-| 2026-12-18 | [SMB and local file playback](20261218_smb-and-local-playback-plan.md) | 1. Local folders and M3U on phone only, excluded from sync; 2. SMB shares on TV and phone. Browse only, filenames only, no identification, embedded + sidecar subtitles | Stage 1 & Stage 2 built and tested on Xperia XZ2 Compact 2026-12-18; open: merge / release |
-| 2026-12-18 | [Skip intro, chapters and segments](20261218_skip-intro-and-chapters-plan.md) | A Skip control from Jellyfin segments and from chapter names, and a chapter list for SMB and Local files | Planned; nothing built; SK-D1 to SK-D8 and SK-Q2 open |
 | 2026-12-18 | [TMDB matching for SMB and Local](20261218_smb-local-tmdb-matching-plan.md) | An SMB or Local film shows a TMDB poster, plot and cast, found from its file name | Shelved; nothing built; decisions MT-D1 to MT-D7 open |
-| 2026-12-09 | [Jellyfin bitrate limit](20261209_jellyfin-bitrate-limit-plan.md) | A Jellyfin film starts in a few seconds and plays without stops on a line slower than the file: Jellyfin transcodes when the measured line needs it | Built 2026-12-09; open: release, JB-Q5 (server) |
+| 2026-12-09 | [Jellyfin bitrate limit](20261209_jellyfin-bitrate-limit-plan.md) | A Jellyfin film starts in a few seconds and plays without stops on a line slower than the file: Jellyfin transcodes when the measured line needs it | Built 2026-12-09; released 2026.12.09.02; open: JB-Q5 (server) |
 | 2026-12-04 | [Buffering and start-up](20261204_buffering-plan.md) | Films and channels start as fast as in Product X, resume as fast after a stall, and never run the app out of memory while they buffer | BUF-1 to BUF-3 done 2026-12-04; device check done 2026-12-09; BUF-8 released in 2026.12.09.01 |
 | 2026-12-02 | [M3U in the merged lists](20261202_m3u-merge-plan.md) | A Remote M3U source's channels and video files in the merged lists, Search and the guide from a local copy of its playlist; Browse goes | Decisions taken 2026-12-02 (M3U-D1 to M3U-D7); not scheduled |
 | 2026-12-01 | [Future UI enhancements](20261201_future-ui-enhancements-plan.md) | UI ideas from another IPTV app's screenshots that are not planned yet (quality badges, resume chip, name tags as chips, chart rank, all versions, Settings counts and pins) | Accent picker and frosted glass done 2026-12-02; the other ideas not picked |
