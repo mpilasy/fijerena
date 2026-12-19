@@ -1075,11 +1075,12 @@ fun MobilePlayerContent(
                     }
 
                     // The Skip chip, top right where the "Up next" card sits: only while the position is inside a
-                    // segment, never with the "Up next" card up (it has Play now), never on live. In the credits with
+                    // segment, never with the "Up next" card up (it has Play now), never on live, and not while the controls show (they have their own Next button, and the chip would
+                    // cover their clock). In the credits with
                     // a next episode it plays that episode as the card's Play now does (playUpNext: the same path as
                     // the controls' Next button).
                     val skipChip =
-                        if (isLiveContent || isInPipMode || showStats || upNextStartingFrom != null ||
+                        if (isLiveContent || isInPipMode || showStats || controlsVisible || upNextStartingFrom != null ||
                             !(currentPs is PlaybackState.Playing || currentPs is PlaybackState.Paused)
                         ) {
                             null
@@ -1090,7 +1091,6 @@ fun MobilePlayerContent(
                         MobileSkipChip(
                             kind = chip.kind,
                             nextEpisode = state.nextEpisode.takeIf { chip.kind == SkipChipKind.NEXT_EPISODE },
-                            belowClock = showControls,
                             onClick = {
                                 // Pressing the chip is an answer, as a touch is (see upNextOnEnd).
                                 upNextUnanswered = 0

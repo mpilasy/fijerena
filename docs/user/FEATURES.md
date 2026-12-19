@@ -516,7 +516,7 @@ The player plays HLS, DASH, MPEG-TS, MP4, MKV, WebM and more, with AC3, EAC3, DT
 ### Mobile Controls
 
 - A tap shows or hides the controls for 5 s. The controls show the title and the resolution and codec. For films and episodes they have −1 min, play-pause, +5 min and a seek slider. They also have Chapters (only when the item has chapters), Audio, Subtitles, Quality, Favourite, Stats, Info and Next episode. Chapters opens a list with each chapter's title and start time. The chapter that plays now is marked, and a tap seeks to the chapter.
-- The Skip chip shows at the top right, in the corner of the Up Next card and under the top bar while the controls show (see [Skip chip](#skip-chip)).
+- The Skip chip shows at the top right, in the corner of the Up Next card. It hides while the controls show, as they have their own Next button (see [Skip chip](#skip-chip)).
 - Double-tap the left or right 40 % of the screen to seek 10 s back or forward. Each more tap on that side within 0.7 s adds 10 s, also during buffering. A pill shows the seconds and the target time ("12:40 / 47:00"). The seek bar moves there at once.
 - In Live TV, swipe up or down to change the channel. A message shows for 3 s. Swipe right from the left edge to open the channels of the category. Swipe left from the right edge to open the Recent channels. A pick tunes the channel and closes the list. The player ignores swipes from the outer 10 % of the screen, which are system gestures.
 - The player turns the phone to landscape. The rest of the app is portrait. Picture-in-picture starts when you leave the app during playback.

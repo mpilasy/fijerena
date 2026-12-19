@@ -34,7 +34,7 @@ import org.njarasoa.fijerena.ui.theme.Spacing
 /**
  * The Skip chip over the playing video: "Skip Intro", "Skip Credits", "Next Episode" and so on
  * ([kind]), at the top right: the corner of the "Up next" card, in the same panel (the two never
- * show together). [belowClock] pushes it under the controls' top bar while they are up. For the
+ * show together). The player hides it while the controls show. For the
  * Next Episode chip, [nextEpisode] adds its code beside the button and a panel under it with the
  * episode's title and synopsis, as the card has.
  */
@@ -42,7 +42,6 @@ import org.njarasoa.fijerena.ui.theme.Spacing
 fun MobileSkipChip(
     kind: SkipChipKind,
     nextEpisode: EpisodeItem?,
-    belowClock: Boolean,
     onClick: () -> Unit,
 ) {
     Box(
@@ -51,8 +50,7 @@ fun MobileSkipChip(
                 .fillMaxSize()
                 .statusBarsPadding()
                 .displayCutoutPadding()
-                .padding(Spacing.md)
-                .padding(top = if (belowClock) Spacing.xl else Spacing.none),
+                .padding(Spacing.md),
         contentAlignment = Alignment.TopEnd,
     ) {
         var stripWidthPx by remember { mutableIntStateOf(0) }
