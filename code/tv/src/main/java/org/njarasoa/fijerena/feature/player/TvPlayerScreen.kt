@@ -40,6 +40,7 @@ import org.njarasoa.fijerena.core.ui.components.TextTone
 import org.njarasoa.fijerena.core.ui.components.WaitIndicator
 import org.njarasoa.fijerena.core.ui.components.WaitKind
 import org.njarasoa.fijerena.core.ui.components.waitKindOf
+import org.njarasoa.fijerena.core.ui.image.ImageCache
 import org.njarasoa.fijerena.core.ui.sync.PlayHandoverEffect
 import org.njarasoa.fijerena.core.ui.sync.RemoteStopEffect
 import org.njarasoa.fijerena.core.ui.theme.CinemaTheme
@@ -184,6 +185,9 @@ fun TvPlayerScreen(
     }
     val watchLive: (() -> Unit)? = catchup?.let { { leaveCatchup(onWatchLive) } }
     val catchupBack: (() -> Unit)? = catchup?.let { { leaveCatchup(onBack) } }
+
+    // Full-screen video shows no posters: free the decoded ones while it plays.
+    LaunchedEffect(Unit) { ImageCache.clearMemory(context) }
 
     // Stop and fully release playback when leaving the player screen. TV has no background playback or
     // PiP, so the service (and its native buffers) has no reason to outlive this screen (see

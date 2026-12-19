@@ -92,6 +92,7 @@ import org.njarasoa.fijerena.core.ui.components.upNextOnEnd
 import org.njarasoa.fijerena.core.ui.components.upNextSecondsLeft
 import org.njarasoa.fijerena.core.ui.components.waitKindOf
 import org.njarasoa.fijerena.core.ui.history.LocalNerd
+import org.njarasoa.fijerena.core.ui.image.ImageCache
 import org.njarasoa.fijerena.core.ui.sync.RemoteStopEffect
 import org.njarasoa.fijerena.core.ui.theme.CinemaAnimation
 import org.njarasoa.fijerena.core.ui.theme.CinemaSpacing
@@ -453,6 +454,8 @@ fun MobilePlayerContent(
         // True until the stream on screen (this one, or the channel just zapped to) shows its first
         // picture: the controls' Play/Pause row has nothing to act on until then.
         var newStreamStarting by remember { mutableStateOf(true) }
+        // Full-screen video shows no posters: free the decoded ones while it plays.
+        LaunchedEffect(Unit) { ImageCache.clearMemory(context) }
         LaunchedEffect(Unit) {
             StreamingPlaybackService.awaitInstanceOrNull()?.newStreamStarting?.collect { newStreamStarting = it }
         }

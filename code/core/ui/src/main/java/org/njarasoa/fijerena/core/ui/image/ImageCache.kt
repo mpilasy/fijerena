@@ -58,6 +58,14 @@ object ImageCache {
     fun maxBytes(dir: File): Long = maxBytes(dir.totalSpace)
 
     /**
+     * Removes the decoded images from the memory cache only. Full-screen video shows no posters, so
+     * the player frees them (up to [MAX_MEMORY_BYTES]); the screens reload them from the disk cache.
+     */
+    fun clearMemory(context: Context) {
+        SingletonImageLoader.get(context).memoryCache?.clear()
+    }
+
+    /**
      * Removes every image from the memory cache and the disk cache. The screens download their
      * images again when they show them. Call it off the main thread.
      */
