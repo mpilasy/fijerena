@@ -3,12 +3,14 @@ package org.njarasoa.fijerena.core.network.jellyfin
 import android.content.Context
 import io.ktor.client.plugins.ClientRequestException
 import io.ktor.http.HttpStatusCode
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import org.njarasoa.fijerena.core.network.TtlCache
 import org.njarasoa.fijerena.core.network.catalogue.CatalogueTmdb
 import org.njarasoa.fijerena.core.network.catalogue.LocalCatalogue
@@ -42,6 +44,7 @@ import org.njarasoa.fijerena.core.player.domain.RelatedTitles
 import org.njarasoa.fijerena.core.player.domain.SeasonInfo
 import org.njarasoa.fijerena.core.player.domain.SeriesDetail
 import org.njarasoa.fijerena.core.player.domain.SeriesId
+import org.njarasoa.fijerena.core.player.domain.SkipSegment
 import org.njarasoa.fijerena.core.player.domain.SubtitleTechInfo
 import org.njarasoa.fijerena.core.player.domain.TitleFacts
 import org.njarasoa.fijerena.core.player.domain.VideoTechInfo
@@ -573,10 +576,13 @@ class JellyfinMediaProvider(
             // The subtitle index the request carried: the picker marks this one, not another value.
             var sentSubtitleIndex = NO_SUBTITLE
             var sentMaxBitrate = JELLYFIN_MAX_BITRATE
+            // The skip segments load beside the other calls, outside the reconnect retry. Films and
+            // episodes only. Any failure or a slow answer gives an empty list, never an error.
+            val segmentsDeferred = if (kind != null) async { fetchSkipSegments(streamItemId) } else null
             val fetched =
                 withAutoReconnect {
                     coroutineScope {
-                        val itemDeferred = async { api.getItemById(streamItemId) }
+                        val itemDeferred = async { api.getItemById(streamItemId, withChapters = true) }
                         // Always asks for one subtitle, or none (-1), so the server never picks one and burns
                         // it in. A saved choice is a place in the item's subtitle list: the item says which
                         // stream that is, so it is read first. With none saved, both calls run together.
@@ -605,6 +611,7 @@ class JellyfinMediaProvider(
                     }
                 }
             if (fetched.isFailure) {
+                segmentsDeferred?.cancel()
                 return@coroutineScope Result.failure(fetched.exceptionOrNull() ?: Exception("Authentication failed"))
             }
 
@@ -615,6 +622,8 @@ class JellyfinMediaProvider(
             val subtitleStreams = item?.firstSubtitleStreams().orEmpty()
             val subtitleOptions = subtitleStreams.mapIndexed { place, stream -> stream.toServerSubtitle(place) }
             val chosenSubtitle = subtitleStreams.indexOfFirst { it.index == sentSubtitleIndex }
+            val chapters = if (kind != null) item?.chapters.orEmpty().toChapterMarks() else emptyList()
+            val skipSegments = segmentsDeferred?.await().orEmpty()
 
             if (playbackInfo.isSuccess) {
                 val info = playbackInfo.getOrThrow()
@@ -680,6 +689,8 @@ class JellyfinMediaProvider(
                         title = itemTitle,
                         subtitleOptions = subtitleOptions,
                         chosenSubtitle = chosenSubtitle,
+                        chapters = chapters,
+                        skipSegments = skipSegments,
                     ),
                 )
             }
@@ -707,8 +718,26 @@ class JellyfinMediaProvider(
                     title = itemTitle,
                     subtitleOptions = subtitleOptions,
                     chosenSubtitle = chosenSubtitle,
+                    chapters = chapters,
+                    skipSegments = skipSegments,
                 ),
             )
+        }
+
+    /**
+     * The item's skip segments, or an empty list on any failure: an old server (404), a plugin-less
+     * one, an error or no answer in [SEGMENTS_TIMEOUT_MS]. It never throws, so it cannot fail or
+     * delay the stream start.
+     */
+    private suspend fun fetchSkipSegments(serverItemId: String): List<SkipSegment> =
+        try {
+            withTimeoutOrNull(SEGMENTS_TIMEOUT_MS) {
+                api.getMediaSegments(serverItemId).getOrNull()?.toSkipSegments()
+            }.orEmpty()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            emptyList()
         }
 
     override suspend fun onPlaybackProgress(
@@ -1222,6 +1251,9 @@ class JellyfinMediaProvider(
 
         // Ids per server call of a list's positions: 100 ids keep the address under 4 KB.
         private const val POSITIONS_PER_CALL = 100
+
+        // The longest wait for the skip segments; the stream starts with none after it.
+        private const val SEGMENTS_TIMEOUT_MS = 2_000L
     }
 }
 

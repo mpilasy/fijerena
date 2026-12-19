@@ -6,6 +6,8 @@ import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.test.currentTime
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -27,10 +29,13 @@ import org.njarasoa.fijerena.core.network.xtream.db.XtreamSeriesEntity
 import org.njarasoa.fijerena.core.network.xtream.db.XtreamStreamEntity
 import org.njarasoa.fijerena.core.network.xtream.manager.XtreamCategoryExclusionSync
 import org.njarasoa.fijerena.core.player.domain.BrowseTarget
+import org.njarasoa.fijerena.core.player.domain.ChapterMark
 import org.njarasoa.fijerena.core.player.domain.ContentType
 import org.njarasoa.fijerena.core.player.domain.EpisodeId
 import org.njarasoa.fijerena.core.player.domain.MediaType
 import org.njarasoa.fijerena.core.player.domain.SeriesId
+import org.njarasoa.fijerena.core.player.domain.SkipSegment
+import org.njarasoa.fijerena.core.player.domain.SkipType
 import org.njarasoa.fijerena.core.player.model.StreamBitrateLimits
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
@@ -318,16 +323,17 @@ class JellyfinLocalCatalogueTest {
                         playSessionId = "session-a",
                     ),
                 )
-            coEvery { api.getItemById(FILM_A) } returns
-                Result.success(
-                    JellyfinItem(
-                        id = FILM_A,
-                        name = "Harbour Lights",
-                        type = "Movie",
-                        runTimeTicks = 60_000_000_000L,
-                        userData = JellyfinUserData(playbackPositionTicks = 30_000_000_000L),
-                    ),
+            val item =
+                JellyfinItem(
+                    id = FILM_A,
+                    name = "Harbour Lights",
+                    type = "Movie",
+                    runTimeTicks = 60_000_000_000L,
+                    userData = JellyfinUserData(playbackPositionTicks = 30_000_000_000L),
                 )
+            // The stream asks with chapters; the resume point read asks without.
+            coEvery { api.getItemById(FILM_A, withChapters = true) } returns Result.success(item)
+            coEvery { api.getItemById(FILM_A) } returns Result.success(item)
             val provider = provider()
             val film = filmA.toString()
 
@@ -356,7 +362,7 @@ class JellyfinLocalCatalogueTest {
                 )
             val subtitles =
                 listOf(6, 2, 9).map { JellyfinMediaStream(index = it, type = "Subtitle", codec = "pgssub", displayTitle = "Track $it") }
-            coEvery { api.getItemById(FILM_A) } returns
+            coEvery { api.getItemById(FILM_A, withChapters = true) } returns
                 Result.success(
                     JellyfinItem(
                         id = FILM_A,
@@ -393,7 +399,8 @@ class JellyfinLocalCatalogueTest {
                         mediaSources = listOf(JellyfinPlaybackMediaSource(id = FILM_A, container = "mkv", supportsDirectPlay = true)),
                     ),
                 )
-            coEvery { api.getItemById(FILM_A) } returns Result.success(JellyfinItem(id = FILM_A, name = "Harbour Lights", type = "Movie"))
+            coEvery { api.getItemById(FILM_A, withChapters = true) } returns
+                Result.success(JellyfinItem(id = FILM_A, name = "Harbour Lights", type = "Movie"))
 
             assertTrue(provider().resolvePlayableStream(filmA.toString(), ContentType.MOVIES, null, null, null).isSuccess)
 
@@ -412,7 +419,8 @@ class JellyfinLocalCatalogueTest {
                         mediaSources = listOf(JellyfinPlaybackMediaSource(id = FILM_A, container = "mkv", supportsDirectPlay = true)),
                     ),
                 )
-            coEvery { api.getItemById(FILM_A) } returns Result.success(JellyfinItem(id = FILM_A, name = "Harbour Lights", type = "Movie"))
+            coEvery { api.getItemById(FILM_A, withChapters = true) } returns
+                Result.success(JellyfinItem(id = FILM_A, name = "Harbour Lights", type = "Movie"))
 
             val stream = provider().resolvePlayableStream(filmA.toString(), ContentType.MOVIES, null, null, null).getOrThrow()
 
@@ -467,7 +475,8 @@ class JellyfinLocalCatalogueTest {
                         playSessionId = "session-e",
                     ),
                 )
-            coEvery { api.getItemById(EPISODE) } returns Result.success(JellyfinItem(id = EPISODE, name = "Pilot", type = "Episode"))
+            coEvery { api.getItemById(EPISODE, withChapters = true) } returns
+                Result.success(JellyfinItem(id = EPISODE, name = "Pilot", type = "Episode"))
             val provider = provider()
             val ep = episode.toString()
 
@@ -478,6 +487,107 @@ class JellyfinLocalCatalogueTest {
 
             coVerify { api.reportPlaybackProgress(EPISODE, 600_000_000L, true, "session-e", "source-e", "DirectPlay") }
             coVerify { api.reportPlaybackStopped(EPISODE, 700_000_000L, "session-e", "source-e", "DirectPlay") }
+        }
+
+    private fun stubFilmStream() {
+        coEvery { api.getPlaybackInfo(FILM_A, "user", any(), any(), any(), any()) } returns
+            Result.success(
+                JellyfinPlaybackInfoResponse(
+                    mediaSources = listOf(JellyfinPlaybackMediaSource(id = FILM_A, container = "mkv", supportsDirectPlay = true)),
+                ),
+            )
+    }
+
+    @Test
+    fun aFilmStreamCarriesItsChaptersAndSkipSegments() =
+        runTest {
+            synced()
+            stubFilmStream()
+            coEvery { api.getItemById(FILM_A, withChapters = true) } returns
+                Result.success(
+                    JellyfinItem(
+                        id = FILM_A,
+                        name = "Harbour Lights",
+                        type = "Movie",
+                        chapters = listOf(JellyfinChapter("Docks", 0), JellyfinChapter(null, 600_000_000L)),
+                    ),
+                )
+            coEvery { api.getMediaSegments(FILM_A) } returns
+                Result.success(listOf(JellyfinMediaSegment("Outro", 50_000_000_000L, 51_000_000_000L)))
+
+            val stream = provider().resolvePlayableStream(filmA.toString(), ContentType.MOVIES, null, null, null).getOrThrow()
+
+            assertEquals(listOf(ChapterMark("Docks", 0), ChapterMark("", 60_000)), stream.chapters)
+            assertEquals(listOf(SkipSegment(SkipType.OUTRO, 5_000_000, 5_100_000)), stream.skipSegments)
+        }
+
+    @Test
+    fun aFilmStreamStartsWithNoSegmentsWhenTheSegmentsCallFails() =
+        runTest {
+            synced()
+            stubFilmStream()
+            coEvery { api.getItemById(FILM_A, withChapters = true) } returns
+                Result.success(JellyfinItem(id = FILM_A, name = "Harbour Lights", type = "Movie"))
+            coEvery { api.getMediaSegments(FILM_A) } returns Result.failure(Exception("404"))
+
+            val stream = provider().resolvePlayableStream(filmA.toString(), ContentType.MOVIES, null, null, null).getOrThrow()
+
+            assertTrue(stream.skipSegments.isEmpty())
+            assertTrue(stream.chapters.isEmpty())
+        }
+
+    @Test
+    fun aFilmStreamStartsWithNoSegmentsWhenTheSegmentsCallThrows() =
+        runTest {
+            synced()
+            stubFilmStream()
+            coEvery { api.getItemById(FILM_A, withChapters = true) } returns
+                Result.success(JellyfinItem(id = FILM_A, name = "Harbour Lights", type = "Movie"))
+            coEvery { api.getMediaSegments(FILM_A) } throws IllegalStateException("broken")
+
+            val stream = provider().resolvePlayableStream(filmA.toString(), ContentType.MOVIES, null, null, null).getOrThrow()
+
+            assertTrue(stream.skipSegments.isEmpty())
+        }
+
+    @Test
+    fun aFilmStreamDoesNotWaitLongerThanTheTimeoutForSegments() =
+        runTest {
+            synced()
+            stubFilmStream()
+            coEvery { api.getItemById(FILM_A, withChapters = true) } returns
+                Result.success(JellyfinItem(id = FILM_A, name = "Harbour Lights", type = "Movie"))
+            coEvery { api.getMediaSegments(FILM_A) } coAnswers {
+                delay(60_000)
+                Result.success(listOf(JellyfinMediaSegment("Intro", 0, 10_000_000L)))
+            }
+
+            val stream = provider().resolvePlayableStream(filmA.toString(), ContentType.MOVIES, null, null, null).getOrThrow()
+
+            assertTrue(stream.skipSegments.isEmpty())
+            // Virtual time: the call gave up after 2 s, not after 60 s.
+            assertTrue(currentTime < 10_000)
+        }
+
+    @Test
+    fun anEpisodeStreamAsksForItsSegmentsUnderTheServerId() =
+        runTest {
+            synced()
+            coEvery { api.getPlaybackInfo(EPISODE, "user", any(), any(), any(), any()) } returns
+                Result.success(
+                    JellyfinPlaybackInfoResponse(
+                        mediaSources = listOf(JellyfinPlaybackMediaSource(id = EPISODE, container = "mkv", supportsDirectPlay = true)),
+                    ),
+                )
+            coEvery { api.getItemById(EPISODE, withChapters = true) } returns
+                Result.success(JellyfinItem(id = EPISODE, name = "Pilot", type = "Episode"))
+            coEvery { api.getMediaSegments(EPISODE) } returns
+                Result.success(listOf(JellyfinMediaSegment("Intro", 0, 700_000_000L)))
+            val ep = episode.toString()
+
+            val stream = provider().resolvePlayableStream(ep, ContentType.TV_SHOWS, ep, "mkv").getOrThrow()
+
+            assertEquals(listOf(SkipSegment(SkipType.INTRO, 0, 70_000)), stream.skipSegments)
         }
 
     @Test

@@ -461,17 +461,40 @@ class JellyfinApiService(
             Result.failure(e)
         }
 
-    suspend fun getItemById(itemId: String): Result<JellyfinItem> =
+    /** [withChapters]: also asks for the item's `Chapters` (the stream resolution does; the details pages do not). */
+    suspend fun getItemById(
+        itemId: String,
+        withChapters: Boolean = false,
+    ): Result<JellyfinItem> =
         try {
+            val baseFields =
+                "Overview,People,Genres,Studios,MediaSources,UserData,RemoteTrailers,ProviderIds," +
+                    "OriginalTitle,ProductionLocations,Taglines"
+            val fields = if (withChapters) "$baseFields,Chapters" else baseFields
             val response =
                 client
                     .get("$serverUrl/Users/$userId/Items/$itemId") {
-                        parameter(
-                            "Fields",
-                            "Overview,People,Genres,Studios,MediaSources,UserData,RemoteTrailers,ProviderIds,OriginalTitle,ProductionLocations,Taglines",
-                        )
+                        parameter("Fields", fields)
                     }.body<JellyfinItem>()
             Result.success(response)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+
+    /**
+     * GET /MediaSegments/{itemId} (Jellyfin 10.10 and later): the intro, outro, recap and preview parts
+     * of an item, as the server and its plugins found them. An older server answers 404, which is a
+     * failure here; the caller treats any failure as "no segments".
+     */
+    suspend fun getMediaSegments(itemId: String): Result<List<JellyfinMediaSegment>> =
+        try {
+            val response =
+                client
+                    .get("$serverUrl/MediaSegments/$itemId")
+                    .body<JellyfinMediaSegmentsResponse>()
+            Result.success(response.items)
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {

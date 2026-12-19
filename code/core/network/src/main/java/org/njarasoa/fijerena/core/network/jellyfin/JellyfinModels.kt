@@ -3,6 +3,9 @@ package org.njarasoa.fijerena.core.network.jellyfin
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonElement
+import org.njarasoa.fijerena.core.player.domain.ChapterMark
+import org.njarasoa.fijerena.core.player.domain.SkipSegment
+import org.njarasoa.fijerena.core.player.domain.SkipType
 
 @Serializable
 data class JellyfinAuthResponse(
@@ -62,7 +65,57 @@ data class JellyfinItem(
     @SerialName("DateLastSaved") val dateLastSaved: String? = null,
     @SerialName("DateLastMediaAdded") val dateLastMediaAdded: String? = null,
     @SerialName("PremiereDate") val premiereDate: String? = null,
+    // Only when the call asks for Chapters in Fields (the stream resolution does).
+    @SerialName("Chapters") val chapters: List<JellyfinChapter> = emptyList(),
 )
+
+/** One chapter of an item: its name (often missing or a number) and where it starts, in ticks. */
+@Serializable
+data class JellyfinChapter(
+    @SerialName("Name") val name: String? = null,
+    @SerialName("StartPositionTicks") val startPositionTicks: Long = 0,
+)
+
+/** One media segment from `GET /MediaSegments/{itemId}` (Jellyfin 10.10 and later). */
+@Serializable
+data class JellyfinMediaSegment(
+    @SerialName("Type") val type: String? = null,
+    @SerialName("StartTicks") val startTicks: Long = 0,
+    @SerialName("EndTicks") val endTicks: Long = 0,
+)
+
+/** The answer of `GET /MediaSegments/{itemId}`. */
+@Serializable
+data class JellyfinMediaSegmentsResponse(
+    @SerialName("Items") val items: List<JellyfinMediaSegment> = emptyList(),
+)
+
+private const val TICKS_PER_MS = 10_000L
+
+/** The chapters as player marks, in start order. A missing name becomes an empty title. */
+fun List<JellyfinChapter>.toChapterMarks(): List<ChapterMark> =
+    map { ChapterMark(title = it.name.orEmpty(), startMs = it.startPositionTicks / TICKS_PER_MS) }
+        .sortedBy { it.startMs }
+
+/**
+ * The segments that the Skip control uses, in start order. Types other than Intro, Outro, Recap and
+ * Preview (Commercial, Unknown, anything new) are left out. So is a segment that does not end after
+ * it starts.
+ */
+fun List<JellyfinMediaSegment>.toSkipSegments(): List<SkipSegment> =
+    mapNotNull { segment ->
+        val type =
+            when (segment.type) {
+                "Intro" -> SkipType.INTRO
+                "Outro" -> SkipType.OUTRO
+                "Recap" -> SkipType.RECAP
+                "Preview" -> SkipType.PREVIEW
+                else -> return@mapNotNull null
+            }
+        val startMs = segment.startTicks / TICKS_PER_MS
+        val endMs = segment.endTicks / TICKS_PER_MS
+        if (endMs > startMs) SkipSegment(type, startMs, endMs) else null
+    }.sortedBy { it.startMs }
 
 /** One page of a paged item listing, with the server's clock (the HTTP `Date` header) when it sent one. */
 data class JellyfinItemsPage(
