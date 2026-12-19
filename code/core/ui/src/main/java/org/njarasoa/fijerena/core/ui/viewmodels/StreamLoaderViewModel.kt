@@ -50,6 +50,7 @@ import org.njarasoa.fijerena.core.player.domain.flattenedEpisodes
 import org.njarasoa.fijerena.core.player.domain.isResumableAt
 import org.njarasoa.fijerena.core.player.domain.normalisedLanguage
 import org.njarasoa.fijerena.core.player.domain.preferredAudioLanguages
+import org.njarasoa.fijerena.core.player.domain.skipSegmentsFromChapters
 import org.njarasoa.fijerena.core.player.domain.sortedSeasons
 import org.njarasoa.fijerena.core.player.domain.startTracks
 import org.njarasoa.fijerena.core.player.domain.titleNamesSubtitles
@@ -426,7 +427,8 @@ class StreamLoaderViewModel(
                             chosenSubtitle = playable.chosenSubtitle,
                             sidecarSubtitles = playable.sidecarSubtitles,
                             chapters = playable.chapters,
-                            skipSegments = playable.skipSegments,
+                            // Server segments win; chapter names fill in only when the server gave none.
+                            skipSegments = playable.skipSegments.ifEmpty { skipSegmentsFromChapters(playable.chapters, null) },
                         )
 
                     // Notify provider that playback started (e.g. for Jellyfin session tracking)
