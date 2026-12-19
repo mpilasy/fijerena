@@ -9,6 +9,7 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import org.njarasoa.fijerena.core.ui.R
 import org.njarasoa.fijerena.core.ui.components.FieldKeyboards
 import org.njarasoa.fijerena.ui.components.ReadOnlyFieldWithEdit
+import org.njarasoa.fijerena.ui.components.input.TvCheckRow
 import org.njarasoa.fijerena.ui.theme.LocalUiScale
 import org.njarasoa.fijerena.ui.theme.Spacing
 import org.njarasoa.fijerena.ui.theme.scaled
@@ -25,6 +26,8 @@ fun SmbForm(
     onUsernameChange: (String) -> Unit,
     password: String,
     onPasswordChange: (String) -> Unit,
+    anonymous: Boolean,
+    onAnonymousChange: (Boolean) -> Unit,
     onErrorChange: (String?) -> Unit,
 ) {
     val scale = LocalUiScale.current
@@ -70,27 +73,37 @@ fun SmbForm(
 
     Spacer(modifier = Modifier.height(Spacing.md.scaled(scale)))
 
-    ReadOnlyFieldWithEdit(
-        value = username,
-        onValueChange = {
-            onUsernameChange(it)
-            onErrorChange(null)
-        },
-        label = stringResource(R.string.provider_username_optional_label),
-        keyboardOptions = FieldKeyboards.Username,
+    TvCheckRow(
+        checked = anonymous,
+        onCheckedChange = onAnonymousChange,
+        label = stringResource(R.string.provider_smb_anonymous),
     )
 
-    Spacer(modifier = Modifier.height(Spacing.md.scaled(scale)))
+    if (!anonymous) {
+        Spacer(modifier = Modifier.height(Spacing.md.scaled(scale)))
 
-    ReadOnlyFieldWithEdit(
-        value = password,
-        onValueChange = {
-            onPasswordChange(it)
-            onErrorChange(null)
-        },
-        label = stringResource(R.string.provider_password_optional_label),
-        visualTransformation = PasswordVisualTransformation(),
-        keyboardOptions = FieldKeyboards.Password,
-        displayText = if (password.isNotEmpty()) "\u2022".repeat(password.length) else "",
-    )
+        ReadOnlyFieldWithEdit(
+            value = username,
+            onValueChange = {
+                onUsernameChange(it)
+                onErrorChange(null)
+            },
+            label = stringResource(R.string.provider_username_optional_label),
+            keyboardOptions = FieldKeyboards.Username,
+        )
+
+        Spacer(modifier = Modifier.height(Spacing.md.scaled(scale)))
+
+        ReadOnlyFieldWithEdit(
+            value = password,
+            onValueChange = {
+                onPasswordChange(it)
+                onErrorChange(null)
+            },
+            label = stringResource(R.string.provider_password_optional_label),
+            visualTransformation = PasswordVisualTransformation(),
+            keyboardOptions = FieldKeyboards.Password,
+            displayText = if (password.isNotEmpty()) "\u2022".repeat(password.length) else "",
+        )
+    }
 }

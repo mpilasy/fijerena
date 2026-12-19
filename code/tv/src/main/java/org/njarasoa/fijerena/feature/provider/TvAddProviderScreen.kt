@@ -173,6 +173,8 @@ fun TvAddProviderScreen(
     var host by remember { mutableStateOf("") }
     var shareName by remember { mutableStateOf("") }
     var domain by remember { mutableStateOf("") }
+    // SMB: no login. The username and password fields are hidden and saved blank, which connects as a guest.
+    var smbAnonymous by remember { mutableStateOf(false) }
     var selectedType by remember { mutableStateOf(ProviderType.XTREAM) }
     // The type of the source being edited: always kept on the type list, whatever the build.
     var editedType by remember { mutableStateOf<ProviderType?>(null) }
@@ -259,6 +261,7 @@ fun TvAddProviderScreen(
                 // The source's login, the same for every profile.
                 val login = withContext(Dispatchers.IO) { providerRepo.getLogin(provider) }
                 username = login.username
+                smbAnonymous = provider.type == "SMB" && login.username.isBlank()
                 // From the refused password pop-up: the saved one is wrong, so the field starts empty.
                 password = if (focusPassword && provider.type == "JELLYFIN") "" else login.password
                 selectedType =
@@ -473,6 +476,14 @@ fun TvAddProviderScreen(
                         onUsernameChange = { username = it },
                         password = password,
                         onPasswordChange = { password = it },
+                        anonymous = smbAnonymous,
+                        onAnonymousChange = {
+                            smbAnonymous = it
+                            if (it) {
+                                username = ""
+                                password = ""
+                            }
+                        },
                         onErrorChange = { error = it },
                     )
                 }

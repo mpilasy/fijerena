@@ -136,6 +136,8 @@ fun MobileAddProviderScreen(
     var host by remember { mutableStateOf("") }
     var shareName by remember { mutableStateOf("") }
     var domain by remember { mutableStateOf("") }
+    // SMB: no login. The username and password fields are hidden and saved blank, which connects as a guest.
+    var smbAnonymous by remember { mutableStateOf(false) }
     // Saved with the instance state: the pickers open other apps, so the process can die while they are open.
     var localFolders by rememberSaveable(stateSaver = StringListSaver) { mutableStateOf<List<String>>(emptyList()) }
     var localM3uPath by rememberSaveable { mutableStateOf("") }
@@ -253,6 +255,7 @@ fun MobileAddProviderScreen(
                 // The source's login, the same for every profile.
                 val login = withContext(Dispatchers.IO) { providerRepo.getLogin(provider) }
                 username = login.username
+                smbAnonymous = provider.type == "SMB" && login.username.isBlank()
                 // From the refused password pop-up: the saved one is wrong, so the field starts empty.
                 passwordFocusPending = focusPassword && provider.type == "JELLYFIN"
                 password = if (passwordFocusPending) "" else login.password
@@ -517,6 +520,14 @@ fun MobileAddProviderScreen(
                 onShareNameChange = { shareName = it },
                 domain = domain,
                 onDomainChange = { domain = it },
+                anonymous = smbAnonymous,
+                onAnonymousChange = {
+                    smbAnonymous = it
+                    if (it) {
+                        username = ""
+                        password = ""
+                    }
+                },
                 isEditMode = isEditMode,
                 isBusy = isBusy,
                 onErrorChange = { error = it },

@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- (TV, Phone) **Anonymous SMB sources:** the SMB form has an Anonymous check box that hides the username and password fields and connects as a guest.
 - (TV, Phone) **Release Notes link in About:** Settings, About, About Fijerena now has a Release Notes row that opens the GitHub page of the version you run, as a QR code on TV.
 
 ## Version: 2026.12.19.03

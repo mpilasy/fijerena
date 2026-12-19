@@ -37,6 +37,7 @@ import org.njarasoa.fijerena.core.ui.components.TextTone
 import org.njarasoa.fijerena.core.ui.theme.CinemaIcons
 import org.njarasoa.fijerena.core.ui.theme.CinemaSpacing
 import org.njarasoa.fijerena.core.ui.viewmodels.parseUrlCredentials
+import org.njarasoa.fijerena.ui.components.CinemaCheckRow
 import org.njarasoa.fijerena.ui.components.CinemaRow
 import org.njarasoa.fijerena.ui.components.CinemaRowDefaults
 import org.njarasoa.fijerena.ui.components.buttons.CinemaOutlinedButton
@@ -59,6 +60,8 @@ fun ColumnScope.ProviderFormSection(
     onShareNameChange: (String) -> Unit,
     domain: String,
     onDomainChange: (String) -> Unit,
+    anonymous: Boolean,
+    onAnonymousChange: (Boolean) -> Unit,
     isEditMode: Boolean,
     isBusy: Boolean,
     onErrorChange: (String?) -> Unit,
@@ -293,44 +296,54 @@ fun ColumnScope.ProviderFormSection(
 
             Spacer(modifier = Modifier.height(CinemaSpacing.sm))
 
-            CinemaTextField(
-                value = username,
-                onValueChange = {
-                    onUsernameChange(it)
-                    onErrorChange(null)
-                },
-                label = stringResource(R.string.provider_username_optional_label),
-                keyboardOptions = FieldKeyboards.Username,
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth(),
+            CinemaCheckRow(
+                checked = anonymous,
+                onCheckedChange = onAnonymousChange,
+                label = stringResource(R.string.provider_smb_anonymous),
             )
 
-            Spacer(modifier = Modifier.height(CinemaSpacing.sm))
+            if (!anonymous) {
+                Spacer(modifier = Modifier.height(CinemaSpacing.sm))
 
-            CinemaTextField(
-                value = password,
-                onValueChange = {
-                    onPasswordChange(it)
-                    onErrorChange(null)
-                },
-                label = stringResource(R.string.provider_password_optional_label),
-                singleLine = true,
-                visualTransformation = if (passwordVisible) VisualTransformation.None else PasswordVisualTransformation(),
-                trailingIcon = {
-                    val image = if (passwordVisible) CinemaIcons.VisibilityOff else CinemaIcons.Visibility
-                    val description =
-                        if (passwordVisible) {
-                            stringResource(
-                                R.string.provider_hide_password,
-                            )
-                        } else {
-                            stringResource(R.string.provider_show_password)
-                        }
-                    IconAction(onClick = { onPasswordVisibleChange(!passwordVisible) }, icon = image, label = description)
-                },
-                keyboardOptions = FieldKeyboards.Password,
-                modifier = Modifier.fillMaxWidth(),
-            )
+                CinemaTextField(
+                    value = username,
+                    onValueChange = {
+                        onUsernameChange(it)
+                        onErrorChange(null)
+                    },
+                    label = stringResource(R.string.provider_username_optional_label),
+                    keyboardOptions = FieldKeyboards.Username,
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+
+                Spacer(modifier = Modifier.height(CinemaSpacing.sm))
+
+                CinemaTextField(
+                    value = password,
+                    onValueChange = {
+                        onPasswordChange(it)
+                        onErrorChange(null)
+                    },
+                    label = stringResource(R.string.provider_password_optional_label),
+                    singleLine = true,
+                    visualTransformation = if (passwordVisible) VisualTransformation.None else PasswordVisualTransformation(),
+                    trailingIcon = {
+                        val image = if (passwordVisible) CinemaIcons.VisibilityOff else CinemaIcons.Visibility
+                        val description =
+                            if (passwordVisible) {
+                                stringResource(
+                                    R.string.provider_hide_password,
+                                )
+                            } else {
+                                stringResource(R.string.provider_show_password)
+                            }
+                        IconAction(onClick = { onPasswordVisibleChange(!passwordVisible) }, icon = image, label = description)
+                    },
+                    keyboardOptions = FieldKeyboards.Password,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
         }
 
         ProviderType.LOCAL -> {

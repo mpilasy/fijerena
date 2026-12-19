@@ -431,6 +431,7 @@
     <string name="provider_share_placeholder">media/films</string>
     <string name="provider_domain_optional_label">Domaine (optionnel)</string>
     <string name="provider_domain_placeholder">WORKGROUP</string>
+    <string name="provider_smb_anonymous">Anonyme</string>
     <string name="provider_username_optional_label">Nom d’utilisateur (optionnel)</string>
     <string name="provider_password_optional_label">Mot de passe (optionnel)</string>
     <string name="provider_m3u_url_label">URL de la playlist M3U</string>

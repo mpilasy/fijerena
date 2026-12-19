@@ -431,6 +431,7 @@
     <string name="provider_share_placeholder">media/sarimihetsika</string>
     <string name="provider_domain_optional_label">Domain (tsy voatery)</string>
     <string name="provider_domain_placeholder">WORKGROUP</string>
+    <string name="provider_smb_anonymous">Tsy mitonona anarana</string>
     <string name="provider_username_optional_label">Anaran\'ny mpampiasa (tsy voatery)</string>
     <string name="provider_password_optional_label">Tenimiafina (tsy voatery)</string>
     <string name="provider_m3u_url_label">URL-n\'ny lisitra M3U</string>
