@@ -191,11 +191,11 @@ diagnostics/                   CrashLog, ProcessExits, LaunchCounter, SafeMode, 
 | Profile | Min | Max | To start | After rebuffer |
 |---------|-----|-----|----------|----------------|
 | Wi-Fi Live TV | 15 s | 30 s | 0.5 s | 0.5 s |
-| Wi-Fi VOD | 30 s | 60 s | 1 s | 1.5 s |
+| Wi-Fi VOD | 30 s | 40 s | 1 s | 1.5 s |
 | Cellular Live TV | 50 s | 50 s | 1 s | 2.5 s |
 | Cellular VOD | 40 s | 100 s | 1 s | 2.5 s |
 
-There is no back buffer, so a seek back downloads again. Byte caps bound memory: live 32 MB, and VOD a quarter of the large-heap memory class, between 64 and 160 MB (`vodTargetBufferBytes`). Cellular buffers are used as they are. The old multiplier keys (`cellular_live_multiplier`, `cellular_vod_multiplier`) are only carried through settings export / import, and never applied.
+There is no back buffer, so a seek back downloads again. Byte caps bound memory: live 32 MB, and VOD a quarter of the large-heap memory class, between 64 and 160 MB (`vodTargetBufferBytes`). On a device with 2.5 GiB of RAM or less the caps are 64 MB for VOD and 24 MB for live, whatever the large-heap class says. Cellular buffers are used as they are. The old multiplier keys (`cellular_live_multiplier`, `cellular_vod_multiplier`) are only carried through settings export / import, and never applied.
 
 A film or episode request is FFmpeg's, byte for byte (`FilmRequest`, `FfmpegTailSocketFactory`, the film client in `NetworkModule`). See DEVELOPING.md → Player, and the buffering plan for how these values compare with Product X's.
 

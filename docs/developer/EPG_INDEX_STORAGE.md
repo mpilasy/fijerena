@@ -17,7 +17,7 @@ All in `EpgIndexDatabase.kt` and `EpgIndexer.kt`.
 | `temp_store` | same, set once per connection | `FILE`: temp B-trees of a large ingest or FTS rebuild stay off the native heap. Switching it per ingest dropped Room's TEMP `room_table_modification_log` |
 | Journal mode | Room builder | WAL |
 | `synchronous` | `onOpen`, and again around every bulk step | `NORMAL`, never `OFF`, because a power cut mid-write could corrupt the file |
-| `cache_size` | `onOpen` | 8 MB per pooled connection (`-8000`). 32 MB during bulk ingest, 16 MB for an FTS rebuild, 2 MB on that connection after a rebuild, 8 MB again after `endBulkIngestion` |
+| `cache_size` | `onOpen` | 8 MB per pooled connection (`-8000`). 32 MB during bulk ingest, 16 MB for an FTS rebuild, 2 MB on that connection after a rebuild, 8 MB again after `endBulkIngestion`. On a device with 2.5 GiB of RAM or less the steady value is 4 MB (`-4000`) and the bulk value 12 MB (`-12000`). `endBulkIngestion` also runs `PRAGMA shrink_memory` and `BundledSqlite.releaseMemory()`, and `AppContainer` calls `releaseMemory()` when it drops the guide caches |
 | `journal_size_limit` | `onOpen`, through `execPragma` | 10 MB |
 | Reclaim | `EpgIndexer.incrementalVacuum()`, after every refresh that ingested rows, after a purge and after `EpgFtsRebuildWorker`'s rebuild | 2000-page batches, `wal_checkpoint(TRUNCATE)` and one retry when a batch frees nothing (§3). It always ends with `wal_checkpoint(TRUNCATE)`, so the WAL file shrinks also when there are no free pages |
 | WAL checkpoint before an FTS rebuild | `rebuildFtsAndUpdateState`, `swapAndRebuildFts` | `PASSIVE`: `TRUNCATE` blocked every reader for the length of the rebuild |
@@ -231,7 +231,7 @@ can afford, and they are not derivable from the code.
   and is **cumulative since process start**. It includes startup and indexing, and cannot tell
   you whether GC is happening now.
 - Coil's memory cache was `maxSizePercent(0.25)`. With `largeHeap` on a 512 MB heap class that is a
-  **128 MB** bitmap cache. It has since been lowered to `0.15` (`FijerenaApplication`).
+  **128 MB** bitmap cache. It has since been lowered to 15% of the heap class, at most 64 MB (10% and 32 MB on a device with 2.5 GiB of RAM or less), with `allowRgb565` on (`FijerenaApplication`, `ImageCache`). The full-screen player also empties it when it opens (`ImageCache.clearMemory`), because video shows no posters.
 
 ---
 
