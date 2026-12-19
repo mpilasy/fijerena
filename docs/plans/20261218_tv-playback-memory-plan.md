@@ -61,6 +61,8 @@ Same film (bears "NF - Office Space"), 5 minutes each, OwnTV 5.2.3 (`dada`) then
 
 Open: Fijerena's Java Heap, Graphics and Private Other are higher than OwnTV's. The low-RAM caps are not measured yet (they need a box with 2.5 GiB or less).
 
+After freeing the image memory cache on full-screen playback (resume, 2 min in): Total PSS 317 MB, EGL mtrack 17 MB (was 47), Other mtrack 56 MB (was 86). Not a clean A/B: other entry path and earlier in the film. Other mtrack is the decoder's 1920x2048 output buffers on the SurfaceView (about 10 of them here).
+
 ## Progress
 
 | Phase | Scope | Status |
