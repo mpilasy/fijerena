@@ -44,24 +44,31 @@ Five-minute live stream comparison on the same channel and device:
 - Deploy to the Onn 4K Plus (`coffey`) and re-run the same 5-minute live-stream monitor.
 - Verify `GL mtrack` drops from ~103 MB toward ~35–45 MB, Native Heap drops significantly, and foreground EPG sync stays deferred while video plays.
 
-### Darcy Comparison (SHIELD, 3 GB, 2026-12-18)
+### Darcy Comparison (SHIELD, 3 GB, 2026-12-18 and 2026-12-19)
 
-Same film (bears "NF - Office Space"), 5 minutes each, OwnTV 5.2.3 (`dada`) then Fijerena localRelease with Phases 1 and 2 (`test`). CPU and RSS from `/proc` every 10 s; one `dumpsys meminfo` at the end. Darcy has more than 2.5 GiB, so the low-RAM image and buffer caps do not apply here.
+Same film (bears "NF - Office Space", movie 95097), played from 0:00 for 5 minutes each. OwnTV 5.2.3 (`dada`) ran first. Fijerena ran twice (`test` profile): the first build had Phases 1 and 2, and the released build (v2026.12.19.01, localRelease, commit ac893e857) added the image-cache clear and the 40 s Wi-Fi film buffer. CPU and RSS come from `/proc` every 10 s, and one `dumpsys meminfo` was taken at the end. Darcy has more than 2.5 GiB, so the low-RAM caps do not apply to it. I could not confirm OwnTV's stream id.
 
-| Metric | OwnTV | Fijerena |
-|---|---:|---:|
-| App CPU (% of 1 core) | 18.0 | 16.2 |
-| Busiest 10 s (% of 1 core) | 28.6 | 18.6 |
-| Total PSS at end (MB) | 345.7 | 357.4 |
-| Native Heap (MB) | 139.5 | 96.0 |
-| Java Heap (MB) | 47.6 | 73.7 |
-| Graphics (MB) | 33.3 | 46.2 |
-| Private Other (MB) | 47.2 | 90.9 |
-| RSS peak (MB) | 434 | 371 |
+| Metric | OwnTV | Fijerena first build | Fijerena v2026.12.19.01 |
+|---|---:|---:|---:|
+| App CPU (% of 1 core) | 18.0 | 16.2 | 16.5 |
+| Busiest 10 s (% of 1 core) | 28.6 | 18.6 | 20.5 |
+| Device CPU, all processes (% of 1 core) | 140.4 | 49.0 | 43.4 |
+| RSS peak (MB) | 434 | 371 | 357 |
+| Total PSS at end (MB) | 345.7 | 357.4 | 350.7 |
+| Native Heap (MB) | 139.5 | 96.0 | 100.9 |
+| Java Heap (MB) | 47.6 | 73.7 | 74.0 |
+| Graphics (MB) | 33.3 | 46.2 | 16.4 |
+| Private Other (MB) | 47.2 | 90.9 | 106.4 |
 
-Open: Fijerena's Java Heap, Graphics and Private Other are higher than OwnTV's. The low-RAM caps are not measured yet (they need a box with 2.5 GiB or less).
+Results:
+- Total memory of the released build is 5 MB above OwnTV and 7 MB below the first build. Its app CPU is a little below OwnTV's.
+- Clearing the image memory cache in the player cut Graphics by 30 MB. This is the one confirmed gain.
+- Private Other (the decoder's video buffers) grew by 16 MB and cancelled most of that gain. A reading at 2 minutes (54 MB) was too early: it reached 101 MB at 5 minutes. Use 5 minutes for memory readings.
+- The 40 s buffer works: the player holds about 30 s of film ahead, where it held 58 s before. Java Heap did not change (74 MB), so the buffer does not explain the Java gap to OwnTV.
+- Janky frames read 62.6% for the released build, against 11 to 14% before. The count includes the navigation before playback, so it may not show playback. Not investigated.
+- OwnTV's device CPU (140%) is unexplained. Its own process used 18%.
 
-After freeing the image memory cache on full-screen playback (resume, 2 min in): Total PSS 317 MB, EGL mtrack 17 MB (was 47), Other mtrack 56 MB (was 86). Not a clean A/B: other entry path and earlier in the film. Other mtrack is the decoder's 1920x2048 output buffers on the SurfaceView (about 10 of them here).
+Open: Java Heap (74 against 48 MB) and Private Other (106 against 47 MB) are still above OwnTV's. The cause of each is not found. A heap dump and a count of decoder and surface buffers during playback are the next steps. The low-RAM caps are not measured (they need a box with 2.5 GiB of RAM or less).
 
 ## Progress
 
@@ -69,4 +76,7 @@ After freeing the image memory cache on full-screen playback (resume, 2 min in):
 |---|---|---|
 | 1 | Remove 1080p GPU `RenderEffect` blur in `AmbientBackdrop` | Done 2026-12-18 (built and verified) |
 | 2 | Defer `EpgForegroundRefresh` during playback + SQLite cache scaling & `shrink_memory` / `releaseMemory()` | Done 2026-12-18 (built and unit-tested) |
+| 2b | Clear the image memory cache when the full-screen player opens (TV and phone) | Done 2026-12-18 (Graphics 46 to 16 MB on darcy) |
+| 2c | Wi-Fi film read-ahead buffer 60 s to 40 s | Done 2026-12-18 (buffer is smaller; Java Heap unchanged) |
 | 3 | Onn 4K Plus 5-minute verification | Open |
+| 4 | Find the cause of the Java Heap and Private Other gaps to OwnTV | Open (heap dump, decoder and surface buffer counts) |

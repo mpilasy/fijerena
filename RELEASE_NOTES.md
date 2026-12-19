@@ -2,11 +2,11 @@
 
 ## Version: 2026.12.19.01
 
-- (TV) **Less memory in playback:** the Home and browse backdrop no longer uses a full-screen GPU blur on any Android version, so video uses about 50 MB less graphics memory.
+- (TV) **Backdrop without GPU blur:** the Home and browse backdrop no longer uses a full-screen GPU blur on any Android version.
 - (TV, Phone) **Images freed in the player:** the full-screen player empties the decoded poster images from memory when it opens, and screens load them again from the disk cache when you go back.
 - (TV, Phone) **Guide refresh waits for playback:** the guide refresh no longer starts while video plays and tries again after 5 minutes, and the guide database frees its memory after each refresh.
 - (TV, Phone) **Devices with 2.5 GiB of RAM or less:** these devices now use a smaller image cache, a smaller guide database cache and smaller player buffers.
-- (TV, Phone) **Film buffer on Wi-Fi:** a film now buffers up to 40 seconds ahead instead of 60 seconds, which uses less memory.
+- (TV, Phone) **Film buffer on Wi-Fi:** a film now buffers up to 40 seconds ahead instead of 60 seconds.
 - (Docs) **TV playback memory plan:** the plan records the memory results measured on a Shield TV against a reference app.
 
 ## Version: 2026.12.18.02
