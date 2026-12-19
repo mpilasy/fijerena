@@ -1,6 +1,6 @@
 # Skip Intro, Chapters and Segments
 
-**Status:** Planned 2026-12-18. Nothing is built. Phase A1 can start first. Decisions SK-D1 to SK-D8 and the check SK-Q2 are open. SK-Q1 is answered (see below). Not scheduled: the user picks the start.
+**Status:** Phase A1 started 2026-12-18. Decisions SK-D1 to SK-D5 are taken (below). SK-D6 to SK-D8 stay as leaned. SK-Q1 and SK-Q2 are answered.
 
 ## Goal
 
@@ -26,11 +26,11 @@
 
 | Id | Question | Leaning |
 |---|---|---|
-| SK-D1 | Look of the Skip control. My notes say actions are icons, with the label shown on focus. A Skip button reads better as a text chip | User decision before phase A3 |
-| SK-D2 | An auto-skip switch | No, not in the first version |
-| SK-D3 | Types to skip | Intro, Recap, Preview, Outro. Not Commercial |
-| SK-D4 | An Outro segment starts the Up Next card at its start | Yes when a segment exists. Otherwise the time rule stays |
-| SK-D5 | A Chapters UI on the phone (it has none) | Yes, in phase A1, because phase B feeds it too |
+| SK-D1 | Look of the Skip control | **Taken: a text chip** ("Skip Intro", "Skip Credits"), shown only while a segment plays |
+| SK-D2 | An auto-skip switch | **Taken: no.** Button only |
+| SK-D3 | Types to skip | **Taken:** Intro, Outro (credits), Recap and Preview. Not Commercial |
+| SK-D4 | An Outro segment starts the Up Next card at its start | **Taken: yes** when a segment exists. Otherwise the time rule stays |
+| SK-D5 | A Chapters UI on the phone (it has none) | **Taken: yes**, in phase A1, because phase B feeds it too |
 | SK-D6 | One model for every source: `SkipSegment(type, startMs, endMs)`. Segments from the server win. Chapters fill in only where there are none | Yes |
 | SK-D7 | Chapter-name matching: English and French names, whole words, a length guard (an intro is 15 s to 3 min), and a position guard (an outro in the last third). A wrong skip loses content, so a doubtful chapter gives no Skip control | Strict |
 | SK-D8 | Reading cost on SMB: only the start of the file and the places the file's index points to, with a timeout, in the background. Playback never waits | Yes |
@@ -46,7 +46,7 @@ Open checks:
   | Severance S01E01 (mp4) | none |
 
   No anime on the NAS. So in this sample, 2 of 4 files name their credits, and none names an intro or a recap. Chapter names give "Skip Credits" at best, and never "Skip Intro". Phase C therefore has little value for these files (see the order below). Phase B1 is still useful: the files do carry chapters. The reader must handle numeric titles ("01") and a first chapter that does not start at 0.
-- **SK-Q2:** the Jellyfin server's version, and whether `/MediaSegments/{id}` returns anything for a few episodes. If it is empty (no plugin), phase A2 and A3 have no value until the server has one.
+- **SK-Q2, answered 2026-12-18:** the user's Jellyfin server is 12.4.0 with the Intro Skipper plugin (12.0.8.0) active. Of the 25 newest episodes, 24 have segments (Intro and Outro in the sample, for example an intro at 0 to 70 s). Only 20 have a Jellyfin chapter list, with 0 or 1 chapter each, so phase A1 gives little for episodes and more for films. Recap and Preview did not appear in the sample, so the types still need a test on a server that has them. Phase A2 and A3 have data to show, and they are where the value is.
 
 ## Phases
 
@@ -88,10 +88,10 @@ No estimate. The data calls and the seek are small. The overlays on two apps, th
 
 | Phase | Scope | Status |
 |---|---|---|
-| A1 | Jellyfin chapters to the player, phone Chapters list | Not started |
-| A2 | Jellyfin media segments call | Not started (needs SK-Q2) |
-| A3 | Skip control on TV and phone | Not started (needs SK-D1) |
+| A1 | Jellyfin chapters to the player, phone Chapters list | In progress 2026-12-18 |
+| A2 | Jellyfin media segments call | Not started (SK-Q2 answered: the server has segments) |
+| A3 | Skip control on TV and phone | Not started (SK-D1 taken: a text chip) |
 | B1 | MKV chapter reader | Not started (SK-Q1 answered: the sample files carry chapters) |
 | B2 | MP4 chapter reader | Not started |
 | B3 | Background read, cache, wiring | Not started |
-| C | Chapter-name matcher and use | Probably dropped (SK-Q1: credits names only) |
+| C | Chapter-name matcher and use | Kept as planned, last, low value for the sample files (SK-Q1: credits names only) |
