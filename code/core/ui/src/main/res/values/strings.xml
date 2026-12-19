@@ -765,6 +765,8 @@
     <string name="about_source_code_desc">The app\'s code, free to read and change</string>
     <string name="about_latest_release">Latest Release</string>
     <string name="about_latest_release_desc">Download the newest TV and phone apps</string>
+    <string name="about_release_notes">Release Notes</string>
+    <string name="about_release_notes_desc">What changed in this version</string>
     <string name="about_get_app_title">Get the App</string>
     <string name="about_get_phone_obtainium">Phone App with Obtainium</string>
     <string name="about_get_tv_obtainium">TV App with Obtainium</string>

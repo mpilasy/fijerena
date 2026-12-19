@@ -1,5 +1,9 @@
 # Release Notes
 
+## Unreleased
+
+- (TV, Phone) **Release Notes link in About:** Settings, About, About Fijerena now has a Release Notes row that opens the GitHub page of the version you run, as a QR code on TV.
+
 ## Version: 2026.12.19.03
 
 - (Phone) **Skip chip hides with the controls:** the Skip chip no longer shows over the clock and the play controls while the controls are open.

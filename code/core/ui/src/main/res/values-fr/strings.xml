@@ -741,6 +741,8 @@
     <string name="about_source_code_desc">Le code de l’application, libre à lire et à modifier</string>
     <string name="about_latest_release">Dernière version</string>
     <string name="about_latest_release_desc">Télécharger les dernières applications TV et téléphone</string>
+    <string name="about_release_notes">Notes de version</string>
+    <string name="about_release_notes_desc">Ce qui change dans cette version</string>
     <string name="about_get_app_title">Obtenir l’application</string>
     <string name="about_get_phone_obtainium">Application téléphone avec Obtainium</string>
     <string name="about_get_tv_obtainium">Application TV avec Obtainium</string>

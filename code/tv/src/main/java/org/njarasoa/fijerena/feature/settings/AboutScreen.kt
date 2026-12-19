@@ -32,6 +32,7 @@ import org.njarasoa.fijerena.core.ui.components.TextTone
 import org.njarasoa.fijerena.core.ui.legal.AppDownload
 import org.njarasoa.fijerena.core.ui.legal.ProjectLink
 import org.njarasoa.fijerena.core.ui.legal.QrLink
+import org.njarasoa.fijerena.core.ui.legal.ReleaseNotesLink
 import org.njarasoa.fijerena.core.ui.legal.aboutCommitLine
 import org.njarasoa.fijerena.core.ui.utils.rememberAdminTapHandler
 import org.njarasoa.fijerena.core.ui.viewmodels.SettingsViewModel
@@ -76,7 +77,9 @@ fun AboutScreen(
     }
     NavReturnFocusEffect(returnFocus, listState = listState, fallback = firstFocus)
 
-    val linkFocus = remember { (ProjectLink.entries + AppDownload.entries).associateWith<QrLink, FocusRequester> { FocusRequester() } }
+    val releaseNotes = remember { ReleaseNotesLink(BuildConfig.VERSION_NAME) }
+    val linkFocus =
+        remember { (ProjectLink.entries + releaseNotes + AppDownload.entries).associateWith<QrLink, FocusRequester> { FocusRequester() } }
     var shownLink by remember { mutableStateOf<QrLink?>(null) }
     var closedLink by remember { mutableStateOf<QrLink?>(null) }
     LaunchedEffect(closedLink) {
@@ -121,7 +124,7 @@ fun AboutScreen(
         }
         item {
             SettingsSection(title = stringResource(R.string.about_links_title)) {
-                ProjectLink.entries.forEach { link ->
+                (ProjectLink.entries + releaseNotes).forEach { link ->
                     SettingsRow(
                         title = stringResource(link.titleRes),
                         description = stringResource(link.descriptionRes) + "\n" + link.shownUrl,

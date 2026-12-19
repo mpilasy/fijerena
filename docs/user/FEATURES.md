@@ -938,7 +938,7 @@ TMDB key: on TV this is a page in the pane. On the phone it is a dialog. No buil
 
 **About Fijerena** is the first row of Settings → About. It shows the version, with the commit and its date in UTC under it. While no profile is an admin, 7 taps on the version turn Admin on. It also shows the line that Fijerena provides and hosts no content, and the copyright and licence notice (GPL-3.0-or-later, no warranty, the source address). On TV each block is one focusable row.
 
-- Links: Source Code, Privacy Policy (PRIVACY.md, in English) and Report a Problem (GitHub Issues). Each opens a dialog with a QR code and the address. On the phone the dialog also has Open in Browser.
+- Links: Source Code, Privacy Policy (PRIVACY.md, in English), Report a Problem (GitHub Issues) and Release Notes (the GitHub page of the version that runs, with what changed in it). Each opens a dialog with a QR code and the address. On the phone the dialog also has Open in Browser.
 - Get the App: "Get it on" badges for Obtainium and for GitHub. The Obtainium badges add the phone app or the TV app with the APK filter `fijerena-phone` or `fijerena-tv`. The GitHub badge opens the latest release page. On the phone, three badges show side by side: "Phone App", "TV App" and "Both Apps". Each opens its QR code dialog with Open in Browser. On TV the rows are "Phone App with Obtainium", "TV App with Obtainium" and "Latest Release". OK shows the QR code for a phone to scan.
 - Legal: Terms of Use and Open-Source Licences. The Terms of Use (TERMS.md) say that you alone are responsible for the sources that you add. A line under Add Source also says this.
 - Credits: TMDB's logo and attribution, and the sports data credit (ESPN, NHL, MLB).

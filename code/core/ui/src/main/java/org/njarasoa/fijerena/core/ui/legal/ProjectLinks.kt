@@ -33,6 +33,20 @@ enum class ProjectLink(
 }
 
 /**
+ * Settings → About → About Fijerena: the GitHub page of the running version ([version], the app's
+ * `VERSION_NAME`), whose text is that day's release notes. It has the same row and QR dialog as a
+ * [ProjectLink], but the address depends on the version, so it is a class and not an enum entry.
+ */
+class ReleaseNotesLink(
+    version: String,
+) : QrLink {
+    override val titleRes = R.string.about_release_notes
+    override val descriptionRes = R.string.about_release_notes_desc
+    override val url = "https://github.com/mpilasy/fijerena/releases/tag/v$version"
+    override val shownUrl get() = url.removePrefix("https://")
+}
+
+/**
  * Settings → About → About Fijerena → Get the App: the "Get it on" badges, to pass the apps to
  * another person, as in the README. An Obtainium badge adds the phone app or the TV app with an
  * APK filter, since each release has both APKs. Every badge shows its QR code and its link.

@@ -37,6 +37,7 @@ import org.njarasoa.fijerena.core.ui.components.TextTone
 import org.njarasoa.fijerena.core.ui.legal.AppDownload
 import org.njarasoa.fijerena.core.ui.legal.ProjectLink
 import org.njarasoa.fijerena.core.ui.legal.QrLink
+import org.njarasoa.fijerena.core.ui.legal.ReleaseNotesLink
 import org.njarasoa.fijerena.core.ui.legal.aboutCommitLine
 import org.njarasoa.fijerena.core.ui.theme.CinemaSpacing
 import org.njarasoa.fijerena.core.ui.theme.cornerShape
@@ -100,7 +101,8 @@ fun MobileAboutScreen(
             }
             item {
                 SettingsGroupHeader(stringResource(R.string.about_links_title))
-                ProjectLink.entries.forEach { link ->
+                val releaseNotes = remember { ReleaseNotesLink(BuildConfig.VERSION_NAME) }
+                (ProjectLink.entries + releaseNotes).forEach { link ->
                     SettingsListRow(
                         title = stringResource(link.titleRes),
                         summary = stringResource(link.descriptionRes) + "\n" + link.shownUrl,
