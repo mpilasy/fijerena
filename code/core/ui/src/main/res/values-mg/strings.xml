@@ -1046,10 +1046,10 @@
     <string name="player_osd_channels">Fantsona</string>
     <string name="player_osd_next_episode">Fizarana manaraka</string>
     <!-- Skip chip -->
-    <string name="player_skip_intro">Handingana ny fampidirana</string>
-    <string name="player_skip_recap">Handingana ny famintinana</string>
-    <string name="player_skip_preview">Handingana ny topi-maso</string>
-    <string name="player_skip_credits">Handingana ny fisaorana</string>
+    <string name="player_skip_intro">Dingano ny fampidirana</string>
+    <string name="player_skip_recap">Dingano ny famintinana</string>
+    <string name="player_skip_preview">Dingano ny topi-maso</string>
+    <string name="player_skip_credits">Dingano ny fisaorana</string>
     <string name="player_skip_next_episode">Fizarana manaraka</string>
     <string name="player_osd_next_format">Manaraka: %1$s (%2$s)</string>
     <!-- LT5 -->
