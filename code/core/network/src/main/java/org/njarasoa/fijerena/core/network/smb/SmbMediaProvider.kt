@@ -16,6 +16,9 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import org.njarasoa.fijerena.core.network.IgnoredMediaEntries
 import org.njarasoa.fijerena.core.network.SearchUtils
+import org.njarasoa.fijerena.core.network.chapters.ChapterService
+import org.njarasoa.fijerena.core.network.chapters.ChapterSource
+import org.njarasoa.fijerena.core.network.chapters.SmbRandomAccessBytes
 import org.njarasoa.fijerena.core.network.stableMediaId
 import org.njarasoa.fijerena.core.player.domain.ContentType
 import org.njarasoa.fijerena.core.player.domain.MediaCategory
@@ -35,8 +38,12 @@ class SmbMediaProvider(
     override val providerId: Long,
     private val smbClient: SmbClient,
     private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
+    chapterService: ChapterService? = null,
 ) : MediaProvider {
     private val TAG = "SmbMediaProvider"
+
+    // Reads chapters off the playback path (see ChapterService); an in-memory cache when none is given.
+    private val chapters = chapterService ?: ChapterService(cacheFile = null, ioDispatcher = ioDispatcher)
 
     override val capabilities =
         ProviderCapabilities(
@@ -113,6 +120,7 @@ class SmbMediaProvider(
                 rootScan = null
                 itemsByCategory.clear()
             }
+            chapters.cancelPending()
             smbClient.disconnect()
         }
 
@@ -141,6 +149,18 @@ class SmbMediaProvider(
             }
         return handle
     }
+
+    // Opens the file again for a chapter read. It is a second handle on the connection that playback
+    // uses, so no new session is made. Returns null when the file cannot be opened.
+    private fun openChapterSource(smbPath: String): ChapterSource? =
+        try {
+            val handle = openRandomAccess(smbPath)
+            ChapterSource(SmbRandomAccessBytes(handle), handle.lastModifiedMs) { handle.close() }
+        } catch (e: Exception) {
+            // cancellation-ok: blocking I/O on the chapter reader thread (non-suspend)
+            Log.d(TAG, "Chapter source not opened: ${e.javaClass.simpleName}")
+            null
+        }
 
     // connectBlocking() closes the previous connection when it publishes the new one.
     private fun reconnectIfUnchanged(expectedGeneration: Long) {
@@ -225,12 +245,16 @@ class SmbMediaProvider(
                     }
 
                     else -> {
+                        // Waits at most the chapter budget; a slow read finishes in the background for the next play.
+                        val marks =
+                            chapters.chaptersFor(providerId, smbPath, smbPath.substringAfterLast('/')) { openChapterSource(smbPath) }
                         Result.success(
                             PlayableStream(
                                 uri = SmbUri.build(providerId, smbPath),
                                 isLive = false,
                                 title = item.name,
                                 sidecarSubtitles = SidecarSubtitles.decode(item.providerData[SidecarSubtitles.PROVIDER_DATA_KEY]),
+                                chapters = marks,
                             ),
                         )
                     }

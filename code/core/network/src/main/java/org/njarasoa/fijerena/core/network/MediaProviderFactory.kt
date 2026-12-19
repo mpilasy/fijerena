@@ -10,6 +10,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.Json
+import org.njarasoa.fijerena.core.network.chapters.ChapterService
 import org.njarasoa.fijerena.core.network.jellyfin.JellyfinMediaProvider
 import org.njarasoa.fijerena.core.network.local.LocalMediaProvider
 import org.njarasoa.fijerena.core.network.local.parseLocalSourceConfig
@@ -23,6 +24,7 @@ import org.njarasoa.fijerena.core.network.tmdb.TmdbApiService
 import org.njarasoa.fijerena.core.network.xmltv.EpgChannelMatcher
 import org.njarasoa.fijerena.core.player.diagnostics.AppScopes
 import org.njarasoa.fijerena.core.player.domain.MediaProvider
+import java.io.File
 import java.util.concurrent.ConcurrentHashMap
 
 /**
@@ -56,7 +58,7 @@ object MediaProviderFactory {
             when (entity.type) {
                 "XTREAM" -> createXtream(entity, context, password)
                 "JELLYFIN" -> createJellyfin(entity, password, context)
-                "SMB" -> createSmb(entity, password)
+                "SMB" -> createSmb(entity, password, context)
                 "LOCAL" -> createLocal(entity, context)
                 "REMOTE_M3U" -> createRemoteM3u(entity, context)
                 else -> createXtream(entity, context, password)
@@ -299,8 +301,10 @@ object MediaProviderFactory {
     private fun createSmb(
         entity: ProviderEntity,
         password: String,
+        context: Context,
     ): MediaProvider {
         val config = parseSmbSourceConfig(entity.config)
+        val chapterService = ChapterService(File(context.applicationContext.cacheDir, "chapters_${entity.id}.json"))
 
         val smbClient =
             SmbClient(
@@ -311,7 +315,7 @@ object MediaProviderFactory {
                 password = password.ifEmpty { null },
                 basePath = config.smbBasePath,
             )
-        return SmbMediaProvider(entity.id, smbClient)
+        return SmbMediaProvider(entity.id, smbClient, chapterService = chapterService)
     }
 
     private fun createLocal(

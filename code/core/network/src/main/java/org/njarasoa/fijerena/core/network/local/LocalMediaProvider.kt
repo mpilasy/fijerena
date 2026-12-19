@@ -6,16 +6,26 @@ import androidx.core.net.toUri
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.njarasoa.fijerena.core.network.BaseM3uMediaProvider
+import org.njarasoa.fijerena.core.network.chapters.ChapterService
+import org.njarasoa.fijerena.core.network.chapters.LocalChapterSource
 import org.njarasoa.fijerena.core.player.domain.ContentType
 import org.njarasoa.fijerena.core.player.domain.MediaCategory
 import org.njarasoa.fijerena.core.player.domain.MediaItem
+import org.njarasoa.fijerena.core.player.domain.PlayableStream
 import org.njarasoa.fijerena.core.player.domain.ProviderCapabilities
+import java.io.File
 
 class LocalMediaProvider(
     override val providerId: Long,
     private val context: Context,
     private val config: LocalProviderConfig,
+    chapterService: ChapterService? = null,
 ) : BaseM3uMediaProvider() {
+    // Built on first use: it needs the cache folder. Chapters stay on this phone, in its cache.
+    private val chapters by lazy {
+        chapterService ?: ChapterService(cacheFile = File(context.cacheDir, "chapters_$providerId.json"))
+    }
+
     data class LocalProviderConfig(
         val rootPaths: List<String> = emptyList(),
         val m3uPath: String? = null,
@@ -100,6 +110,21 @@ class LocalMediaProvider(
         itemIds: Collection<String>,
         contentType: String,
     ): Set<String> = if (unavailableCount > 0) emptySet() else super.missingItems(itemIds, contentType)
+
+    // A folder file (a content:// URI) gets its chapters from the file itself. A read that takes
+    // longer than the chapter budget gives none now and fills the cache for the next play.
+    override suspend fun resolvePlayableStream(
+        itemId: String,
+        contentType: String,
+        episodeId: String?,
+        extension: String?,
+    ): Result<PlayableStream> {
+        val result = super.resolvePlayableStream(itemId, contentType, episodeId, extension)
+        val stream = result.getOrNull()
+        if (stream == null || stream.isLive || !stream.uri.startsWith("content://")) return result
+        val marks = chapters.chaptersFor(providerId, stream.uri, null) { LocalChapterSource.open(context, stream.uri.toUri()) }
+        return if (marks.isEmpty()) result else Result.success(stream.copy(chapters = marks))
+    }
 
     private fun readM3u(path: String): Pair<List<MediaCategory>, List<MediaItem>> {
         val parsed =
