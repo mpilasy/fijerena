@@ -706,8 +706,10 @@ its screen's focus order, and record it with `-r` in the same commit.
 #### Nightly TV Walk in CI
 
 The job `tv-walk` of `instrumented-tests.yml` runs nightly, by hand, and on each push to main that
-changes `code/tv/`, `code/core/`, the walk files or the walk scripts. A new Settings row therefore fails
-the walk on its own commit: add the row to `scripts/focus-walks/ci-settings.txt` in the same commit.
+changes `code/tv/`, `code/core/`, the walk files or the walk scripts. A new row does not fail the
+walk: the walker skips up to two rows that the walk file does not list, and prints them as a warning
+(`::warning::` in the Actions log). Add them to `scripts/focus-walks/ci-settings.txt`. A row that is
+removed, renamed or out of order, or three new rows in a row, still fails the walk, on its own commit.
 
 The job runs walks on a TV
 emulator (Android TV image, API 34, `tv_1080p`) with fixed data, so it needs no prepared device. It

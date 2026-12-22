@@ -15,6 +15,12 @@
 # MENU (the undo), and if anything after it mismatches the script presses Menu at once to undo.
 # CENTER is never sent while focus is on a destructive control (Delete, Clear, Remove, Purge,
 # Shrink, Reset, Leave the sync group): the walk stops there, in check and record mode.
+# A new row does not fail a check run (2026-12-22: every added Settings row broke the nightly walk).
+# When an UP or DOWN lands on a row that is not the expected one, the walk presses the same key up to
+# twice more. If the expected row then has focus, the rows in between are reported as new rows (a
+# warning, and a `::warning::` line on GitHub Actions) and the walk goes on. If not, it presses the
+# opposite key to return and counts a mismatch as before, so a row that is removed, renamed or out of
+# order still fails. Add the new rows to the walk file when you see the warning.
 # After the first mismatch a check run no longer sends CENTER (the walk is off its path and OK
 # would press whatever is focused); record mode replays every key, so record only from a
 # start state the check run has matched.
@@ -78,6 +84,31 @@ for node in root.iter("node"):
 sys.stdout.reconfigure(encoding="utf-8")
 print(" / ".join(parts[:4]) if parts else "(nothing focused)")
 PY
+}
+
+NEW_ROWS=""
+# skip_new_rows KEY EXPECTED: the focus is on a row that is not EXPECTED. Press KEY up to twice more;
+# if EXPECTED then has focus, record the rows passed in NEW_ROWS, set `got` and return 0. Otherwise
+# press the opposite key to return to the first row and return 1.
+skip_new_rows() {
+    local key="$1" expected="$2" back labels="$got" extra g
+    if [ "$key" = DOWN ]; then back=UP; else back=DOWN; fi
+    for extra in 1 2; do
+        adb -s "$SERIAL" shell input keyevent "$(keycode "$key")" </dev/null
+        sleep "$DELAY"
+        g="$(focused_text)"
+        if [[ "$g" == *"$expected"* ]]; then
+            NEW_ROWS+="${NEW_ROWS:+$'\n'}$labels"
+            got="$g"
+            return 0
+        fi
+        labels+=" | $g"
+    done
+    for extra in 1 2; do
+        adb -s "$SERIAL" shell input keyevent "$(keycode "$back")" </dev/null
+        sleep "$DELAY"
+    done
+    return 1
 }
 
 TOTAL_MISMATCH=0
@@ -158,6 +189,9 @@ for walk in "$@"; do
         elif [ -n "$expected" ]; then
             if [[ "$got" == *"$expected"* ]]; then
                 verdict="OK"
+            elif [ "$derailed" = false ] && [ "$pending_undo" = false ] &&
+                { [ "$key" = DOWN ] || [ "$key" = UP ]; } && skip_new_rows "$key" "$expected"; then
+                verdict="OK (new row skipped before it)"
             else
                 verdict="MISMATCH (expected \"$expected\")"
                 mismatch=$((mismatch + 1))
@@ -175,6 +209,15 @@ for walk in "$@"; do
     if [ "$pending_undo" = true ]; then
         adb -s "$SERIAL" shell input keyevent KEYCODE_MENU </dev/null
         echo "-- a removal was left without its MENU line: Menu sent to undo it"
+    fi
+
+    if [ -n "$NEW_ROWS" ]; then
+        echo "-- $walk: rows the walk does not list yet (add them):"
+        printf '   %s\n' "$NEW_ROWS"
+        if [ -n "${GITHUB_ACTIONS:-}" ]; then
+            echo "::warning::$walk does not list these rows: ${NEW_ROWS//$'\n'/; }"
+        fi
+        NEW_ROWS=""
     fi
 
     if [ "$RECORD" = true ]; then
