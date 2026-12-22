@@ -4,11 +4,19 @@ on:
   schedule:
     - cron: '17 6 * * *'
   workflow_dispatch:
-  # Also runs when this file changes, so an edit is tried before the next night.
+  # Also runs when this file changes, so an edit is tried before the next night. And it runs when
+  # TV code, shared code or the walk files change, so a new Settings row that the walk does not
+  # expect fails on the commit that adds it and not the next morning.
   push:
     branches: [main]
     paths:
       - '.github/workflows/instrumented-tests.yml'
+      - 'code/tv/**'
+      - 'code/core/**'
+      - 'scripts/focus-walks/**'
+      - 'scripts/tv-focus-walk.sh'
+      - 'scripts/ci-tv-walk.sh'
+      - 'scripts/seed-test-household.sh'
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}

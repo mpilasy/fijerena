@@ -705,7 +705,11 @@ its screen's focus order, and record it with `-r` in the same commit.
 
 #### Nightly TV Walk in CI
 
-The job `tv-walk` of `instrumented-tests.yml` runs nightly and by hand. It runs walks on a TV
+The job `tv-walk` of `instrumented-tests.yml` runs nightly, by hand, and on each push to main that
+changes `code/tv/`, `code/core/`, the walk files or the walk scripts. A new Settings row therefore fails
+the walk on its own commit: add the row to `scripts/focus-walks/ci-settings.txt` in the same commit.
+
+The job runs walks on a TV
 emulator (Android TV image, API 34, `tv_1080p`) with fixed data, so it needs no prepared device. It
 builds `:tv:assembleDebug`, then checks and starts the fake Xtream server on the runner (port 8090,
 see "Test Source: Fake Xtream"). Then it runs `scripts/ci-tv-walk.sh` on the emulator: install the
