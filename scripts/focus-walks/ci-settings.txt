@@ -82,6 +82,7 @@ DOWN	© 2026
 DOWN	Source Code
 DOWN	Privacy Policy
 DOWN	Report a Problem
+DOWN	Release Notes
 DOWN	Phone App with Obtainium
 DOWN	TV App with Obtainium
 DOWN	Latest Release
